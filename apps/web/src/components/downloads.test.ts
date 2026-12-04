@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest"
+
+import { appFor, CHOICES } from "./downloads"
+
+describe("the hero's download", () => {
+  it("picks the visitor's platform and, when the browser says, their chip", () => {
+    expect(appFor("MacIntel").id).toBe("macos-aarch64")
+    expect(appFor("macOS", false).id).toBe("macos-x86_64")
+    expect(appFor("Win32").id).toBe("windows-x86_64")
+    expect(appFor("Windows", true).id).toBe("windows-aarch64")
+    expect(appFor("Linux x86_64").id).toBe("linux-x86_64")
+    expect(appFor("Linux", true).id).toBe("linux-aarch64")
+  })
+
+  it("offers six app builds and three CLIs, and never npm", () => {
+    expect(CHOICES.filter((c) => c.href)).toHaveLength(6)
+    expect(CHOICES.filter((c) => c.command).map((c) => c.command)).toEqual([
+      "brew install nport",
+      "winget install nport",
+      "sudo apt install nport",
+    ])
+    expect(JSON.stringify(CHOICES)).not.toMatch(/npm|npx/)
+  })
+})

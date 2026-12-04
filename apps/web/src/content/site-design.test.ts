@@ -228,8 +228,8 @@ const NOT_ON_PAGE: ReadonlyArray<{ owner: string; why: string; strings: readonly
   },
   {
     owner: "owner, 2026-12-04",
-    why: "the footer's npm link. The page offers the desktop app and each platform's package manager, and no npm path at all, so a link to the npm package would be a fourth channel the hero does not mention",
-    strings: ["npm"],
+    why: "the page sends people to the desktop app: one button for the visitor's build, and every other build and each platform's CLI in the dropdown beside it. The design's always-visible package-manager line would put the CLI level with the app, and its npm link a channel the page does not offer",
+    strings: ["npm", "or install from your package manager"],
   },
   {
     owner: "SITE-8",

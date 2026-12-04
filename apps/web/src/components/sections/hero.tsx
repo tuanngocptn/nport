@@ -22,11 +22,10 @@
  *   than quoted**: `pnpm licence:check` reads this file, and a comment quoting a claim is
  *   indistinguishable from the claim to anything that greps (defect 82 hit this in `i18n.ts`).
  *
- * The **downloads under the lede are the design's** (`components/downloads.tsx`): the visitor's
- * platform as the primary button, the other two beside it, both architectures named beneath, and the
- * CLI's package-manager command below that.
- *
- * The command block is the design's: a button that copies itself.
+ * **The download under the lede is ours, not the design's** (`components/downloads.tsx`, owner,
+ * 2026-12-04). The design shows three OS buttons and a package-manager command; this shows one button
+ * for the visitor's own build of the app and a dropdown with every other build and each CLI, because
+ * the page's job is getting people into the app.
  */
 
 import { HERO } from "../../content/site"

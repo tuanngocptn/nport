@@ -59,8 +59,9 @@ export interface Platform {
   readonly os: "macOS" | "Windows" | "Linux"
   /** The first build is the default when the browser does not say which architecture it runs on. */
   readonly builds: readonly [Build, Build]
-  /** The CLI from this platform's package manager. */
+  /** The CLI from this platform's package manager, and that manager's name. */
   readonly cli: string
+  readonly manager: string
 }
 
 interface Build {
@@ -71,8 +72,9 @@ interface Build {
 
 /**
  * The downloads in the hero: the desktop app per platform and architecture, and the CLI per package
- * manager. **The page offers no npm path** (owner, 2026-12-04): the app is the product, and the CLI comes
- * from the platform's own package manager.
+ * manager. **The app is what the page sends people to** (owner, 2026-12-04): the visitor's build is the
+ * one button, and everything else — other builds and the CLIs — is in the dropdown beside it. There is
+ * no npm path.
  */
 export const PLATFORMS: readonly Platform[] = [
   {
@@ -82,6 +84,7 @@ export const PLATFORMS: readonly Platform[] = [
       { target: "macos-x86_64", label: "Intel", arm: false },
     ],
     cli: "brew install nport",
+    manager: "Homebrew",
   },
   {
     os: "Windows",
@@ -90,6 +93,7 @@ export const PLATFORMS: readonly Platform[] = [
       { target: "windows-aarch64", label: "ARM64", arm: true },
     ],
     cli: "winget install nport",
+    manager: "winget",
   },
   {
     os: "Linux",
@@ -98,6 +102,7 @@ export const PLATFORMS: readonly Platform[] = [
       { target: "linux-aarch64", label: "ARM64", arm: true },
     ],
     cli: "sudo apt install nport",
+    manager: "apt",
   },
 ]
 

@@ -38,8 +38,8 @@ export const metadata = pageMetadata({
  * the product before it explains it (ADR-0084, `sections/live-demo.tsx`).
  *
  * Every section is a server component. Nothing here needs `"use client"`: the only interactivity is
- * anchor links, the copy button in `copy-command.tsx`, the platform switch in `downloads.tsx`, and the
- * theme script in `layout.tsx`.
+ * anchor links, the download button and its dropdown in `downloads.tsx`, and the theme script in
+ * `layout.tsx`.
  *
  * The four JSON-LD blocks are emitted here rather than from `layout.tsx` because three of the four
  * describe *this* page's content — `HowTo` points at `#how` and `FAQPage` at the section below.

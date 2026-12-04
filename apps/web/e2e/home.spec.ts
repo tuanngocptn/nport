@@ -93,34 +93,28 @@ test("the FAQ answers are in the HTML whether or not they are open", async ({ pa
 })
 
 /**
- * `#download` offers every platform: the visitor's as the primary link, the other two as buttons that
- * switch to theirs, both builds named, and that platform's CLI command. Walked through all three, so a
- * platform whose links or command went missing fails here rather than for the visitors on it.
+ * `#download` is one button for the visitor's own build and a dropdown holding every other choice: six
+ * app builds and three CLIs (owner, 2026-12-04). Walked through every option, so a build whose link or a
+ * CLI whose command went missing fails here rather than for the visitors on it.
  */
-test("the downloads switch between all three platforms, two builds and a CLI command each", async ({
-  page,
-}) => {
+test("the download dropdown reaches every build and every CLI", async ({ page }) => {
   await page.goto("/")
   const download = page.locator("#download")
+  const select = download.getByLabel("Other downloads")
   const { PLATFORMS, downloadUrl } = await import("../src/content/site")
 
   for (const platform of PLATFORMS) {
-    const other = download.getByRole("button", { name: platform.os, exact: true })
-    if (await other.count()) await other.click()
-
-    const primary = download.getByRole("link", { name: `Download for ${platform.os}` })
-    await expect(primary).toBeVisible()
-    const href = await primary.getAttribute("href")
-    expect(platform.builds.map((b) => downloadUrl(b.target))).toContain(href)
     for (const build of platform.builds) {
-      await expect(download.getByRole("link", { name: build.label, exact: true })).toHaveAttribute(
-        "href",
-        downloadUrl(build.target),
-      )
+      await select.selectOption(build.target)
+      await expect(
+        download.getByRole("link", { name: `Download for ${platform.os}` }),
+      ).toHaveAttribute("href", downloadUrl(build.target))
+      await expect(download).toContainText(build.label)
     }
-    await expect(download.getByRole("button", { name: platform.cli })).toBeVisible()
+    await select.selectOption(`cli-${platform.os.toLowerCase()}`)
+    await expect(download.getByRole("button", { name: new RegExp(platform.cli) })).toBeVisible()
   }
-  // The page offers no npm path (owner, 2026-12-04).
+  // The page offers no npm path.
   await expect(page.locator("body")).not.toContainText("npx")
 })
 
@@ -148,21 +142,17 @@ test("the download CTA is a card, with the supporter block nested inside it", as
 })
 
 /**
- * The install command is a copy button (defect 90).
- *
- * `docs/mockup/site/index.html` line 75 draws it as a `<button>` with a `Copy` chip; both places the site
- * shows a command rendered a bare `<pre>`, so the design's one interaction was to select text by
- * hand. Asserted by **clicking it and reading the clipboard**, because a button that looks right and
- * copies nothing is the failure worth catching — and the `$` must not come with it.
+ * A CLI choice has nothing to download, so its button copies the command (the design's copy button,
+ * defect 90). Asserted by **clicking it and reading the clipboard**, because a button that looks right
+ * and copies nothing is the failure worth catching.
  */
-test("the hero command copies itself, without the shell prompt", async ({ page, context }) => {
+test("a CLI choice copies its command", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await page.goto("/")
 
-  // Linux, whatever the runner is, so the command is known: `sudo apt install nport`.
+  // The Linux CLI, whatever the runner is, so the command is known.
   const download = page.locator("#download")
-  const linux = download.getByRole("button", { name: "Linux", exact: true })
-  if (await linux.count()) await linux.click()
+  await download.getByLabel("Other downloads").selectOption("cli-linux")
   const copy = download.getByRole("button", { name: /apt install nport/ })
   await expect(copy).toBeVisible()
   await copy.click()
@@ -241,4 +231,18 @@ test("the backdrop is its own layer, and the nav still sticks", async ({ page })
   const nav = page.locator("header").first()
   const box = await nav.boundingBox()
   expect(box?.y, "the nav did not stay at the top after scrolling").toBeLessThan(2)
+})
+
+test("the page hydrates without a React error", async ({ page }) => {
+  // A hook called conditionally in `downloads.tsx` once crashed the whole page after hydration while
+  // the prerendered HTML, and every test that read it before hydration, looked fine.
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text())
+  })
+  await page.goto("/")
+  await expect(page.getByLabel("Other downloads")).toBeVisible()
+  await page.waitForLoadState("networkidle")
+  expect(errors).toEqual([])
 })
