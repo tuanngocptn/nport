@@ -208,3 +208,17 @@ body {
     transform: translate3d(2%, -2%, 0) scale(1.08);
   }
 }
+
+/*
+ * A jump to `#download`, `#compare` and the rest lands below the sticky nav, not under it (owner,
+ * 2026-12-04: the target was hidden). The bar is 14px of padding around a ~44px pill on a wide screen;
+ * below 760 the pill wraps to two rows. `home.spec.ts` measures both against the header itself.
+ */
+html {
+  scroll-padding-top: 88px;
+}
+@media (max-width: 759.98px) {
+  html {
+    scroll-padding-top: 140px;
+  }
+}

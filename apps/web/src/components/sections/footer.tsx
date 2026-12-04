@@ -31,7 +31,7 @@ export function Footer() {
             line. The site drew none of the three — no logo file was even in `public/`, though
             `apps/desktop` has had both variants since defect 61. §10 covers all of it. */}
         <div className="flex max-w-[300px] flex-col gap-3">
-          <a href="#top" className="flex items-center gap-[9px] self-start text-text">
+          <a href="/#top" className="flex items-center gap-[9px] self-start text-text">
             <img
               src="/nport-logo-dark.png"
               alt="NPort"
@@ -83,12 +83,12 @@ export function Footer() {
             </h2>
             <ul className="mt-2 space-y-1 text-muted">
               <li>
-                <a href="#download" className="font-link hover:text-text">
+                <a href="/#download" className="font-link hover:text-text">
                   Download
                 </a>
               </li>
               <li>
-                <a href="#features" className="font-link hover:text-text">
+                <a href="/#features" className="font-link hover:text-text">
                   Features
                 </a>
               </li>

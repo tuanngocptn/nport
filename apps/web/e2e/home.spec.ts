@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 import { expect, test } from "@playwright/test"
 
 /**
@@ -50,6 +50,7 @@ test("the navbar's anchors reach the sections they name", async ({ page }) => {
     await nav.getByRole("link", { name, exact: true }).click()
     await expect(page).toHaveURL(new RegExp(`#${id}$`))
     await expect(page.locator(`#${id}`)).toBeInViewport()
+    await expectBelowTheNav(page, `#${id}`)
   }
 
   // **Above `#how`, not below `#compare`** — position is the whole of the change, and `toBeInViewport`
@@ -59,6 +60,41 @@ test("the navbar's anchors reach the sections they name", async ({ page }) => {
     page.locator("#how").boundingBox(),
   ])
   expect(download?.y, "#download is not in the hero").toBeLessThan(how?.y ?? 0)
+})
+
+/** The target's top is at or below the sticky header's bottom: in view, and not underneath it. */
+async function expectBelowTheNav(page: Page, selector: string) {
+  await expect(async () => {
+    const [target, header] = await Promise.all([
+      page.locator(selector).boundingBox(),
+      page.locator("header").first().boundingBox(),
+    ])
+    expect(target?.y ?? -1, `${selector} is under the nav`).toBeGreaterThanOrEqual(
+      (header?.y ?? 0) + (header?.height ?? 0) - 1,
+    )
+  }).toPass()
+}
+
+/**
+ * The nav and footer link to the home page's sections from every page (owner, 2026-12-04). As bare
+ * fragments they resolved against the current page, so "vs ngrok" on `/docs` went to `/docs#compare`.
+ */
+test("a section link from the docs goes back to that section of the home page", async ({
+  page,
+}) => {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto("/docs")
+    const link =
+      width >= 760
+        ? page.getByLabel("Main").getByRole("link", { name: "vs ngrok", exact: true })
+        : page.getByLabel("Main").getByRole("link", { name: "Download", exact: true })
+    const id = width >= 760 ? "compare" : "download"
+    await link.click()
+    await expect(page).toHaveURL(new RegExp(`/#${id}$`))
+    await expect(page.locator(`#${id}`)).toBeInViewport()
+    await expectBelowTheNav(page, `#${id}`)
+  }
 })
 
 test("no withheld claim reaches the page", async ({ page }) => {

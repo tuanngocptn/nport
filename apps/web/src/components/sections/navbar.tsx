@@ -76,17 +76,17 @@ export function Navbar() {
             was not. Between 640 and 760 this bar showed every link the design hides. */}
         <ul className="hidden items-center gap-5 text-muted min-[760px]:flex">
           <li>
-            <a href="#how" className="font-link hover:text-text">
+            <a href="/#how" className="font-link hover:text-text">
               How it works
             </a>
           </li>
           <li>
-            <a href="#features" className="font-link hover:text-text">
+            <a href="/#features" className="font-link hover:text-text">
               Features
             </a>
           </li>
           <li>
-            <a href="#compare" className="font-link hover:text-text">
+            <a href="/#compare" className="font-link hover:text-text">
               vs ngrok
             </a>
           </li>
@@ -137,7 +137,7 @@ export function Navbar() {
             <span className="font-coffee text-[22px] leading-none">Buy me a coffee</span>
           </a>
           <a
-            href="#download"
+            href="/#download"
             className="rounded-pill bg-linear-to-b from-green-hi to-green-lo px-4 py-2 font-semibold text-on-accent shadow-green"
           >
             Download
