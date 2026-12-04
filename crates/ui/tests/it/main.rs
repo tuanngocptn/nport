@@ -2,6 +2,7 @@
 //! way a screen reader sees it (spec §6.2). One binary, one module per area — photocraft's layout.
 
 mod backend;
+mod demo;
 mod history;
 mod inspector;
 mod new_tunnel;

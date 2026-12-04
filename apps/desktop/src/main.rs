@@ -59,7 +59,7 @@ fn main() {
                 canvas,
                 eframe::WebOptions::default(),
                 Box::new(|cc| {
-                    let backend = Demo(nport_ui::backend::Fake::new());
+                    let backend = nport_ui::backend::Demo::new();
                     let mut app = nport_ui::App::boot(cc, Box::new(backend));
                     app.shell.embed = true;
                     Ok(Box::new(app))
@@ -67,27 +67,4 @@ fn main() {
             )
             .await;
     });
-}
-
-/// The `Fake` backend, plus what the real edge does a moment after a start: four connections up.
-/// Without it a demo tunnel would sit at "connecting" forever.
-#[cfg(target_arch = "wasm32")]
-struct Demo(nport_ui::backend::Fake);
-
-#[cfg(target_arch = "wasm32")]
-impl nport_ui::backend::Backend for Demo {
-    fn send(&mut self, request: nport_ui::backend::Request) {
-        self.0.send(request);
-        let started = match self.0.state().inbox.last() {
-            Some(nport_ui::backend::Msg::Started(Ok(t))) => Some(t.subdomain.clone()),
-            _ => None,
-        };
-        if let Some(subdomain) = started {
-            self.0.connect_all(&subdomain, "SIN");
-        }
-    }
-
-    fn poll(&mut self) -> Vec<nport_ui::backend::Msg> {
-        self.0.poll()
-    }
 }

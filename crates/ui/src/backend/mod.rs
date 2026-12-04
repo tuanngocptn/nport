@@ -4,6 +4,7 @@
 //! Two implementations: [`real::Real`] runs `nport_core` on a tokio runtime thread, and [`Fake`]
 //! answers from the old app's stub fixtures, synchronously, so a kittest frame sees the answer.
 
+mod demo;
 mod fake;
 #[cfg(feature = "native")]
 mod history;
@@ -11,6 +12,7 @@ mod history;
 pub mod real;
 pub mod stars;
 
+pub use demo::Demo;
 pub use fake::Fake;
 pub use nport_contract::{
     ErrorCode, MetaResponse, NetworkCapacity, Node, NodeListResponse, NodeStatus,
