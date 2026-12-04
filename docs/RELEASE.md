@@ -7,6 +7,7 @@ Two artifacts, two tag namespaces, **one number**. That is not self-evident, so 
 | CLI (`nport`) | `3.x.y` from `apps/cli/Cargo.toml` | `cli-v3.x.y` | tag push |
 | API | `3.x.y` from `apps/cli/Cargo.toml` | `v3.x.y` | the `Release` workflow |
 | Desktop app | `3.x.y` from `apps/desktop/Cargo.toml` | `desktop-v3.x.y` | `pnpm desktop:release` on the release Mac |
+| Operators' nodes | `NODE_VERSION` in `apps/node/wrangler.jsonc` | `node-v3.x.y` | `pnpm node:release` on the release Mac |
 
 **Thirteen places carry that number and `scripts/next-version.mjs` writes all thirteen**: the `[package] version` of `apps/cli`, `crates/cli`, `crates/core`, `crates/protocol`, `crates/contract`, `crates/ui` and `apps/desktop`; the five internal requirements in the root `Cargo.toml`'s `[workspace.dependencies]`, which pin `version` as well as `path` because `deny.toml` refuses a wildcard; and `NODE_VERSION` in `apps/node/wrangler.jsonc`. `crates/xtask` stays `0.0.0` — a build tool, never published — and so does every `package.json`, all private members.
 
@@ -132,6 +133,19 @@ and Linux (x86_64 and ARM) at the tag, signs all six, creates `desktop-v3.x.y`, 
 launch.
 
 **Rollback** is publishing a higher version: the app never installs an older one.
+
+## Operators' nodes
+
+Every operator's node installs `node-stable` by itself within five minutes (ADR-0097), so **publish
+only a version staging has already run**: a broken one reaches every node at once. On the release
+Mac, with the update key in the Keychain from the desktop step: `git checkout v3.x.y`, then
+`pnpm node:release`. It builds the gateway and the node, signs the bundle, creates `node-v3.x.y`, and
+replaces `latest.json` on `node-stable` last. NPort's own nodes are not among them: `deploy.yml`
+passes `AUTO_UPDATE:false`.
+
+A release that adds a binding, a secret, a var or a Durable Object migration is published the same
+way, and nodes decline it and log `release needs a manual deploy`. Tell operators. **Rollback** is a
+higher version, as for the desktop.
 
 ## API
 

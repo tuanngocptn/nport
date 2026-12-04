@@ -109,6 +109,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0094 | A node reads its record budget from the zone's plan, and reports its per-source limits | Accepted, **amends 0052** · decided by the project owner |
 | 0095 | The gateway's hostname is the operator's choice; tunnels stay one label under the zone | Accepted · decided by the project owner |
 | 0096 | A node's id is derived from its domain, never configured | Accepted · decided by the project owner |
+| 0097 | Nodes update themselves from a signed release, on by default | Accepted · decided by the project owner |
 
 ---
 
@@ -3140,3 +3141,51 @@ an id. *The full 64-character hash, shown as 8*: the length cap, the clients' di
 prefix-matching `--node` would all change, for uniqueness 8 characters already give (32 bits, about
 one in ten million across a few hundred nodes; the registry refuses a collision as `id-taken`).
 *Keeping `NODE_ID` as an optional override*: two ways to name a node, which is what this removes.
+
+## ADR-0097 — Nodes update themselves from a signed release, on by default
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** Anyone may run a node (ADR-0076), in their own Cloudflare account. The only upgrade
+path was `git pull && wrangler deploy` by hand (`docs/SELF_HOSTING.md` § Upgrading), so every
+release depended on the owner reaching every operator, and the owner has no channel to them. Nothing
+can call into an operator's account, and the registry never calls a node (ADR-0049), so a node has
+to ask for updates itself.
+
+**Decision.**
+
+- **The node polls.** On every cron tick it reads `latest.json` from the fixed prerelease
+  `node-stable`. When that names a newer `x.y.z`, it uploads the new gateway and then the new node
+  through the Workers API, using the operator's own `CF_API_TOKEN`. Release to running takes one
+  tick, five minutes at most. It runs in a Durable Object, like the registration solve (defect 208).
+- **Trust.** The desktop's update key (ADR-0082), with the message
+  `nport-node-update\n{version}\n{sha256}\n` so neither app's signature verifies for the other. The
+  signature is checked before downloading, the hash after. `pnpm node:release` signs on the Mac
+  holding the key and runs at a tag that has already been on staging.
+- **On by default.** The setup token gains **Workers Scripts: Edit**. `AUTO_UPDATE=false` turns
+  updates off, and so does a token without that permission (logged on every tick). NPort's own
+  deploys pass `--var AUTO_UPDATE:false`, because they take what `deploy.yml` ships, candidates
+  included.
+- **An operator's configuration survives.** The upload keeps every binding type the script already
+  has (`keep_bindings`), and sends observability, logpush and tail consumers back as it read them.
+- **It refuses rather than breaks.** It writes only over a script with the `SUBDOMAIN_LEASE` Durable
+  Object, and over a gateway whose `NODE` service points at that script; the names are
+  `NODE_SCRIPT_NAME` and `GATEWAY_SCRIPT_NAME`, defaulting to `nport-node` and `nport-gateway`. A
+  release whose code requires a binding the deployment lacks, or a Durable Object migration it has
+  not applied, is not installed, and the node logs that it needs a manual deploy.
+
+**Consequences.**
+
+- **Whoever holds the update key runs code in every operator's account, with their token.**
+  Operators accept that by keeping the default; `docs/SELF_HOSTING.md` says so where the permission
+  is asked for. Losing the key stops updates, and leaking it is a takeover of every node.
+- **A broken release breaks every node within five minutes**, and if it breaks the cron, no node
+  can fix itself. Staging is the only gate in front of `node-stable`.
+- **A release that adds a secret, var, binding or Durable Object reaches no node by itself.**
+  Operators deploy it by hand. That is one message per breaking release, not one per release.
+- `NODE_VERSION` now reports the build a node is actually running.
+
+**Rejected.** *A GitHub Action in each operator's fork*: the operator still keeps a fork and their
+config in it, which is the manual work this removes. *Signing in CI*: anyone who compromised CI or
+HCP could then push code into every node. *Applying migrations automatically*: they are forward-only
+(`docs/RELEASE.md`), and a mistake in someone else's account is one nobody is watching for.

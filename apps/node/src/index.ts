@@ -27,6 +27,7 @@ import {
 import { metaRoute } from "./routes/meta"
 import { tunnelsRoute } from "./routes/tunnels"
 import type { Env, Variables } from "./types"
+import { UPDATER_INSTANCE } from "./update"
 
 export { Registry } from "./do/registry"
 export { SourceQuota } from "./do/source-quota"
@@ -129,7 +130,7 @@ export default {
   fetch: app.fetch,
 
   /**
-   * Two jobs, in this order: reconcile, then re-announce.
+   * Three jobs, in this order: reconcile, re-announce, then self-update (`src/update.ts`).
    *
    * **Reconciliation** reaps orphaned tunnels with no lease. Expiry itself is driven by each lease's
    * own alarm, so throughput scales with tunnel count rather than with cron frequency (v2 capped at
@@ -150,5 +151,12 @@ export default {
     // reason is right there — a cron that threw here would abandon nothing, but a future edit that
     // let it throw *before* the sweep would.
     await registerWithRegistry(env)
+    // Last, because a successful update replaces the code running this (ADR-0097). In a Durable
+    // Object for its CPU, like the registration solve; `selfUpdate` never throws, the RPC can.
+    try {
+      await env.REGISTRY.get(env.REGISTRY.idFromName(UPDATER_INSTANCE)).selfUpdate()
+    } catch (error) {
+      console.error("node update failed", { error: String(error) })
+    }
   },
 }

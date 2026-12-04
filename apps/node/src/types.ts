@@ -59,6 +59,21 @@ interface NodeIdentity {
   NODE_VERSION?: string
 }
 
+/**
+ * Self-update (ADR-0097). **All optional, and absent means on** with the default script names.
+ *
+ * A Worker cannot learn its own script name, so the two names are told to it; the updater refuses
+ * to touch a script that does not look like an NPort node or gateway (`src/update.ts`).
+ */
+interface SelfUpdate {
+  /** `"false"` stops this node replacing its own code. NPort's own deploys set it (`deploy.yml`). */
+  AUTO_UPDATE?: string
+  /** This Worker's script name, when `name` in `wrangler.jsonc` is not `nport-node`. */
+  NODE_SCRIPT_NAME?: string
+  /** The gateway's script name, when it is not `nport-gateway`. */
+  GATEWAY_SCRIPT_NAME?: string
+}
+
 /** Plain values from `wrangler.jsonc` § vars. Strings, because Workers vars are strings. */
 interface Vars {
   LEASE_TTL_SECONDS: number
@@ -78,7 +93,7 @@ interface Vars {
   MAX_CREATES_PER_HOUR_PER_SOURCE: number
 }
 
-export interface Env extends Secrets, Vars, NodeIdentity, DevOnly {
+export interface Env extends Secrets, Vars, NodeIdentity, SelfUpdate, DevOnly {
   // Parameterized so the stubs expose their classes' methods. Without the type argument every
   // Durable Object call would be typed `unknown` and a renamed method would fail at runtime rather
   // than at `tsc`. Inline `import(...)` rather than a top-level one because both classes import

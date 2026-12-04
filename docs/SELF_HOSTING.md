@@ -33,12 +33,18 @@ You become responsible for: your Cloudflare bill, your own abuse controls and ca
 
 ### 1. API token
 
-Create a scoped token with exactly two permissions, both set to **Edit**:
+Create a scoped token with exactly three permissions, all set to **Edit**:
 
 | Permission group | Policy resource |
 | --- | --- |
 | Cloudflare Tunnel | Entire Account |
+| Workers Scripts | Entire Account |
 | DNS | your zone |
+
+**Workers Scripts is what lets your node update itself** (ADR-0097, § Upgrading). With it, NPort
+releases run on your account without you doing anything, and **whoever holds NPort's update key can
+run code in your account, using this token**. Leave it out, or set `AUTO_UPDATE` to `"false"`, and
+you upgrade by hand.
 
 They sit in **different policies**, because a policy's resource selector decides which groups it
 offers: an Entire Account policy lists no zone permissions at all. Add the account one, then
@@ -52,9 +58,9 @@ account it belongs to, so `CF_ACCOUNT_ID` below is not optional.
 
 **Do not use the Global API Key.** It grants full account control, and unlike v2, v3 does not accept it.
 
-These are the same two permissions this project's own deployment gives the Worker
-(`docs/DEPLOYMENT.md` § 2b) — they are the entire Cloudflare surface `apps/node` touches. If one list
-changes, the other is wrong. **Only `apps/node` gets the token**; the gateway holds no Cloudflare
+Tunnel and DNS are the permissions this project's own deployment gives the Worker
+(`docs/DEPLOYMENT.md` § 2b), which updates only through `deploy.yml` and so has no Workers Scripts
+permission. If the Tunnel and DNS part of one list changes, the other is wrong. **Only `apps/node` gets the token**; the gateway holds no Cloudflare
 credential, which is the point of putting it in front — it terminates every public request and cannot
 provision anything.
 
@@ -261,12 +267,26 @@ not been tested for the case that actually happens.
 
 ## Upgrading
 
+**Your node does it by itself.** Every five minutes it checks NPort's `node-stable` release. When
+there is a newer version, the node verifies its signature and uploads the new gateway and node over
+your two Workers. Your vars, secrets and Durable Objects stay as they are. Logs say `node updated`, or
+why the node did not update:
+
+| Log line | What to do |
+| --- | --- |
+| `the API token lacks Workers Scripts: Edit` | Add it (§ 1), or set `AUTO_UPDATE` to `"false"` |
+| `scripts are not this node and its gateway` | You renamed the Workers: set `NODE_SCRIPT_NAME` and `GATEWAY_SCRIPT_NAME` in `apps/node/wrangler.jsonc` § vars |
+| `release needs a manual deploy` | The release adds a binding or a Durable Object migration. Upgrade by hand, below |
+
+**By hand**, when a release needs it or you have turned updates off:
+
 ```bash
 git pull && pnpm install
 cd apps/node && pnpm wrangler deploy
 cd ../gateway && pnpm wrangler deploy
 ```
 
-Node first, gateway second — the same order as the first deploy, for the same reason.
+Node first, gateway second — the same order as the first deploy, for the same reason. After that the
+node updates itself again.
 
 Read the changelog for `api` and `protocol` scopes first. A `protocol` change may require your users to upgrade their CLI, and raising `MIN_CLIENT_VERSION` is how you tell them.

@@ -31,6 +31,7 @@
 import { nodeIdFor } from "@nport/contract"
 
 import type { Env } from "./types"
+import { buildVersion } from "./update"
 
 /** The `Registry` instance that only solves challenges — never `"global"`, which holds the index. */
 export const SOLVER_INSTANCE = "pow-solver"
@@ -95,7 +96,8 @@ export function resolveIdentity(env: Env): Resolution {
       domain: String(env.CF_DOMAIN),
       // Display-only in the contract, so an unset value is a cosmetic gap rather than a reason to
       // refuse to register.
-      version: env.NODE_VERSION?.trim() || "unknown",
+      // The build's own version once it has self-updated (ADR-0097); the var is only what was deployed.
+      version: buildVersion(env) ?? "unknown",
       registryUrl: registryUrl as string,
     },
   }
