@@ -179,6 +179,10 @@ fn the_data_dir_is_the_old_apps_on_every_os() {
         ),
         Some(PathBuf::from(r"C:\Users\me\AppData\Roaming").join("link.nport.desktop"))
     );
+    // Unix paths below: `/xdg` is not absolute on a Windows host, and `join` writes a backslash there.
+    if !cfg!(unix) {
+        return;
+    }
     assert_eq!(
         data_dir(
             &env(&[("HOME", "/home/me"), ("XDG_DATA_HOME", "/xdg")]),
