@@ -26,6 +26,7 @@ import { execFileSync } from "node:child_process"
 import { createHash, sign } from "node:crypto"
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
+import { pathToFileURL } from "node:url"
 
 import { readUpdateKey } from "./lib/update-key.mjs"
 import { loadWranglerConfig, ROOT } from "./lib/wrangler-config.mjs"
@@ -40,14 +41,14 @@ const sh = (cmd, argv) => execFileSync(cmd, argv, { cwd: ROOT, encoding: "utf8" 
 const run = (cmd, argv) => execFileSync(cmd, argv, { cwd: ROOT, stdio: "inherit" })
 
 /** Every name in an app's `REQUIRED_SECRETS`, `REQUIRED_VARS` and `REQUIRED_BINDINGS`. */
-function requiredNames(app) {
+export function requiredNames(app) {
   const source = readFileSync(join(ROOT, `apps/${app}/src/env.ts`), "utf8")
   const lists = [...source.matchAll(/const REQUIRED_(SECRETS|VARS|BINDINGS) = \[([^\]]*)\]/g)]
   if (lists.length !== 3) throw new Error(`apps/${app}/src/env.ts: expected three REQUIRED_* lists`)
   return lists.flatMap(([, , body]) => [...body.matchAll(/"([A-Z0-9_]+)"/g)].map((m) => m[1]))
 }
 
-function build(app, version, out) {
+export function build(app, version, out) {
   const dir = join(out, app)
   run("pnpm", [
     "--filter",
@@ -157,7 +158,9 @@ function publish() {
   console.log(`\nPublished node ${version}. Nodes install it within five minutes.`)
 }
 
-if (process.argv.includes("--selftest")) {
+// Imported, it only lends `build` and `requiredNames`: a staging test builds the same bundle.
+const main = import.meta.url === pathToFileURL(process.argv[1] ?? "").href
+if (main && process.argv.includes("--selftest")) {
   const message = signedMessage("3.1.0", "ab")
   if (message !== "nport-node-update\n3.1.0\nab\n") throw new Error(message)
   const node = requiredNames("node")
@@ -166,6 +169,6 @@ if (process.argv.includes("--selftest")) {
     throw new Error(`requires lists look wrong: ${node} / ${gateway}`)
   }
   console.log("node-release: the signed message matches the node's, requires:", { node, gateway })
-} else {
+} else if (main) {
   publish()
 }
