@@ -17,7 +17,6 @@ const COMPLETE = {
   POW_DIFFICULTY_BITS: 20,
   POW_MAX_DIFFICULTY_BITS: 26,
   MAX_CONCURRENT_PER_SOURCE: 3,
-  MAX_CONCURRENT_PER_NETWORK: 50,
   MAX_CREATES_PER_HOUR_PER_SOURCE: 20,
   // Object bindings. Presence is all that is checked, so a marker suffices.
   SUBDOMAIN_LEASE: {},
@@ -77,6 +76,6 @@ describe("missingBindings", () => {
 
   it("lists every missing binding, not just the first", () => {
     // An operator fixing one at a time is a slow way to learn there were eighteen.
-    expect(missingBindings({}).length).toBe(18)
+    expect(missingBindings({}).length).toBe(17)
   })
 })

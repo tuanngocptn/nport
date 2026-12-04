@@ -169,7 +169,7 @@ Abuse: see below.
 
 Signals: create rate far above baseline, concentrated ASNs, subdomains matching phishing patterns, short-lived tunnels churning names.
 
-Levers in escalation order: raise PoW difficulty (fastest, no deploy if it is a var); lower per-source concurrent and hourly caps, or `MAX_CONCURRENT_PER_NETWORK`; tighten the zone rate-limiting rule; add patterns to the reserved deny list; block ASNs at the zone. Lowering `MAX_ACTIVE_TUNNELS` is a last resort — it hurts legitimate users equally.
+Levers in escalation order: raise PoW difficulty (fastest, no deploy if it is a var); lower per-source concurrent and hourly caps; tighten the zone rate-limiting rule; add patterns to the reserved deny list; block ASNs at the zone. Lowering `MAX_ACTIVE_TUNNELS` is a last resort — it hurts legitimate users equally.
 
 ### Stuck lease / force-release
 

@@ -70,6 +70,5 @@ async function echo(service: string, request: Request): Promise<Response> {
     path: new URL(request.url).pathname,
     requestId: request.headers.get("x-nport-request-id"),
     sourceHash: request.headers.get("x-nport-source-hash"),
-    networkHash: request.headers.get("x-nport-network-hash"),
   })
 }

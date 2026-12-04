@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from "vitest"
 
-import { networkHash, sourceHash, sourcePrefix } from "./ip-hash"
+import { sourceHash, sourcePrefix } from "./ip-hash"
 
 const SECRET = "test-ip-hash-secret"
 
@@ -136,19 +136,5 @@ describe("sourceHash", () => {
     // Rotating the secret invalidates every stored value at once, which is the intended behaviour.
     const before = await sourceHash(SECRET, "203.0.113.10")
     expect(await sourceHash("a-different-secret", "203.0.113.10")).not.toBe(before)
-  })
-})
-
-describe("networkHash", () => {
-  it("is absent without an ASN, so no caller is pooled into a network of 'unknown'", async () => {
-    expect(await networkHash(SECRET, undefined)).toBeUndefined()
-  })
-
-  it("is one value per ASN, distinct from any source hash", async () => {
-    const network = await networkHash(SECRET, 64500)
-    expect(network).toBe(await networkHash(SECRET, 64500))
-    expect(network).not.toBe(await networkHash(SECRET, 64501))
-    expect(network).not.toBe(await sourceHash(SECRET, "203.0.113.10", 64500))
-    expect(network).toMatch(/^[0-9a-f]{32}$/)
   })
 })

@@ -59,9 +59,7 @@ The minimum-version gate exists because we now own the connector protocol: if Cl
 
 `GET /v1/health` is exempt from all of it: an uptime monitor sends no NPort headers, and it must be able to tell a running-but-misconfigured deployment from a dead one.
 
-**`x-nport-request-id`, `x-nport-source-hash` and `x-nport-network-hash` are internal.** The gateway overwrites or drops all three on every forward, so sending them does nothing — a caller who could choose their own source hash would adopt any identity and walk past every per-source cap at once. They are not in `packages/contract` for that reason.
-
-A `CONCURRENCY_LIMIT` refused by the per-network cap rather than the caller's own carries `details.scope: "network"` (ADR-0079); closing one of your own tunnels may not free a slot then, because others on your network hold them.
+**`x-nport-request-id` and `x-nport-source-hash` are internal.** The gateway overwrites both on every forward, so sending them does nothing — a caller who could choose their own source hash would adopt any identity and walk past every per-source cap at once. They are not in `packages/contract` for that reason.
 
 ## Lifecycle
 

@@ -196,7 +196,7 @@ export const ERRORS = {
     message: "You already have the maximum number of open tunnels.",
     cause: "Too many simultaneous leases from this source",
     action: "Close an existing tunnel",
-    details: ["limit", "scope"],
+    details: ["limit"],
   },
   CREATE_QUOTA_EXCEEDED: {
     origin: "server",

@@ -50,7 +50,7 @@ Four consumers reference these codes, which is why they live in one registry rat
 | `LEASE_EXPIRED` | 410 | no | — | The lease existed but has expired | Create a new tunnel |
 | `CLIENT_TOO_OLD` | 426 | no | `minimumVersion` | Below `MIN_CLIENT_VERSION` | Upgrade. `details.minimumVersion` says the floor |
 | `POW_REQUIRED` | 428 | no | — | Create attempted with no challenge | Client bug — fetch `/v1/challenge` first |
-| `CONCURRENCY_LIMIT` | 429 | yes | `limit`, `scope` | Too many simultaneous leases from this source | Close an existing tunnel |
+| `CONCURRENCY_LIMIT` | 429 | yes | `limit` | Too many simultaneous leases from this source | Close an existing tunnel |
 | `CREATE_QUOTA_EXCEEDED` | 429 | yes | `resetAt` | Hourly create cap for this source | Honour `Retry-After`; `details.resetAt` |
 | `RATE_LIMITED` | 429 | yes | `retryAfter` | Per-source request limit exceeded | Honour `Retry-After` |
 | `INTERNAL` | 500 | yes | — | Unhandled. Never leaks detail | Report with `requestId` |

@@ -38,7 +38,6 @@ interface Echo {
   path: string
   requestId: string | null
   sourceHash: string | null
-  networkHash: string | null
 }
 
 /**
@@ -132,34 +131,6 @@ describe("the forwarded headers", () => {
     ).json()) as Echo
     expect(echo.sourceHash).not.toBe(forged)
     expect(echo.sourceHash).toBeTruthy()
-  })
-
-  it("drops a network hash the caller tried to choose", async () => {
-    // Same hole as the source hash: a chosen network would dodge the per-network cap. With no ASN on
-    // the request there is no network to forward, so the forged one must not survive either.
-    const echo = (await (
-      await call("/v1/meta", { headers: { "x-nport-network-hash": "forged" } })
-    ).json()) as Echo
-    expect(echo.networkHash).toBeNull()
-  })
-
-  it("forwards one network hash for two addresses on the same ASN", async () => {
-    const on = async (ip: string, asn: number) =>
-      (await (
-        await SELF.fetch("https://api.nport.link/v1/meta", {
-          headers: { "cf-connecting-ip": ip, ...UA, "x-nport-network-hash": "forged" },
-          cf: { asn },
-        })
-      ).json()) as Echo
-    const one = await on("203.0.113.1", 64500)
-    const two = await on("203.0.113.2", 64500)
-    const other = await on("203.0.113.3", 64501)
-    expect(one.networkHash).toBeTruthy()
-    expect(one.networkHash).not.toBe("forged")
-    expect(one.networkHash).not.toContain("64500")
-    expect(two.networkHash).toBe(one.networkHash)
-    expect(one.sourceHash).not.toBe(two.sourceHash)
-    expect(other.networkHash).not.toBe(one.networkHash)
   })
 
   it("gives two different callers two different hashes", async () => {

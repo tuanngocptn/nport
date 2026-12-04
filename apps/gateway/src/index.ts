@@ -1,7 +1,6 @@
 import {
   ApiError,
   envelope,
-  FORWARDED_NETWORK_HASH,
   FORWARDED_REQUEST_ID,
   FORWARDED_SOURCE_HASH,
   retryAfterSeconds,
@@ -107,11 +106,7 @@ app.onError((error, context) => {
  */
 async function forward(
   service: ServiceBinding | undefined,
-  context: {
-    req: { raw: Request }
-    env: Env
-    get: (key: "requestId" | "sourceHash" | "networkHash") => string | undefined
-  },
+  context: { req: { raw: Request }; env: Env; get: (key: "requestId" | "sourceHash") => string },
   name: string,
 ): Promise<Response> {
   if (service === undefined) {
@@ -122,15 +117,10 @@ async function forward(
   }
 
   const forwarded = new Request(context.req.raw)
-  forwarded.headers.set(FORWARDED_REQUEST_ID, context.get("requestId") ?? "")
+  forwarded.headers.set(FORWARDED_REQUEST_ID, context.get("requestId"))
   // Absent on `/v1/health`, which the rate limiter skips — and which never reaches this function.
   const hash = context.get("sourceHash")
   if (hash) forwarded.headers.set(FORWARDED_SOURCE_HASH, hash)
-  // **Deleted before it is set**, because it is the one forwarded header that can be absent: a caller
-  // who sent their own would otherwise pick a fresh network per request and never meet the cap.
-  forwarded.headers.delete(FORWARDED_NETWORK_HASH)
-  const network = context.get("networkHash")
-  if (network) forwarded.headers.set(FORWARDED_NETWORK_HASH, network)
 
   return service.fetch(forwarded)
 }

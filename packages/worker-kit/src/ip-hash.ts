@@ -150,17 +150,6 @@ export async function sourceHash(secret: string, ip: string, asn?: number): Prom
   return keyedHex(secret, `${sourcePrefix(ip)}|${asn ?? ""}`)
 }
 
-/**
- * The caller's **network**: `HMAC("asn|" + asn)`, or `undefined` when Cloudflare reported no ASN.
- *
- * A second, coarser identity for one cap: a source that hops addresses (a VPN, a pool of proxies) is a
- * new source every hop, but stays inside a handful of networks. The prefix keeps it from ever equalling
- * a `sourceHash`, whose material starts with an address.
- */
-export async function networkHash(secret: string, asn?: number): Promise<string | undefined> {
-  return asn === undefined ? undefined : keyedHex(secret, `asn|${asn}`)
-}
-
 async function keyedHex(secret: string, material: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     "raw",

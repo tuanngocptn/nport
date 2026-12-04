@@ -90,7 +90,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0076 | Anyone may run a node and list it, by proving their domain; the registry stays private | Accepted, **supersedes 0055 and 0059** · decided by the project owner |
 | 0077 | The relay is removed; the Cloudflare connector is the only data plane | Accepted, **supersedes 0066 and 0069** · decided by the project owner |
 | 0078 | The whole repository is published, under one licence | Accepted, **amends 0068, 0075 and 0076** · **amended by 0080** · decided by the project owner |
-| 0079 | One machine stays at three tunnels: IPv4 only, mapped addresses folded, a per-network cap, PoW priced by load | Accepted, **amends 0028 and 0033** · decided by the project owner |
+| 0079 | One machine stays at three tunnels: IPv4 only, mapped addresses folded, PoW priced by load | Accepted, **amends 0028 and 0033** · decided by the project owner |
 | 0080 | One public repository: work, CI and deploys all happen in `tuanngocptn/nport` | Accepted, **supersedes 0057, 0058 and 0075**, **amends 0078** · decided by the project owner |
 
 ---
@@ -2564,7 +2564,7 @@ source, so ADR-0068's "not open source" and `pnpm licence:check` still hold.
   is one source holding many addresses, and that is the same whether or not the code is visible.
 - `nport-server` remains where work happens, with its history; the public copy is regenerated from it.
 
-## ADR-0079 — One machine stays at three tunnels: IPv4 only, mapped addresses folded, a per-network cap, PoW priced by load
+## ADR-0079 — One machine stays at three tunnels: IPv4 only, mapped addresses folded, PoW priced by load
 
 **Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · **Amends** ADR-0028 ·
 **Amends** ADR-0033
@@ -2576,31 +2576,29 @@ IPv4-mapped address keyed differently from the plain IPv4; and through a VPN or 
 address per create. Proof of work priced only the caller's own history, so a flood spread across many
 sources paid the floor until the node was full.
 
-**Decision.** Four changes, all server-side (invariant 3):
+**Decision.** Three changes, all server-side (invariant 3):
 
 1. **The zone serves IPv4 only** — `cloudflare_zone_setting.ipv6 = "off"` in `infra/terraform`.
 2. **`::ffff:a.b.c.d` keys as `a.b.c.d`** in `sourcePrefix` (`packages/worker-kit/src/ip-hash.ts`).
-3. **A per-network cap.** The gateway forwards `x-nport-network-hash = HMAC("asn|" + asn)` when
-   Cloudflare reports an ASN, and drops any value a caller sent. The node reserves a slot in the
-   `SourceQuota` named `net:<hash>` as well as the caller's own, up to `MAX_CONCURRENT_PER_NETWORK`
-   (50 in production, 30 on staging), on both `POST /v1/tunnels` and the v2 shim; the lease releases
-   both. A refusal is `CONCURRENCY_LIMIT` with `details.scope: "network"`. No hourly cap per network:
-   the per-source one already bounds churn.
-4. **Proof of work rises with load.** `GET /v1/challenge` also reads the `Registry`'s capacity and
+3. **Proof of work rises with load.** `GET /v1/challenge` also reads the `Registry`'s capacity and
    adds one bit per tenth of capacity past half full, up to `POW_MAX_DIFFICULTY_BITS`.
 
 **Consequences.**
 
 - One machine on one address, or on one address per family, gets three. That is the property asked
   for, and it is now tested at each layer.
-- **Everyone on one ISP shares the network cap.** Fifty concurrent tunnels per ASN is generous for
-  today's traffic and will not be for a large mobile carrier; raise it before it bites, and watch for
-  `scope: "network"` refusals.
-- **A pool spread across many ASNs is still many sources.** Without accounts there is no machine
-  identity to key on; what bounds that attacker is the load-priced proof of work and the global cap.
+- **A VPN or proxy pool is still many sources**, three tunnels per address. Without accounts there is
+  no machine identity to key on; what bounds that attacker is the load-priced proof of work and the
+  global cap.
 - **IPv6-only clients can no longer reach the API.** They are rare, and NAT64 serves them.
 - **Every challenge is one more Durable Object read**, of the node's singleton `Registry`. Creates
   already hit it; challenges are rate-limited at the gateway.
+
+**Rejected.** *A per-network cap* — `HMAC(asn)` forwarded by the gateway and a shared `SourceQuota`
+holding everyone on one ASN to 30. It was built, tested and deployed to staging the same day, then
+removed by the owner: the rule is **one person, three tunnels**, and that cap also refused the
+eleventh real user on Viettel in another city. A large ISP is most of Vietnam's users, so it would
+have refused real people long before it refused an abuser.
 
 ## ADR-0080 — One public repository: work, CI and deploys all happen in `tuanngocptn/nport`
 

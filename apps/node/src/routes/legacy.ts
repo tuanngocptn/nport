@@ -45,7 +45,6 @@
 import { checkSubdomain, checkSubdomainShape, MAX_INPUT_LENGTH } from "@nport/contract"
 import { Hono } from "hono"
 
-import { NETWORK_CREATES_PER_HOUR, networkQuotaName } from "../do/source-quota"
 import type { ClaimResult } from "../do/subdomain-lease"
 import { generateSubdomain } from "../domain/generated-name"
 import { hashOwnerToken, mintOwnerToken } from "../domain/owner-token"
@@ -128,13 +127,7 @@ export const legacyRoute = new Hono<App>()
     }
 
     const ipHash = context.get("sourceHash")
-    const networkHash = context.get("networkHash")
     const quota = env.SOURCE_QUOTA.get(env.SOURCE_QUOTA.idFromName(ipHash))
-    const network =
-      networkHash === undefined
-        ? undefined
-        : env.SOURCE_QUOTA.get(env.SOURCE_QUOTA.idFromName(networkQuotaName(networkHash)))
-    const held = network === undefined ? [quota] : [quota, network]
     const registry = env.REGISTRY.get(env.REGISTRY.idFromName("global"))
 
     // Same per-source caps as `/v1`. They are the only hard limit this path has, since it cannot ask for
@@ -144,15 +137,7 @@ export const legacyRoute = new Hono<App>()
       maxConcurrent: Number(env.MAX_CONCURRENT_PER_SOURCE),
       maxPerHour: Number(env.MAX_CREATES_PER_HOUR_PER_SOURCE),
     })
-    const shared =
-      reserved.ok && network !== undefined
-        ? await network.reserve(pending, {
-            maxConcurrent: Number(env.MAX_CONCURRENT_PER_NETWORK),
-            maxPerHour: NETWORK_CREATES_PER_HOUR,
-          })
-        : reserved
-    if (!reserved.ok || !shared.ok) {
-      if (reserved.ok) await release([quota], pending)
+    if (!reserved.ok) {
       const { body: payload, status } = legacyError(
         "Too many tunnels from this network. Please close one, or wait, and try again.",
         429,
@@ -161,7 +146,7 @@ export const legacyRoute = new Hono<App>()
     }
 
     if (!(await registry.hasCapacity(Number(env.MAX_ACTIVE_TUNNELS)))) {
-      await release(held, pending)
+      await release(quota, pending)
       const { body: payload, status } = legacyError(
         "NPort is at capacity. Please try again shortly.",
         503,
@@ -181,7 +166,6 @@ export const legacyRoute = new Hono<App>()
         subdomain: candidate,
         ownerTokenHash,
         ipHash,
-        ...(networkHash === undefined ? {} : { networkHash }),
         clientVersion: LEGACY_CLIENT_VERSION,
         legacy: true,
       })
@@ -191,7 +175,7 @@ export const legacyRoute = new Hono<App>()
     }
 
     if (!result.ok) {
-      await release(held, pending)
+      await release(quota, pending)
       const { body: payload, status } = legacyError(
         legacyMessageFor(result.code, chosen ?? requested ?? "your tunnel"),
         result.code === "SUBDOMAIN_IN_USE" || result.code === "DNS_CONFLICT" ? 409 : 502,
@@ -200,7 +184,7 @@ export const legacyRoute = new Hono<App>()
     }
 
     if (chosen === undefined) {
-      await release(held, pending)
+      await release(quota, pending)
     }
 
     // Exactly v2's success body. `expiresAt` and `ownerToken` are deliberately absent: a 2.x client would
@@ -292,14 +276,12 @@ async function readBody(request: Request): Promise<LegacyBody | undefined> {
 
 /** Frees a reservation without letting bookkeeping turn a real answer into a 500. */
 async function release(
-  quotas: readonly { releaseReservation(name: string): Promise<void> }[],
+  quota: { releaseReservation(name: string): Promise<void> },
   name: string,
 ): Promise<void> {
-  for (const quota of quotas) {
-    try {
-      await quota.releaseReservation(name)
-    } catch (error) {
-      console.error("legacy shim could not release a reserved quota slot", { error: String(error) })
-    }
+  try {
+    await quota.releaseReservation(name)
+  } catch (error) {
+    console.error("legacy shim could not release a reserved quota slot", { error: String(error) })
   }
 }
