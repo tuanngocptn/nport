@@ -53,6 +53,13 @@ async function settled(page: import("@playwright/test").Page) {
     undefined,
     { polling: 250 },
   )
+  // **A fractional height never converges either.** The error page is 1182.22px tall, and a
+  // full-page capture rounds that to 1181 on one shot and 1182 on the next. Padding the document to
+  // the next whole pixel adds nothing visible and makes every capture the same size.
+  await page.evaluate(() => {
+    const height = document.documentElement.getBoundingClientRect().height
+    document.documentElement.style.minHeight = `${Math.ceil(height)}px`
+  })
 }
 
 test.describe("visual baselines", () => {
