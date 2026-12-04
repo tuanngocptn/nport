@@ -1,6 +1,6 @@
 [package]
 name = "nport-desktop"
-version = "3.0.0-dev"
+version = "3.0.0-test.gb198d4f"
 description = "The NPort desktop app. A thin binary: window and platform glue, the UI lives in nport-ui."
 edition.workspace = true
 rust-version = "1.95"
