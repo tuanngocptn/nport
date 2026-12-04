@@ -71,6 +71,15 @@ canvas { display: block; width: 100%; height: 100%; outline: none; }
 </head>
 <body>
 <canvas id="nport"></canvas>
+<script>
+// eframe focuses the app on startup, which pulls focus off the page framing it: an open menu there
+// closes and the page's keys go into the demo. So focus() does nothing until the visitor reaches in.
+const focus = HTMLElement.prototype.focus
+HTMLElement.prototype.focus = () => {}
+const give = () => { HTMLElement.prototype.focus = focus }
+addEventListener("pointerdown", give, { capture: true, once: true })
+addEventListener("focusin", give, { capture: true, once: true })
+</script>
 <script type="module">import init from "/embed/app.js"; init()</script>
 </body>
 </html>
