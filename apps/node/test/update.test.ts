@@ -12,7 +12,7 @@ import { env as testEnv } from "cloudflare:test"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import type { Env } from "../src/types"
-import { selfUpdate, signedMessage, UPDATE_MANIFEST_URL } from "../src/update"
+import { manifestUrl, selfUpdate, signedMessage } from "../src/update"
 
 const baseEnv = testEnv as unknown as Env
 const env = (overrides: Partial<Env> = {}): Env => ({
@@ -22,6 +22,7 @@ const env = (overrides: Partial<Env> = {}): Env => ({
   ...overrides,
 })
 
+const UPDATE_MANIFEST_URL = manifestUrl({})
 const BUNDLE_URL =
   "https://github.com/tuanngocptn/nport/releases/download/node-v3.1.0/node-3.1.0.json"
 const CF = "https://api.cloudflare.com/client/v4/accounts/test-account/workers/scripts"
@@ -233,6 +234,12 @@ describe("selfUpdate", () => {
     await serve({ migrationTag: "v1" })
     expect(await selfUpdate(env(), publicKey)).toBe("needs-manual-deploy")
     expect(uploads).toEqual([])
+  })
+
+  it("reads node-staging only when told to, and node-stable otherwise", () => {
+    expect(manifestUrl({})).toMatch(/\/node-stable\/latest\.json$/)
+    expect(manifestUrl({ UPDATE_CHANNEL: "staging" })).toMatch(/\/node-staging\/latest\.json$/)
+    expect(manifestUrl({ UPDATE_CHANNEL: "nonsense" })).toMatch(/\/node-stable\/latest\.json$/)
   })
 
   it("uses the script names an operator configured", async () => {

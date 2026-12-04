@@ -33,6 +33,13 @@ variable "WORKER_CF_API_TOKEN" {
   sensitive = true
 }
 
+# Staging only: the node canary's own token, Workers Scripts: Edit and nothing else (ADR-0098).
+variable "CANARY_CF_API_TOKEN" {
+  type      = string
+  default   = null
+  sensitive = true
+}
+
 # Production only: publishing the CLI (ADR-0086, docs/RELEASE.md § CLI channels).
 variable "HOMEBREW_TAP_DEPLOY_KEY" {
   type      = string
@@ -66,6 +73,7 @@ output "secrets" {
     CLOUDFLARE_ACCOUNT_ID    = var.CLOUDFLARE_ACCOUNT_ID
     CLOUDFLARE_API_TOKEN     = var.CLOUDFLARE_API_TOKEN
     WORKER_CF_API_TOKEN      = var.WORKER_CF_API_TOKEN
+    CANARY_CF_API_TOKEN      = var.CANARY_CF_API_TOKEN
     HOMEBREW_TAP_DEPLOY_KEY  = var.HOMEBREW_TAP_DEPLOY_KEY
     FULL_PAT                 = var.FULL_PAT
     APT_GPG_PRIVATE_KEY      = var.APT_GPG_PRIVATE_KEY

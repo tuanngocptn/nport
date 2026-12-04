@@ -5,17 +5,22 @@
  *   node scripts/node-release.mjs              # publish the tagged version on the stable channel
  *   node scripts/node-release.mjs --selftest   # check the signed message matches the node's
  *
- * Run it on the Mac holding the update key, with `HEAD` on a `v<x.y.z>` tag that has **already run
- * on staging**. Each running node picks it up within one cron tick. A bad release therefore breaks
- * every node at once, and staging is the only place it gets caught first.
+ * Run it on the Mac holding the update key, with `HEAD` on a `v<x.y.z>` tag. Each running node picks
+ * a release up within one cron tick, so a bad one breaks every node at once. **Two gates stand in
+ * front of that, and neither can be skipped** (ADR-0098):
+ *
+ *   1. Staging's node must be running this version and listed `up`. Otherwise it refuses.
+ *   2. The release goes to `node-staging` first, and `node-canary.yml` must see the staging canary
+ *      install it by itself. Otherwise `node-stable` is never touched and the script fails.
  *
  * It builds the gateway and the node with `wrangler deploy --dry-run`, the same bundles a deploy
  * would upload, puts both into one JSON file, signs that file's SHA-256 with the update key, and
  * publishes:
  *
  *   node-v<version>   a release holding the bundle
- *   node-stable       a release holding only latest.json, replaced on every publish. It is the
- *                     fixed URL every node polls (`UPDATE_MANIFEST_URL` in apps/node/src/update.ts)
+ *   node-staging      latest.json for the canary, replaced on every publish
+ *   node-stable       the same latest.json, once the canary passed: the fixed URL every operator's
+ *                     node polls (`manifestUrl` in apps/node/src/update.ts)
  *
  * **What a node checks before installing is decided here.** `requires` is each Worker's `env.ts`
  * REQUIRED_* lists, and `migrationTag` is the node's last migration. A node whose deployment lacks
@@ -29,10 +34,9 @@ import { join } from "node:path"
 import { pathToFileURL } from "node:url"
 
 import { readUpdateKey } from "./lib/update-key.mjs"
-import { loadWranglerConfig, ROOT } from "./lib/wrangler-config.mjs"
+import { loadWranglerConfig, ROOT, varsFor } from "./lib/wrangler-config.mjs"
 
 const REPO = "tuanngocptn/nport"
-const CHANNEL = "node-stable"
 
 /** Exactly what `signedMessage` in `apps/node/src/update.ts` verifies. */
 export const signedMessage = (version, sha256) => `nport-node-update\n${version}\n${sha256}\n`
@@ -85,6 +89,21 @@ function publish() {
   // The node refuses anything else too, but failing here is before anything is public.
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`${version} is not a production version`)
 
+  // Gate 1: staging runs this version and its node is up — it registered, so its own front door
+  // answered. That is a Release run that deployed this tag and came out serving.
+  const registry = varsFor(loadWranglerConfig("apps/node/wrangler.jsonc"), "staging").REGISTRY_URL
+  const listed = execFileSync(
+    "curl",
+    ["-fsS", "-H", `user-agent: nport/${version} (release; node)`, `${registry}/v1/nodes`],
+    { encoding: "utf8" },
+  )
+  const nodes = JSON.parse(listed).nodes ?? []
+  if (!nodes.some((n) => n.version === version && n.status === "up")) {
+    throw new Error(
+      `staging is not running ${version} (${registry}/v1/nodes lists ${nodes.map((n) => `${n.version}/${n.status}`).join(", ") || "nothing"}). Release ${tag} to staging first (docs/RELEASE.md)`,
+    )
+  }
+
   const key = readUpdateKey()
   const out = join(ROOT, "target/node-release")
   rmSync(out, { recursive: true, force: true })
@@ -101,6 +120,7 @@ function publish() {
   writeFileSync(file, JSON.stringify(bundle))
 
   const sha256 = createHash("sha256").update(readFileSync(file)).digest("hex")
+  const head = sh("git", ["rev-parse", "HEAD"]).trim()
   const release = `node-v${version}`
   const manifest = join(out, "latest.json")
   writeFileSync(
@@ -117,7 +137,6 @@ function publish() {
     )}\n`,
   )
 
-  const head = sh("git", ["rev-parse", "HEAD"]).trim()
   run("gh", [
     "release",
     "create",
@@ -134,18 +153,64 @@ function publish() {
     file,
   ])
 
-  // The pointer last, so no node is told about a bundle before it can be downloaded.
+  // Pointers after the bundle, so no node is told about one before it can be downloaded.
+  pointTo("node-staging", "staging", manifest, head)
+
+  // Gate 2: the canary installs it by itself, or nobody else is offered it.
+  const since = new Date().toISOString()
+  run("gh", [
+    "workflow",
+    "run",
+    "node-canary.yml",
+    "--repo",
+    REPO,
+    "-f",
+    "mode=verify",
+    "-f",
+    `version=${version}`,
+  ])
+  let runId
+  for (let attempt = 0; attempt < 30 && !runId; attempt += 1) {
+    execFileSync("sleep", ["4"])
+    runId = JSON.parse(
+      sh("gh", [
+        "run",
+        "list",
+        "--repo",
+        REPO,
+        "--workflow",
+        "node-canary.yml",
+        "--json",
+        "databaseId,createdAt",
+      ]),
+    ).find((r) => r.createdAt >= since)?.databaseId
+  }
+  if (!runId) throw new Error("node-canary.yml did not start; node-stable was not touched")
   try {
-    execFileSync("gh", ["release", "view", CHANNEL, "--repo", REPO], { cwd: ROOT, stdio: "ignore" })
+    run("gh", ["run", "watch", String(runId), "--repo", REPO, "--exit-status"])
+  } catch {
+    console.error(`\nThe canary did not install ${version}. node-stable was not touched.`)
+    console.error(`Its log: https://github.com/${REPO}/actions/runs/${runId}`)
+    process.exit(1)
+  }
+
+  pointTo("node-stable", "stable", manifest, head)
+  console.log(`\nPublished node ${version}. Operators' nodes install it within five minutes.`)
+}
+
+/** Replaces the manifest on a channel's fixed prerelease, creating the prerelease the first time. */
+function pointTo(pointer, channel, manifest, head) {
+  try {
+    execFileSync("gh", ["release", "view", pointer, "--repo", REPO], { cwd: ROOT, stdio: "ignore" })
   } catch {
     run("gh", [
       "release",
       "create",
-      CHANNEL,
+      pointer,
       "--repo",
       REPO,
       "--title",
-      "Node update channel: stable",
+      `Node update channel: ${channel}`,
       "--notes",
       "Holds only latest.json, which running nodes read. Not a download.",
       "--target",
@@ -154,8 +219,7 @@ function publish() {
       "--latest=false",
     ])
   }
-  run("gh", ["release", "upload", CHANNEL, manifest, "--repo", REPO, "--clobber"])
-  console.log(`\nPublished node ${version}. Nodes install it within five minutes.`)
+  run("gh", ["release", "upload", pointer, manifest, "--repo", REPO, "--clobber"])
 }
 
 // Imported, it only lends `build` and `requiredNames`: a staging test builds the same bundle.

@@ -110,6 +110,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0095 | The gateway's hostname is the operator's choice; tunnels stay one label under the zone | Accepted · decided by the project owner |
 | 0096 | A node's id is derived from its domain, never configured | Accepted · decided by the project owner |
 | 0097 | Nodes update themselves from a signed release, on by default | Accepted · decided by the project owner |
+| 0098 | A node release reaches `node-stable` only through a staging canary | Accepted, **amends 0097** · decided by the project owner |
 
 ---
 
@@ -3144,7 +3145,7 @@ one in ten million across a few hundred nodes; the registry refuses a collision 
 
 ## ADR-0097 — Nodes update themselves from a signed release, on by default
 
-**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner**
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · **Amended by** ADR-0098
 
 **Context.** Anyone may run a node (ADR-0076), in their own Cloudflare account. The only upgrade
 path was `git pull && wrangler deploy` by hand (`docs/SELF_HOSTING.md` § Upgrading), so every
@@ -3189,3 +3190,37 @@ to ask for updates itself.
 config in it, which is the manual work this removes. *Signing in CI*: anyone who compromised CI or
 HCP could then push code into every node. *Applying migrations automatically*: they are forward-only
 (`docs/RELEASE.md`), and a mistake in someone else's account is one nobody is watching for.
+
+## ADR-0098 — A node release reaches `node-stable` only through a staging canary
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · amends ADR-0097
+
+**Context.** ADR-0097 left one gate in front of every operator's node: "staging is the only gate",
+written in a doc and remembered by whoever releases. A release that breaks self-update breaks it
+everywhere within five minutes, and a node whose updater is broken cannot be fixed by the next
+release. The owner asked for the check to block, not remind.
+
+**Decision.** `pnpm node:release` enforces two gates and has no flag to skip either.
+
+- **Staging runs the version.** Staging's registry must list a node on exactly that version, `up`.
+- **A canary installs it.** A node + gateway pair in the staging account, deployed once from git at
+  `0.0.0` and changed afterwards only by updating itself, follows a second channel, `node-staging`
+  (`UPDATE_CHANNEL=staging`). The script publishes there, dispatches `node-canary.yml`, and promotes
+  the same signed `latest.json` to `node-stable` only after the canary's deployed code is the new
+  bundle's. The signed message names no channel, so promotion re-signs nothing.
+- The canary's token is `CANARY_CF_API_TOKEN` in HCP, Workers Scripts: Edit only. `setup` refuses a
+  token that can list tunnels, because the canary runs the reconciliation cron in the staging account.
+
+**Consequences.**
+
+- A release that needs a manual deploy fails the canary too. That is intended: it is the release
+  that operators must be told about, and the canary is redeployed with `mode=setup` like they would.
+- Publishing takes up to 15 minutes longer.
+- `UPDATE_CHANNEL` is a var any operator could set. It only changes which of the owner's signed
+  manifests they read, and `node-staging` holds nothing `node-stable` will not.
+
+**Rejected.** *A checklist line in `docs/RELEASE.md`*: that was ADR-0097, and it is what this
+replaces. *Testing on staging's own node*: it is deployed by `deploy.yml`, candidates included, so it
+cannot also be a node that only ever updates itself. *Checking for a successful `deploy.yml` run on
+the tag's commit*: staging is deployed through `Release`, whose runs are not `deploy.yml` runs and
+whose head is not the tag.

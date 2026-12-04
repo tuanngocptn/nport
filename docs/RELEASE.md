@@ -136,16 +136,30 @@ launch.
 
 ## Operators' nodes
 
-Every operator's node installs `node-stable` by itself within five minutes (ADR-0097), so **publish
-only a version staging has already run**: a broken one reaches every node at once. On the release
-Mac, with the update key in the Keychain from the desktop step: `git checkout v3.x.y`, then
-`pnpm node:release`. It builds the gateway and the node, signs the bundle, creates `node-v3.x.y`, and
-replaces `latest.json` on `node-stable` last. NPort's own nodes are not among them: `deploy.yml`
-passes `AUTO_UPDATE:false`.
+Every operator's node installs `node-stable` by itself within five minutes (ADR-0097), so a broken
+release reaches every node at once. **`pnpm node:release` will not publish one that has not proved
+itself on staging** (ADR-0098), and there is no flag to skip that:
 
-A release that adds a binding, a secret, a var or a Durable Object migration is published the same
-way, and nodes decline it and log `release needs a manual deploy`. Tell operators. **Rollback** is a
-higher version, as for the desktop.
+1. **Staging runs it.** Release `v3.x.y` to staging with the `Release` workflow first. The script
+   refuses unless staging's registry lists a node on exactly that version, `up`.
+2. **The canary installs it.** The script publishes to `node-staging`, runs `node-canary.yml`, and
+   waits until the staging canary (`nport-node-canary` + `nport-gateway-canary`) has updated itself
+   to the new code. Only then does it replace `latest.json` on `node-stable`. If the canary does not
+   update within 15 minutes, `node-stable` is left alone and the script exits non-zero.
+
+On the release Mac, with the update key in the Keychain from the desktop step: `git checkout v3.x.y`,
+then `pnpm node:release`. NPort's own staging and production nodes are not operators' nodes:
+`deploy.yml` passes `AUTO_UPDATE:false`.
+
+**The canary, once.** Create a token in the staging account with **Workers Scripts: Edit and nothing
+else**, put it in HCP as `CANARY_CF_API_TOKEN` in `nport-staging-secrets`, start a run there, then run
+`node-canary.yml` with `mode=setup`. Setup refuses a token that can list tunnels: the canary runs the
+reconciliation cron, and with tunnel permission it would delete staging's tunnels.
+
+A release that adds a binding, a secret, a var or a Durable Object migration fails the canary the way
+it would fail every operator: nodes decline it and log `release needs a manual deploy`. Run
+`node-canary.yml` with `mode=setup` to redeploy the canary from that tag, publish again, and tell
+operators. **Rollback** is a higher version, as for the desktop.
 
 ## API
 
