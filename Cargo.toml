@@ -43,6 +43,9 @@ eframe = { version = "0.38", default-features = false, features = [
 ] }
 egui = { version = "0.38", default-features = false }
 egui_kittest = { version = "0.38", features = ["eframe", "wgpu"] }
+# The desktop app's menu bar icon (ADR-0090), macOS and Windows only. Default features off: they
+# pull GTK and libappindicator for Linux, which has no icon yet.
+tray-icon = { version = "0.28", default-features = false }
 # Rasterizes the desktop app's vector marks and decodes its PNGs. Not a new stack: epaint already
 # links it to rasterize glyphs, and `png` arrives through it and arboard.
 # Local time for the desktop app: "today", local midnight, dates in the app language (spec §3.4).

@@ -365,6 +365,8 @@ impl Shared {
                 out.send(Msg::Onboarding(needs_onboarding(self.data_dir())));
             }
             Request::FinishOnboarding => finish_onboarding(self.data_dir()),
+            Request::ReadKeepMenuBar => out.send(Msg::KeepMenuBar(keeps_menu_bar(self.data_dir()))),
+            Request::KeepMenuBar(on) => keep_menu_bar(self.data_dir(), on),
             Request::ReadSettings => out.send(Msg::Settings(read_settings(self.config_path()))),
             Request::WriteSettings(config) => out.send(Msg::SettingsWritten(write_settings(
                 self.config_path(),
@@ -651,6 +653,21 @@ fn needs_onboarding(dir: Option<&Path>) -> bool {
 fn finish_onboarding(dir: Option<&Path>) {
     if let Some(marker) = data_file(dir, "onboarded") {
         let _ = std::fs::write(marker, b"");
+    }
+}
+
+/// On unless the `quit-on-close` marker says otherwise: closing the window leaves tunnels serving.
+fn keeps_menu_bar(dir: Option<&Path>) -> bool {
+    data_file(dir, "quit-on-close").is_none_or(|marker| !marker.exists())
+}
+
+fn keep_menu_bar(dir: Option<&Path>, on: bool) {
+    if let Some(marker) = data_file(dir, "quit-on-close") {
+        let _ = if on {
+            std::fs::remove_file(marker)
+        } else {
+            std::fs::write(marker, b"")
+        };
     }
 }
 

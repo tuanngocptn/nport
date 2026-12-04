@@ -170,6 +170,9 @@ pub enum Key {
     PrefNotifyBody,
     ArrivesWithMenuBar,
     ArrivesWithNotifications,
+    MenuBarOpen,
+    MenuBarQuit,
+    MenuBarNone,
     NoAnalytics,
     Language,
     LanguageHint,
@@ -192,7 +195,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in source order.
-    pub const ALL: [Key; 181] = [
+    pub const ALL: [Key; 184] = [
         Key::NavTunnels,
         Key::NavInspector,
         Key::NavNodes,
@@ -356,6 +359,9 @@ impl Key {
         Key::PrefNotifyBody,
         Key::ArrivesWithMenuBar,
         Key::ArrivesWithNotifications,
+        Key::MenuBarOpen,
+        Key::MenuBarQuit,
+        Key::MenuBarNone,
         Key::NoAnalytics,
         Key::Language,
         Key::LanguageHint,
@@ -542,6 +548,9 @@ impl Key {
             Key::PrefNotifyBody => "prefNotifyBody",
             Key::ArrivesWithMenuBar => "arrivesWithMenuBar",
             Key::ArrivesWithNotifications => "arrivesWithNotifications",
+            Key::MenuBarOpen => "menuBarOpen",
+            Key::MenuBarQuit => "menuBarQuit",
+            Key::MenuBarNone => "menuBarNone",
             Key::NoAnalytics => "noAnalytics",
             Key::Language => "language",
             Key::LanguageHint => "languageHint",
@@ -768,6 +777,9 @@ pub const fn en(key: Key) -> Phrase {
         Key::PrefNotifyBody => Phrase::One("Warn before the lease ends."),
         Key::ArrivesWithMenuBar => Phrase::One("Arrives with the menu bar"),
         Key::ArrivesWithNotifications => Phrase::One("Arrives with notifications"),
+        Key::MenuBarOpen => Phrase::One("Open NPort"),
+        Key::MenuBarQuit => Phrase::One("Quit NPort"),
+        Key::MenuBarNone => Phrase::One("No tunnels running"),
         Key::NoAnalytics => Phrase::One(
             "The design also draws an anonymous-analytics switch. There is none, and there will not be: this app sends nothing anywhere (ADR-0015).",
         ),
@@ -999,6 +1011,9 @@ pub const fn vi(key: Key) -> Phrase {
         Key::PrefNotifyBody => Phrase::One("Nhắc trước khi hết hạn."),
         Key::ArrivesWithMenuBar => Phrase::One("Sẽ có cùng thanh menu"),
         Key::ArrivesWithNotifications => Phrase::One("Sẽ có cùng phần thông báo"),
+        Key::MenuBarOpen => Phrase::One("Mở NPort"),
+        Key::MenuBarQuit => Phrase::One("Thoát NPort"),
+        Key::MenuBarNone => Phrase::One("Không có tunnel nào đang chạy"),
         Key::NoAnalytics => Phrase::One(
             "Bản thiết kế còn vẽ một công tắc thống kê ẩn danh. Không có và sẽ không có: ứng dụng này không gửi gì đi đâu cả (ADR-0015).",
         ),
@@ -1232,6 +1247,9 @@ pub const fn es(key: Key) -> Phrase {
         Key::PrefNotifyBody => Phrase::One("Avisa antes de que termine el plazo."),
         Key::ArrivesWithMenuBar => Phrase::One("Llega con la barra de menús"),
         Key::ArrivesWithNotifications => Phrase::One("Llega con las notificaciones"),
+        Key::MenuBarOpen => Phrase::One("Abrir NPort"),
+        Key::MenuBarQuit => Phrase::One("Salir de NPort"),
+        Key::MenuBarNone => Phrase::One("Ningún túnel en marcha"),
         Key::NoAnalytics => Phrase::One(
             "El diseño también dibuja un interruptor de analíticas anónimas. No lo hay, ni lo habrá: esta app no envía nada a ninguna parte (ADR-0015).",
         ),

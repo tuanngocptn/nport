@@ -102,6 +102,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0087 | The CLI is a library in `crates/cli` and a thin binary in `apps/cli`, like the desktop app | Accepted · decided by the project owner |
 | 0088 | The site's download buttons are `/download/<target>`, a redirect read from the desktop updater's manifest | Accepted |
 | 0089 | Launch at login is a per-user OS entry, and Windows writes it through `windows-registry` | Accepted · decided by the project owner |
+| 0090 | The desktop app keeps an optional menu bar icon, through `tray-icon` | Accepted · decided by the project owner |
 
 ---
 
@@ -2941,3 +2942,32 @@ is really there and the switch flips back.
 **Rejected.** *`reg.exe`*: its output is in the OEM code page, so a path with `ọ` in the user name
 never reads back as on. *The `auto-launch` crate*: three platforms' worth of code we would still
 have to read, for some forty lines. *A Startup-folder shortcut*: `.lnk` is a binary format.
+
+## ADR-0090 — The desktop app keeps an optional menu bar icon, through `tray-icon`
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** D8 in `docs/DESKTOP_PORT.md` kept the old app's shell: closing the window quits and
+drains every tunnel. Settings drew "Keep the menu bar icon" inert. The owner asked for it to work.
+egui has no tray, and `unsafe` is forbidden, so calling AppKit's `NSStatusItem` by hand is out.
+
+**Decision.** `tray-icon` (tauri-apps, MIT OR Apache-2.0), default features off, in `apps/desktop`
+only and only on macOS and Windows. The icon is always there, with a dot in its corner for the worst
+tunnel's health — green all serving, yellow starting, stopping or short of connections, red one that
+was up has lost every connection — and no dot when nothing runs. Its menu has "☕ Buy me a coffee" and "⭐ Star on GitHub" on
+top, opening the coffee page and the repository, then lists the running tunnels, each behind its own dot (a click opens the URL in the browser) with a Copy item under it that shows
+"Copied" beside the icon and on itself for two seconds, since the menu closes on the click, then "Open NPort" and "Quit NPort". **On by default** — the owner's call: the red button hides
+the window and tunnels keep serving; only Quit from the icon ends the app. Settings' switch turns
+it off, stored as a `quit-on-close` marker in the data dir, not the config, because the CLI shares
+the config and has no window. Closing sends `CancelClose` + `Visible(false)` from `App::logic`, which
+eframe runs while the window is hidden, so the backend keeps draining. Quit from the icon and an
+updater restart always close, and `on_exit` drains tunnels as before. On macOS the icon is the logo
+mark: a template image the system tints while bare, and inked white or black for the system theme
+once it carries a dot, since a template cannot hold colour.
+
+**Consequences.** Two new crates in the graph (`tray-icon`, `muda`). Linux keeps close-quits and the
+switch stays inert there, since `tray-icon`'s Linux backends need GTK or a D-Bus tray host. Windows
+shows the full-colour app icon. The close sheet and popover of spec §2.7 remain unbuilt.
+
+**Rejected.** *Hand-written `NSStatusItem` via `objc2`*: needs `define_class!` for the click target,
+which is `unsafe`. *A field in `Config`*: the CLI would carry a key it never reads.

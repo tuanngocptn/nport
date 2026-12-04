@@ -8,9 +8,14 @@
 // No console window behind the app on Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+mod menu_bar;
+
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
     let icon = nport_ui::widgets::art::icon(include_bytes!("../icon.png"));
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    let tray_icon = icon.clone();
     let options = eframe::NativeOptions {
         viewport: nport_ui::viewport(icon),
         ..Default::default()
@@ -23,7 +28,15 @@ fn main() -> eframe::Result {
                 cc.egui_ctx.clone(),
                 nport_ui::backend::Options::from_env(),
             )?;
-            Ok(Box::new(nport_ui::App::boot(cc, Box::new(backend))))
+            let app = nport_ui::App::boot(cc, Box::new(backend));
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
+            return Ok(menu_bar::Desktop::wrap(
+                &cc.egui_ctx,
+                app,
+                tray_icon.as_ref(),
+            ));
+            #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+            Ok(Box::new(app))
         }),
     )
 }
