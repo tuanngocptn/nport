@@ -3,7 +3,7 @@ name = "nport"
 # The version users mean by "NPort version". npm `nport`, the eight `@nport/cli-*`
 # packages, and the crates.io `nport` crate all carry this number (docs/RELEASE.md).
 version = "3.0.0-dev"
-description = "Expose localhost to a public *.nport.link URL. Free, no account needed."
+description = "The nport binary: a thin main over nport-cli, which holds the flags, i18n and rendering."
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
@@ -20,19 +20,11 @@ publish = false
 workspace = true
 
 [dependencies]
-# `anyhow` is deliberately absent: nothing here returns a boxed error, because every failure the CLI
-# reports carries a registry code (`crates/CLAUDE.md` rule 3) and a code is what `render` needs.
+# A thin binary over `nport-cli` (crates/cli), the way apps/desktop is over nport-ui (ADR-0087):
+# `main`, the runtime, signals and printing live here, everything worth importing lives there.
 anstream = { workspace = true }
 clap = { workspace = true }
+nport-cli = { workspace = true }
 nport-contract = { workspace = true }
 nport-core = { workspace = true, features = ["runtime"] }
-serde = { workspace = true }
-thiserror = { workspace = true }
 tokio = { workspace = true }
-# The config file, and nothing else. Its format was settled in `crates/CLAUDE.md` rule 8.
-toml = { workspace = true }
-
-[dev-dependencies]
-# Reads `tests/fixtures/lang-tags.json`, the corpus `apps/desktop` checks its own parser against too
-# (UI-23). A dev-dependency because the binary has no reason to parse JSON — it reads TOML.
-serde_json = { workspace = true }

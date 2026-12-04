@@ -1,5 +1,5 @@
 {
-  "$generated": "by `cargo xtask codegen` from apps/cli/src/args.rs — do not edit",
+  "$generated": "by `cargo xtask codegen` from crates/cli/src/args.rs — do not edit",
   "about": "Expose localhost to a public *.nport.link URL. Free, no account needed.",
   "flags": [
     {

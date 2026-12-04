@@ -56,6 +56,7 @@ const WORKSPACE = join(ROOT, "Cargo.toml")
 // published one, so a build that still says `-dev` would see every release as newer, forever.
 const CRATES = [
   "apps/cli",
+  "crates/cli",
   "crates/core",
   "crates/protocol",
   "crates/contract",
@@ -70,7 +71,7 @@ const CRATES = [
  * a fourth place the number lives — and one `cargo publish` checks against the package version when
  * PKG-3 flips these crates to publishable.
  */
-const INTERNAL = ["nport-contract", "nport-core", "nport-protocol", "nport-ui"]
+const INTERNAL = ["nport-cli", "nport-contract", "nport-core", "nport-protocol", "nport-ui"]
 
 /**
  * **`NODE_VERSION` in `apps/node/wrangler.jsonc`, which is what a *deployed* node calls itself.**

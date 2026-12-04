@@ -2529,13 +2529,21 @@ version = "3.0.0-dev"
 dependencies = [
  "anstream",
  "clap",
+ "nport-cli",
  "nport-contract",
  "nport-core",
- "serde",
+ "tokio",
+]
+
+[[package]]
+name = "nport-cli"
+version = "3.0.0-dev"
+dependencies = [
+ "clap",
+ "nport-contract",
+ "nport-core",
  "serde_json",
  "thiserror 2.0.21",
- "tokio",
- "toml 0.9.12+spec-1.1.0",
 ]
 
 [[package]]
@@ -5423,7 +5431,7 @@ name = "xtask"
 version = "0.0.0"
 dependencies = [
  "clap",
- "nport",
+ "nport-cli",
  "serde_json",
 ]
 

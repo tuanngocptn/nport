@@ -99,7 +99,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0084 | The site's live demo is the desktop app compiled to WebAssembly | Accepted, **refines 0074** · decided by the project owner |
 | 0085 | The CLI wears v2's look when a person is watching, and stays plain everywhere else | Accepted, **refines 0019** · decided by the project owner |
 | 0086 | The CLI ships through GitHub Releases, a Homebrew tap, winget and an apt repository on R2 | Accepted · decided by the project owner |
-| 0087 | The CLI lives in `apps/cli`, beside the desktop app | Accepted · decided by the project owner |
+| 0087 | The CLI is a library in `crates/cli` and a thin binary in `apps/cli`, like the desktop app | Accepted · decided by the project owner |
 | 0088 | The site's download buttons are `/download/<target>`, a redirect read from the desktop updater's manifest | Accepted |
 
 ---
@@ -1204,7 +1204,7 @@ desktop that is wrong the moment they change it, and the mockup's own comments c
 **Date** 2026-08-08 · **Status** Accepted
 
 **Context.** `~/.nport/config.toml` was `apps/cli`'s: the struct, the parse, the path resolution and
-the file read all sat in `apps/cli/src/config.rs`. That was right while the CLI was the only thing
+the file read all sat in `crates/cli/src/config.rs`. That was right while the CLI was the only thing
 that read it.
 
 `docs/FEATURES.md` §10 puts a Backend field on the desktop app's Settings screen and says it reads and
@@ -1225,7 +1225,7 @@ start refusing a file the app had just written.
 - `path` and `nodes_path` move too, **as functions that take the environment rather than read it**.
 
 That last point is the one that needed deciding, because `crates/CLAUDE.md` rule 9 says `core` never
-reads the environment, and `apps/cli/src/config.rs` carried a note explaining why the resolution
+reads the environment, and `crates/cli/src/config.rs` carried a note explaining why the resolution
 lived there: *"a library reading `HOME` is how a test ends up writing to a developer's real cache,
 which is exactly what the first draft of core's failover tests did."*
 
@@ -2486,7 +2486,7 @@ private.
   terminal front end stays private, which the owner accepted.
 - **The public copy builds and tests on its own** — Rust workspace without `cli` and `xtask`, pnpm
   workspace without `registry`, both lockfiles pruned. One fixture crosses the line on purpose:
-  `apps/cli/tests/fixtures/lang-tags.json`, the language table `crates/ui`'s tests share.
+  `crates/cli/tests/fixtures/lang-tags.json`, the language table `crates/ui`'s tests share.
 - **Pull requests to the public copy cannot merge directly**; a change is made here and republished.
 
 **Rejected.** *A real split into two repositories* — codegen, the relay corpus, smoke and the desktop
@@ -2862,24 +2862,27 @@ repository lists only the latest version.
 repository with size limits and a github.io address, where R2 is already in the account. *Scoop in
 place of winget*: winget ships with Windows; Scoop stays open as PKG-4.
 
-## ADR-0087 — The CLI lives in `apps/cli`, beside the desktop app
+## ADR-0087 — The CLI is a library in `crates/cli` and a thin binary in `apps/cli`, like the desktop app
 
 **Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner**
 
-**Context.** The CLI was `crates/cli`, next to the libraries it uses, while the desktop app was
-`apps/desktop`. Both are things a user installs, and both link `crates/core` in-process; neither
-calls the other. Keeping one in `crates/` and the other in `apps/` made the CLI look like a library
-that the desktop app might use.
+**Context.** The CLI was one crate, `crates/cli`, holding both the binary and a library that
+`crates/xtask` reads. The desktop app was already split: the UI library in `crates/ui`, a thin binary
+in `apps/desktop`. Both apps link `crates/core` in-process and neither calls the other, but only one
+of them was in `apps/`. The owner asked for the same shape for both: what is shared stays in
+`crates/`, the app a user installs goes in `apps/`.
 
-**Decision.** `crates/cli` moves to `apps/cli` unchanged: same package name `nport`, same lib for
-`crates/xtask`, same tests. `apps/` holds what is shipped (Workers, the site, the CLI, the desktop
-app) and `crates/` holds the libraries under them. The layering does not change:
-`protocol → core → { cli, ui }`. The CLI's rules stay in `crates/CLAUDE.md` with the rest of the
-Rust rules, as the desktop app's do.
+**Decision.** `crates/cli` is the library `nport-cli`: `args`, `config`, `i18n`, `render`, and their
+tests. `apps/cli` is the binary package `nport`: `main.rs` (the runtime, signals, printing, the
+spinner), the integration tests that run the binary, and the README. `crates/xtask` depends on
+`nport-cli`. Because `Args` lives in the library, clap's `version` and `about` come from
+`crates/cli/Cargo.toml`, so that is where the description users see in `--help` lives. The layering
+is unchanged: `protocol → core → { cli, ui }`, with `apps/cli` and `apps/desktop` on top.
 
-**Consequences.** Every path that named `crates/cli` was rewritten, including history in this file
-and `docs/ROADMAP.md`, so a path in the docs always resolves. `apps/cli` has no `package.json`, so
-pnpm and turbo ignore it, as they ignore `apps/desktop`.
+**Consequences.** One more crate carries the version and one more workspace requirement pins it, which makes thirteen places
+(`scripts/next-version.mjs` lists them). `apps/cli` has no `package.json`, so pnpm and turbo ignore
+it, as they ignore `apps/desktop`. The binary's package name stays `nport`, so `cargo run -p nport`
+and the release workflow are unchanged.
 
 ## ADR-0088 — The site's download buttons are `/download/<target>`, a redirect read from the desktop updater's manifest
 
@@ -2909,4 +2912,3 @@ releases page.
 Worker IP, and it would need a token in the site. *Version-free asset names on every release*:
 fixes the names but not `releases/latest`. *A version baked in at build time*: a site deploy per app
 release.
-

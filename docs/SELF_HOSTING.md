@@ -119,7 +119,7 @@ backend = "https://api.example.com"
 
 `NPORT_HOME` moves that file, which is the seam `pnpm smoke` uses.
 
-**There is no `--set-backend` and no `NPORT_BACKEND_URL`.** This page described both for weeks; neither has ever existed (`schema/cli.json` is the generated list of what does). Editing the file is the persistent option, and `apps/cli/src/config.rs` is the authority on its keys — `subdomain`, `backend`, `registry`, `node`, `lang`, `port`, and nothing else. Unknown keys are a hard error rather than a silent ignore, so a typo tells you.
+**There is no `--set-backend` and no `NPORT_BACKEND_URL`.** This page described both for weeks; neither has ever existed (`schema/cli.json` is the generated list of what does). Editing the file is the persistent option, and `crates/cli/src/config.rs` is the authority on its keys — `subdomain`, `backend`, `registry`, `node`, `lang`, `port`, and nothing else. Unknown keys are a hard error rather than a silent ignore, so a typo tells you.
 
 ## Tuning
 

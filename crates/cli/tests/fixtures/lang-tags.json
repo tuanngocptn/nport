@@ -2,7 +2,7 @@
   "$comment": [
     "Language-tag parsing, as both surfaces must perform it (UI-23).",
     "",
-    "`Lang::parse` in apps/cli/src/i18n.rs and `parseLang` in apps/desktop/src/lib/i18n.ts read the",
+    "`Lang::parse` in crates/cli/src/i18n.rs and `parseLang` in apps/desktop/src/lib/i18n.ts read the",
     "same tag out of the same ~/.nport/config.toml, so they have to agree. Before this file they agreed",
     "by hand: the TypeScript test carried cases copied from the Rust, and both suites would have stayed",
     "green through a divergence.",

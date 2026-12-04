@@ -15,7 +15,7 @@ struct Case {
 /// The corpus `apps/cli`'s `Lang::parse` reads too, so the two parsers cannot drift (UI-23).
 #[test]
 fn parses_every_case_in_the_shared_corpus() {
-    let raw = include_str!("../../../../apps/cli/tests/fixtures/lang-tags.json");
+    let raw = include_str!("../../../cli/tests/fixtures/lang-tags.json");
     let corpus: Corpus = serde_json::from_str(raw).unwrap();
     assert!(corpus.cases.len() >= 20);
     for case in corpus.cases {

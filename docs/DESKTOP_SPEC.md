@@ -22,7 +22,7 @@ Sources read: `old:packages/design-tokens/{tokens.css,fonts.css,fonts/README.md,
 `old:apps/desktop/src-tauri/{src/*,tauri.conf.json,tauri.e2e.conf.json,Cargo.toml,capabilities/default.json}`,
 `old:apps/desktop/{CLAUDE.md,e2e/*,scripts/*,wdio.conf.ts,package.json}`, `old:.claude/DESIGN.md`,
 `old:docs/mockup/*`, `old:docs/CONTRIBUTING.md`, `core:crates/core/src/*`, `core:crates/contract/src/*`,
-`core:apps/cli/tests/fixtures/lang-tags.json`, `core:crates/core/tests/fixtures/backends.json`.
+`core:crates/cli/tests/fixtures/lang-tags.json`, `core:crates/core/tests/fixtures/backends.json`.
 
 ---
 
@@ -894,9 +894,9 @@ UI fields used from `MetaResponse`: `maxConcurrentPerSource`, `tunnelDurationMs`
   widgets (used for `backendHint` {file,cmd}, `languageHint` {cmd,cmd2}); unknown names stay literal.
 - `parseLang(tag)`: take everything before the first `.` or `@`, then before the first `-` or `_`,
   trim, lowercase; exact match en|vi|es else **None**. Shared corpus
-  `core:apps/cli/tests/fixtures/lang-tags.json` (21 cases: `vi_VN.UTF-8`→vi, `en_GB.UTF-8@euro`→en,
+  `core:crates/cli/tests/fixtures/lang-tags.json` (21 cases: `vi_VN.UTF-8`→vi, `en_GB.UTF-8@euro`→en,
   `es_ES@euro`→es, `EN`→en, `Vi-vn`→vi, `"  VI  "`→vi, `de`/`fr-FR`/`""`/`"   "`/`eng`/`e`/`envy`/
-  `.vi`/`-vi` → None, `vi.es`→vi). The CLI's `Lang::parse` in `apps/cli/src/i18n.rs` implements it (the
+  `.vi`/`-vi` → None, `vi.es`→vi). The CLI's `Lang::parse` in `crates/cli/src/i18n.rs` implements it (the
   desktop cannot depend on the CLI crate — copy or move to a shared crate, and test against the corpus).
 - **Desktop resolution**: config `lang` → parseLang → else `en`. No env/OS fallback in the old app
   (the CLI's chain is `--lang` → `NPORT_LANG` → config → `LC_ALL`/`LC_MESSAGES`/`LANG` → en).

@@ -18,7 +18,7 @@ NPort tunnels HTTP/HTTPS from localhost to a public `*.nport.link` URL over Clou
 | `apps/node` | `@nport/node` | Hono on Workers | Worker `nport-node`, service binding `NODE` | A **node**: provisions tunnels. No route of its own |
 | `apps/registry` | `@nport/registry` | Hono on Workers | Worker `nport-registry`, service binding `REGISTRY` | The node directory. No credentials, no route, fetches no node. Master deployments only |
 | `apps/web` | `@nport/web` | vinext (Next.js API on Vite) | Worker `nport-web` → nport.link | The site: marketing page, user docs, one page per error code |
-| `apps/cli` | `nport` | native Rust binary | GitHub Releases, Homebrew tap, winget, apt (ADR-0086) | The CLI everyone uses. Links `crates/core` in-process, like the desktop app (ADR-0087) |
+| `apps/cli` + `crates/cli` | `nport`, `nport-cli` | native Rust binary | GitHub Releases, Homebrew tap, winget, apt (ADR-0086) | The CLI everyone uses: a thin binary over the CLI library, which links `crates/core` in-process (ADR-0087) |
 | `apps/desktop` + `crates/ui` | `nport-desktop`, `nport-ui` | native Rust, egui + eframe | not yet released | The desktop app: a thin binary over the UI library, which links `crates/core` in-process |
 
 ## Invariants
@@ -41,7 +41,7 @@ apps/gateway/      the public front door; the only routed Worker → apps/gatewa
 apps/node/          a node: one Cloudflare account + zone   → apps/node/CLAUDE.md
 apps/registry/     the node directory, no credentials      → apps/registry/CLAUDE.md
 apps/web/          the site, vinext on Workers             → apps/web/CLAUDE.md
-apps/cli/          the `nport` binary; its rules are in      → crates/CLAUDE.md
+apps/cli/ + crates/cli/  the `nport` binary over its library → crates/CLAUDE.md
 crates/core/       TunnelManager, headless     → crates/CLAUDE.md
 crates/protocol/   connector wire protocol     → crates/protocol/CLAUDE.md
 crates/contract/   Rust API mirror; generated.rs generated, subdomain.rs hand-written
@@ -81,7 +81,7 @@ pnpm codegen       cargo xtask codegen   # regenerate; must leave the tree clean
 | Add or change an API endpoint | `docs/API.md` → `packages/contract/` → `apps/node/CLAUDE.md` |
 | The node directory, federation, or anything crossing between two Workers | ADR-0031 → ADR-0049 → ADR-0054 → `apps/gateway/CLAUDE.md` → `apps/registry/CLAUDE.md` |
 | Add or change an error | `docs/ERRORS.md` → `packages/contract/src/errors.ts`, then regenerate |
-| CLI flags, output, i18n | `crates/CLAUDE.md` → `apps/cli/src/` |
+| CLI flags, output, i18n | `crates/CLAUDE.md` → `crates/cli/src/`, binary in `apps/cli/src/main.rs` |
 | Tunnel lifecycle logic | `docs/ARCHITECTURE.md` §3 → `crates/core/src/tunnel.rs` |
 | Storage, leases, expiry, abuse | `docs/ARCHITECTURE.md` §4–§7 → `apps/node/src/do/` |
 | Scaling past one account | ADR-0031 → ADR-0076 → `docs/ARCHITECTURE.md` §1. More nodes, not a second data plane (ADR-0077) |

@@ -167,7 +167,7 @@ not definable and why:
 | Rule | Corpus | Read by |
 | --- | --- | --- |
 | Subdomain normalization | `packages/contract/fixtures/subdomains.json` | `packages/contract/src/subdomain.test.ts`, `crates/contract/src/subdomain.rs` |
-| Language-tag parsing | `apps/cli/tests/fixtures/lang-tags.json` | `apps/cli`'s `Lang::parse` |
+| Language-tag parsing | `crates/cli/tests/fixtures/lang-tags.json` | `apps/cli`'s `Lang::parse` |
 | Backend-address parsing | `crates/core/tests/fixtures/backends.json` | `crates/core`'s `Backend::parse` |
 
 The corpus lives beside whichever side is the authority, and **is hand-authored, never generated from either implementation** — a corpus produced by one of them agrees with it by construction, which is trap 1 in `.claude/skills/testing-policy/SKILL.md`.

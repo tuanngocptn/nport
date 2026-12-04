@@ -1,8 +1,8 @@
 //! The `nport` binary: parse, provision, render, stop.
 //!
-//! This crate is the only one that formats text for humans and the only one that knows the user's
-//! language. Everything it prints comes from [`i18n`] and [`render`]; everything it *does* comes
-//! from `crates/core`, which is headless and emits events.
+//! A thin binary over `nport-cli` (crates/cli), which holds the words and the rendering: everything it
+//! prints comes from `nport_cli::i18n` and `nport_cli::render`, and everything it *does* comes from
+//! `crates/core`, which is headless and emits events.
 //!
 //! The order in `main` is deliberate, and it is four of v2's defects in sequence:
 //!
@@ -21,9 +21,9 @@
 
 #![forbid(unsafe_code)]
 
-// The modules live in `lib.rs` so `crates/xtask` can read `Args`'s clap definition and generate the
-// flag reference from it — see the crate docs there. This file holds `main` and the helpers only it uses.
-use nport::config;
+// The modules live in `nport-cli` (crates/cli), as the desktop app's live in `nport-ui` (ADR-0087).
+// This file holds `main` and the helpers only it uses.
+use nport_cli::config;
 
 use std::io::IsTerminal as _;
 use std::process::ExitCode;
@@ -38,9 +38,9 @@ use nport_core::manager::TunnelConfig;
 use nport_core::tunnel::Tunnel;
 use tokio::sync::broadcast::error::RecvError;
 
-use nport::args::Args;
-use nport::i18n::{Lang, Message};
-use nport::render::{Renderer, Stream, Verbosity};
+use nport_cli::args::Args;
+use nport_cli::i18n::{Lang, Message};
+use nport_cli::render::{Renderer, Stream, Verbosity};
 
 /// How long the connections get to drain on Ctrl+C.
 ///

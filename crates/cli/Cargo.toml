@@ -1,0 +1,29 @@
+[package]
+name = "nport-cli"
+version = "3.0.0-dev"
+# What `nport --help` prints and `schema/cli.json` publishes: clap's bare `about` reads this crate's
+# description, because `Args` lives here (apps/cli/src/main.rs only parses it). Defect 161.
+description = "Expose localhost to a public *.nport.link URL. Free, no account needed."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# `anyhow` is deliberately absent: nothing here returns a boxed error, because every failure the CLI
+# reports carries a registry code (`crates/CLAUDE.md` rule 3) and a code is what `render` needs.
+clap = { workspace = true }
+nport-contract = { workspace = true }
+nport-core = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+# Reads `tests/fixtures/lang-tags.json`, the corpus `crates/ui` checks its own parser against too
+# (UI-23). A dev-dependency because the CLI has no reason to parse JSON — it reads TOML.
+serde_json = { workspace = true }

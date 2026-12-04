@@ -10,10 +10,10 @@ The Rust workspace: the connector, the tunnel manager, and the two apps over the
 | --- | --- | --- |
 | `protocol` | `nport_protocol` | Cloudflare connector wire protocol. See `crates/protocol/CLAUDE.md` |
 | `core` | `nport_core` | `TunnelManager`: discover → provision → connect → proxy → teardown. Connection pool, reconnect, local proxy, event stream, optional inspector, **the config file's schema** (ADR-0051 — the shape, never the I/O). **Headless.** |
-| `cli` (`apps/cli`) | bin `nport`, lib `nport` | Argument parsing, terminal rendering, config file, i18n, signals. The lib exists so `xtask` can read `Args`'s clap definition — `main.rs` holds `main` and nothing else |
+| `cli` | `nport_cli` | Argument parsing, config file, i18n, terminal rendering. `xtask` reads `Args`'s clap definition from here. Its binary is `apps/cli` (package `nport`): `main`, the runtime, signals and printing, nothing else (ADR-0087) |
 | `contract` | `nport_contract` | API types and `ErrorCode`, **generated** from `packages/contract` into `src/generated.rs` — never hand-edit that file. `src/lib.rs` and `src/subdomain.rs` are hand-written; see the crate README |
 | `ui` | `nport_ui` | The desktop app's UI: theme, screens, i18n, the bridge to `core`. `apps/desktop` is the thin binary over it. A consumer of `core` like `cli`, never a dependency of it |
-| `xtask` | — | `cargo xtask codegen \| verify-docs`. Depends on `nport` to generate `schema/cli.json`; outside the layering graph |
+| `xtask` | — | `cargo xtask codegen \| verify-docs`. Depends on `nport-cli` to generate `schema/cli.json`; outside the layering graph |
 
 ## Layering
 
@@ -22,7 +22,7 @@ protocol → core → { cli, ui }
 contract → core
 ```
 
-**One-directional, no exceptions.** `crates/core` must never depend on `apps/cli` — the single most likely architectural regression here, because the temptation to print a nice message from inside `core` is constant.
+**One-directional, no exceptions.** `crates/core` must never depend on `crates/cli` or `apps/cli` — the single most likely architectural regression here, because the temptation to print a nice message from inside `core` is constant.
 
 `core` is **headless**: no `println!`, no `eprintln!`, no `process::exit`, no TTY detection, no progress bars, no prompts. Its surface is:
 
@@ -49,7 +49,7 @@ cargo xtask codegen                     # must leave the tree clean
 
 1. **`unsafe` is forbidden in every crate, twice over**: `#![forbid(unsafe_code)]` in each crate root, and `[workspace.lints.rust]` inherited via `[lints] workspace = true` per manifest. The second is what actually covers a crate that forgets the first (defects 144, 145). `verify-docs` checks both.
 2. `thiserror` in libraries, `anyhow` only in `apps/cli`'s `main`. A library returning `anyhow::Error` has thrown away its callers' ability to branch.
-3. **Every user-reachable error maps to a code in `docs/ERRORS.md`.** Libraries carry codes; only `apps/cli` turns them into prose, because only it knows the user's language. A new code must be translated in all three languages **or** added to the `UNTRANSLATED` list in `i18n.rs`'s tests with the reason it is not a user's problem — a test fails otherwise, which is what stops a code from quietly rendering as `[CODE]`.
+3. **Every user-reachable error maps to a code in `docs/ERRORS.md`.** Libraries carry codes; only the CLI (`crates/cli`) and the desktop UI turn them into prose, because only it knows the user's language. A new code must be translated in all three languages **or** added to the `UNTRANSLATED` list in `i18n.rs`'s tests with the reason it is not a user's problem — a test fails otherwise, which is what stops a code from quietly rendering as `[CODE]`.
 4. **Never format for humans below `apps/cli`.** v2 built chalk-coloured English help text inside `Error.message` in its API client, which bypassed i18n entirely.
 5. Workspace dependencies only — declare in the root `[workspace.dependencies]`, reference with `{ workspace = true }`.
 6. No blocking I/O in `async fn`. No lock held across an `.await`.
@@ -73,9 +73,9 @@ The v2 CLI got several basics wrong; these are the corrections, and they are all
 
 ## Common tasks
 
-**Add a CLI flag** — `apps/cli/src/args.rs` → thread it into the `TunnelConfig` in `core` if it affects behaviour → add i18n strings for all three languages → test the parse, including adjacent-flag cases like `-s -l vi` → `cargo xtask codegen`, which regenerates `schema/cli.json` from the clap definition. CI fails on drift, so a flag added without it is caught.
+**Add a CLI flag** — `crates/cli/src/args.rs` → thread it into the `TunnelConfig` in `core` if it affects behaviour → add i18n strings for all three languages → test the parse, including adjacent-flag cases like `-s -l vi` → `cargo xtask codegen`, which regenerates `schema/cli.json` from the clap definition. CI fails on drift, so a flag added without it is caught.
 
-**Add a `TunnelEvent`** — the enum in `core` → the exhaustive match in `event.rs`'s tests → render it in `apps/cli/src/render.rs` and add it to `renders_something_for_every_variant`. **The compiler will not remind you**: `TunnelEvent` is `#[non_exhaustive]`, so a consumer in another crate needs a wildcard arm — the CLI's is `_ => Vec::new()`, which renders an unhandled variant as nothing. The tests are the substitute: `event.rs`'s fails to compile when the enum grows, `renders_something_for_every_variant` fails at runtime. **Add a language** — the language enum, the catalogue in `apps/cli`, and locale-detection tests. Open an issue first (`docs/CONTRIBUTING.md`). **Change the API client** — regenerate `crates/contract` from `packages/contract`; never hand-edit the generated types.
+**Add a `TunnelEvent`** — the enum in `core` → the exhaustive match in `event.rs`'s tests → render it in `crates/cli/src/render.rs` and add it to `renders_something_for_every_variant`. **The compiler will not remind you**: `TunnelEvent` is `#[non_exhaustive]`, so a consumer in another crate needs a wildcard arm — the CLI's is `_ => Vec::new()`, which renders an unhandled variant as nothing. The tests are the substitute: `event.rs`'s fails to compile when the enum grows, `renders_something_for_every_variant` fails at runtime. **Add a language** — the language enum, the catalogue in `apps/cli`, and locale-detection tests. Open an issue first (`docs/CONTRIBUTING.md`). **Change the API client** — regenerate `crates/contract` from `packages/contract`; never hand-edit the generated types.
 
 ## Gotchas
 

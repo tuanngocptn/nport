@@ -226,7 +226,7 @@ function errorsMarkdown(): string {
 applies_to:
   - packages/contract/src/errors.ts
   - packages/worker-kit/src/errors.ts
-  - apps/cli/src/i18n.rs
+  - crates/cli/src/i18n.rs
 ---
 
 <!-- ${BANNER} -->

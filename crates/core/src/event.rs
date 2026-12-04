@@ -125,7 +125,7 @@ mod tests {
     /// or it goes nowhere") and prose is all that enforced it. Inside the defining crate the attribute
     /// does not apply, so this match is exhaustive for real.
     ///
-    /// When this stops compiling: add the variant here, render it in `apps/cli/src/render.rs`, add it
+    /// When this stops compiling: add the variant here, render it in `crates/cli/src/render.rs`, add it
     /// to that file's `renders_something_for_every_variant` list, and forward it in any other consumer
     /// (the old desktop app had one; the rebuilt frontend will too).
     #[test]

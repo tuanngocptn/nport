@@ -391,7 +391,7 @@ Three things worth knowing before this deploys:
 33. **A pass that found nothing, and the reason is the most useful thing in this list.** Four targeted checks, each against an explicitly documented claim, all four correct:
 
     - The mirror of the thirty-second in TypeScript. Every `console.*` in `apps/node/src` passes named fields — `subdomain`, `code`, `status`, `operation`, `String(error)` — never a whole request or response object, so rule 12 holds. The mirror also does not really apply: TypeScript has no auto-derived debug printing, so there is no equivalent of the derive to get wrong.
-    - `apps/cli/src/args.rs` against defect R15. Port accepted positionally and as `-p`, `--help`/`--version` answering before anything else happens, unknown flags refused, adjacent flags not consuming each other's values — seven tests including the exact v2 regression (`nport -s app 3000` silently tunnelling 8080).
+    - `crates/cli/src/args.rs` against defect R15. Port accepted positionally and as `-p`, `--help`/`--version` answering before anything else happens, unknown flags refused, adjacent flags not consuming each other's values — seven tests including the exact v2 regression (`nport -s app 3000` silently tunnelling 8080).
     - The locale precedence in `crates/CLAUDE.md` rule 5. The signature is `Lang::detect(flag, configured, env)`, which *reads* as though the config file outranks `NPORT_LANG`; the body orders them the documented way. Checked precisely because the signature suggested otherwise.
     - The two gotchas `crates/protocol/CLAUDE.md` names with their failure modes: `retryAfter` is nanoseconds (`Duration::from_nanos`, tested at `2_000_000_000` → 2 s, with a second test for a negative value being dropped rather than wrapping into roughly 585 years), and registration errors classify on `shouldRetry` rather than on cause text.
 
@@ -657,7 +657,7 @@ TCP read is one frame.
 
 Next.js + OpenNext; v2 marketing parity (section order and copy per `apps/web/CLAUDE.md`); MDX user docs; `/errors/[code]` pages generated from the contract; SEO parity including the four JSON-LD blocks; one GA4 property.
 
-**`/errors/[code]` is done, and it went first for a reason worth recording.** It was not really new work: every error envelope `apps/node` returns carries `docsUrl: https://nport.link/errors/<slug>`, `apps/cli` prints that URL as the *whole* remedy for the seven codes it does not translate, and `apps/cli/src/i18n.rs` justifies leaving those untranslated on the grounds that "the page behind that URL is always current in a way a hand-written translation is not". Thirty-three such URLs existed and none of them resolved. The same shape as defects 34 and 35 — a claim about work done somewhere else — and the cheapest slice of 2c to boot, since the content is generated from the registry rather than written.
+**`/errors/[code]` is done, and it went first for a reason worth recording.** It was not really new work: every error envelope `apps/node` returns carries `docsUrl: https://nport.link/errors/<slug>`, `apps/cli` prints that URL as the *whole* remedy for the seven codes it does not translate, and `crates/cli/src/i18n.rs` justifies leaving those untranslated on the grounds that "the page behind that URL is always current in a way a hand-written translation is not". Thirty-three such URLs existed and none of them resolved. The same shape as defects 34 and 35 — a claim about work done somewhere else — and the cheapest slice of 2c to boot, since the content is generated from the registry rather than written.
 
 Two things it settled. The **mockup does not design these pages** (it specifies the five marketing sections), so they follow `packages/design-tokens` and that is now written down rather than inferred. And `apps/web` has its **first test tier**: Vitest unit tests asserting one page per code and that every `docsUrl` round-trips. Playwright and its visual baselines (ADR-0023) are still ahead and are their own task — standing up browsers in CI is not something to bolt onto a page.
 
@@ -700,7 +700,7 @@ Two of the new specs are there because a unit test cannot reach them: **every** 
 
 **This is the fourth instance of one shape**, after defects 34, 35 and 37: *a document asserting work that lives somewhere else in the pipeline*. The pattern is specific enough now to name — a cross-file claim is only as true as the last person who checked it, and none of the four was caught by a test, because in each case the thing asserted was the absence of code rather than the behaviour of code. `verify-docs` catches a path that does not exist; it cannot catch a *capability* that does not exist. That is the gap worth closing next, and it may not be closable mechanically.
 
-**The generated half is done.** Option (a) of the three considered: `apps/cli` gained a `lib.rs`, `crates/xtask` depends on `nport`, and `cargo xtask codegen` walks `Args::command()` into `schema/cli.json` — nine flags, one positional, each with its short, long, value name, help text and whether it takes a value at all. Exact rather than parsed, so it cannot disagree with `--help`; the alternatives were a hand-kept table with a test comparing it to clap (a second place to edit, forever) and parsing `--help` output (ADR-0018's mistake one layer down). `xtask` sits outside the `protocol → core → {cli, desktop}` graph — a build tool reading the tree is not a consumer of it — and `docs/conventions/rust.md` now says so, because the edge looks wrong at a glance.
+**The generated half is done.** Option (a) of the three considered: `crates/cli` gained a `lib.rs` (since ADR-0087 the whole library crate `nport-cli`, with its binary in `apps/cli`), `crates/xtask` depends on it, and `cargo xtask codegen` walks `Args::command()` into `schema/cli.json` — nine flags, one positional, each with its short, long, value name, help text and whether it takes a value at all. Exact rather than parsed, so it cannot disagree with `--help`; the alternatives were a hand-kept table with a test comparing it to clap (a second place to edit, forever) and parsing `--help` output (ADR-0018's mistake one layer down). `xtask` sits outside the `protocol → core → {cli, desktop}` graph — a build tool reading the tree is not a consumer of it — and `docs/conventions/rust.md` now says so, because the edge looks wrong at a glance.
 
 Two things only reading the built output caught, both now tests: clap has not injected `--help` and `--version` until `Command::build()` runs, so an unbuilt walk silently omits two flags the binary accepts; and before that same call `--quiet` reports itself as taking a value named `QUIET`, which would have published `--quiet QUIET`. Reading a builder mid-construction gives you the shape the author wrote rather than the shape the binary parses.
 
@@ -2326,7 +2326,7 @@ Every `docs/*.md` carries frontmatter listing the code it covers, and the defini
 globs cover"*. Two of them covered nothing:
 
 ```
-docs/ERRORS.md     apps/cli/src/i18n/**        the file is i18n.rs
+docs/ERRORS.md     crates/cli/src/i18n/**        the file is i18n.rs
 docs/PROTOCOL.md   crates/core/src/connector/**  the file is connector.rs
 ```
 
@@ -2339,7 +2339,7 @@ frontmatter named a file that had moved, it recorded: *"frontmatter is a path cl
 not check, because it only reads fenced layout blocks."* The observation was correct, no check
 followed, and the same frontmatter broke again in the very next line of the same block.
 
-`check_applies_to` is that check, sixteenth in the list. `apps/cli/src/i18n.rs` is fixed **in the
+`check_applies_to` is that check, sixteenth in the list. `crates/cli/src/i18n.rs` is fixed **in the
 generator**, since `docs/ERRORS.md` is generated (invariant 6) — the second time that file's
 frontmatter has been fixed there.
 
@@ -4624,7 +4624,7 @@ have changed and both would have stayed green. Not a live bug: read against each
 
 **Recorded because the near-miss is the finding.** This is defect 73's shape — a cross-surface
 contract with no enforcement — caught one step earlier, while both halves still matched. The fix is
-21 hand-authored cases in `apps/cli/tests/fixtures/lang-tags.json` that both suites read.
+21 hand-authored cases in `crates/cli/tests/fixtures/lang-tags.json` that both suites read.
 
 **The first attempt at the fix was worse than the problem.** UI-23 as filed said "a fixture
 `cargo xtask` emits", which would have taken its expectations from the code under test and certified

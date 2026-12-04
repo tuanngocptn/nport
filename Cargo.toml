@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
   "apps/cli",
+  "crates/cli",
   "crates/contract",
   "crates/core",
   "crates/protocol",
@@ -157,12 +158,11 @@ nport-contract = { path = "crates/contract", version = "3.0.0-dev" }
 nport-core = { path = "crates/core", version = "3.0.0-dev", default-features = false }
 nport-protocol = { path = "crates/protocol", version = "3.0.0-dev" }
 nport-ui = { path = "crates/ui", version = "3.0.0-dev", default-features = false }
-# The CLI, for `crates/xtask` only. It is here so `cargo xtask codegen` can read `Args`'s clap
-# definition and generate the flag reference from it rather than from a table someone retypes
-# (defect 38). `apps/cli` gained a `lib.rs` for this and nothing else — see its crate docs. This is
-# not an edge in the `protocol → core → {cli, desktop}` graph: `xtask` is a build tool, not a
-# consumer, and the direction that would be a regression is `core → cli`.
-nport = { path = "apps/cli", version = "3.0.0-dev" }
+# The CLI's library (ADR-0087), used by its binary in `apps/cli` and by `crates/xtask`, which reads
+# `Args`'s clap definition to generate the flag reference rather than a table someone retypes
+# (defect 38). `xtask` is a build tool, not a consumer: the edge that would be a regression is
+# `core → cli`.
+nport-cli = { path = "crates/cli", version = "3.0.0-dev" }
 
 [profile.release]
 lto = "thin"

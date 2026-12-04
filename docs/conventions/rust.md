@@ -97,7 +97,7 @@ contract → core
 
 One-directional. **`crates/core` must never depend on `apps/cli`** — this is the most likely architectural regression in the repo.
 
-`crates/xtask` sits outside that graph and depends on `nport` on purpose: it generates `schema/cli.json` by walking `Args::command()`, which needs the type, which is why `apps/cli` has a `lib.rs` at all. A build tool reading the tree is not a consumer of it, and the direction that would matter is still `core → cli`. `core` is headless: no `println!`, no `eprintln!`, no `process::exit`, no TTY detection, no `dialoguer`. It emits `TunnelEvent`s; the CLI and the desktop app render them however they like.
+`crates/xtask` sits outside that graph and depends on `nport-cli` on purpose: it generates `schema/cli.json` by walking `Args::command()`, which needs the type. The CLI is a library in `crates/cli` and a thin binary in `apps/cli`, the same split as `crates/ui` and `apps/desktop` (ADR-0087). A build tool reading the tree is not a consumer of it, and the direction that would matter is still `core → cli`. `core` is headless: no `println!`, no `eprintln!`, no `process::exit`, no TTY detection, no `dialoguer`. It emits `TunnelEvent`s; the CLI and the desktop app render them however they like.
 
 If you find yourself wanting to print from `core`, add an event variant instead.
 
