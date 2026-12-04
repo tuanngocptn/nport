@@ -14,7 +14,7 @@ minutes are free on all three operating systems. Before ADR-0080, CI ran in a se
 
 | Workflow | Trigger | Secrets | What it does |
 | --- | --- | --- | --- |
-| `ci.yml` | push to `main`, every pull request, by hand | **none** | Biome, `tsc`, Vitest, `deploy:check`, `licence:check`, the version selftest; `cargo fmt`/`clippy`/`test` on Linux, macOS and Windows; `cargo-deny`; codegen drift; `verify-docs` |
+| `ci.yml` | push to `main`, every pull request, by hand | **none** | Biome, `tsc`, Vitest, `deploy:check`, `licence:check`, the version selftest; `cargo fmt`/`clippy`/`test` on Linux, macOS and Windows; `cargo-deny`; codegen drift; `verify-docs`; the site built as a release builds it (desktop demo as wasm included) and Playwright against it |
 | `release.yml` | by hand, with a mode | `GITHUB_TOKEN` (contents write) | computes the version, commits and tags it, then calls `deploy.yml` with the tag |
 | `deploy.yml` | called by `release.yml`, or by hand | `staging` Environment | gate → terraform → node ∥ registry ∥ web → gateway (after node and registry) → verify → `Prove a tunnel` |
 | `nightly-tunnel.yml` | 03:20 UTC, or by hand | none | a real tunnel on each OS against the deployed staging control plane |

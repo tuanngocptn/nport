@@ -28,7 +28,7 @@ The strategy spans two languages, three runtimes (Node, `workerd`, native), and 
 | Desktop (e2e) | `crates/ui/tests/e2e.rs`, `scripts/desktop-e2e.mjs` | `pnpm desktop:e2e`: the real app against deployed staging (`scripts/desktop-e2e.mjs` names the default and the override), a visitor through a real tunnel | ~1 min | on demand, claims a lease |
 | Desktop (staging) | `crates/ui/tests/staging.rs` | `cargo test -p nport-ui --test staging -- --ignored`: a real lease on `api.nport.online`, three 20-request bursts polled the instant `Started` arrives; every request must be a 200 and the inspector must count each (a 522 is defect 205 come back) | ~20 s | on demand, claims a lease |
 | Desktop (screenshots) | `crates/ui/tests/it/shots.rs` | `cargo test -p nport-ui --test it shots -- --ignored`, wgpu, PNGs to read and not to compare | ~25 s | on demand, after a layout change |
-| Site (e2e) | `apps/web/e2e` | `pnpm test:e2e`: Playwright against the built site Worker (ADR-0048); visual baselines only with `NPORT_VISUAL` on Linux | ~1 min | on demand, not yet in `ci.yml` |
+| Site (e2e) | `apps/web/e2e` | `pnpm test:e2e`: Playwright against the built site Worker (ADR-0048), live demo included (ADR-0084); visual baselines on Linux, or anywhere with `NPORT_VISUAL=1` | ~1 min | `ci.yml` `web-e2e`, every push |
 | Live edge | `crates/protocol/tests/live` | `cargo test -- --ignored` | ~30 s | nightly, releases |
 | **Smoke (local stack)** | `scripts/smoke.mjs` | `pnpm smoke` | ~40 s | before a push, after any dev-fake or CLI change |
 | Live tunnel (nightly) | `.github/workflows/nightly-tunnel.yml` | real tunnels, 3 OS | minutes | nightly 03:20 UTC |

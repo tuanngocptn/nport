@@ -62,6 +62,47 @@ jobs:
       - run: node scripts/next-version.mjs --selftest
       - run: node scripts/desktop-release.mjs --selftest
 
+  # ── The site, built the way a release builds it, then driven in a browser ─────────────
+  #
+  # `pnpm --filter @nport/web build` is the same command `deploy.yml` runs, and it compiles the
+  # desktop app to WebAssembly for the page's live demo (ADR-0084). Without this job a change that
+  # broke that build, or the page around it, would first fail on the Release button.
+  #
+  # **Pinned to `ubuntu-24.04`, not `-latest`**: the visual baselines encode one runner image's font
+  # substitution, and a new image re-rasterises every one of them (ADR-0057). On a visual failure the
+  # artifact's `*-actual.png` is the new baseline — look at it before committing it.
+  web-e2e:
+    name: Site (build + e2e)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - run: corepack enable
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      # Adds the wasm target and the wasm-bindgen CLI, builds the demo, then `vite build`.
+      - run: pnpm --filter @nport/web build
+      # `rust-cli`'s clippy is native only; the `wasm32`-only code in `apps/desktop` is linted here.
+      - run: cargo clippy -p nport-desktop --target wasm32-unknown-unknown -- -D warnings
+      - run: pnpm --filter @nport/web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-e2e-results
+          path: |
+            apps/web/test-results/
+            apps/web/playwright-report/
+          retention-days: 14
+
   # **"Rust CLI" is the name; the scope is the whole workspace.** `cargo clippy --all-targets` and
   # `cargo test` here cover every crate in `crates/*`,
   # so a failure in this job is not necessarily in `crates/cli`. The name says CLI because that is the
