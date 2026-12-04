@@ -13,6 +13,7 @@ import { hashesMatch } from "../domain/owner-token"
 import type { Env } from "../types"
 import type { Registry } from "./registry"
 import type { SourceQuota } from "./source-quota"
+import { networkQuotaName } from "./source-quota"
 
 /**
  * One Durable Object per **normalized** subdomain: atomic claim, saga journal, expiry alarm.
@@ -84,6 +85,8 @@ interface LeaseRow {
   client_version: string
   ip_hash: string
   legacy: number
+  /** The network's quota key, or `''` when the gateway knew no ASN. */
+  network_hash: string
 }
 
 export interface ClaimRequest {
@@ -92,6 +95,8 @@ export interface ClaimRequest {
   /** `SHA-256(ownerToken)`. The plaintext never reaches this object. */
   readonly ownerTokenHash: Uint8Array
   readonly ipHash: string
+  /** `HMAC(asn)`, whose `SourceQuota` holds this lease's per-network slot. Absent when unknown. */
+  readonly networkHash?: string
   readonly clientVersion: string
   /**
    * Set only by the v2 compatibility shim.
@@ -172,9 +177,17 @@ export class SubdomainLease extends DurableObject<Env> {
           -- that may later authorize a delete without an ownerToken. An explicit column rather than a
           -- prefix on the client_version text: an authorization decision must never rest on parsing a
           -- string, which is ADR-0018's whole point. (No backticks here -- JS template literal.)
-          legacy            INTEGER NOT NULL DEFAULT 0
+          legacy            INTEGER NOT NULL DEFAULT 0,
+          network_hash      TEXT NOT NULL DEFAULT ''
         )
       `)
+      // A table created before the column existed keeps its old shape under IF NOT EXISTS, so add it.
+      // Throws when it is already there, which is every object created since.
+      try {
+        ctx.storage.sql.exec("ALTER TABLE lease ADD COLUMN network_hash TEXT NOT NULL DEFAULT ''")
+      } catch {
+        // Already present.
+      }
     })
   }
 
@@ -235,6 +248,7 @@ export class SubdomainLease extends DurableObject<Env> {
       client_version: request.clientVersion,
       ip_hash: request.ipHash,
       legacy: request.legacy === true ? 1 : 0,
+      network_hash: request.networkHash ?? "",
     }
     this.#write(row)
     // ── end of the indivisible section ──────────────────────────────────────────────
@@ -538,7 +552,7 @@ export class SubdomainLease extends DurableObject<Env> {
       // Promotes the caller's reservation to the lease's own lifetime. Until this runs the slot is
       // held on a one-minute reservation, so a saga that dies here costs the caller a minute rather
       // than four hours.
-      await this.#quota(row.ip_hash).confirm(row.subdomain, final.expires_at)
+      for (const quota of this.#quotas(row)) await quota.confirm(row.subdomain, final.expires_at)
     } catch (error) {
       console.error("post-activation bookkeeping failed; lease is active but unindexed", {
         subdomain: row.subdomain,
@@ -721,7 +735,7 @@ export class SubdomainLease extends DurableObject<Env> {
     // own, but only after the lease's full lifetime, so a user who closed a tunnel would wait hours
     // to reuse the slot.
     try {
-      await this.#quota(row.ip_hash).release(row.subdomain)
+      for (const quota of this.#quotas(row)) await quota.release(row.subdomain)
     } catch (error) {
       // Never fail a teardown over bookkeeping: the slot expires with the lease regardless.
       console.error("could not release the source's quota slot", {
@@ -761,8 +775,9 @@ export class SubdomainLease extends DurableObject<Env> {
   #write(row: LeaseRow): void {
     this.ctx.storage.sql.exec(
       `INSERT INTO lease (subdomain, tunnel_id, owner_token_hash, state, saga_step,
-                          created_at, expires_at, last_heartbeat_at, client_version, ip_hash, legacy)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                          created_at, expires_at, last_heartbeat_at, client_version, ip_hash, legacy,
+                          network_hash)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(subdomain) DO UPDATE SET
          tunnel_id = excluded.tunnel_id,
          owner_token_hash = excluded.owner_token_hash,
@@ -778,7 +793,8 @@ export class SubdomainLease extends DurableObject<Env> {
          last_heartbeat_at = excluded.last_heartbeat_at,
          client_version = excluded.client_version,
          ip_hash = excluded.ip_hash,
-         legacy = excluded.legacy`,
+         legacy = excluded.legacy,
+         network_hash = excluded.network_hash`,
       row.subdomain,
       row.tunnel_id,
       row.owner_token_hash,
@@ -790,6 +806,7 @@ export class SubdomainLease extends DurableObject<Env> {
       row.client_version,
       row.ip_hash,
       row.legacy,
+      row.network_hash,
     )
   }
 
@@ -852,13 +869,16 @@ export class SubdomainLease extends DurableObject<Env> {
   }
 
   /**
-   * The quota object for the source that created this lease.
+   * The quota objects this lease holds a slot in: its source's, and its network's when known.
    *
-   * Addressed by the stored `ip_hash`, which is already `HMAC(ip, secret)` — this object has never
+   * Addressed by stored hashes — `ip_hash` is already `HMAC(ip, secret)` — so this object has never
    * seen an address and cannot produce one (rule 11).
    */
-  #quota(ipHash: string): DurableObjectStub<SourceQuota> {
-    return this.env.SOURCE_QUOTA.get(this.env.SOURCE_QUOTA.idFromName(ipHash))
+  #quotas(row: LeaseRow): DurableObjectStub<SourceQuota>[] {
+    const names = row.network_hash
+      ? [row.ip_hash, networkQuotaName(row.network_hash)]
+      : [row.ip_hash]
+    return names.map((name) => this.env.SOURCE_QUOTA.get(this.env.SOURCE_QUOTA.idFromName(name)))
   }
 
   /**

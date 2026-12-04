@@ -57,6 +57,23 @@ const CREATE_WINDOW_MS = 3_600_000
  */
 export const CREATES_PER_EXTRA_BIT = 4
 
+/**
+ * The `SourceQuota` a **network's** tunnels are counted in, alongside each source's own.
+ *
+ * Same class, a second key: the gateway's `x-nport-network-hash` is `HMAC(asn)`, so a caller who hops
+ * addresses inside one network gets a fresh source each hop and the same network every time. Prefixed
+ * so it can never name a source's own object.
+ */
+export function networkQuotaName(networkHash: string): string {
+  return `net:${networkHash}`
+}
+
+/**
+ * No hourly cap per network. The per-source cap already bounds work; this one bounds holds, and an
+ * hourly count summed over a whole ISP would only ever refuse people who did nothing.
+ */
+export const NETWORK_CREATES_PER_HOUR = Number.MAX_SAFE_INTEGER
+
 export interface QuotaLimits {
   readonly maxConcurrent: number
   readonly maxPerHour: number

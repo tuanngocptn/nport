@@ -24,10 +24,15 @@ export const FORWARDED_REQUEST_ID = "x-nport-request-id"
 /** `HMAC(ip, IP_HASH_SECRET)` over the address prefix and ASN. Never an address. */
 export const FORWARDED_SOURCE_HASH = "x-nport-source-hash"
 
+/** `HMAC(asn)`, the caller's network, for the per-network cap. Absent when the ASN is unknown. */
+export const FORWARDED_NETWORK_HASH = "x-nport-network-hash"
+
 /** What the gateway worked out about a caller, as it crosses a service binding. */
 export interface Forwarded {
   /** Absent when no gateway set one, which an internal service must treat as a misconfiguration. */
   readonly sourceHash?: string
+  /** Absent when Cloudflare reported no ASN; the per-network cap is then skipped. */
+  readonly networkHash?: string
   /** Absent for the same reason, but survivable: an id is only ever logged. */
   readonly requestId?: string
 }
@@ -42,9 +47,11 @@ export interface Forwarded {
  */
 export function readForwarded(headers: Headers): Forwarded {
   const sourceHash = headers.get(FORWARDED_SOURCE_HASH)
+  const networkHash = headers.get(FORWARDED_NETWORK_HASH)
   const requestId = headers.get(FORWARDED_REQUEST_ID)
   return {
     ...(sourceHash ? { sourceHash } : {}),
+    ...(networkHash ? { networkHash } : {}),
     ...(requestId ? { requestId } : {}),
   }
 }

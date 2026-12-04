@@ -46,6 +46,9 @@ export default defineConfig({
           // Loosened from the deployed floor of 20 bits: 4 bits exercises the identical code path but
           // does not make every create-path test hostage to a loaded CI runner's CPU.
           POW_DIFFICULTY_BITS: 4,
+          // Just above the per-source cap, so two sources on one network reach it in a handful of
+          // creates rather than the deployed 50.
+          MAX_CONCURRENT_PER_NETWORK: 4,
           // **Federation off, or the suite talks to the internet.**
           //
           // `test/reconcile.test.ts` drives the real `scheduled` handler, which now also calls

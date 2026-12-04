@@ -90,6 +90,9 @@
     // Per-source caps. Surfaced by GET /v1/meta so clients discover them rather than
     // hardcoding them — v2's CLI hardcoded its one limit and was wrong about it (R6).
     "MAX_CONCURRENT_PER_SOURCE": 3,
+    // One ASN's share of the node: bounds address-hopping (a VPN, a proxy pool) that the per-source
+    // cap cannot see. Everyone behind one ISP shares it, so it stays well above any one user's need.
+    "MAX_CONCURRENT_PER_NETWORK": 50,
     "MAX_CREATES_PER_HOUR_PER_SOURCE": 20,
 
     // ── Federation (ADR-0031). This node's identity in the directory.
@@ -174,6 +177,7 @@
         "POW_DIFFICULTY_BITS": 16,
         "POW_MAX_DIFFICULTY_BITS": 22,
         "MAX_CONCURRENT_PER_SOURCE": 3,
+        "MAX_CONCURRENT_PER_NETWORK": 30,
         // **Higher than production on purpose.** The cap exists to stop one source minting
         // tunnels in bulk; on staging that traffic shape is exactly what we want, since the
         // live smoke test costs one create per run per OS and a failed run costs one too.

@@ -132,6 +132,7 @@ Set these as `vars` in `apps/node/wrangler.jsonc`, except `MIN_CLIENT_VERSION`, 
 | `MAX_ACTIVE_TUNNELS` | `190` | The **ceiling on** the global cap, not the cap → `503 CAPACITY_EXHAUSTED` |
 | `ZONE_RECORD_LIMIT` | `200` | What your Cloudflare plan allows. See below — getting this wrong costs users, not you |
 | `MAX_CONCURRENT_PER_SOURCE` | `3` | Per-source cap. Raise for a team instance |
+| `MAX_CONCURRENT_PER_NETWORK` | `50` | Cap on everyone behind one ASN together (ADR-0079). Raise it, or a large ISP's users crowd each other out |
 | `MAX_CREATES_PER_HOUR_PER_SOURCE` | `20` | |
 | `POW_DIFFICULTY_BITS` | `20` | Starting difficulty. **The floor is 1, not 0** — see below |
 | `POW_MAX_DIFFICULTY_BITS` | `26` | Ceiling the adaptive difficulty climbs to under load |

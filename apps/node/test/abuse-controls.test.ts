@@ -12,6 +12,7 @@ import { reset, SELF, env as testEnv } from "cloudflare:test"
 import { solveChallenge } from "@nport/worker-kit"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { CREATES_PER_EXTRA_BIT } from "../src/do/source-quota"
+import { loadBits } from "../src/routes/challenge"
 import type { Env } from "../src/types"
 import { FakeCloudflare } from "./fake-cloudflare"
 
@@ -369,5 +370,91 @@ describe("the concurrency cap against a source re-requesting its own name", () =
     expect(extra.status).toBe(429)
     expect(await codeOf(extra)).toBe("CONCURRENCY_LIMIT")
     expect(cloudflare.tunnels.size).toBe(limit)
+  })
+})
+
+describe("per-network concurrent lease cap", () => {
+  // Rotating addresses inside one provider gives a new source each time; the network hash does not
+  // change, so the provider as a whole is held to `MAX_CONCURRENT_PER_NETWORK`.
+  const onNetwork = (ip: string) => ({ ...headers(ip), "x-nport-network-hash": "network-a" })
+
+  async function createOn(ip: string, subdomain: string) {
+    const proof = await challenge(ip)
+    return SELF.fetch("https://api.nport.link/v1/tunnels", {
+      method: "POST",
+      headers: onNetwork(ip),
+      body: JSON.stringify({
+        subdomain,
+        challenge: proof.challenge,
+        nonce: await solveChallenge(proof.challenge, proof.difficulty),
+        client: "cli",
+      }),
+    })
+  }
+
+  it("refuses a fresh source once its network holds the maximum, and frees on delete", async () => {
+    const perSource = Number(env.MAX_CONCURRENT_PER_SOURCE)
+    const perNetwork = Number(env.MAX_CONCURRENT_PER_NETWORK)
+    expect(perNetwork).toBeGreaterThan(perSource)
+
+    const owners: { subdomain: string; ownerToken: string; ip: string }[] = []
+    for (let index = 0; index < perNetwork; index += 1) {
+      const ip = `198.51.100.${Math.floor(index / perSource)}`
+      const response = await createOn(ip, `net${index}`)
+      expect(response.status, `create ${index}`).toBe(201)
+      owners.push({ ...((await response.json()) as { subdomain: string; ownerToken: string }), ip })
+    }
+
+    const refused = await createOn("198.51.100.200", "netfull")
+    expect(refused.status).toBe(429)
+    const body = (await refused.json()) as { error: { code: string; details?: { scope?: string } } }
+    expect(body.error.code).toBe("CONCURRENCY_LIMIT")
+    expect(body.error.details?.scope).toBe("network")
+    expect(cloudflare.tunnels.size).toBe(perNetwork)
+    // The refused source kept nothing either.
+    expect((await usage("198.51.100.200")).holds).toBe(0)
+
+    const first = owners[0]
+    if (first === undefined) throw new Error("no tunnel was created")
+    const deleted = await SELF.fetch(`https://api.nport.link/v1/tunnels/${first.subdomain}`, {
+      method: "DELETE",
+      headers: onNetwork(first.ip),
+      body: JSON.stringify({ ownerToken: first.ownerToken }),
+    })
+    expect(deleted.status).toBe(204)
+    expect((await createOn("198.51.100.200", "netagain")).status).toBe(201)
+  })
+
+  it("does not apply when the gateway sent no network", async () => {
+    // A caller with no ASN is held to its own source cap only, as before.
+    const perNetwork = Number(env.MAX_CONCURRENT_PER_NETWORK)
+    const perSource = Number(env.MAX_CONCURRENT_PER_SOURCE)
+    for (let index = 0; index <= perNetwork; index += 1) {
+      const ip = `198.51.101.${Math.floor(index / perSource)}`
+      expect((await create(ip, `nonet${index}`)).status, `create ${index}`).toBe(201)
+    }
+  })
+})
+
+describe("proof-of-work difficulty rises with how full the node is", () => {
+  it("adds nothing up to half full, then a bit per further tenth", () => {
+    expect(loadBits(0, 100)).toBe(0)
+    expect(loadBits(59, 100)).toBe(0)
+    expect(loadBits(60, 100)).toBe(1)
+    expect(loadBits(95, 100)).toBe(4)
+    expect(loadBits(100, 100)).toBe(5)
+    expect(loadBits(5, 0)).toBe(0)
+  })
+
+  it("charges a first-time source more on a node that is nearly full", async () => {
+    const floor = Number(env.POW_DIFFICULTY_BITS)
+    const registry = env.REGISTRY.get(env.REGISTRY.idFromName("global"))
+    const { maxActiveTunnels } = await registry.capacity(Number(env.MAX_ACTIVE_TUNNELS))
+    const expiresAt = Date.now() + 3_600_000
+    for (let index = 0; index < Math.ceil(maxActiveTunnels * 0.8); index += 1) {
+      await registry.record(`load${index}`, expiresAt)
+    }
+
+    expect((await challenge("203.0.113.120")).difficulty).toBeGreaterThan(floor)
   })
 })

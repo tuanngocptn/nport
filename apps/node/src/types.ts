@@ -88,6 +88,11 @@ interface Vars {
   /** The ceiling on automatic escalation. */
   POW_MAX_DIFFICULTY_BITS: number
   MAX_CONCURRENT_PER_SOURCE: number
+  /**
+   * Tunnels one network (ASN) may hold at once, across every source in it. Bounds a caller who hops
+   * addresses — a VPN, a proxy pool — which the per-source cap cannot see.
+   */
+  MAX_CONCURRENT_PER_NETWORK: number
 
   MAX_CREATES_PER_HOUR_PER_SOURCE: number
 }
@@ -114,4 +119,6 @@ export interface Variables {
    * identities — which is a cap that does not cap.
    */
   sourceHash: string
+  /** `HMAC(asn)` from the gateway, for the per-network cap. Absent when the ASN is unknown. */
+  networkHash?: string
 }

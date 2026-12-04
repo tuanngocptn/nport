@@ -117,7 +117,8 @@ For a fresh deployment (also the basis of `docs/SELF_HOSTING.md`):
    with the CNAME ownership proof intact (invariant 8). Deleting the Worker turned its leases into
    orphans that the surviving one cleans up, which is the outcome, not a leak.
 8. Zone rate-limiting rule on `api.<domain>` — `infra/terraform` applies it: 600 requests / 60 s per IP per colo, blocked for 10 minutes. Deliberately well above the **gateway's** own 60/min per-source limiter, which it sits outside rather than replaces. The node and the registry have no limiter of their own; applying one twice would charge a caller against two counters for one request.
-9. Verify `api` and the rest of the reserved list cannot be claimed.
+9. Zone IPv6 is **off** — `infra/terraform` applies `cloudflare_zone_setting.ipv6` (ADR-0079), so no AAAA is published and a client cannot hop /64s to look like many sources.
+10. Verify `api` and the rest of the reserved list cannot be claimed.
 
 ## Verifying the Cloudflare API surface
 
@@ -172,7 +173,7 @@ Abuse: see below.
 
 Signals: create rate far above baseline, concentrated ASNs, subdomains matching phishing patterns, short-lived tunnels churning names.
 
-Levers in escalation order: raise PoW difficulty (fastest, no deploy if it is a var); lower per-source concurrent and hourly caps; tighten the zone rate-limiting rule; add patterns to the reserved deny list; block ASNs at the zone. Lowering `MAX_ACTIVE_TUNNELS` is a last resort — it hurts legitimate users equally.
+Levers in escalation order: raise PoW difficulty (fastest, no deploy if it is a var); lower per-source concurrent and hourly caps, or `MAX_CONCURRENT_PER_NETWORK`; tighten the zone rate-limiting rule; add patterns to the reserved deny list; block ASNs at the zone. Lowering `MAX_ACTIVE_TUNNELS` is a last resort — it hurts legitimate users equally.
 
 ### Stuck lease / force-release
 

@@ -130,7 +130,8 @@
       "slug": "concurrency-limit",
       "message": "You already have the maximum number of open tunnels.",
       "details": [
-        "limit"
+        "limit",
+        "scope"
       ]
     },
     "CREATE_QUOTA_EXCEEDED": {

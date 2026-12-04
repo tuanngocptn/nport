@@ -37,7 +37,7 @@ export const forwarded: MiddlewareHandler<{ Bindings: Env; Variables: Variables 
     return
   }
 
-  const { sourceHash, requestId } = readForwarded(context.req.raw.headers)
+  const { sourceHash, networkHash, requestId } = readForwarded(context.req.raw.headers)
 
   /**
    * **Fail closed.** No source hash means the request did not come through the gateway — which should
@@ -55,6 +55,7 @@ export const forwarded: MiddlewareHandler<{ Bindings: Env; Variables: Variables 
   }
 
   context.set("sourceHash", sourceHash)
+  if (networkHash !== undefined) context.set("networkHash", networkHash)
   // The gateway prefers `cf-ray`, so this is usually Cloudflare's own id and matches their logs.
   // A locally generated fallback keeps the field non-empty if the header is ever missing on its own.
   context.set("requestId", requestId ?? crypto.randomUUID())

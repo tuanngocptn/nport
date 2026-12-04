@@ -1,4 +1,4 @@
-import { ApiError, sourceHash } from "@nport/worker-kit"
+import { ApiError, networkHash, sourceHash } from "@nport/worker-kit"
 import type { MiddlewareHandler } from "hono"
 import type { Env, Variables } from "../types"
 
@@ -30,14 +30,13 @@ export const rateLimit: MiddlewareHandler<{ Bindings: Env; Variables: Variables 
   }
 
   const ip = context.req.header("cf-connecting-ip") ?? "unknown"
-  const hash = await sourceHash(
-    context.env.IP_HASH_SECRET,
-    ip,
-    // `cf` is typed `unknown` on the global `Request` Hono exposes, so `IncomingRequestCfProperties`
-    // is not visible here. `asn` is a number when present.
-    context.req.raw.cf?.asn as number | undefined,
-  )
+  // `cf` is typed `unknown` on the global `Request` Hono exposes, so `IncomingRequestCfProperties`
+  // is not visible here. `asn` is a number when present.
+  const asn = context.req.raw.cf?.asn as number | undefined
+  const hash = await sourceHash(context.env.IP_HASH_SECRET, ip, asn)
   context.set("sourceHash", hash)
+  const network = await networkHash(context.env.IP_HASH_SECRET, asn)
+  if (network !== undefined) context.set("networkHash", network)
 
   const { success } = await context.env.RATE_LIMITER.limit({ key: hash })
   if (!success) {

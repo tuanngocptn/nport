@@ -90,6 +90,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0076 | Anyone may run a node and list it, by proving their domain; the registry stays private | Accepted, **supersedes 0055 and 0059** · decided by the project owner |
 | 0077 | The relay is removed; the Cloudflare connector is the only data plane | Accepted, **supersedes 0066 and 0069** · decided by the project owner |
 | 0078 | The whole repository is published, under one licence | Accepted, **amends 0068, 0075 and 0076** · decided by the project owner |
+| 0079 | One machine stays at three tunnels: IPv4 only, mapped addresses folded, a per-network cap, PoW priced by load | Accepted, **amends 0028 and 0033** · decided by the project owner |
 
 ---
 
@@ -537,7 +538,7 @@ But it was load-bearing for a claim it does not actually support. A challenge is
 
 ## ADR-0028 — Proof-of-work difficulty escalates per source, not globally
 
-**Date.** 2026-08-04. **Status.** Accepted. **Amends** ADR-0027 and the abuse-control design in `docs/ARCHITECTURE.md` §7.
+**Date.** 2026-08-04. **Status.** Accepted. **Amends** ADR-0027 and the abuse-control design in `docs/ARCHITECTURE.md` §7. **Amended by** ADR-0079
 
 **Context.** §7 says difficulty is "raised dynamically under load", and `docs/OPERATIONS.md` calls it the lever to pull during an abuse event. Both readings imply a **global** load signal — and a global signal is a problem for the endpoint that would have to read it.
 
@@ -682,7 +683,7 @@ That does not settle it, because the same schema documents **no POST at all** on
 
 ## ADR-0033 — Source identity is keyed on an IPv6 prefix, not a full address
 
-**Status.** Accepted, 2026-08-05.
+**Status.** Accepted, 2026-08-05. **Amended by** ADR-0079
 
 **Context.** With no accounts, "who is this" is `HMAC(ip, IP_HASH_SECRET)` and nothing else, and three of the five abuse controls in `docs/ARCHITECTURE.md` §7 are keyed on it: the Workers rate limiter, the per-source concurrency cap, and the hourly create quota. The lease's stored `ip_hash` is the same value.
 
@@ -2563,3 +2564,40 @@ source, so ADR-0068's "not open source" and `pnpm licence:check` still hold.
   is one source holding many addresses, and that is the same whether or not the code is visible.
 - `nport-server` remains where work happens, with its history; the public copy is regenerated from it.
 
+## ADR-0079 — One machine stays at three tunnels: IPv4 only, mapped addresses folded, a per-network cap, PoW priced by load
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · **Amends** ADR-0028 ·
+**Amends** ADR-0033
+
+**Context.** ADR-0078 published the whole tree, so the limits must hold against someone who has read
+it. `MAX_CONCURRENT_PER_SOURCE` is three, but "a source" is an address, and one machine could look
+like several: over IPv6 by holding more than one /64; over both families at once, because an
+IPv4-mapped address keyed differently from the plain IPv4; and through a VPN or proxy pool, a new
+address per create. Proof of work priced only the caller's own history, so a flood spread across many
+sources paid the floor until the node was full.
+
+**Decision.** Four changes, all server-side (invariant 3):
+
+1. **The zone serves IPv4 only** — `cloudflare_zone_setting.ipv6 = "off"` in `infra/terraform`.
+2. **`::ffff:a.b.c.d` keys as `a.b.c.d`** in `sourcePrefix` (`packages/worker-kit/src/ip-hash.ts`).
+3. **A per-network cap.** The gateway forwards `x-nport-network-hash = HMAC("asn|" + asn)` when
+   Cloudflare reports an ASN, and drops any value a caller sent. The node reserves a slot in the
+   `SourceQuota` named `net:<hash>` as well as the caller's own, up to `MAX_CONCURRENT_PER_NETWORK`
+   (50 in production, 30 on staging), on both `POST /v1/tunnels` and the v2 shim; the lease releases
+   both. A refusal is `CONCURRENCY_LIMIT` with `details.scope: "network"`. No hourly cap per network:
+   the per-source one already bounds churn.
+4. **Proof of work rises with load.** `GET /v1/challenge` also reads the `Registry`'s capacity and
+   adds one bit per tenth of capacity past half full, up to `POW_MAX_DIFFICULTY_BITS`.
+
+**Consequences.**
+
+- One machine on one address, or on one address per family, gets three. That is the property asked
+  for, and it is now tested at each layer.
+- **Everyone on one ISP shares the network cap.** Fifty concurrent tunnels per ASN is generous for
+  today's traffic and will not be for a large mobile carrier; raise it before it bites, and watch for
+  `scope: "network"` refusals.
+- **A pool spread across many ASNs is still many sources.** Without accounts there is no machine
+  identity to key on; what bounds that attacker is the load-priced proof of work and the global cap.
+- **IPv6-only clients can no longer reach the API.** They are rare, and NAT64 serves them.
+- **Every challenge is one more Durable Object read**, of the node's singleton `Registry`. Creates
+  already hit it; challenges are rate-limited at the gateway.

@@ -33,6 +33,8 @@ export interface Env {
 export interface Variables {
   readonly requestId: string
   readonly sourceHash: string
+  /** Absent when Cloudflare reported no ASN. */
+  readonly networkHash?: string
 }
 
 /**

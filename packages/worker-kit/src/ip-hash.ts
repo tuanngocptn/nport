@@ -60,8 +60,10 @@ export function sourcePrefix(ip: string): string {
   // other. Only the mapped form, deliberately: `::` and `::1` are the unspecified and loopback
   // addresses rather than IPv4 anything, and the IPv4-*compatible* `::a.b.c.d` is deprecated, never
   // sent by Cloudflare, and safe to leave grouped.
+  // Returned as the plain dotted quad, so the mapped and plain spellings of one IPv4 are one source.
   if (groups[5] === 0xffff && groups.slice(0, 5).every((group) => group === 0)) {
-    return `v4:${groups[6]}:${groups[7]}`
+    const [high = 0, low = 0] = [groups[6], groups[7]]
+    return `${high >> 8}.${high & 0xff}.${low >> 8}.${low & 0xff}`
   }
   return `v6:${groups.slice(0, IPV6_PREFIX_GROUPS).join(":")}`
 }
@@ -144,6 +146,22 @@ function expandIpv6(text: string): number[] | null {
  * Both are inputs to one HMAC rather than separate values, because a per-source cap wants one key.
  */
 export async function sourceHash(secret: string, ip: string, asn?: number): Promise<string> {
+  // A separator, so ("1.2.3.4", 5) and ("1.2.3.45", undefined) cannot produce the same input.
+  return keyedHex(secret, `${sourcePrefix(ip)}|${asn ?? ""}`)
+}
+
+/**
+ * The caller's **network**: `HMAC("asn|" + asn)`, or `undefined` when Cloudflare reported no ASN.
+ *
+ * A second, coarser identity for one cap: a source that hops addresses (a VPN, a pool of proxies) is a
+ * new source every hop, but stays inside a handful of networks. The prefix keeps it from ever equalling
+ * a `sourceHash`, whose material starts with an address.
+ */
+export async function networkHash(secret: string, asn?: number): Promise<string | undefined> {
+  return asn === undefined ? undefined : keyedHex(secret, `asn|${asn}`)
+}
+
+async function keyedHex(secret: string, material: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secret),
@@ -151,8 +169,6 @@ export async function sourceHash(secret: string, ip: string, asn?: number): Prom
     false,
     ["sign"],
   )
-  // A separator, so ("1.2.3.4", 5) and ("1.2.3.45", undefined) cannot produce the same input.
-  const material = `${sourcePrefix(ip)}|${asn ?? ""}`
   const mac = new Uint8Array(
     await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(material)),
   )

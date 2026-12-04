@@ -101,6 +101,16 @@ resource "cloudflare_zone_setting" "tls_1_3" {
   value      = "on"
 }
 
+# **IPv4 only, so one machine is one source.** The per-source caps key an IPv4 address and an IPv6 /64
+# separately, and a dual-stack machine is one of each: with IPv6 on it could hold the cap twice, once
+# per family. With it off the zone publishes no AAAA, so every client reaches the API, and every
+# visitor reaches a tunnel, over IPv4.
+resource "cloudflare_zone_setting" "ipv6" {
+  zone_id    = data.cloudflare_zone.this.zone_id
+  setting_id = "ipv6"
+  value      = "off"
+}
+
 # ── Edge rate limiting on the control plane ────────────────────────────────────────────
 #
 # `docs/OPERATIONS.md` § Cloudflare setup step 7 has carried "_TBD_ threshold" since the runbook was

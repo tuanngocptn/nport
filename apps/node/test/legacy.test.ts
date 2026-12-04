@@ -288,6 +288,24 @@ describe("the shim is inside the abuse controls", () => {
     expect(cloudflare.tunnels.size).toBe(limit)
   })
 
+  it("counts against the same per-network cap", async () => {
+    const perSource = Number(env.MAX_CONCURRENT_PER_SOURCE)
+    const perNetwork = Number(env.MAX_CONCURRENT_PER_NETWORK)
+    const create = (subdomain: string, ip: string) =>
+      SELF.fetch("https://api.nport.link/", {
+        method: "POST",
+        headers: { ...headers(ip), "x-nport-network-hash": "legacy-network" },
+        body: JSON.stringify({ subdomain }),
+      })
+
+    for (let index = 0; index < perNetwork; index += 1) {
+      const ip = `198.51.102.${Math.floor(index / perSource)}`
+      expect((await create(`legacynet${index}`, ip)).status, `create ${index}`).toBe(200)
+    }
+    expect((await create("legacynetfull", "198.51.102.200")).status).toBe(429)
+    expect(cloudflare.tunnels.size).toBe(perNetwork)
+  })
+
   /**
    * **`is rate limited` is gone, and nothing replaces it yet.**
    *

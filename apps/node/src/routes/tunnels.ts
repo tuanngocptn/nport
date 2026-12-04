@@ -20,6 +20,7 @@ import { ApiError, CHALLENGE_TTL_MS, verifyChallenge } from "@nport/worker-kit"
 import { Hono } from "hono"
 import type { Registry } from "../do/registry"
 import type { SourceQuota } from "../do/source-quota"
+import { NETWORK_CREATES_PER_HOUR, networkQuotaName } from "../do/source-quota"
 import type { ClaimResult, SubdomainLease } from "../do/subdomain-lease"
 import { generateSubdomain } from "../domain/generated-name"
 import { hashOwnerToken, mintOwnerToken } from "../domain/owner-token"
@@ -146,7 +147,11 @@ export const tunnelsRoute = new Hono<App>()
       // The source's identity, computed once by the rate-limit middleware. Reusing it rather than
       // re-hashing keeps the limiter, the quota, and the lease's stored `ip_hash` on one identity.
       const ipHash = context.get("sourceHash")
+      const networkHash = context.get("networkHash")
       const quota = quotaStub(env, ipHash)
+      const network =
+        networkHash === undefined ? undefined : quotaStub(env, networkQuotaName(networkHash))
+      const held = network === undefined ? [quota] : [quota, network]
 
       // Per-source caps before the global one: they are what actually bound a single abuser, and they
       // live on a per-source object, so checking them first keeps the shared `Registry` off the path
@@ -159,6 +164,17 @@ export const tunnelsRoute = new Hono<App>()
       if (!reserved.ok) {
         throw new ApiError(reserved.code, reserved.details)
       }
+      // Then the network's, which only bites a caller spreading creates over many addresses.
+      if (network !== undefined) {
+        const shared = await network.reserve(pending, {
+          maxConcurrent: Number(env.MAX_CONCURRENT_PER_NETWORK),
+          maxPerHour: NETWORK_CREATES_PER_HOUR,
+        })
+        if (!shared.ok) {
+          await releaseQuietly([quota], pending)
+          throw new ApiError(shared.code, { ...shared.details, scope: "network" })
+        }
+      }
 
       // Global cap and the challenge ledger, atomically and in one round trip. Capacity is checked
       // first inside, so a 503 never burns the caller's solved challenge. The MAC is the challenge's
@@ -170,7 +186,7 @@ export const tunnelsRoute = new Hono<App>()
         Number(env.MAX_ACTIVE_TUNNELS),
       )
       if (!admitted.ok) {
-        await releaseQuietly(quota, pending)
+        await releaseQuietly(held, pending)
         if (admitted.reason === "capacity") {
           throw new ApiError("CAPACITY_EXHAUSTED", { retryAfter: CAPACITY_RETRY_AFTER })
         }
@@ -191,6 +207,7 @@ export const tunnelsRoute = new Hono<App>()
           subdomain: candidate,
           ownerTokenHash,
           ipHash,
+          ...(networkHash === undefined ? {} : { networkHash }),
           clientVersion,
         })
         result = claimed
@@ -204,7 +221,7 @@ export const tunnelsRoute = new Hono<App>()
         // Hand the slot back immediately rather than waiting for the reservation to lapse. The hourly
         // create count is deliberately *not* refunded: the attempt cost real work — a Cloudflare saga.
         // Refunding failures would let anyone with a reliable way to fail create endlessly.
-        await releaseQuietly(quota, pending)
+        await releaseQuietly(held, pending)
         throw new ApiError(result.code, result.details)
       }
 
@@ -212,7 +229,7 @@ export const tunnelsRoute = new Hono<App>()
       // that knows the authoritative expiry. All that is left is to hand back the placeholder that
       // stood in for a name nobody knew yet.
       if (chosen === undefined) {
-        await releaseQuietly(quota, pending)
+        await releaseQuietly(held, pending)
       }
 
       return context.json(
@@ -349,10 +366,15 @@ function quotaStub(env: Env, sourceHash: string): DurableObjectStub<SourceQuota>
  * an error path or has already succeeded, so throwing would replace a meaningful response with an
  * opaque 500 — and an unreleased reservation lapses on its own within the minute anyway.
  */
-async function releaseQuietly(quota: DurableObjectStub<SourceQuota>, name: string): Promise<void> {
-  try {
-    await quota.releaseReservation(name)
-  } catch (error) {
-    console.error("could not release a reserved quota slot", { error: String(error) })
+async function releaseQuietly(
+  quotas: readonly DurableObjectStub<SourceQuota>[],
+  name: string,
+): Promise<void> {
+  for (const quota of quotas) {
+    try {
+      await quota.releaseReservation(name)
+    } catch (error) {
+      console.error("could not release a reserved quota slot", { error: String(error) })
+    }
   }
 }
