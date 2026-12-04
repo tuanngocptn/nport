@@ -104,6 +104,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0089 | Launch at login is a per-user OS entry, and Windows writes it through `windows-registry` | Accepted · decided by the project owner |
 | 0090 | The desktop app keeps an optional menu bar icon, through `tray-icon` | Accepted · decided by the project owner |
 | 0091 | CI credentials live in HCP Terraform; GitHub holds only the token that opens it | Accepted, **refines 0042** · decided by the project owner |
+| 0092 | The menu bar icon reaches Linux as a StatusNotifierItem, through `ksni` | Accepted · decided by the project owner |
 
 ---
 
@@ -2946,7 +2947,7 @@ have to read, for some forty lines. *A Startup-folder shortcut*: `.lnk` is a bin
 
 ## ADR-0090 — The desktop app keeps an optional menu bar icon, through `tray-icon`
 
-**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner**
+**Date** 2026-12-04 · **Status** Accepted · **Amended by** ADR-0092 · **Decided by the project owner**
 
 **Context.** D8 in `docs/DESKTOP_PORT.md` kept the old app's shell: closing the window quits and
 drains every tunnel. Settings drew "Keep the menu bar icon" inert. The owner asked for it to work.
@@ -2999,3 +3000,28 @@ The release-time credentials (Homebrew, winget, apt) live in the production work
 **Rejected.** *GitHub secrets as they were*: the owner's call. *A separate secret manager over GitHub
 OIDC* (Vault, Infisical, Doppler): no static token at all, but one more service. *Non-sensitive HCP
 variables read over the API*: readable by anyone in the organization, and printed in its UI.
+
+## ADR-0092 — The menu bar icon reaches Linux as a StatusNotifierItem, through `ksni`
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** ADR-0090 left Linux out: `tray-icon`'s default Linux backend is libappindicator over
+GTK, which the egui app does not otherwise need, so on Linux the switch stayed inert and closing
+quit. The owner asked for the icon there too.
+
+**Decision.** `tray-icon`'s `ksni` feature on Linux only: a StatusNotifierItem and its menu over
+D-Bus, pure Rust, no GTK. Rows carry their dot as a menu-item image, as on Windows, and the icon is
+the full-colour app icon. **Closing hides the window only while a panel shows the icon**: GNOME
+without the AppIndicator extension has no StatusNotifier host, and `ksni` reports success anyway, so
+`apps/desktop` asks the session bus (`zbus`, already in the graph through `accesskit_unix`) whether
+`org.kde.StatusNotifierWatcher` has a host registered — at start and again on every close, since a
+panel can come or go. No host, and closing quits as before; the switch reads that through
+`Shell::menu_bar`. `ksni` is Unlicense, a public-domain dedication like CC0: `deny.toml` admits it
+by name in `[licenses]` `exceptions`, not in `allow`.
+
+**Consequences.** Two more crates on Linux (`ksni`, and `zbus` as a direct dependency of
+`apps/desktop`). A desktop with no tray host behaves exactly as before.
+
+**Rejected.** *The default GTK backend*: GTK and libappindicator become runtime requirements of a
+binary that otherwise draws everything itself. *Trusting `ksni`'s registration*: it assumes a host
+on purpose, so on stock GNOME the window would hide with no way back to it.

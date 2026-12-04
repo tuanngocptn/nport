@@ -43,8 +43,8 @@ eframe = { version = "0.38", default-features = false, features = [
 ] }
 egui = { version = "0.38", default-features = false }
 egui_kittest = { version = "0.38", features = ["eframe", "wgpu"] }
-# The desktop app's menu bar icon (ADR-0090), macOS and Windows only. Default features off: they
-# pull GTK and libappindicator for Linux, which has no icon yet.
+# The desktop app's menu bar icon (ADR-0090). Default features off: they pull GTK and
+# libappindicator for Linux, where `apps/desktop` turns on `ksni` instead — pure Rust over D-Bus.
 tray-icon = { version = "0.28", default-features = false }
 # Rasterizes the desktop app's vector marks and decodes its PNGs. Not a new stack: epaint already
 # links it to rasterize glyphs, and `png` arrives through it and arboard.
@@ -54,6 +54,9 @@ jiff = "1"
 # `Instant` and `SystemTime` that work in a browser, where std's panic; on native they are std's own.
 # Already linked through eframe. For the desktop app's web build (ADR-0084).
 web-time = "1"
+# The desktop app asks the session bus whether a tray is showing on Linux (ADR-0092). Already in
+# the graph through accesskit_unix and ksni.
+zbus = "5"
 # The desktop app's web build only (ADR-0084): spawn eframe's runner and find its canvas. Already in
 # the lockfile through eframe.
 wasm-bindgen-futures = "0.4"
