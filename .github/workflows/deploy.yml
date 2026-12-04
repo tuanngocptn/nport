@@ -327,8 +327,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
+      # `AUTO_UPDATE:false` because our own nodes take what this workflow deploys, never `node-stable`:
+      # staging runs candidates, which a self-update would replace with the last release (ADR-0097).
+      # A flag here, not a var in `wrangler.jsonc`, because operators deploy that file as it is and
+      # their nodes are meant to update.
       - name: wrangler deploy
-        run: pnpm --filter @nport/node exec wrangler deploy --env ${{ inputs.environment || 'staging' }}
+        run: pnpm --filter @nport/node exec wrangler deploy --env ${{ inputs.environment || 'staging' }} --var AUTO_UPDATE:false
         env:
           CLOUDFLARE_API_TOKEN: ${{ steps.hcp.outputs.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.hcp.outputs.CLOUDFLARE_ACCOUNT_ID }}

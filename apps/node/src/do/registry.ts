@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers"
 import { solveChallenge } from "@nport/worker-kit"
 
 import type { Env } from "../types"
+import { selfUpdate, type UpdateOutcome } from "../update"
 
 /**
  * The singleton: global lease index, counters, and the challenge ledger.
@@ -252,6 +253,14 @@ export class Registry extends DurableObject<Env> {
    */
   async solve(challenge: string, bits: number): Promise<string> {
     return solveChallenge(challenge, bits)
+  }
+
+  /**
+   * Self-update, here for the same reason as `solve`: hashing and uploading ~1.5 MB of code does not
+   * fit a cron's 10 ms. Called on `UPDATER_INSTANCE`, never `"global"` (`src/update.ts`).
+   */
+  async selfUpdate(): Promise<UpdateOutcome> {
+    return selfUpdate(this.env)
   }
 
   /**

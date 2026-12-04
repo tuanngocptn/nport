@@ -61,6 +61,7 @@ jobs:
       # how that table gets exercised, and it belongs here beside the other two assertions.
       - run: node scripts/next-version.mjs --selftest
       - run: node scripts/desktop-release.mjs --selftest
+      - run: node scripts/node-release.mjs --selftest
 
   # ── The site, built the way a release builds it, then driven in a browser ─────────────
   #

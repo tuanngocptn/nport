@@ -24,15 +24,15 @@
  */
 
 import { execFileSync } from "node:child_process"
-import { createHash, createPrivateKey, generateKeyPairSync, sign } from "node:crypto"
+import { createHash, generateKeyPairSync, sign } from "node:crypto"
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { basename, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
+import { ACCOUNT, readUpdateKey, SERVICE } from "./lib/update-key.mjs"
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
 const REPO = "tuanngocptn/nport"
-const SERVICE = "nport-desktop-update"
-const ACCOUNT = "nport"
 const args = process.argv.slice(2)
 /** Every build a release must carry; `target()` in `crates/ui/src/update/manifest.rs` names the same. */
 const TARGETS = [
@@ -53,7 +53,7 @@ export const signedMessage = (version, target, sha256) =>
   `nport-desktop-update\n${version}\n${target}\n${sha256}\n`
 
 function keygen() {
-  const existing = readKey(false)
+  const existing = readUpdateKey(false)
   if (existing) {
     console.error(`${SERVICE} is already in the Keychain. Delete it first to make a new one.`)
     process.exit(1)
@@ -70,19 +70,6 @@ function keygen() {
   console.log(`\nPUBLIC_KEY for crates/ui/src/update/manifest.rs:\n${raw}`)
 }
 
-function readKey(required = true) {
-  try {
-    const der = sh("security", ["find-generic-password", "-s", SERVICE, "-a", ACCOUNT, "-w"], {
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim()
-    return createPrivateKey({ key: Buffer.from(der, "base64"), format: "der", type: "pkcs8" })
-  } catch {
-    if (!required) return undefined
-    console.error(`No ${SERVICE} in the Keychain. Run with --keygen once, on this Mac.`)
-    process.exit(1)
-  }
-}
-
 const cargoVersion = () =>
   /^version = "([^"]+)"/m.exec(readFileSync(join(ROOT, "apps/desktop/Cargo.toml"), "utf8"))?.[1]
 
@@ -97,7 +84,7 @@ function publish() {
   // A snapshot or a candidate is staging's; only a released x.y.z reaches installed apps.
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`${version} is not a production version`)
 
-  const key = readKey()
+  const key = readUpdateKey()
   const out = join(ROOT, "target/desktop-release")
   rmSync(out, { recursive: true, force: true })
   mkdirSync(join(out, "ci"), { recursive: true })
