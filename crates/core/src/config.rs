@@ -16,6 +16,19 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+/// The production control plane: what `--backend` and `backend =` default to.
+///
+/// Here rather than in `api`, which needs the `runtime` feature, because the desktop UI shows it and
+/// the UI also builds for the browser without that feature (ADR-0084). `api` re-exports it.
+pub const DEFAULT_BACKEND: &str = "https://api.nport.link";
+
+/// The public node directory: what `--registry` and `registry =` default to. `discovery` re-exports it.
+///
+/// **The same hostname as node #1**, which is not a mistake (ADR-0049). One hostname fronts a whole
+/// deployment: a gateway Worker dispatches `/v1/nodes*` to the registry and everything else to the
+/// node. It was `registry.nport.link`, which has never resolved, so nothing depends on the old value.
+pub const DEFAULT_REGISTRY: &str = "https://api.nport.link";
+
 /// The file's contents. Every field is optional — this sets defaults, it does not require anything.
 ///
 /// `deny_unknown_fields` is deliberate and is the reason a corrupt file is an error rather than a

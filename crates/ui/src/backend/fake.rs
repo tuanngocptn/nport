@@ -259,8 +259,9 @@ impl Backend for Fake {
 }
 
 pub fn now_ms() -> i64 {
-    let since = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
+    // `web_time`: std's clock panics in a browser, where this backend runs the site's demo.
+    let since = web_time::SystemTime::now()
+        .duration_since(web_time::UNIX_EPOCH)
         .unwrap_or_default();
     i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
 }

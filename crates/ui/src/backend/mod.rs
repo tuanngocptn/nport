@@ -5,7 +5,9 @@
 //! answers from the old app's stub fixtures, synchronously, so a kittest frame sees the answer.
 
 mod fake;
+#[cfg(feature = "native")]
 mod history;
+#[cfg(feature = "native")]
 pub mod real;
 pub mod stars;
 
@@ -16,6 +18,7 @@ pub use nport_contract::{
 pub use nport_core::config::Config;
 pub use nport_core::event::{ShutdownReason, TunnelEvent};
 pub use nport_core::inspector::Exchange;
+#[cfg(feature = "native")]
 pub use real::{Options, Real};
 
 /// A running tunnel as the window sees it. Never a token (spec §7 rule 2).
@@ -102,14 +105,14 @@ pub enum Msg {
 /// to staging — and unset it is production's, the same default as the CLI. A URL, not a secret.
 pub const DEFAULT_BACKEND: &str = match option_env!("NPORT_DESKTOP_BACKEND") {
     Some(url) => url,
-    None => nport_core::api::DEFAULT_BACKEND,
+    None => nport_core::config::DEFAULT_BACKEND,
 };
 
 /// The directory the Nodes screen and the meter read when the config names none: the same
 /// deployment as [`DEFAULT_BACKEND`] in a build that overrides it, production's otherwise.
 pub const DEFAULT_DIRECTORY: &str = match option_env!("NPORT_DESKTOP_BACKEND") {
     Some(url) => url,
-    None => nport_core::discovery::DEFAULT_REGISTRY,
+    None => nport_core::config::DEFAULT_REGISTRY,
 };
 
 pub trait Backend {

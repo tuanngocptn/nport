@@ -13,16 +13,29 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::print_stdout, clippy::print_stderr, clippy::exit)]
 
-pub mod api;
+// The types the UI renders: these build for every target, the browser included (ADR-0084).
 pub mod config;
-pub mod connector;
-pub mod discovery;
 pub mod event;
-pub mod exchange;
 pub mod inspector;
+
+// Everything that touches the network, behind `runtime` (on by default).
+#[cfg(feature = "runtime")]
+pub mod api;
+#[cfg(feature = "runtime")]
+pub mod connector;
+#[cfg(feature = "runtime")]
+pub mod discovery;
+#[cfg(feature = "runtime")]
+pub mod exchange;
+#[cfg(feature = "runtime")]
 pub mod local_runtime;
+#[cfg(feature = "runtime")]
 pub mod manager;
+#[cfg(feature = "runtime")]
 pub mod proxy;
+#[cfg(feature = "runtime")]
 pub mod retry;
+#[cfg(feature = "runtime")]
 pub mod supervisor;
+#[cfg(feature = "runtime")]
 pub mod tunnel;

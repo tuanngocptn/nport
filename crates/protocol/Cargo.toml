@@ -39,7 +39,7 @@ zeroize = { workspace = true }
 # `nport-protocol`'s library dependency graph — the one-way layering in `crates/CLAUDE.md` is about
 # the libraries, not about throwaway scaffolding. If this ever appears outside `[dev-dependencies]`,
 # that IS the regression.
-nport-core = { workspace = true }
+nport-core = { workspace = true, features = ["runtime"] }
 # Snapshots of every wire encoder (docs/TESTING.md, and rule 4 in CLAUDE.md).
 insta = { workspace = true }
 # Codec roundtrips and the reframing invariant (docs/TESTING.md's property tier). **It was declared

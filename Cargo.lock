@@ -1076,6 +1076,7 @@ dependencies = [
  "egui-wgpu",
  "egui-winit",
  "egui_glow",
+ "glow",
  "glutin",
  "glutin-winit",
  "image",
@@ -2109,10 +2110,12 @@ dependencies = [
  "jiff-core",
  "jiff-static",
  "jiff-tzdb-platform",
+ "js-sys",
  "log",
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
+ "wasm-bindgen",
  "windows-link 0.2.1",
 ]
 
@@ -2570,6 +2573,8 @@ version = "3.0.0-dev"
 dependencies = [
  "eframe",
  "nport-ui",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]
@@ -2619,6 +2624,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "vello_cpu",
+ "web-time",
 ]
 
 [[package]]

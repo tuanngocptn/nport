@@ -42,12 +42,8 @@ use crate::api::{Api, ApiError};
 /// discovery costs about as much as the provisioning call that follows it.
 pub const PROBE_LIMIT: usize = 4;
 
-/// The public node directory.
-///
-/// **The same hostname as node #1**, which is not a mistake (ADR-0049). One hostname fronts a whole
-/// deployment: a gateway Worker dispatches `/v1/nodes*` to the registry and everything else to the
-/// node. It was `registry.nport.link`, which has never resolved, so nothing depends on the old value.
-pub const DEFAULT_REGISTRY: &str = "https://api.nport.link";
+/// The public node directory. Defined in `config` so it builds without `runtime` (ADR-0084).
+pub use crate::config::DEFAULT_REGISTRY;
 
 /// How long a single probe gets before it is treated as a miss.
 ///

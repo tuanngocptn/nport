@@ -21,7 +21,9 @@ pub fn show(ui: &mut Ui, screen: Screen, cx: &mut Cx<'_>) {
         .resizable(false)
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 16.0;
-            coffee_card(ui, cx);
+            if !cx.shell.embed {
+                coffee_card(ui, cx);
+            }
             capacity(ui, cx);
             version(ui, cx);
         });

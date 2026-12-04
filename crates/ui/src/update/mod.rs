@@ -11,7 +11,10 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
+// Downloading, verifying and swapping a build: desktop only (ADR-0084).
+#[cfg(feature = "native")]
 pub mod install;
+#[cfg(feature = "native")]
 pub mod manifest;
 
 /// Where every desktop build is published.
@@ -39,6 +42,7 @@ pub struct Target {
     pub installed: PathBuf,
 }
 
+#[cfg(feature = "native")]
 impl Target {
     /// This process's own target: a channel compiled in, and an installed app it can find.
     pub fn from_env() -> Option<Target> {

@@ -227,11 +227,6 @@ const NOT_ON_PAGE: ReadonlyArray<{ owner: string; why: string; strings: readonly
     strings: ["Relay node"],
   },
   {
-    owner: "ADR-0074",
-    why: "the embedded demo (SITE-7) framed the Tauri app's web bundle, and the desktop app is now egui with no web build to frame. The section is removed rather than left as an empty rectangle; a still of the Rust app is the likely replacement",
-    strings: ["The real app, running right here. Click anything."],
-  },
-  {
     owner: "SITE-8",
     why: "what the 2026-08-18 re-export adds and the page has not caught up with. **The topology chain came out of this list** — `sections/how-it-works.tsx` draws it now, which was the largest single piece. What is left is the hero and download copy, which waits on the `#download` move into the hero, and the three reworded step cards. **One of those cannot ship as written**: `Type the host and port…` and `another computer on your LAN` describe a `--host` flag that does not exist — `schema/cli.json`, generated from `Args::command()`, lists only `--port` — and the design's own README flags `-h <host>` as assumed. That one is not waiting on SITE-8 so much as on a CLI that can do it",
     strings: [

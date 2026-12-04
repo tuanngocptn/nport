@@ -9,9 +9,8 @@
  * three do not exist when this page ships: the desktop app is Phase 4 and the inspector's UI with it.
  * `src/content/site.ts` records the whole divergence; this is the most visible part of it.
  *
- * The design also puts an interactive demo of the desktop app here ("The real app, running right here.
- * Click anything."). There is no app to embed, so the slot holds the one command instead — which is
- * arguably the better hero for a CLI anyway.
+ * The design's interactive demo of the desktop app is `sections/live-demo.tsx`, directly below; the
+ * hero itself holds the one command — which is arguably the better hero for a CLI anyway.
  *
  * **Two more things the design draws here and this does not, both on purpose** (defect 90):
  *

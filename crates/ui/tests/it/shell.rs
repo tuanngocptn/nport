@@ -151,3 +151,21 @@ fn the_star_count_shows_once_known_and_is_a_dash_until_then() {
         "the Settings pill too: {text}"
     );
 }
+
+#[test]
+fn the_sites_embed_hides_the_coffee_card_star_pill_and_support_section() {
+    let fake = Fake::new();
+    let mut h = harness(&fake);
+    let before = crate::window_text(&h);
+    assert!(before.contains("Support the project"), "{before}");
+    h.state_mut().shell.embed = true;
+    settle(&mut h);
+    let text = crate::window_text(&h);
+    // The sidebar is still there, so the absences below mean something.
+    h.get(id("screen:tunnels"));
+    assert!(!text.contains("Support the project"), "{text}");
+    assert!(h.query_by_label("Star NPort on GitHub —").is_none());
+    click(&mut h, "screen:settings");
+    let text = crate::window_text(&h);
+    assert!(!text.contains("Star on GitHub"), "{text}");
+}

@@ -6,6 +6,7 @@ import { Features } from "../components/sections/features"
 import { Footer } from "../components/sections/footer"
 import { Hero } from "../components/sections/hero"
 import { HowItWorks } from "../components/sections/how-it-works"
+import { LiveDemo } from "../components/sections/live-demo"
 import { Navbar } from "../components/sections/navbar"
 import { homeJsonLd, pageMetadata, SITE_DESCRIPTION } from "../lib/seo"
 
@@ -33,6 +34,9 @@ export const metadata = pageMetadata({
  * and that block is only valid if the questions are visible on the page carrying it. It is appended
  * after the CTA rather than inserted into the sequence — `sections/faq.tsx` carries the reasoning.
  *
+ * The live demo between the hero and `#how` is the design's, not a section of its own: the page shows
+ * the product before it explains it (ADR-0084, `sections/live-demo.tsx`).
+ *
  * Every section is a server component. Nothing here needs `"use client"`: the only interactivity is
  * anchor links, the copy button in `copy-command.tsx`, and the theme script in `layout.tsx`.
  *
@@ -51,6 +55,7 @@ export default function Home() {
       <Navbar />
       <main>
         <Hero />
+        <LiveDemo />
         <HowItWorks />
         <Features />
         <Compare />

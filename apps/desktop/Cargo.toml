@@ -13,6 +13,14 @@ publish = false
 [lints]
 workspace = true
 
-[dependencies]
-eframe = { workspace = true }
+# Two targets, one thin binary (ADR-0084). Natively it is the app; built for `wasm32` it is the demo
+# the site embeds: the same UI on the `Fake` backend, with no network and no updater.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+eframe = { workspace = true, features = ["wayland", "wgpu", "x11"] }
+nport-ui = { workspace = true, features = ["native"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+eframe = { workspace = true, features = ["glow"] }
 nport-ui = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
+web-sys = { workspace = true }

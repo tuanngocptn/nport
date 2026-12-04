@@ -96,6 +96,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0081 | The site comes back into this tree, built by vinext instead of Next + OpenNext | Accepted, **supersedes 0006**, **refines 0048** · decided by the project owner |
 | 0082 | The desktop app updates itself from GitHub Releases, verified with NPort's own ed25519 key | Accepted · decided by the project owner |
 | 0083 | Local dev runs the three backend Workers in one process on one port | Accepted, **refines 0049** · decided by the project owner |
+| 0084 | The site's live demo is the desktop app compiled to WebAssembly | Accepted, **refines 0074** · decided by the project owner |
 
 ---
 
@@ -2414,7 +2415,7 @@ next egui bump.
 
 ## ADR-0074 — The desktop app is pure Rust: egui + eframe, no WebView
 
-**Date** 2026-12-03 · **Status** Accepted · **Supersedes** ADR-0004, ADR-0021, ADR-0070, ADR-0072
+**Date** 2026-12-03 · **Status** Accepted · **Supersedes** ADR-0004, ADR-0021, ADR-0070, ADR-0072 · **Refined by** ADR-0084
 
 **Context.** The Tauri app (ADR-0004) was a React frontend in a WebView over a Rust shell, which
 meant two languages, an IPC boundary every feature crossed twice, a JavaScript toolchain, and a
@@ -2758,3 +2759,33 @@ needs the node's own port, and that leaves it as the only exercise of the dev-re
 undo ADR-0049's isolation: the gateway would hold the node's credentials. Merging into one package
 would move hundreds of path references and the CI and Terraform wiring, and would change nothing at
 runtime.
+
+## ADR-0084 — The site's live demo is the desktop app compiled to WebAssembly
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · **Refines** ADR-0074
+
+**Context.** The mockup frames the clickable desktop app on the marketing page ("The real app, running
+right here. Click anything."). ADR-0074 removed the web bundle that frame showed, and ADR-0081 shipped
+the site without it. The owner wants it back: it is the part of the page that sells the app.
+
+**Decision.**
+
+- **Same binary, second target.** `apps/desktop` built for `wasm32-unknown-unknown` runs `nport_ui`
+  on the `Fake` backend (plus four connections coming up after each start) in a `<canvas>`, with
+  eframe's `glow` (WebGL 2) renderer. No screenshot, no second UI.
+- **Feature gates, not forks.** `nport-core`'s network modules sit behind `runtime` and `nport-ui`'s
+  real backend, history and updater behind `native`; both are default, and the workspace entries turn
+  defaults off so the web build can. The renderer and windowing features moved from the workspace
+  `eframe` entry into the binary. Clocks go through `web-time`, because std's panic in a browser.
+- **`Shell::embed`** hides the coffee card, the star pill and Settings' Support section
+  (`.claude/DESIGN.md` §9).
+- **Built, never committed.** `apps/web/scripts/embed.mjs` runs before `vite build` into
+  `public/embed/` (gitignored); it installs the wasm target and the `wasm-bindgen` CLI matching
+  Cargo.lock. `/embed/*` is served straight from assets. The deploy job gains a Rust toolchain.
+- **New dependencies:** `web-time`, `wasm-bindgen-futures`, `web-sys`, all already in the lockfile
+  through eframe; jiff's `js` feature on wasm.
+
+**Consequences.** Building the site now needs Rust, and a first build compiles the app (minutes; CI
+caches it). The page loads about 2 MB of compressed WebAssembly, eagerly, below the hero. The demo
+shows what the app at that commit shows, including its copy, so the app's strings are now on the
+marketing page too.

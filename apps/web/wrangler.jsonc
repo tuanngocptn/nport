@@ -12,13 +12,14 @@
   // **Worker first for everything except hashed bundles** — the shape `vinext init` generates.
   // Prerendered pages live under `/_vinext/static-cache/*` in the assets (ADR-0048's lesson: that
   // cache is where they are *read back from*), and only the Worker may serve them; answering those
-  // paths straight from the asset handler would publish raw cache entries.
+  // paths straight from the asset handler would publish raw cache entries. `/embed/*` is the desktop
+  // app's web build (ADR-0084), static files the Worker has no route for.
   "assets": {
     "directory": "dist/client",
     "binding": "ASSETS",
     "html_handling": "none",
     "not_found_handling": "none",
-    "run_worker_first": ["/*", "!/_next/static/*"]
+    "run_worker_first": ["/*", "!/_next/static/*", "!/embed/*"]
   },
   "observability": { "enabled": true },
 
@@ -55,7 +56,7 @@
         "binding": "ASSETS",
         "html_handling": "none",
         "not_found_handling": "none",
-        "run_worker_first": ["/*", "!/_next/static/*"]
+        "run_worker_first": ["/*", "!/_next/static/*", "!/embed/*"]
       }
     }
   }

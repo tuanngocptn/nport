@@ -19,7 +19,9 @@ pub fn show(ui: &mut Ui, screen: Screen, cx: &mut Cx<'_>) {
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         live_pill(ui, cx);
-        star_pill(ui, cx);
+        if !cx.shell.embed {
+            star_pill(ui, cx);
+        }
         ui.add_space(4.0);
         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 12.0;

@@ -67,3 +67,5 @@ npm-debug.log*
 tfplan
 backend.hcl
 terraform.tfvars
+# The desktop app built for the site's demo (apps/web/scripts/embed.mjs, ADR-0084).
+apps/web/public/embed/

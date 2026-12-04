@@ -24,7 +24,7 @@ workspace = true
 # reports carries a registry code (`crates/CLAUDE.md` rule 3) and a code is what `render` needs.
 clap = { workspace = true }
 nport-contract = { workspace = true }
-nport-core = { workspace = true }
+nport-core = { workspace = true, features = ["runtime"] }
 serde = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }

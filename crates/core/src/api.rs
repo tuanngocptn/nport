@@ -43,8 +43,8 @@ use crate::proxy::{OriginError, ResponseHead, decode_chunked};
 /// and short enough that a wedged network does not look like a hung client.
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// The production control plane.
-pub const DEFAULT_BACKEND: &str = "https://api.nport.link";
+/// The production control plane. Defined in `config` so it builds without `runtime` (ADR-0084).
+pub use crate::config::DEFAULT_BACKEND;
 
 /// Ceiling on a response body. The largest of these is a few hundred bytes.
 const MAX_RESPONSE_BODY: usize = 256 * 1024;
@@ -1020,10 +1020,10 @@ mod tests {
         let workspace = include_str!("../../../Cargo.toml");
         let mine = env!("CARGO_PKG_VERSION");
         for name in ["nport-contract", "nport-core", "nport-protocol"] {
-            let needle = format!(
-                "{name} = {{ path = \"crates/{}\", version = \"{mine}\" }}",
-                { name.strip_prefix("nport-").expect("prefixed") }
-            );
+            // No closing brace: an entry may go on, as `nport-core`'s does with `default-features`.
+            let needle = format!("{name} = {{ path = \"crates/{}\", version = \"{mine}\"", {
+                name.strip_prefix("nport-").expect("prefixed")
+            });
             assert!(
                 workspace.contains(&needle),
                 "expected `{needle}` in the workspace manifest"

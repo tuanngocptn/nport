@@ -7,9 +7,10 @@
   "license": "UNLICENSED",
   "scripts": {
     "dev": "vite dev --port 3000",
-    "build": "vite build",
-    "preview": "vite build && wrangler dev --config dist/server/wrangler.json",
-    "deploy": "vite build && wrangler deploy",
+    "embed": "node scripts/embed.mjs",
+    "build": "node scripts/embed.mjs && vite build",
+    "preview": "pnpm build && wrangler dev --config dist/server/wrangler.json",
+    "deploy": "pnpm build && wrangler deploy",
     "screens": "node scripts/screens.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",

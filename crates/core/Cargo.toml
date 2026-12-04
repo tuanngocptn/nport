@@ -14,26 +14,42 @@ publish = false
 [lints]
 workspace = true
 
+[features]
+default = ["runtime"]
+# Everything that dials the network: the control-plane client, discovery, the connector and the
+# tunnel lifecycle. Off, this crate is only the types the UI renders (config, events, the inspector),
+# which is what the in-browser demo of the desktop app links (ADR-0084).
+runtime = [
+  "dep:nport-protocol",
+  "dep:quinn",
+  "dep:aws-lc-rs",
+  "dep:rustls",
+  "dep:rustls-native-certs",
+  "dep:tokio",
+  "dep:tokio-rustls",
+  "dep:uuid",
+]
+
 [dependencies]
 # Layering is one-directional: protocol → core → { cli, desktop }, contract → core.
 # A `nport` (cli) entry here is the architectural regression to watch for.
 nport-contract = { workspace = true }
-nport-protocol = { workspace = true }
+nport-protocol = { workspace = true, optional = true }
 # The connector dials QUIC itself. `crates/protocol` owns the wire; the connection object it
 # hands back is quinn's, so this is the same dependency seen from one layer up.
-quinn = { workspace = true }
+quinn = { workspace = true, optional = true }
 # The control-plane client speaks HTTP/1.1 itself (ADR-0029). Every crate below is already linked
 # for the connector, so this is a client built from what the binary carries rather than a new stack.
-aws-lc-rs = { workspace = true }
-rustls = { workspace = true }
-rustls-native-certs = { workspace = true }
+aws-lc-rs = { workspace = true, optional = true }
+rustls = { workspace = true, optional = true }
+rustls-native-certs = { workspace = true, optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 toml = { workspace = true }
-tokio = { workspace = true }
-tokio-rustls = { workspace = true }
-uuid = { workspace = true }
+tokio = { workspace = true, optional = true }
+tokio-rustls = { workspace = true, optional = true }
+uuid = { workspace = true, optional = true }
 
 [dev-dependencies]
 # Test scaffolding only. `crates/core` never encodes a Cap'n Proto message in production — that is

@@ -112,6 +112,9 @@ pub struct Shell {
     pub stars: Option<u64>,
     /// The updater, as the sidebar's version row shows it (ADR-0082).
     pub update: update::Status,
+    /// Framed on the site (ADR-0084): no coffee card, star pill or Support section, since the page
+    /// around it already asks once (`.claude/DESIGN.md` §9).
+    pub embed: bool,
 }
 
 impl Default for Shell {
@@ -128,6 +131,7 @@ impl Default for Shell {
             reopening: None,
             stars: None,
             update: update::Status::Off,
+            embed: false,
         }
     }
 }
@@ -235,7 +239,7 @@ pub struct App {
     screens: screens::States,
     started: bool,
     /// When the updater last looked; it looks again after [`update::CHECK_EVERY`].
-    checked: Option<std::time::Instant>,
+    checked: Option<web_time::Instant>,
     /// The backend has started the new build: this window closes.
     restarting: bool,
 }
@@ -357,7 +361,7 @@ impl App {
             .checked
             .is_none_or(|at| at.elapsed() >= update::CHECK_EVERY);
         if due {
-            self.checked = Some(std::time::Instant::now());
+            self.checked = Some(web_time::Instant::now());
             self.backend.send(Request::CheckUpdate);
         }
         if update::should_install(&self.shell.update, !self.shell.rows.is_empty())
@@ -382,7 +386,14 @@ impl eframe::App for App {
         App::ui(self, ui);
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn on_exit(&mut self) {
+        self.shutdown();
+    }
+
+    // The web build renders with `glow`, which adds the GL context to this hook's signature.
+    #[cfg(target_arch = "wasm32")]
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         self.shutdown();
     }
 }

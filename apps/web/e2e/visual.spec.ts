@@ -17,7 +17,7 @@ import { expect, test } from "@playwright/test"
  * `NPORT_VISUAL=1` still forces a run, which is how the recording job arms itself in CI and how
  * somebody on Linux can check a change locally.
  *
- * `animations: "disabled"` and the two masks below are the churn controls the ADR asks for, applied up
+ * `animations: "disabled"` and the demo's mask below are the churn controls the ADR asks for, applied up
  * front rather than after the first intermittent failure.
  */
 
@@ -69,6 +69,8 @@ test.describe("visual baselines", () => {
     await expect(page).toHaveScreenshot("home.png", {
       fullPage: true,
       animations: "disabled",
+      // The demo is a canvas animating on its own clock (ADR-0084); `live-demo.spec.ts` covers it.
+      mask: [page.locator('iframe[title*="NPort desktop app"]')],
     })
   })
 

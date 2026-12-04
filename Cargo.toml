@@ -32,14 +32,13 @@ anyhow = "1.0"
 # tests through the AccessKit tree, the same tree a screen reader sees.
 # **`default_fonts` and `system_fonts` are off on purpose**: egui's bundled fonts are OFL-1.1 and
 # Ubuntu-font-1.0, which `deny.toml` does not allow, and the app embeds the old design's own font
-# instead (docs/DESKTOP_PORT.md phase 2). `wgpu` is the renderer, as in photocraft.
+# instead (docs/DESKTOP_PORT.md phase 2). **The renderer and the windowing backends are chosen by
+# the binary**, not here (ADR-0084): `apps/desktop` asks for `wgpu`, `x11` and `wayland` natively and
+# `glow` (WebGL 2) for the site's in-browser demo, which needs none of the others.
 eframe = { version = "0.38", default-features = false, features = [
   "accesskit",
   "clipboard",
   "links",
-  "wayland",
-  "wgpu",
-  "x11",
 ] }
 egui = { version = "0.38", default-features = false }
 egui_kittest = { version = "0.38", features = ["eframe", "wgpu"] }
@@ -48,6 +47,13 @@ egui_kittest = { version = "0.38", features = ["eframe", "wgpu"] }
 # Local time for the desktop app: "today", local midnight, dates in the app language (spec §3.4).
 # The OS zone is the whole need; jiff reads it on every platform without `unsafe` in this tree.
 jiff = "1"
+# `Instant` and `SystemTime` that work in a browser, where std's panic; on native they are std's own.
+# Already linked through eframe. For the desktop app's web build (ADR-0084).
+web-time = "1"
+# The desktop app's web build only (ADR-0084): spawn eframe's runner and find its canvas. Already in
+# the lockfile through eframe.
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["Document", "HtmlCanvasElement", "Window"] }
 # Writes the desktop app's screenshot pass (`crates/ui/tests/it/shots.rs`). Already linked via vello_cpu.
 png = "0.18"
 vello_cpu = { version = "0.4", default-features = false, features = ["std", "u8_pipeline", "png"] }
@@ -143,9 +149,11 @@ zeroize = { version = "1.9", features = ["derive"] }
 # genuinely depended on rather than merely declared. Publishing to crates.io in Phase 3 requires
 # both fields anyway (`docs/RELEASE.md`), so this is the fix that does not weaken a check.
 nport-contract = { path = "crates/contract", version = "3.0.0-dev" }
-nport-core = { path = "crates/core", version = "3.0.0-dev" }
+# Both off by default here so a member can opt out: a member's `default-features = false` is ignored
+# unless the workspace entry says it too. Native consumers ask for `runtime` / `native` (ADR-0084).
+nport-core = { path = "crates/core", version = "3.0.0-dev", default-features = false }
 nport-protocol = { path = "crates/protocol", version = "3.0.0-dev" }
-nport-ui = { path = "crates/ui", version = "3.0.0-dev" }
+nport-ui = { path = "crates/ui", version = "3.0.0-dev", default-features = false }
 # The CLI, for `crates/xtask` only. It is here so `cargo xtask codegen` can read `Args`'s clap
 # definition and generate the flag reference from it rather than from a table someone retypes
 # (defect 38). `crates/cli` gained a `lib.rs` for this and nothing else — see its crate docs. This is

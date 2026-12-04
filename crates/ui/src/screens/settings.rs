@@ -4,7 +4,9 @@
 //! read, with one field changed — and only ever a validated value (D9): an address the field rejects
 //! stays in the field and never reaches the file, even when the language is saved after it.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use web_time::Instant;
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{
@@ -113,7 +115,9 @@ impl State {
                     self.address(ui, Address::Backend, &saved, cx, &t);
                     self.address(ui, Address::Registry, &saved, cx, &t);
                     preferences(ui, cx, &t);
-                    support(ui, cx, &t);
+                    if !cx.shell.embed {
+                        support(ui, cx, &t);
+                    }
                     self.language(ui, &saved, cx, &t);
                     self.status_line(ui, cx.shell.lang, &t);
                 });

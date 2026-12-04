@@ -10,7 +10,7 @@ The public site at `nport.link`: marketing page, user documentation, and generat
 
 **The approved design is `docs/mockup/site/index.html`.** Read `docs/mockup/README.md` before building or changing anything visual — that file is what UI, UX, and behaviour are checked against. It is reference only: never imported, never hand-edited, excluded from every check.
 
-**Status: 2c is code-complete.** `/errors/[code]` (one generated page per code in the registry), the marketing page with `#compare` and `#faq`, the SEO surface including a build-time OpenGraph card, four MDX doc pages with a **generated CLI reference**, and Playwright driving the built Worker, covering the 404 in the gotcha below, the copy rules, type, geometry and SEO — with the **visual baselines armed on Linux** (the home baseline needs re-recording after the vinext move). **The spec count that used to be here is gone rather than corrected**: it was stale by half once, was stale again the day SITE-7 landed, and a number no check verifies drifts the moment anyone adds a test (defect 38). Read `ls apps/web/e2e`. **What is left is the deploy**, which is an ops step, not code. **The embedded demo (SITE-7) is gone**: it framed the Tauri app's web bundle, which ADR-0074 removed. Its caption is listed as owed in `site-design.test.ts`.
+**Status: 2c is code-complete.** `/errors/[code]` (one generated page per code in the registry), the marketing page with `#compare` and `#faq`, the SEO surface including a build-time OpenGraph card, four MDX doc pages with a **generated CLI reference**, and Playwright driving the built Worker, covering the 404 in the gotcha below, the copy rules, type, geometry and SEO — with the **visual baselines armed on Linux** (the home baseline needs re-recording after the vinext move). **The spec count that used to be here is gone rather than corrected**: it was stale by half once, was stale again the day SITE-7 landed, and a number no check verifies drifts the moment anyone adds a test (defect 38). Read `ls apps/web/e2e`. **What is left is the deploy**, which is an ops step, not code. **The embedded demo (SITE-7) is back** as the egui app compiled to WebAssembly (ADR-0084), so building the site needs Rust.
 
 **The design's copy is not shippable as written, and that is recorded rather than worked around.** `docs/mockup` was drawn for the finished product, so its hero and four of its eight features advertise a desktop app (Phase 4), a request inspector (Phase 4), and request replay (**Deferred**). `src/content/site.ts` keeps every one of those claims with a `ships` tag and the reason it is held back; the page renders only what is true, and `site.test.ts` fails if it ever renders more. Phase 4 is a status flip. The mockup's own README rule 4 is what licenses this — the design is not the authority on behaviour.
 
@@ -18,7 +18,7 @@ The public site at `nport.link`: marketing page, user documentation, and generat
 
 ```
 src/app/layout.tsx page.tsx globals.css sitemap.ts robots.ts llms.txt/route.ts
-src/components/sections/              navbar, hero, how-it-works, features, compare, closing-cta, faq, footer
+src/components/sections/              navbar, hero, live-demo, how-it-works, features, compare, closing-cta, faq, footer
 src/content/site.ts                   the copy as data + which claims are true yet. site-design.test.ts diffs it against the mockup
 src/app/errors/page.tsx               the index; src/app/errors/[code]/page.tsx one page per code
 src/app/docs/[[...slug]]/page.tsx     the docs. /docs is the `""` slug — index and first page are one
@@ -31,7 +31,7 @@ src/lib/seo.ts llms.ts                JSON-LD + canonical/OG per page; /llms.txt
 src/app/opengraph-image.tsx           the social card, rendered at build time from site.ts's HERO
 src/lib/cli-reference.ts              reads schema/cli.json; src/components/cli-table.tsx renders it
 src/components/marks.tsx copy-command.tsx  §10's marks; the copy button — the one `"use client"` here
-scripts/screens.mjs e2e/ playwright.config.ts  every page × 2 themes × 2 widths to look at, and Playwright, both against the built Worker (ADR-0048)
+scripts/embed.mjs screens.mjs e2e/ playwright.config.ts  the demo's wasm → public/embed/ (gitignored); every page × 2 themes × 2 widths to look at, and Playwright, both against the built Worker (ADR-0048)
 e2e/__screenshots__/linux/            visual baselines: recorded in CI, compared in CI only
 vite.config.ts next.config.ts postcss.config.mjs vitest.config.ts wrangler.jsonc
 # Planned, parenthesised so this block is not read as the tree as it stands:
@@ -44,7 +44,7 @@ The parenthesised entries are what 2c still owes (`docs/ROADMAP.md`). `cargo xta
 
 ```bash
 pnpm dev:web                          # vite dev on :3000, RSC running in workerd
-pnpm --filter @nport/web build        # vite build: prerenders every route into dist/
+pnpm --filter @nport/web build        # embed (also alone, once before dev:web), then vite build into dist/
 pnpm --filter @nport/web preview      # build, then serve dist/server in wrangler dev
 pnpm test:e2e                         # Playwright, against that same Worker
 pnpm --filter @nport/web screens       # render every page to apps/web/screens/, and look at them

@@ -458,6 +458,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The build compiles the desktop app to WebAssembly for the page's live demo (ADR-0084).
+      # rust-toolchain.toml pins the version; embed.mjs adds the wasm target and wasm-bindgen.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
 
       - name: vite build
         run: pnpm --filter @nport/web build
