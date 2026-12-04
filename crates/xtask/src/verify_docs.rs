@@ -781,22 +781,11 @@ fn backticked_tokens(text: &str) -> Vec<String> {
 /// `secrets["NAME"]`, inside `${{ … }}` only.
 fn check_public_workflow_secrets(repo: &Path) -> Result<Vec<String>, String> {
     /// Every name here was argued for once. Adding one is that argument happening again.
-    const ALLOWED: [&str; 11] = [
-        "CLOUDFLARE_API_TOKEN",
-        "CLOUDFLARE_ACCOUNT_ID",
-        "WORKER_CF_API_TOKEN",
-        "TF_API_TOKEN",
-        "POW_SECRET",
-        "IP_HASH_SECRET",
-        // ADR-0086, read only by `release-cli.yml`, which runs on a `cli-v*` tag push and nothing
-        // else. Each one reaches a single publishing target: a deploy key for the tap alone, a token
-        // for winget-pkgs pull requests, and the apt bucket's key and signing key.
-        "HOMEBREW_TAP_DEPLOY_KEY",
-        "FULL_PAT",
-        "APT_GPG_PRIVATE_KEY",
-        "APT_R2_ACCESS_KEY_ID",
-        "APT_R2_SECRET_ACCESS_KEY",
-    ];
+    ///
+    /// One, since ADR-0091: the token that opens HCP Terraform. Every other credential CI uses is a
+    /// variable in `infra/ci-secrets/main.tf`, read through `scripts/ci/hcp-secrets.sh`, so adding
+    /// one is a diff to that file instead.
+    const ALLOWED: [&str; 1] = ["TF_API_TOKEN"];
     const WORKFLOWS: &str = ".github/workflows/";
 
     let mut problems = Vec::new();

@@ -132,17 +132,19 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
+      - name: Credentials from HCP
+        id: hcp
+        run: scripts/ci/hcp-secrets.sh nport-production-secrets HOMEBREW_TAP_DEPLOY_KEY
+        env:
+          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
       - name: Update the formula
         env:
           GH_TOKEN: ${{ github.token }}
           # A deploy key with write access to the tap and nothing else, rather than a personal token.
-          TAP_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          TAP_KEY: ${{ steps.hcp.outputs.HOMEBREW_TAP_DEPLOY_KEY }}
           VERSION: ${{ needs.check.outputs.version }}
         run: |
-          if [ -z "$TAP_KEY" ]; then
-            echo "::error::HOMEBREW_TAP_DEPLOY_KEY is not set (docs/RELEASE.md § CLI channels)"
-            exit 1
-          fi
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS
           key=$RUNNER_TEMP/tap-key
           (umask 077 && printf '%s\n' "$TAP_KEY" >"$key")
@@ -163,14 +165,15 @@ jobs:
     if: needs.check.outputs.prerelease == 'false'
     runs-on: ubuntu-latest
     steps:
-      - name: Token
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
+      - name: Credentials from HCP
+        id: hcp
+        run: scripts/ci/hcp-secrets.sh nport-production-secrets FULL_PAT
         env:
-          FULL_PAT: ${{ secrets.FULL_PAT }}
-        run: |
-          if [ -z "$FULL_PAT" ]; then
-            echo "::error::FULL_PAT is not set (docs/RELEASE.md § CLI channels)"
-            exit 1
-          fi
+          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
       # Opens a pull request on microsoft/winget-pkgs from the token owner's fork. It updates an
       # existing package only; the first version is submitted by hand (docs/RELEASE.md).
       - uses: vedantmgoyal9/winget-releaser@v2
@@ -179,7 +182,7 @@ jobs:
           version: ${{ needs.check.outputs.version }}
           release-tag: ${{ github.ref_name }}
           installers-regex: 'windows-msvc\.zip$'
-          token: ${{ secrets.FULL_PAT }}
+          token: ${{ steps.hcp.outputs.FULL_PAT }}
 
   apt:
     name: apt repository
@@ -192,28 +195,30 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
+      - name: Credentials from HCP
+        id: hcp
+        run: scripts/ci/hcp-secrets.sh nport-production-secrets APT_GPG_PRIVATE_KEY APT_R2_ACCESS_KEY_ID APT_R2_SECRET_ACCESS_KEY CLOUDFLARE_ACCOUNT_ID
+        env:
+          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
       - name: Build and sign
         env:
           GH_TOKEN: ${{ github.token }}
-          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          APT_GPG_PRIVATE_KEY: ${{ steps.hcp.outputs.APT_GPG_PRIVATE_KEY }}
         run: |
-          if [ -z "$APT_GPG_PRIVATE_KEY" ]; then
-            echo "::error::APT_GPG_PRIVATE_KEY is not set (docs/RELEASE.md § CLI channels)"
-            exit 1
-          fi
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern '*.deb' --dir debs
           echo "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
           key=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')
           bash scripts/release/apt-repo.sh debs repo "$key"
       - name: Upload to R2
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.APT_R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.APT_R2_SECRET_ACCESS_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ steps.hcp.outputs.APT_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ steps.hcp.outputs.APT_R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
           # R2 does not take the newer CLI's default checksum headers.
           AWS_REQUEST_CHECKSUM_CALCULATION: when_required
           AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-          ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          ENDPOINT: https://${{ steps.hcp.outputs.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
           s3() { aws s3 "$@" --endpoint-url "$ENDPOINT" --no-progress; }
           # Packages before the index that lists them, and the index before the signed Release that

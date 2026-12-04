@@ -52,24 +52,24 @@ Not built yet: the two musl targets (aws-lc-rs is where musl linking bites), the
 
 ### CLI channels
 
-What each channel needs before its job can pass. A missing secret fails that job with a message
+What each channel needs before its job can pass. Every credential below is a sensitive variable in the HCP workspace `nport-production-secrets` (ADR-0091, `docs/DEPLOYMENT.md` §4), followed by a run of it. A missing secret fails that job with a message
 naming this section; the GitHub Release is already out by then, so rerun only the failed job.
 
 | Channel | Users run | One-time setup |
 | --- | --- | --- |
 | GitHub Release | download from the release page | none |
-| Homebrew | `brew install tuanngocptn/tap/nport` | **done 2026-12-04**: the public repository `tuanngocptn/homebrew-tap`, a write deploy key on it titled `nport release-cli`, and its private half as the repository secret `HOMEBREW_TAP_DEPLOY_KEY`. To rotate, replace both |
-| winget | `winget install Tuanngocptn.NPort` | the fork `tuanngocptn/winget-pkgs` (**done 2026-12-04**); repository secret `FULL_PAT` (**done 2026-12-04**), a classic token; winget needs only `public_repo` of it. **Submit the first version by hand** with `komac new Tuanngocptn.NPort` after the first release, since the job can only update a package that exists |
-| apt | see below | `terraform apply` for production, which creates the `nport-apt` bucket and `apt.nport.link`; an R2 API token with Object Read & Write on that bucket, stored as `APT_R2_ACCESS_KEY_ID` and `APT_R2_SECRET_ACCESS_KEY` in the `production` Environment, which also needs production's `CLOUDFLARE_ACCOUNT_ID`. The signing key is **done 2026-12-04**, below |
+| Homebrew | `brew install tuanngocptn/tap/nport` | **done 2026-12-04**: the public repository `tuanngocptn/homebrew-tap`, a write deploy key on it titled `nport release-cli`, and its private half as `HOMEBREW_TAP_DEPLOY_KEY`. To rotate, replace both |
+| winget | `winget install Tuanngocptn.NPort` | the fork `tuanngocptn/winget-pkgs` (**done 2026-12-04**); `FULL_PAT` (**done 2026-12-04**), a classic token; winget needs only `public_repo` of it. **Submit the first version by hand** with `komac new Tuanngocptn.NPort` after the first release, since the job can only update a package that exists |
+| apt | see below | `terraform apply` for production, which creates the `nport-apt` bucket and `apt.nport.link`; an R2 API token with Object Read & Write on that bucket, stored as `APT_R2_ACCESS_KEY_ID` and `APT_R2_SECRET_ACCESS_KEY`, beside production's `CLOUDFLARE_ACCOUNT_ID`. The signing key is **done 2026-12-04**, below |
 
 The apt signing key is `NPort apt <apt@nport.link>`, ed25519, no expiry, fingerprint
 `C6B64146B58795558F11A0DED20ACF06A729933B`. It was made on 2026-12-04 in the owner's local GPG
-keyring, which is its backup, and stored as `APT_GPG_PRIVATE_KEY` in the `production` Environment.
+keyring, which is its backup, and stored as `APT_GPG_PRIVATE_KEY` in `nport-production-secrets`.
 Its revocation certificate is in that keyring's `openpgp-revocs.d`. To replace it:
 
 ```bash
 gpg --batch --passphrase '' --quick-gen-key "NPort apt <apt@nport.link>" ed25519 sign never
-gpg --armor --export-secret-keys <fingerprint> | gh secret set APT_GPG_PRIVATE_KEY --env production
+gpg --armor --export-secret-keys <fingerprint>   # paste as APT_GPG_PRIVATE_KEY in HCP, then start a run
 ```
 
 Users who added the old key then need the new `nport.gpg`, so replace it only if it leaks.

@@ -9,7 +9,7 @@ What differs is three inputs, none of which live in the repository:
 
 | Input | Where it comes from |
 | --- | --- |
-| `account_id` | `CLOUDFLARE_ACCOUNT_ID`, per GitHub Environment |
+| `account_id` | `CLOUDFLARE_ACCOUNT_ID`, from the environment's HCP secrets workspace (`infra/ci-secrets`, ADR-0091) |
 | `zone_name` | the workflow caller — `nport.online` for staging, `nport.link` for production |
 | backend `key` | `<environment>/terraform.tfstate`, so the two never share a state file |
 

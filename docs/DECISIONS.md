@@ -103,6 +103,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0088 | The site's download buttons are `/download/<target>`, a redirect read from the desktop updater's manifest | Accepted |
 | 0089 | Launch at login is a per-user OS entry, and Windows writes it through `windows-registry` | Accepted · decided by the project owner |
 | 0090 | The desktop app keeps an optional menu bar icon, through `tray-icon` | Accepted · decided by the project owner |
+| 0091 | CI credentials live in HCP Terraform; GitHub holds only the token that opens it | Accepted, **refines 0042** · decided by the project owner |
 
 ---
 
@@ -899,7 +900,7 @@ The main root is unchanged. It still expects a bucket and credentials to exist; 
 
 ## ADR-0042 — State lives in HCP Terraform, not in an object store
 
-**Status.** Accepted, 2026-08-06. Supersedes ADR-0041.
+**Status.** Accepted, 2026-08-06. Supersedes ADR-0041. Refined by ADR-0091.
 
 **Context.** State had to go somewhere remote, because CI applies and a runner keeps nothing between runs. R2 was the obvious choice — same vendor, one credential already present — and it worked, but every version of it carried a bootstrap: the bucket has to exist before `terraform init` can run, and Terraform cannot create the store its own state lives in.
 
@@ -2971,3 +2972,30 @@ shows the full-colour app icon. The close sheet and popover of spec §2.7 remain
 
 **Rejected.** *Hand-written `NSStatusItem` via `objc2`*: needs `define_class!` for the click target,
 which is `unsafe`. *A field in `Config`*: the CLI would carry a key it never reads.
+
+## ADR-0091 — CI credentials live in HCP Terraform; GitHub holds only the token that opens it
+
+**Date** 2026-12-04 · **Status** Accepted, refines ADR-0042 · **Decided by the project owner**
+
+**Context.** CI's credentials were GitHub secrets, spread over the repository and two Environments:
+nine names, none readable again once set, and no one place that listed them. The owner wanted them
+all in HCP Terraform, which already holds the state.
+
+**Decision.** Two workspaces, `nport-staging-secrets` and `nport-production-secrets`, in **remote**
+execution mode, hold every credential as a sensitive variable. `infra/ci-secrets/main.tf` declares
+the names and copies them into one sensitive output, `secrets`. A job reads what it needs with
+`scripts/ci/hcp-secrets.sh`, which downloads the workspace's state, masks each value and hands it to
+the job as a step output, so only the steps that name it see it. GitHub keeps **one** repository
+secret, `TF_API_TOKEN`, a team token of `NportLink`'s owners team. Something has to open HCP, and
+GitHub Actions cannot authenticate to HCP Terraform without a static token.
+
+**Consequences.** A value changed in HCP reaches CI only after a run of that workspace, because CI
+reads the output and not the variable. HCP's sensitive variables are write-only too, so this does
+not make a credential readable again; it puts them in one list. Every job now depends on HCP being
+up, as `terraform` already did. One token now opens both environments, where two Environments kept
+them apart: on the Free plan HCP has only the owners team, so there is nothing narrower to issue.
+The release-time credentials (Homebrew, winget, apt) live in the production workspace.
+
+**Rejected.** *GitHub secrets as they were*: the owner's call. *A separate secret manager over GitHub
+OIDC* (Vault, Infisical, Doppler): no static token at all, but one more service. *Non-sensitive HCP
+variables read over the API*: readable by anyone in the organization, and printed in its UI.

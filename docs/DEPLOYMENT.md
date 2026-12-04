@@ -140,7 +140,7 @@ The token the control plane uses at runtime, and nothing else uses at all.
    keep working — which reads as a Cloudflare outage rather than as a credential that ran out.
 5. **Client IP address filtering:** leave empty. The requests come from a Worker.
 6. **Review token** → confirm it is those two → create → copy.
-7. Save as the GitHub secret **`WORKER_CF_API_TOKEN`** (step 4).
+7. Save as **`WORKER_CF_API_TOKEN`** in HCP (step 4).
 
 Those two are the entire Cloudflare surface `apps/node` touches — three calls to provision a tunnel,
 four to tear one down (`apps/node/CLAUDE.md`). It never deploys anything and never reads a token.
@@ -174,26 +174,32 @@ HCP defaults to *remote* execution, where it runs the plan on its own infrastruc
 mean duplicating the Cloudflare credentials there as workspace variables. Local mode keeps HCP as
 state storage only: CI runs the plan, HCP holds the result and the lock.
 
-## 4. The GitHub Environment
+## 4. The credentials, in HCP
 
-Repository → Settings → Environments → **New environment**, named `staging`.
+CI's credentials live in HCP Terraform, not in GitHub (ADR-0091). GitHub holds one repository
+secret, `TF_API_TOKEN`: a team token of the organization's owners team (**Settings → Teams → owners →
+Team API token**), set once with `gh secret set TF_API_TOKEN`. It serves every environment.
 
-The name is load-bearing: it selects the wrangler `--env`, the Terraform state key, and this secret
-set. One name, three uses, so they cannot disagree.
+Everything else is a **sensitive Terraform variable** in the workspace `nport-<environment>-secrets`,
+in **remote** execution mode, named as in `infra/ci-secrets/main.tf`:
 
-| Kind | Name | Value |
-| --- | --- | --- |
-| secret | `CLOUDFLARE_API_TOKEN` | step 2a — `nport-ci` |
-| secret | `WORKER_CF_API_TOKEN` | step 2b — `nport-worker` |
-| secret | `CLOUDFLARE_ACCOUNT_ID` | this account's id |
-| secret | `TF_API_TOKEN` | step 3 |
+| Variable | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | step 2a — `nport-ci` |
+| `WORKER_CF_API_TOKEN` | step 2b — `nport-worker` |
+| `CLOUDFLARE_ACCOUNT_ID` | this account's id |
 
-**Four secrets and nothing else.** Only `WORKER_CF_API_TOKEN` reaches the Worker. The HCP
-organization is not here: it is passed by the workflow caller, since it is in the workspace URL and
-not a secret at all.
+Production also holds the CLI's publishing credentials, `docs/RELEASE.md` § CLI channels.
 
-Add **required reviewers** on this environment if a deploy should pause for a human — that is the
-mechanism for production, rather than a separate workflow.
+**After adding or changing a variable, start a run** (the workspace → **New run** → apply), or with
+`TF_WORKSPACE=nport-<environment>-secrets terraform apply` in `infra/ci-secrets`. CI reads the run's
+output, so a variable that has not been through a run does not exist for it. To check what CI will
+see without showing a value, `TF_API_TOKEN=… scripts/ci/hcp-secrets.sh <workspace> NAME…` prints
+each one's length and a hash prefix.
+
+A GitHub **Environment** named after the environment still exists: it selects nothing now, but it is
+where **required reviewers** go if a deploy should pause for a human — the mechanism for production,
+rather than a separate workflow.
 
 ## 5. Deploy
 
@@ -394,7 +400,7 @@ terraform apply -replace=random_password.pow    # or .ip_hash
 Then a deploy, which syncs the new value.
 
 `WORKER_CF_API_TOKEN` is the exception, because Terraform does not own it: roll it in the dashboard,
-update the GitHub secret, and deploy. Cloudflare lets a token be rolled in place, so the old value
+update the HCP variable, start a run, and deploy. Cloudflare lets a token be rolled in place, so the old value
 stops working the moment you roll it — do the two steps together, or the control plane provisions
 nothing until the next deploy.
 
@@ -406,7 +412,8 @@ nothing until the next deploy.
 
 | `terraform init` cannot reach the backend | `TF_API_TOKEN` missing or expired, or `TF_CLOUD_ORGANIZATION` naming an organization the token cannot see |
 | "organization must be set … TF_CLOUD_ORGANIZATION" | The caller passed no `tf_organization`. The job prints what it resolved before Terraform runs |
-| `WORKER_CF_API_TOKEN is not set` | The step-2b token is missing from this GitHub Environment |
+| `nport-…-secrets has no NAME` | The variable is missing from that HCP workspace, or was added without a run after it (step 4) |
+| `cannot read workspace nport-…-secrets` | The workspace does not exist, or `TF_API_TOKEN` is not a token of `NportLink` |
 | Deploy green, `POST /v1/tunnels` returns `PROVISION_FAILED` | `nport-worker` cannot create tunnels: its **Entire Account** policy is missing `Argo Tunnel (Legacy)` → Edit — the row is not called "Cloudflare Tunnel". The Worker log names it — `cloudflare api error {operation: create-tunnel, status: 403, errors: ["[10000] Authentication error"]}` |
 | Deploy green, teardown leaves the lease in `RELEASING` | Same token, other half: the **zone** policy is missing `DNS` → Edit |
 

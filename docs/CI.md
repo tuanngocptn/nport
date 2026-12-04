@@ -18,7 +18,7 @@ minutes are free on all three operating systems. Before ADR-0080, CI ran in a se
 | `release.yml` | by hand, with a mode | `GITHUB_TOKEN` (contents write) | computes the version, commits and tags it, then calls `deploy.yml` and `desktop-build.yml` with the tag |
 | `deploy.yml` | called by `release.yml`, or by hand | `staging` Environment | gate → terraform → node ∥ registry ∥ web → gateway (after node and registry) → verify → `Prove a tunnel` |
 | `nightly-tunnel.yml` | 03:20 UTC, or by hand | none | a real tunnel on each OS against the deployed staging control plane |
-| `release-cli.yml` | push of a `cli-v*` tag | `HOMEBREW_TAP_DEPLOY_KEY`, `FULL_PAT`; the `production` Environment for apt | builds the CLI for six targets, creates the GitHub Release, then updates the Homebrew tap, winget and the apt repository (ADR-0086) |
+| `release-cli.yml` | push of a `cli-v*` tag | `HOMEBREW_TAP_DEPLOY_KEY`, `FULL_PAT`, the apt keys, from HCP (ADR-0091) | builds the CLI for six targets, creates the GitHub Release, then updates the Homebrew tap, winget and the apt repository (ADR-0086) |
 | `desktop-build.yml` | called by `release.yml`; by hand, from `pnpm desktop:release` | none | builds the desktop app at a tag and uploads the archives as the run's artifacts: all six targets for staging, Windows and Linux for a production release (ADR-0082) |
 
 A push to `main` deploys nothing. Deploying is the `Release` button (ADR-0060); `docs/DEPLOYMENT.md`
@@ -26,13 +26,14 @@ A push to `main` deploys nothing. Deploying is the `Release` button (ADR-0060); 
 
 ## The rule that keeps the credentials
 
-`deploy.yml` reads `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `WORKER_CF_API_TOKEN` and
-`TF_API_TOKEN` from the `staging` Environment. Together they are the Cloudflare account and the
-Terraform state, sitting in a public repository. Three things keep a stranger away from them:
+The repository holds one secret, `TF_API_TOKEN`. Every other credential is a variable in the HCP
+workspace `nport-<environment>-secrets`, and a job reads the ones it needs with
+`scripts/ci/hcp-secrets.sh` (ADR-0091). Together they are the Cloudflare account and the Terraform
+state, reachable from a public repository. Three things keep a stranger away from them:
 
 1. **No workflow that reads a secret runs on `pull_request`, and none runs on `pull_request_target`.**
-   `cargo xtask verify-docs` fails on either, and on any `secrets.NAME` outside its list — adding a
-   credential is a decision made in that diff.
+   `cargo xtask verify-docs` fails on either, and on any `secrets.NAME` but `TF_API_TOKEN`. Adding
+   a credential is a variable added to `infra/ci-secrets/main.tf`, a decision made in that diff.
 2. **Outside collaborators need approval to run Actions** (repository settings → Actions → General).
    That covers a first-time contributor's pull request that edits a workflow.
 3. **No self-hosted runner.** On a public repository one would run a fork's pull request on our
