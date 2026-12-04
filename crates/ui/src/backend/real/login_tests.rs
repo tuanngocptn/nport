@@ -35,6 +35,8 @@ fn macos_writes_a_launch_agent_that_opens_the_bundle() {
     assert!(contents.contains("<key>RunAtLoad</key><true/>"));
 }
 
+// Unix only: `/xdg` is not an absolute path on Windows, and this entry is only ever written on Linux.
+#[cfg(unix)]
 #[test]
 fn linux_writes_an_xdg_autostart_entry() {
     let app = Path::new("/opt/nport/nport-desktop");
