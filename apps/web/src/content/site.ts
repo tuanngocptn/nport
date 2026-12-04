@@ -159,9 +159,14 @@ export function downloadUrl(target: Target): string {
  */
 export type Ships = "3.0" | "phase-4" | "phase-5" | "deferred"
 
+/** The glyph on a feature card; `features.tsx` draws each one. */
+export type FeatureIcon = "link" | "server" | "lock" | "layers" | "incognito" | "devices"
+
 export interface Feature {
   readonly title: string
   readonly description: string
+  /** Required of every shipping card — `site.test.ts` checks — and absent from the held-back ones. */
+  readonly icon?: FeatureIcon
   readonly ships: Ships
   /** Why it is not `"3.0"` yet, and where that is decided. Required for anything unshipped. */
   readonly because?: string
@@ -186,6 +191,7 @@ export interface Feature {
 export const FEATURES: readonly Feature[] = [
   {
     title: "Custom subdomains",
+    icon: "link",
     // **The 2026-08-18 re-export drops "Always free"** and this follows it. `.claude/DESIGN.md` §8
     // forbids "free" as a pricing claim; `apps/web/CLAUDE.md` rule 4 had let the old sentence stand
     // because it already satisfied §8's *reason* (defect 52). The design has now moved to §8's
@@ -195,6 +201,7 @@ export const FEATURES: readonly Feature[] = [
   },
   {
     title: "Bring your own backend",
+    icon: "server",
     // The design's sentence, verbatim — **including the word this had changed to "account"**
     // (defect 158). What `--backend` takes is a URL, and the only thing that answers one is a Worker
     // somebody deployed. An account is not a thing NPort can be pointed at (DEC-2).
@@ -204,17 +211,20 @@ export const FEATURES: readonly Feature[] = [
   },
   {
     title: "Automatic HTTPS",
+    icon: "lock",
     description:
       "TLS terminated at Cloudflare's edge. WebSocket and Server-Sent Events pass straight through.",
     ships: "3.0",
   },
   {
     title: "Three tunnels at once",
+    icon: "layers",
     description: "Run your app, your webhook receiver and a teammate preview side by side.",
     ships: "3.0",
   },
   {
     title: "No account, ever",
+    icon: "incognito",
     description:
       "No signup, no API key, no dashboard. Abuse control happens without knowing who you are.",
     // Not in the mockup's feature grid, and it is the product's defining property (invariant 1) —
@@ -223,6 +233,7 @@ export const FEATURES: readonly Feature[] = [
   },
   {
     title: "Runs anywhere you do",
+    icon: "devices",
     description:
       "A desktop app and a CLI for macOS, Windows and Linux, on Apple silicon, Intel and ARM.",
     // Ours, not the design's. The three-platform binary is the whole of gate G2 and nothing on the

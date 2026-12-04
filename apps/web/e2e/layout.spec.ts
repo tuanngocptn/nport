@@ -107,8 +107,8 @@ test("the footer sits 96px below the page and pads 52px under itself", async ({ 
 /**
  * The two card grids reflow on their own, as the design does (defect 108).
  *
- * `#how` is `repeat(auto-fit, minmax(280px, 1fr))` at gap 16 and `#features` is `minmax(248px, 1fr)`
- * at gap **14**. Ours were `sm:grid-cols-3` and `sm:grid-cols-2 lg:grid-cols-3` at gap 16 — fixed
+ * `#how` is `repeat(auto-fit, minmax(280px, 1fr))` at gap 16 and `#features` was the design's
+ * `minmax(248px, 1fr)` at gap **14** (300px now, for three across: `features.tsx`). Ours were `sm:grid-cols-3` and `sm:grid-cols-2 lg:grid-cols-3` at gap 16 — fixed
  * counts switched at Tailwind's breakpoints, which is a different mechanism from the design's, not
  * merely different numbers. At 640px the old rule put three cards in a row the design would have
  * given two, each ~189px against a stated 280px minimum.
@@ -132,16 +132,21 @@ test("the how-it-works grid reflows by width, not by breakpoint", async ({ page 
   expect(await tracks()).toBe(2)
 })
 
-test("the features grid is the design's 248px track at its 14px gap", async ({ page }) => {
+test("the features grid reflows three across at its 14px gap", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto("/")
   await expect(page.locator("#features ul")).toHaveCSS("column-gap", "14px")
 
-  // Four at the design's own width — `minmax(248px, 1fr)` in 1120px of container fits exactly four.
-  const tracks = await page
-    .locator("#features ul")
-    .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length)
-  expect(tracks).toBe(4)
+  // Three, not the design's four: six cards as two full rows (`features.tsx` has why). Still fluid —
+  // two at 900px — which is the property defect 108 was about.
+  const tracks = () =>
+    page
+      .locator("#features ul")
+      .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length)
+  expect(await tracks()).toBe(3)
+
+  await page.setViewportSize({ width: 900, height: 720 })
+  expect(await tracks()).toBe(2)
 })
 
 /**

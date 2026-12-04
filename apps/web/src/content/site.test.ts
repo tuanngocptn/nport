@@ -33,6 +33,12 @@ describe("the page renders only claims that are true", () => {
     }
   })
 
+  it("gives every shipping feature card a glyph", () => {
+    for (const feature of shippingFeatures()) {
+      expect(feature.icon, feature.title).toBeDefined()
+    }
+  })
+
   it("ships no comparison row that is waiting on a later phase", () => {
     // A table that names a competitor is the last place to be optimistic: an unshipped row here is a
     // claim about somebody else's product as well as our own.
