@@ -121,10 +121,11 @@ export const FEATURES: readonly Feature[] = [
   },
   {
     title: "Runs anywhere you do",
-    description:
-      "One static binary for macOS, Linux and Windows. Install it from npm, Homebrew or Scoop.",
+    description: "One static binary for macOS, Linux and Windows, installed from npm.",
     // Ours, not the design's. The three-platform binary is the whole of gate G2 and nothing on the
-    // page said so.
+    // page said so. **npm only** (2026-12-04): there is no Homebrew tap and no Scoop bucket yet
+    // (`docs/OPERATIONS.md` § Inventory), so naming them was a claim with nothing behind it. Add
+    // them back in the same commit that publishes them.
     ships: "3.0",
   },
   {
@@ -235,7 +236,9 @@ export const COMPARE: readonly CompareRow[] = [
   { feature: "Custom subdomains", nport: "Always", ngrok: "Paid only", ships: "3.0" },
   { feature: "Account required", nport: "No", ngrok: "Yes", ships: "3.0" },
   // `MAX_CONCURRENT_PER_SOURCE` in apps/node/wrangler.jsonc.
-  { feature: "Concurrent tunnels", nport: "3", ngrok: "1 on free", ships: "3.0" },
+  // ngrok's free plan allows up to 3 online endpoints (ngrok.com/docs/pricing-limits, checked
+  // 2026-12-04). This row said "1 on free", which was wrong in the one place a reader compares us.
+  { feature: "Concurrent tunnels", nport: "3", ngrok: "3 on free", ships: "3.0" },
   // `--backend`, and docs/SELF_HOSTING.md.
   { feature: "Self-hostable backend", nport: "Yes", ngrok: "No", ships: "3.0" },
   { feature: "Free forever", nport: "Always", ngrok: "Paid tiers", ships: "3.0" },
@@ -283,7 +286,7 @@ export const FAQS: readonly FaqEntry[] = [
   {
     question: "How do I install it?",
     answer:
-      "Run npx nport 3000 to start a tunnel without installing anything. To keep it around, install it with npm i -g nport, or from Homebrew or Scoop.",
+      "Run npx nport 3000 to start a tunnel without installing anything. To keep it around, install it with npm i -g nport.",
     ships: "3.0",
   },
   {

@@ -21,7 +21,7 @@ import { inlineMarkdown } from "../../lib/inline-markdown"
  * — which is the question the comparison section then answers against ngrok.
  *
  * Each hop is tinted with the accent for what it is: Cloudflare's orange for the edge, blue for the
- * relay, green for the machine that ends up serving. The first hop stays neutral because "anyone,
+ * tunnel, green for the machine that ends up serving. The first hop stays neutral because "anyone,
  * anywhere" is not a thing NPort runs.
  *
  * **Built from tokens, not the design's literals, because the site has a light theme and the design
@@ -50,7 +50,9 @@ const CHAIN = [
     tint: "border-orange/35 bg-orange/12 [&>span:first-child]:text-orange",
   },
   {
-    title: "Relay node",
+    // **Not the design's "Relay node"**: the relay was removed (ADR-0077). The edge reaches your
+    // machine over the Cloudflare Tunnel connection `nport` itself opens, outbound.
+    title: "Cloudflare Tunnel",
     note: "encrypted tunnel",
     tint: "border-blue/35 bg-blue/12 [&>span:first-child]:text-blue",
   },

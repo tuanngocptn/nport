@@ -39,6 +39,9 @@
     },
     "build": {
       "dependsOn": ["^build"],
+      // `apps/web` bakes it in: a staging build sends `noindex` (apps/web/next.config.ts), so a
+      // cached production build must never be reused for staging.
+      "env": ["CLOUDFLARE_ENV"],
       "outputs": ["dist/**"]
     },
     "typecheck": {

@@ -39,24 +39,24 @@ Four consumers reference these codes, which is why they live in one registry rat
 | --- | --- | --- | --- | --- | --- |
 | `CHALLENGE_EXPIRED` | 400 | yes | — | Challenge is past its validity window | Fetch a new challenge |
 | `INVALID_REQUEST` | 400 | no | — | Body is not valid JSON, or fails schema validation | Upgrade the client; this is a bug if it happens from an official build |
-| `INVALID_SUBDOMAIN` | 400 | no | `reason` | Fails normalization or validation (`docs/ARCHITECTURE.md` §7) | Choose a name of 3–63 characters — `a-z`, `0-9` and `-`, starting and ending with a letter or digit. `details.reason` names the rule it broke |
+| `INVALID_SUBDOMAIN` | 400 | no | `reason` | The name breaks one of the subdomain rules | Choose a name of 3–63 characters — `a-z`, `0-9` and `-`, starting and ending with a letter or digit. `details.reason` names the rule it broke |
 | `POW_INVALID` | 400 | no | — | Nonce does not satisfy the challenge, or the challenge HMAC does not verify | Re-fetch a challenge and re-solve; a client bug if repeated |
-| `INVALID_OWNER_TOKEN` | 403 | no | — | Missing or non-matching `ownerToken` | Only the creator can modify a lease. Wait for expiry |
-| `REGISTRATION_REFUSED` | 403 | no | `reason` | The domain proof is missing or does not match, or the node's own `GET /v1/meta` did not answer | Publish the TXT record `docs/ARCHITECTURE.md` §1 describes; `details.reason` says which check failed |
+| `INVALID_OWNER_TOKEN` | 403 | no | — | The request did not carry this tunnel's owner token, or carried a different one | Only the client that created a tunnel can change or close it. Use that client, or wait for the tunnel to expire |
+| `REGISTRATION_REFUSED` | 403 | no | `reason` | The node's domain proof is missing or wrong, or the registry could not reach the node's `/v1/meta` | Publish the `_nport-node` TXT record that proves you control the node's domain (`docs/SELF_HOSTING.md` in the NPort repository). `details.reason` says which check failed |
 | `SUBDOMAIN_RESERVED` | 403 | no | — | Name is on the reserved list | Choose another name |
-| `TUNNEL_NOT_FOUND` | 404 | no | — | No lease for that subdomain | Nothing to do; it may already have expired |
-| `DNS_CONFLICT` | 409 | no | — | A DNS record exists that NPort cannot prove it owns — wrong type, or content not `<tunnel_id>.cfargotunnel.com` | Choose another name. **Operator action required**; see `docs/OPERATIONS.md` |
-| `SUBDOMAIN_IN_USE` | 409 | no | `expiresAt` | Lease is `ACTIVE` and held by someone else | Choose another name, or wait for `details.expiresAt` |
-| `LEASE_EXPIRED` | 410 | no | — | The lease existed but has expired | Create a new tunnel |
-| `CLIENT_TOO_OLD` | 426 | no | `minimumVersion` | Below `MIN_CLIENT_VERSION` | Upgrade. `details.minimumVersion` says the floor |
-| `POW_REQUIRED` | 428 | no | — | Create attempted with no challenge | Client bug — fetch `/v1/challenge` first |
-| `CONCURRENCY_LIMIT` | 429 | yes | `limit` | Too many simultaneous leases from this source | Close an existing tunnel |
-| `CREATE_QUOTA_EXCEEDED` | 429 | yes | `resetAt` | Hourly create cap for this source | Honour `Retry-After`; `details.resetAt` |
-| `RATE_LIMITED` | 429 | yes | `retryAfter` | Per-source request limit exceeded | Honour `Retry-After` |
-| `INTERNAL` | 500 | yes | — | Unhandled. Never leaks detail | Report with `requestId` |
-| `PROVISION_FAILED` | 500 | yes | — | The saga could not complete and was compensated. No orphan remains | Retry. Quote `requestId` |
-| `UPSTREAM_CLOUDFLARE_ERROR` | 502 | yes | — | The Cloudflare API failed or timed out. **Raw upstream text is never included** | Retry with backoff. Quote `requestId` if persistent |
-| `CAPACITY_EXHAUSTED` | 503 | yes | `retryAfter` | Global active-tunnel cap reached | Honour `Retry-After` |
+| `TUNNEL_NOT_FOUND` | 404 | no | — | No tunnel with that name exists | Nothing to do; it may already have expired |
+| `DNS_CONFLICT` | 409 | no | — | That name already has a DNS record NPort did not create, and NPort never overwrites a record it cannot prove is its own | Choose another name. If you run this node, remove the conflicting record |
+| `SUBDOMAIN_IN_USE` | 409 | no | `expiresAt` | Someone else has a tunnel on that name right now | Choose another name, or wait until it is free. `details.expiresAt` says when the current tunnel's lease ends |
+| `LEASE_EXPIRED` | 410 | no | — | The tunnel existed, but its lease ran out | Start a new tunnel |
+| `CLIENT_TOO_OLD` | 426 | no | `minimumVersion` | Your nport is older than the oldest version this server accepts | Upgrade with `npm i -g nport@latest`. `details.minimumVersion` is the oldest version accepted |
+| `POW_REQUIRED` | 428 | no | — | A tunnel was requested without solving the server's proof-of-work challenge | A client bug, not something you did: upgrade nport. API clients fetch `/v1/challenge` first |
+| `CONCURRENCY_LIMIT` | 429 | yes | `limit` | You already have the most tunnels allowed open at once from your address | Close one of your open tunnels. Waiting will not help |
+| `CREATE_QUOTA_EXCEEDED` | 429 | yes | `resetAt` | Too many tunnels created from your address in the last hour | Wait, then try again. `Retry-After` says how long, and `details.resetAt` when the hourly count resets |
+| `RATE_LIMITED` | 429 | yes | `retryAfter` | Too many requests from your address in a short time | Wait, then try again. The `Retry-After` header says how long |
+| `INTERNAL` | 500 | yes | — | An unexpected error on the server. Its details are never shown, on purpose | Try again. If it keeps happening, report it with the `requestId` |
+| `PROVISION_FAILED` | 500 | yes | — | Setting up the tunnel failed partway, and everything already created was cleaned up | Try again. If it keeps failing, report it with the `requestId` |
+| `UPSTREAM_CLOUDFLARE_ERROR` | 502 | yes | — | A request NPort made to Cloudflare's API failed or timed out | Try again in a moment. If it keeps failing, report it with the `requestId` |
+| `CAPACITY_EXHAUSTED` | 503 | yes | `retryAfter` | This NPort server already has as many tunnels open as it can hold | Not something you did. Wait, then try again; the `Retry-After` header says how long |
 
 ### Notes
 
@@ -77,8 +77,8 @@ Four consumers reference these codes, which is why they live in one registry rat
 | `CONFIG_UNWRITABLE` | no | `path` | Cannot write the config directory | Check permissions on `~/.nport` |
 | `EDGE_CONNECT_FAILED` | yes | — | All edge addresses refused or timed out | Allow outbound UDP to port 7844. There is no TCP fallback yet, so a network that blocks it cannot be worked around client-side |
 | `EDGE_DISCOVERY_FAILED` | yes | — | No edge address resolved | Check DNS resolution. The DNS-over-TLS fallback needs outbound TCP to 1.1.1.1:853, and the edge's own port is not reached until this step succeeds |
-| `EDGE_PROTOCOL_ERROR` | no | — | A frame could not be parsed, or the version byte is not `01` | **Likely a Cloudflare protocol change.** Upgrade NPort; if that does not help, report it |
-| `EDGE_REGISTRATION_REFUSED` | yes | `cause` | The edge rejected `registerConnection` | If `EDUPCONN`, retried automatically. Otherwise likely an expired token |
+| `EDGE_PROTOCOL_ERROR` | no | — | nport received a message from Cloudflare's edge that it could not read | **Likely a Cloudflare protocol change.** Upgrade NPort; if that does not help, report it |
+| `EDGE_REGISTRATION_REFUSED` | yes | `cause` | Cloudflare's edge refused to register the tunnel connection | A duplicate connection is retried automatically. Otherwise the tunnel's token has most likely expired: start nport again |
 | `LOCAL_PORT_CLOSED` | no | `port` | Nothing is listening on the requested port | Start the local server first. Checked **before** provisioning, so no tunnel is wasted |
 | `LOCAL_PORT_INVALID` | no | — | Port is not in `1..=65535` | Fix the argument |
 | `LOCAL_REQUEST_FAILED` | no | — | The local server refused or reset a proxied request | The tunnel is fine; the local app is not |

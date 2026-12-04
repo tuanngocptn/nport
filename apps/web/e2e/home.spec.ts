@@ -163,8 +163,8 @@ test("the hero command copies itself, without the shell prompt", async ({ page, 
  *   1. **Exactly one such list exists.** `toHaveCount(1)` on the list itself is what fails if a second
  *      copy is ever reintroduced — the old assertion scoped straight to the hops and would have passed
  *      with any number of duplicate diagrams on the page, which is precisely how this shipped.
- *   2. The hops are right — *Relay node*, because REL-3 replaced the Cloudflare Tunnel data plane and
- *      SITE-1 corrected the claims that named it.
+ *   2. The hops are right — *Cloudflare Tunnel*. REL-3 had replaced it with a relay and this said
+ *      *Relay node*; ADR-0077 removed the relay, so the connector is the data plane again.
  *   3. They are in order. A diagram whose hops are right and whose sequence is wrong describes a
  *      different product.
  */
@@ -181,7 +181,7 @@ test("the request path is drawn once, in order", async ({ page }) => {
   for (const [index, label] of [
     "Internet",
     "Cloudflare Edge",
-    "Relay node",
+    "Cloudflare Tunnel",
     "Your machine",
   ].entries()) {
     await expect(hops.nth(index)).toContainText(label)

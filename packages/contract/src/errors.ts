@@ -63,7 +63,7 @@ export const ERRORS = {
     status: 400,
     retryable: false,
     message: "That subdomain is not allowed.",
-    cause: "Fails normalization or validation (`docs/ARCHITECTURE.md` §7)",
+    cause: "The name breaks one of the subdomain rules",
     // **The old text described a set that includes names this rejects** (defect 133): `my-app-` is
     // 3–63 characters of `a-z`, `0-9` and `-`, and `validateSubdomainShape` refuses it. That
     // validator has a dedicated `leading-or-trailing-hyphen` reason — split out, its own comment
@@ -105,8 +105,9 @@ export const ERRORS = {
     status: 403,
     retryable: false,
     message: "That owner token does not match this tunnel.",
-    cause: "Missing or non-matching `ownerToken`",
-    action: "Only the creator can modify a lease. Wait for expiry",
+    cause: "The request did not carry this tunnel's owner token, or carried a different one",
+    action:
+      "Only the client that created a tunnel can change or close it. Use that client, or wait for the tunnel to expire",
   },
   /**
    * Raised by the **registry**, not by a node — the only code in the set a tunnel user cannot
@@ -118,9 +119,9 @@ export const ERRORS = {
     retryable: false,
     message: "The registry refused this node registration.",
     cause:
-      "The domain proof is missing or does not match, or the node's own `GET /v1/meta` did not answer",
+      "The node's domain proof is missing or wrong, or the registry could not reach the node's `/v1/meta`",
     action:
-      "Publish the TXT record `docs/ARCHITECTURE.md` §1 describes; `details.reason` says which check failed",
+      "Publish the `_nport-node` TXT record that proves you control the node's domain (`docs/SELF_HOSTING.md` in the NPort repository). `details.reason` says which check failed",
     details: ["reason"],
   },
 
@@ -130,7 +131,7 @@ export const ERRORS = {
     status: 404,
     retryable: false,
     message: "No tunnel exists for that subdomain.",
-    cause: "No lease for that subdomain",
+    cause: "No tunnel with that name exists",
     action: "Nothing to do; it may already have expired",
   },
   SUBDOMAIN_IN_USE: {
@@ -138,8 +139,9 @@ export const ERRORS = {
     status: 409,
     retryable: false,
     message: "That subdomain is currently in use.",
-    cause: "Lease is `ACTIVE` and held by someone else",
-    action: "Choose another name, or wait for `details.expiresAt`",
+    cause: "Someone else has a tunnel on that name right now",
+    action:
+      "Choose another name, or wait until it is free. `details.expiresAt` says when the current tunnel's lease ends",
     details: ["expiresAt"],
   },
   DNS_CONFLICT: {
@@ -148,16 +150,16 @@ export const ERRORS = {
     retryable: false,
     message: "A conflicting DNS record exists for that subdomain.",
     cause:
-      "A DNS record exists that NPort cannot prove it owns — wrong type, or content not `<tunnel_id>.cfargotunnel.com`",
-    action: "Choose another name. **Operator action required**; see `docs/OPERATIONS.md`",
+      "That name already has a DNS record NPort did not create, and NPort never overwrites a record it cannot prove is its own",
+    action: "Choose another name. If you run this node, remove the conflicting record",
   },
   LEASE_EXPIRED: {
     origin: "server",
     status: 410,
     retryable: false,
     message: "That tunnel's lease has expired.",
-    cause: "The lease existed but has expired",
-    action: "Create a new tunnel",
+    cause: "The tunnel existed, but its lease ran out",
+    action: "Start a new tunnel",
   },
 
   // ── 426 / 428 · the client is wrong ──────────────────────────────────────────────
@@ -166,8 +168,9 @@ export const ERRORS = {
     status: 426,
     retryable: false,
     message: "This version of NPort is no longer supported.",
-    cause: "Below `MIN_CLIENT_VERSION`",
-    action: "Upgrade. `details.minimumVersion` says the floor",
+    cause: "Your nport is older than the oldest version this server accepts",
+    action:
+      "Upgrade with `npm i -g nport@latest`. `details.minimumVersion` is the oldest version accepted",
     details: ["minimumVersion"],
   },
   POW_REQUIRED: {
@@ -175,8 +178,9 @@ export const ERRORS = {
     status: 428,
     retryable: false,
     message: "This request requires a proof-of-work challenge.",
-    cause: "Create attempted with no challenge",
-    action: "Client bug — fetch `/v1/challenge` first",
+    cause: "A tunnel was requested without solving the server's proof-of-work challenge",
+    action:
+      "A client bug, not something you did: upgrade nport. API clients fetch `/v1/challenge` first",
   },
 
   // ── 429 · too much ───────────────────────────────────────────────────────────────
@@ -185,8 +189,8 @@ export const ERRORS = {
     status: 429,
     retryable: true,
     message: "Too many requests. Please slow down.",
-    cause: "Per-source request limit exceeded",
-    action: "Honour `Retry-After`",
+    cause: "Too many requests from your address in a short time",
+    action: "Wait, then try again. The `Retry-After` header says how long",
     details: ["retryAfter"],
   },
   CONCURRENCY_LIMIT: {
@@ -194,8 +198,8 @@ export const ERRORS = {
     status: 429,
     retryable: true,
     message: "You already have the maximum number of open tunnels.",
-    cause: "Too many simultaneous leases from this source",
-    action: "Close an existing tunnel",
+    cause: "You already have the most tunnels allowed open at once from your address",
+    action: "Close one of your open tunnels. Waiting will not help",
     details: ["limit"],
   },
   CREATE_QUOTA_EXCEEDED: {
@@ -203,10 +207,11 @@ export const ERRORS = {
     status: 429,
     retryable: true,
     message: "You have created too many tunnels this hour.",
-    cause: "Hourly create cap for this source",
+    cause: "Too many tunnels created from your address in the last hour",
     // `Retry-After` is derived from `resetAt` by `apps/node`, so a client that honours the header needs
     // to read nothing; `resetAt` is there for one that wants to show a countdown to a real instant.
-    action: "Honour `Retry-After`; `details.resetAt`",
+    action:
+      "Wait, then try again. `Retry-After` says how long, and `details.resetAt` when the hourly count resets",
     details: ["resetAt"],
   },
 
@@ -216,32 +221,32 @@ export const ERRORS = {
     status: 500,
     retryable: true,
     message: "The tunnel could not be created. Nothing was left behind.",
-    cause: "The saga could not complete and was compensated. No orphan remains",
-    action: "Retry. Quote `requestId`",
+    cause: "Setting up the tunnel failed partway, and everything already created was cleaned up",
+    action: "Try again. If it keeps failing, report it with the `requestId`",
   },
   INTERNAL: {
     origin: "server",
     status: 500,
     retryable: true,
     message: "Something went wrong on our side.",
-    cause: "Unhandled. Never leaks detail",
-    action: "Report with `requestId`",
+    cause: "An unexpected error on the server. Its details are never shown, on purpose",
+    action: "Try again. If it keeps happening, report it with the `requestId`",
   },
   UPSTREAM_CLOUDFLARE_ERROR: {
     origin: "server",
     status: 502,
     retryable: true,
     message: "An upstream provider request failed.",
-    cause: "The Cloudflare API failed or timed out. **Raw upstream text is never included**",
-    action: "Retry with backoff. Quote `requestId` if persistent",
+    cause: "A request NPort made to Cloudflare's API failed or timed out",
+    action: "Try again in a moment. If it keeps failing, report it with the `requestId`",
   },
   CAPACITY_EXHAUSTED: {
     origin: "server",
     status: 503,
     retryable: true,
     message: "NPort is at capacity. Please try again shortly.",
-    cause: "Global active-tunnel cap reached",
-    action: "Honour `Retry-After`",
+    cause: "This NPort server already has as many tunnels open as it can hold",
+    action: "Not something you did. Wait, then try again; the `Retry-After` header says how long",
     // The API has always sent this; the registry did not say so, and the registry is the authority a
     // client reads. `apps/node` turns it into the `Retry-After` header too.
     details: ["retryAfter"],
@@ -349,8 +354,9 @@ export const ERRORS = {
     status: null,
     retryable: true,
     message: "The Cloudflare edge refused this connection.",
-    cause: "The edge rejected `registerConnection`",
-    action: "If `EDUPCONN`, retried automatically. Otherwise likely an expired token",
+    cause: "Cloudflare's edge refused to register the tunnel connection",
+    action:
+      "A duplicate connection is retried automatically. Otherwise the tunnel's token has most likely expired: start nport again",
     details: ["cause"],
   },
   EDGE_PROTOCOL_ERROR: {
@@ -358,7 +364,7 @@ export const ERRORS = {
     status: null,
     retryable: false,
     message: "NPort could not understand the Cloudflare edge's response.",
-    cause: "A frame could not be parsed, or the version byte is not `01`",
+    cause: "nport received a message from Cloudflare's edge that it could not read",
     action:
       "**Likely a Cloudflare protocol change.** Upgrade NPort; if that does not help, report it",
   },

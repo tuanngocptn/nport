@@ -222,6 +222,11 @@ function renderedSource(): string {
 /** Design strings the page does not render, grouped by the one thing that owes each group. */
 const NOT_ON_PAGE: ReadonlyArray<{ owner: string; why: string; strings: readonly string[] }> = [
   {
+    owner: "ADR-0077",
+    why: "the design's request path goes through a relay node, and the relay was removed: the edge reaches the user's machine over the Cloudflare Tunnel connection nport opens. `sections/how-it-works.tsx` draws that instead",
+    strings: ["Relay node"],
+  },
+  {
     owner: "ADR-0074",
     why: "the embedded demo (SITE-7) framed the Tauri app's web bundle, and the desktop app is now egui with no web build to frame. The section is removed rather than left as an empty rectangle; a still of the Rust app is the likely replacement",
     strings: ["The real app, running right here. Click anything."],

@@ -853,8 +853,8 @@ mod tests {
 
     /// An address the user typed is not a failure of the control plane (defect 161).
     ///
-    /// `PROVISION_FAILED` publishes *"the saga could not complete and was compensated"* and the
-    /// action *"Retry. Quote `requestId`"*. For a URL that never parsed there is no saga, no
+    /// `PROVISION_FAILED` publishes a cause about tunnel setup failing partway and an action to retry
+    /// and quote the `requestId`. For a URL that never parsed there is no saga, no
     /// `requestId`, and retrying it unchanged fails the same way — which `retryable()` already knew
     /// while `code()` said otherwise. The pairing is asserted here so the two cannot drift apart
     /// again.

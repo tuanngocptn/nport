@@ -34,7 +34,7 @@ A **separate Cloudflare account** on a separate domain (ADR-0038), so nothing in
 | Worker (front door) | `nport-gateway` → `api.nport.online` | `apps/gateway/wrangler.jsonc` § `env.staging` |
 | Worker (node) | `nport-node` — no route | `apps/node/wrangler.jsonc` § `env.staging` |
 | Worker (registry) | `nport-registry` — no route | `apps/registry/wrangler.jsonc` § `env.staging` |
-| Worker (site) | `nport-web` → `nport.online`, `www.nport.online` | `apps/web/wrangler.jsonc` § `env.staging` |
+| Worker (site) | `nport-web` → `nport.online`, `www.nport.online`; every response says `X-Robots-Tag: noindex` | `apps/web/wrangler.jsonc` § `env.staging`, `apps/web/next.config.ts` |
 | Edge rate limit | ruleset on `api.nport.online` | `infra/terraform` (same config as production) |
 | Terraform state | HCP Terraform workspace `nport-staging` | app.terraform.io, local execution mode (ADR-0042) |
 | Deploy | `deploy.yml`, called by `release.yml` | gate → terraform → workers → verify → smoke (ADR-0080) |

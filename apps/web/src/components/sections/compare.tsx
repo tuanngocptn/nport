@@ -53,8 +53,8 @@ export function Compare() {
             <col className="w-[26.6667%] min-[560px]:w-[27.7778%]" />
           </colgroup>
           <caption className="sr-only">
-            How NPort compares to ngrok on price, subdomains, accounts, concurrency, self-hosting
-            and licence.
+            How NPort compares to ngrok on price, subdomains, accounts, concurrency and
+            self-hosting.
           </caption>
           {/* The design's header is an **eyebrow row** — 11px, 590, uppercase, `.07em` — with the NPort
               column in green, not a sentence-case 14px row (defect 92). Same treatment §3 gives every
