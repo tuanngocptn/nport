@@ -7,8 +7,9 @@
  *   node scripts/desktop-release.mjs --staging    # …a staging build, on the staging channel
  *
  * Run it on the Mac that holds the signing identity, with `HEAD` on the `v<version>` tag the
- * `Release` workflow cut. It packages, signs and notarises the macOS app here
- * (`scripts/desktop-package.mjs`), has `desktop-build.yml` build Windows and Linux at the same tag,
+ * `Release` workflow cut. It packages, signs and notarises the macOS app here for Apple silicon and
+ * Intel (`scripts/desktop-package.mjs`), has `desktop-build.yml` build Windows and Linux, x86_64 and
+ * ARM, at the same tag,
  * then signs every build with the update key and publishes:
  *
  *   desktop-v<version>   a release holding the builds
@@ -32,6 +33,15 @@ const SERVICE = "nport-desktop-update"
 const ACCOUNT = "nport"
 const STAGING_BACKEND = "https://api.nport.online"
 const args = process.argv.slice(2)
+/** Every build a release must carry; `target()` in `crates/ui/src/update/manifest.rs` names the same. */
+const TARGETS = [
+  "macos-aarch64",
+  "macos-x86_64",
+  "windows-x86_64",
+  "windows-aarch64",
+  "linux-x86_64",
+  "linux-aarch64",
+]
 
 const sh = (cmd, argv, options = {}) =>
   execFileSync(cmd, argv, { cwd: ROOT, encoding: "utf8", ...options })
@@ -126,30 +136,33 @@ function publish() {
   }
   if (!runId) throw new Error("desktop-build.yml did not start")
 
-  run("node", [
-    "scripts/desktop-package.mjs",
-    "--channel",
-    channel,
-    ...(staging ? ["--backend", STAGING_BACKEND] : []),
-  ])
+  const builds = []
+  for (const [arch, file] of [
+    ["aarch64", "arm64"],
+    ["x86_64", "x64"],
+  ]) {
+    run("node", [
+      "scripts/desktop-package.mjs",
+      "--channel",
+      channel,
+      "--target",
+      `${arch}-apple-darwin`,
+      ...(staging ? ["--backend", STAGING_BACKEND] : []),
+    ])
+    const zip = `${staging ? "NPort-Staging" : "NPort"}-${version}-macos-${file}.zip`
+    builds.push({ target: `macos-${arch}`, file: join(ROOT, "target/package", zip) })
+  }
   run("gh", ["run", "watch", String(runId), "--repo", REPO, "--exit-status"])
   run("gh", ["run", "download", String(runId), "--repo", REPO, "--dir", join(out, "ci")])
 
-  const macArch = process.arch === "arm64" ? "aarch64" : "x86_64"
-  const macZip = join(
-    ROOT,
-    "target/package",
-    `${staging ? "NPort-Staging" : "NPort"}-${version}-macos-${process.arch === "arm64" ? "arm64" : "x64"}.zip`,
-  )
-  const builds = [{ target: `macos-${macArch}`, file: macZip }]
   for (const dir of readdirSync(join(out, "ci"))) {
     for (const file of readdirSync(join(out, "ci", dir))) {
-      const target = /-(windows|linux)-x86_64\./.exec(file)?.[0].slice(1, -1)
+      const target = /-(windows|linux)-(x86_64|aarch64)\./.exec(file)?.[0].slice(1, -1)
       if (target) builds.push({ target, file: join(out, "ci", dir, file) })
     }
   }
-  for (const want of ["windows-x86_64", "linux-x86_64"]) {
-    if (!builds.some((b) => b.target === want)) throw new Error(`CI produced no ${want} build`)
+  for (const want of TARGETS) {
+    if (!builds.some((b) => b.target === want)) throw new Error(`no ${want} build was made`)
   }
 
   const release = `desktop-v${version}`
@@ -177,7 +190,7 @@ function publish() {
     "--title",
     `NPort desktop ${version}${staging ? " (staging)" : ""}`,
     "--notes",
-    `Desktop ${version} for macOS, Windows and Linux. Installed copies on the ${channel} channel update to it by themselves.`,
+    `Desktop ${version} for macOS, Windows and Linux, on Intel/AMD and ARM. Installed copies on the ${channel} channel update to it by themselves.`,
     "--target",
     head,
     "--latest=false",

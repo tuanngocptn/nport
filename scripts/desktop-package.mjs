@@ -5,6 +5,7 @@
  *   node scripts/desktop-package.mjs                                   # production's control plane
  *   node scripts/desktop-package.mjs --backend https://api.nport.online   # a staging build
  *   … --channel stable                                                   # one that updates itself
+ *   … --target x86_64-apple-darwin                                       # an Intel build on Apple silicon
  *
  * Builds `nport-desktop` in release, wraps it in `NPort.app` (or `NPort Staging.app`) with an
  * `Info.plist` and an `.icns` made from `apps/desktop/icon.png`, signs it, and zips it with
@@ -37,6 +38,8 @@ const at = args.indexOf("--backend")
 const backend = at === -1 ? undefined : args[at + 1]
 const channelAt = args.indexOf("--channel")
 const channel = channelAt === -1 ? undefined : args[channelAt + 1]
+const targetAt = args.indexOf("--target")
+const target = targetAt === -1 ? undefined : args[targetAt + 1]
 
 if (process.platform !== "darwin") {
   console.error("desktop:package builds a macOS .app; other platforms are phase 8")
@@ -52,6 +55,11 @@ if (channelAt !== -1 && !/^[a-z]+$/.test(channel ?? "")) {
   process.exit(1)
 }
 
+if (targetAt !== -1 && !/^(aarch64|x86_64)-apple-darwin$/.test(target ?? "")) {
+  console.error("--target takes aarch64-apple-darwin or x86_64-apple-darwin")
+  process.exit(1)
+}
+
 const run = (cmd, argv, env) =>
   execFileSync(cmd, argv, { cwd: ROOT, stdio: "inherit", env: { ...process.env, ...env } })
 
@@ -62,7 +70,7 @@ if (!version) throw new Error("no version in apps/desktop/Cargo.toml")
 
 const staging = backend !== undefined && backend !== "https://api.nport.link"
 const name = staging ? "NPort Staging" : "NPort"
-const arch = process.arch === "arm64" ? "arm64" : "x64"
+const arch = (target ? target.startsWith("aarch64") : process.arch === "arm64") ? "arm64" : "x64"
 
 // An unset variable must reach cargo as unset, not as "": `option_env!` would read "" as a URL.
 const buildEnv = { ...process.env }
@@ -70,18 +78,27 @@ if (backend) buildEnv.NPORT_DESKTOP_BACKEND = backend
 else delete buildEnv.NPORT_DESKTOP_BACKEND
 if (channel) buildEnv.NPORT_DESKTOP_CHANNEL = channel
 else delete buildEnv.NPORT_DESKTOP_CHANNEL
-execFileSync("cargo", ["build", "--release", "-p", "nport-desktop"], {
-  cwd: ROOT,
-  stdio: "inherit",
-  env: buildEnv,
-})
+// Idempotent, and the only way the pinned toolchain gets the other Mac's standard library.
+if (target) run("rustup", ["target", "add", target])
+execFileSync(
+  "cargo",
+  ["build", "--release", "-p", "nport-desktop", ...(target ? ["--target", target] : [])],
+  {
+    cwd: ROOT,
+    stdio: "inherit",
+    env: buildEnv,
+  },
+)
 
 const out = join(ROOT, "target/package")
 const app = join(out, `${name}.app`)
 rmSync(app, { recursive: true, force: true })
 mkdirSync(join(app, "Contents/MacOS"), { recursive: true })
 mkdirSync(join(app, "Contents/Resources"), { recursive: true })
-cpSync(join(ROOT, "target/release/nport-desktop"), join(app, "Contents/MacOS/nport-desktop"))
+cpSync(
+  join(ROOT, "target", ...(target ? [target] : []), "release/nport-desktop"),
+  join(app, "Contents/MacOS/nport-desktop"),
+)
 
 // iconutil wants every size in an .iconset; sips scales the one 512px source down (and 2x up to
 // 1024, which is soft — a 1024 master is a design task, not this script's).

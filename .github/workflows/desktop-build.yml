@@ -1,6 +1,6 @@
 name: Desktop build
 
-# Builds the desktop app for Windows and Linux at a release tag, for `scripts/desktop-release.mjs`
+# Builds the desktop app for Windows and Linux, x86_64 and ARM, at a release tag, for `scripts/desktop-release.mjs`
 # to sign and publish (ADR-0082). The macOS build is made on the Mac that holds the signing identity,
 # so it is not here. No secret is read: the update key never leaves that Mac's Keychain, and these
 # are only the unsigned archives it signs.
@@ -26,13 +26,18 @@ env:
 
 jobs:
   build:
-    name: Desktop (${{ matrix.os }})
+    name: Desktop (${{ matrix.target }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        # Native runners for both architectures; the ARM ones are free on a public repository.
+        include:
+          - { os: windows-latest, target: windows-x86_64 }
+          - { os: windows-11-arm, target: windows-aarch64 }
+          - { os: ubuntu-latest, target: linux-x86_64 }
+          - { os: ubuntu-24.04-arm, target: linux-aarch64 }
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,19 +58,20 @@ jobs:
         shell: bash
         env:
           CHANNEL: ${{ inputs.channel }}
+          TARGET: ${{ matrix.target }}
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' apps/desktop/Cargo.toml | head -1)
           name=NPort; if [ "$CHANNEL" = staging ]; then name=NPort-Staging; fi
           mkdir -p out
           if [ "$RUNNER_OS" = Windows ]; then
             # The app finds the exe by name at the archive's root (crates/ui/src/update/install.rs).
-            (cd target/release && 7z a "$GITHUB_WORKSPACE/out/$name-$version-windows-x86_64.zip" nport-desktop.exe)
+            (cd target/release && 7z a "$GITHUB_WORKSPACE/out/$name-$version-$TARGET.zip" nport-desktop.exe)
           else
-            tar -czf "out/$name-$version-linux-x86_64.tar.gz" -C target/release nport-desktop
+            tar -czf "out/$name-$version-$TARGET.tar.gz" -C target/release nport-desktop
           fi
           ls -l out
       - uses: actions/upload-artifact@v7
         with:
-          name: desktop-${{ runner.os }}
+          name: desktop-${{ matrix.target }}
           path: out/*
           if-no-files-found: error

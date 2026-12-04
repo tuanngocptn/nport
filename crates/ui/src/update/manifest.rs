@@ -54,8 +54,12 @@ pub const fn target() -> Option<&'static str> {
         Some("macos-x86_64")
     } else if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
         Some("windows-x86_64")
+    } else if cfg!(all(target_os = "windows", target_arch = "aarch64")) {
+        Some("windows-aarch64")
     } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
         Some("linux-x86_64")
+    } else if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
+        Some("linux-aarch64")
     } else {
         None
     }
