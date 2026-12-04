@@ -141,7 +141,7 @@ Each blocks real work. None can be unblocked by writing code.
       the connector unhealthy by some measure our own instrumentation does not see, which is precisely
       the gap this criterion exists to catch and is a protocol finding, not an ops failure.
 - [ ] **OPS-7 — Publishing credentials**: npm org, a Scoop bucket, and what ADR-0086 still needs:
-      `WINGET_TOKEN` and the R2 token. The tap, its deploy key, the winget-pkgs fork and the apt
+      the R2 token. The tap, its deploy key, the winget-pkgs fork, its token (`FULL_PAT`) and the apt
       signing key exist since 2026-12-04. `docs/RELEASE.md` § CLI channels has each one.
       Blocks the PKG track.
 

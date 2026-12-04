@@ -59,7 +59,7 @@ naming this section; the GitHub Release is already out by then, so rerun only th
 | --- | --- | --- |
 | GitHub Release | download from the release page | none |
 | Homebrew | `brew install tuanngocptn/tap/nport` | **done 2026-12-04**: the public repository `tuanngocptn/homebrew-tap`, a write deploy key on it titled `nport release-cli`, and its private half as the repository secret `HOMEBREW_TAP_DEPLOY_KEY`. To rotate, replace both |
-| winget | `winget install Tuanngocptn.NPort` | the fork `tuanngocptn/winget-pkgs` (**done 2026-12-04**); repository secret `WINGET_TOKEN`, a classic token with `public_repo`. **Submit the first version by hand** with `komac new Tuanngocptn.NPort` after the first release, since the job can only update a package that exists |
+| winget | `winget install Tuanngocptn.NPort` | the fork `tuanngocptn/winget-pkgs` (**done 2026-12-04**); repository secret `FULL_PAT` (**done 2026-12-04**), a classic token; winget needs only `public_repo` of it. **Submit the first version by hand** with `komac new Tuanngocptn.NPort` after the first release, since the job can only update a package that exists |
 | apt | see below | `terraform apply` for production, which creates the `nport-apt` bucket and `apt.nport.link`; an R2 API token with Object Read & Write on that bucket, stored as `APT_R2_ACCESS_KEY_ID` and `APT_R2_SECRET_ACCESS_KEY` in the `production` Environment, which also needs production's `CLOUDFLARE_ACCOUNT_ID`. The signing key is **done 2026-12-04**, below |
 
 The apt signing key is `NPort apt <apt@nport.link>`, ed25519, no expiry, fingerprint

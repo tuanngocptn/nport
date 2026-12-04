@@ -165,10 +165,10 @@ jobs:
     steps:
       - name: Token
         env:
-          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          FULL_PAT: ${{ secrets.FULL_PAT }}
         run: |
-          if [ -z "$WINGET_TOKEN" ]; then
-            echo "::error::WINGET_TOKEN is not set (docs/RELEASE.md § CLI channels)"
+          if [ -z "$FULL_PAT" ]; then
+            echo "::error::FULL_PAT is not set (docs/RELEASE.md § CLI channels)"
             exit 1
           fi
       # Opens a pull request on microsoft/winget-pkgs from the token owner's fork. It updates an
@@ -179,7 +179,7 @@ jobs:
           version: ${{ needs.check.outputs.version }}
           release-tag: ${{ github.ref_name }}
           installers-regex: 'windows-msvc\.zip$'
-          token: ${{ secrets.WINGET_TOKEN }}
+          token: ${{ secrets.FULL_PAT }}
 
   apt:
     name: apt repository

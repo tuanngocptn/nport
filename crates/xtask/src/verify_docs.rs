@@ -792,7 +792,7 @@ fn check_public_workflow_secrets(repo: &Path) -> Result<Vec<String>, String> {
         // else. Each one reaches a single publishing target: a deploy key for the tap alone, a token
         // for winget-pkgs pull requests, and the apt bucket's key and signing key.
         "HOMEBREW_TAP_DEPLOY_KEY",
-        "WINGET_TOKEN",
+        "FULL_PAT",
         "APT_GPG_PRIVATE_KEY",
         "APT_R2_ACCESS_KEY_ID",
         "APT_R2_SECRET_ACCESS_KEY",

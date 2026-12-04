@@ -68,7 +68,7 @@ Only `CF_API_TOKEN` is typed by a person. `infra/terraform/secrets.tf` generates
 
 ### CI (GitHub Actions secrets)
 
-`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `NPM_TOKEN`, `CARGO_REGISTRY_TOKEN`, `HOMEBREW_TAP_DEPLOY_KEY`, `WINGET_TOKEN`, `APT_GPG_PRIVATE_KEY` + `APT_R2_ACCESS_KEY_ID` + `APT_R2_SECRET_ACCESS_KEY` (ADR-0086; `docs/RELEASE.md` § CLI channels), `APPLE_ID` + `APPLE_TEAM_ID` + `APPLE_APP_PASSWORD` + `APPLE_CERTIFICATE` (+ password), `WINDOWS_CERTIFICATE` (+ password).
+`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `NPM_TOKEN`, `CARGO_REGISTRY_TOKEN`, `HOMEBREW_TAP_DEPLOY_KEY`, `FULL_PAT`, `APT_GPG_PRIVATE_KEY` + `APT_R2_ACCESS_KEY_ID` + `APT_R2_SECRET_ACCESS_KEY` (ADR-0086; `docs/RELEASE.md` § CLI channels), `APPLE_ID` + `APPLE_TEAM_ID` + `APPLE_APP_PASSWORD` + `APPLE_CERTIFICATE` (+ password), `WINDOWS_CERTIFICATE` (+ password).
 
 **Actions holds four values, one of which is a Worker secret** (ADR-0042, ADR-0043): `CLOUDFLARE_API_TOKEN` for Terraform and wrangler to act with, `CLOUDFLARE_ACCOUNT_ID`, `TF_API_TOKEN` for the state backend, and `WORKER_CF_API_TOKEN` — **the node's** own Cloudflare credential, which is made by hand and passes through Actions on its way to `wrangler secret bulk`. It goes to `nport-node` and nowhere else: the gateway terminates every public request and deliberately cannot provision (ADR-0049). Everything else the Workers run on is derived by `terraform apply`.
 
