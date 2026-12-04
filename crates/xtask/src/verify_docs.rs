@@ -781,13 +781,21 @@ fn backticked_tokens(text: &str) -> Vec<String> {
 /// `secrets["NAME"]`, inside `${{ … }}` only.
 fn check_public_workflow_secrets(repo: &Path) -> Result<Vec<String>, String> {
     /// Every name here was argued for once. Adding one is that argument happening again.
-    const ALLOWED: [&str; 6] = [
+    const ALLOWED: [&str; 11] = [
         "CLOUDFLARE_API_TOKEN",
         "CLOUDFLARE_ACCOUNT_ID",
         "WORKER_CF_API_TOKEN",
         "TF_API_TOKEN",
         "POW_SECRET",
         "IP_HASH_SECRET",
+        // ADR-0086, read only by `release-cli.yml`, which runs on a `cli-v*` tag push and nothing
+        // else. Each one reaches a single publishing target: a deploy key for the tap alone, a token
+        // for winget-pkgs pull requests, and the apt bucket's key and signing key.
+        "HOMEBREW_TAP_DEPLOY_KEY",
+        "WINGET_TOKEN",
+        "APT_GPG_PRIVATE_KEY",
+        "APT_R2_ACCESS_KEY_ID",
+        "APT_R2_SECRET_ACCESS_KEY",
     ];
     const WORKFLOWS: &str = ".github/workflows/";
 
