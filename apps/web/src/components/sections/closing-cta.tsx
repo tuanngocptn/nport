@@ -1,5 +1,5 @@
-import { HERO, LINKS } from "../../content/site"
-import { CopyCommand } from "../copy-command"
+import { LINKS } from "../../content/site"
+import { DownloadFor } from "../downloads"
 
 /**
  * The closing CTA. Design: `docs/mockup/site/index.html`, the last `<section class="sec">`.
@@ -23,10 +23,9 @@ import { CopyCommand } from "../copy-command"
  * a comment repeating a claim is indistinguishable from the claim to anything that greps — the same
  * reason `hero.tsx` describes its star pill's label instead of writing it out.
  *
- * **No version number and no install command per platform yet.** Rule 8 forbids hardcoding a version,
- * and Homebrew, Scoop and the npm packages are Phase 3 — so this offers the one install path that works
- * today and links to the repository for the rest. A download button for an artifact that does not exist
- * is the same class of claim as the features held back in `src/content/site.ts`.
+ * **The primary button is the design's `Download for {os}`**, and it links back up to `#download`
+ * rather than downloading: the hero is where both architectures and the CLI are, and a second copy
+ * of them here would be one more place for them to drift.
  */
 export function ClosingCta() {
   return (
@@ -39,9 +38,7 @@ export function ClosingCta() {
           the copy, the buttons, and the supporter card *nested inside it* at 20px. It carries §2's
           panel blur — the first consumer that recipe has had — a hairline, and §4's specular edge.
 
-          The `<pre>` below is ours and stays: the mockup puts the install command only in the hero,
-          and a download section whose reader has to scroll back up for it is worse than one extra
-          line of duplication. Everything else here is the design's. */}
+          Everything here is the design's. */}
       <div className="np-glass-panel flex flex-col items-center gap-[22px] rounded-cta border border-hair bg-card px-[22px] py-10 text-center shadow-card min-[760px]:px-10 min-[760px]:py-14">
         <img
           src="/nport-logo-dark.png"
@@ -70,9 +67,8 @@ export function ClosingCta() {
           control.
         </p>
 
-        <CopyCommand command={HERO.command} />
-
-        <div className="mt-6 flex flex-wrap justify-center gap-3 text-sm">
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-3 text-sm">
+          <DownloadFor />
           <a
             href={LINKS.github}
             target="_blank"

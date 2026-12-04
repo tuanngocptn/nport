@@ -227,11 +227,15 @@ const NOT_ON_PAGE: ReadonlyArray<{ owner: string; why: string; strings: readonly
     strings: ["Relay node"],
   },
   {
+    owner: "owner, 2026-12-04",
+    why: "the footer's npm link. The page offers the desktop app and each platform's package manager, and no npm path at all, so a link to the npm package would be a fourth channel the hero does not mention",
+    strings: ["npm"],
+  },
+  {
     owner: "SITE-8",
-    why: "what the 2026-08-18 re-export adds and the page has not caught up with. **The topology chain came out of this list** — `sections/how-it-works.tsx` draws it now, which was the largest single piece. What is left is the hero and download copy, which waits on the `#download` move into the hero, and the three reworded step cards. **One of those cannot ship as written**: `Type the host and port…` and `another computer on your LAN` describe a `--host` flag that does not exist — `schema/cli.json`, generated from `Args::command()`, lists only `--port` — and the design's own README flags `-h <host>` as assumed. That one is not waiting on SITE-8 so much as on a CLI that can do it",
+    why: "what the 2026-08-18 re-export adds and the page has not caught up with. **The topology chain came out of this list** — `sections/how-it-works.tsx` draws it now, which was the largest single piece. The download copy came out too, with the hero's per-platform downloads. What is left is the page title and the three reworded step cards. **One of those cannot ship as written**: `Type the host and port…` and `another computer on your LAN` describe a `--host` flag that does not exist — `schema/cli.json`, generated from `Args::command()`, lists only `--port` — and the design's own README flags `-h <host>` as assumed. That one is not waiting on SITE-8 so much as on a CLI that can do it",
     strings: [
       "NPort — Your tunnels, your Cloudflare, your rules",
-      "or install from your package manager",
       "Pick a target",
       "Type the host and port your dev server runs on — this machine, a container, or another computer on your LAN.",
       "Claim any free subdomain on the fastest relay node with capacity, and it stays yours for the session.",

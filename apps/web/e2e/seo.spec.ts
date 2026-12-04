@@ -179,11 +179,8 @@ test("the card says what the page says", async ({ page, request }) => {
   for (const line of HERO.headline) {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(line)
   }
-  // The hero command is the design's copy button rather than a `<pre>` since defect 90; what this
-  // asserts is unchanged — the page and the card read the same `HERO.command`.
-  await expect(page.locator("#top").getByRole("button", { name: /npx nport/ })).toContainText(
-    HERO.command,
-  )
+  // The card shows `HERO.platforms` where the page has download buttons; the page shows it too.
+  await expect(page.locator("#top")).toContainText(HERO.platforms)
 
   const response = await request.get("/opengraph-image")
   expect(response.status()).toBe(200)

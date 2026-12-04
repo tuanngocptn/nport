@@ -1,30 +1,38 @@
 export const meta = {
   title: "Getting started",
   description:
-    "Give your local development server a public HTTPS URL with one command. No account, no config, no signup.",
+    "Install the NPort desktop app or CLI and give your local development server a public HTTPS URL. No account, no config, no signup.",
 }
 
 # Getting started
 
 NPort gives a port on your machine a public HTTPS URL. There is no account to create and nothing to
-configure — you run one command and get a URL you can send to anyone.
+configure — you start a tunnel and get a URL you can send to anyone.
+
+## Install it
+
+**The desktop app** is on the [home page](/#download), for macOS (Apple silicon or Intel), Windows
+and Linux (x64 or ARM64). Open it, press **New Tunnel**, type the port your dev server listens on, and
+start it.
+
+**The CLI** comes from your platform's package manager:
+
+```bash
+brew install nport          # macOS
+winget install nport        # Windows
+sudo apt install nport      # Debian, Ubuntu
+```
 
 ## Run it
 
 Start your dev server, then point NPort at its port:
 
 ```bash
-npx nport 3000
+nport 3000
 ```
 
 That prints a URL. Anything that reaches the URL is forwarded to `localhost:3000`, over HTTPS, from
 Cloudflare's edge network.
-
-To keep it around rather than fetching it each time:
-
-```bash
-npm i -g nport
-```
 
 ## Pick your own name
 

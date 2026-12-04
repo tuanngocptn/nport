@@ -1,7 +1,7 @@
 import Link from "next/link"
 
 import { LINKS } from "../../content/site"
-import { CloudflareMark, GitHubMark, NpmMark } from "../marks"
+import { CloudflareMark, GitHubMark } from "../marks"
 
 /**
  * The footer. Design: `docs/mockup/site/index.html`.
@@ -83,6 +83,11 @@ export function Footer() {
             </h2>
             <ul className="mt-2 space-y-1 text-muted">
               <li>
+                <a href="#download" className="font-link hover:text-text">
+                  Download
+                </a>
+              </li>
+              <li>
                 <a href="#features" className="font-link hover:text-text">
                   Features
                 </a>
@@ -113,17 +118,6 @@ export function Footer() {
                 >
                   <GitHubMark className="shrink-0" />
                   GitHub
-                </a>
-              </li>
-              <li>
-                <a
-                  href={LINKS.npm}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 font-link hover:text-text"
-                >
-                  <NpmMark className="shrink-0" />
-                  npm
                 </a>
               </li>
               <li>

@@ -79,8 +79,7 @@ export default function OpengraphImage() {
           color: OG_TEXT,
         }}
       >
-        <span style={{ color: OG_GREEN, marginRight: 12 }}>$</span>
-        {HERO.command}
+        {HERO.platforms}
       </div>
     </div>,
     size,

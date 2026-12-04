@@ -42,10 +42,74 @@ export const HERO = {
   headline: ["Your tunnels, your Cloudflare,", "your rules."],
   supporting:
     "Expose localhost over Cloudflare's edge with one command — custom subdomains, automatic HTTPS, and the option to run every tunnel on infrastructure you own. No account, ever.",
-  /** One string, because it appeared in two components before this and could have drifted in either. */
-  command: "npx nport 3000",
-  commandNote: "No signup. No config file. A public HTTPS URL in a couple of seconds.",
+  /** What the downloads cover, in one line: the OpenGraph card shows it where the page has buttons. */
+  platforms: "For macOS, Windows and Linux — on Apple silicon, Intel and ARM.",
 } as const
+
+/** A desktop build, named as `scripts/desktop-release.mjs` and the updater's manifest name it (ADR-0082). */
+export type Target =
+  | "macos-aarch64"
+  | "macos-x86_64"
+  | "windows-x86_64"
+  | "windows-aarch64"
+  | "linux-x86_64"
+  | "linux-aarch64"
+
+export interface Platform {
+  readonly os: "macOS" | "Windows" | "Linux"
+  /** The first build is the default when the browser does not say which architecture it runs on. */
+  readonly builds: readonly [Build, Build]
+  /** The CLI from this platform's package manager. */
+  readonly cli: string
+}
+
+interface Build {
+  readonly target: Target
+  readonly label: string
+  readonly arm: boolean
+}
+
+/**
+ * The downloads in the hero: the desktop app per platform and architecture, and the CLI per package
+ * manager. **The page offers no npm path** (owner, 2026-12-04): the app is the product, and the CLI comes
+ * from the platform's own package manager.
+ */
+export const PLATFORMS: readonly Platform[] = [
+  {
+    os: "macOS",
+    builds: [
+      { target: "macos-aarch64", label: "Apple silicon", arm: true },
+      { target: "macos-x86_64", label: "Intel", arm: false },
+    ],
+    cli: "brew install nport",
+  },
+  {
+    os: "Windows",
+    builds: [
+      { target: "windows-x86_64", label: "x64", arm: false },
+      { target: "windows-aarch64", label: "ARM64", arm: true },
+    ],
+    cli: "winget install nport",
+  },
+  {
+    os: "Linux",
+    builds: [
+      { target: "linux-x86_64", label: "x64", arm: false },
+      { target: "linux-aarch64", label: "ARM64", arm: true },
+    ],
+    cli: "sudo apt install nport",
+  },
+]
+
+/**
+ * A fixed URL per build, so the page carries no version (rule 8) and never needs a redeploy when the app
+ * ships. **This is the contract with the release side**: the latest release carries one asset per target
+ * under exactly this name. Change it here and there together.
+ */
+export function downloadUrl(target: Target): string {
+  const ext = target.startsWith("linux") ? "tar.gz" : "zip"
+  return `${LINKS.github}/releases/latest/download/NPort-${target}.${ext}`
+}
 
 /**
  * When a claim becomes true. The page renders `"3.0"` and nothing else.
@@ -121,11 +185,10 @@ export const FEATURES: readonly Feature[] = [
   },
   {
     title: "Runs anywhere you do",
-    description: "One static binary for macOS, Linux and Windows, installed from npm.",
+    description:
+      "A desktop app and a CLI for macOS, Windows and Linux, on Apple silicon, Intel and ARM.",
     // Ours, not the design's. The three-platform binary is the whole of gate G2 and nothing on the
-    // page said so. **npm only** (2026-12-04): there is no Homebrew tap and no Scoop bucket yet
-    // (`docs/OPERATIONS.md` § Inventory), so naming them was a claim with nothing behind it. Add
-    // them back in the same commit that publishes them.
+    // page said so. Six desktop builds and three package managers (owner, 2026-12-04): `PLATFORMS`.
     ships: "3.0",
   },
   {
@@ -285,8 +348,12 @@ export const FAQS: readonly FaqEntry[] = [
   },
   {
     question: "How do I install it?",
-    answer:
-      "Run npx nport 3000 to start a tunnel without installing anything. To keep it around, install it with npm i -g nport.",
+    // Built from `PLATFORMS`, so the answer cannot name a build or a command the hero does not offer.
+    answer: `Download the desktop app from the top of this page, for ${PLATFORMS.map(
+      (p) => `${p.os} (${p.builds.map((b) => b.label).join(" or ")})`,
+    ).join(", ")}. For the command line, install the CLI with ${PLATFORMS.map(
+      (p) => `${p.cli} on ${p.os}`,
+    ).join(", ")}.`,
     ships: "3.0",
   },
   {
@@ -348,7 +415,6 @@ export function shippingFaqs(): readonly FaqEntry[] {
 export const LINKS = {
   github: "https://github.com/tuanngocptn/nport",
   issues: "https://github.com/tuanngocptn/nport/issues",
-  npm: "https://www.npmjs.com/package/nport",
   coffee: "https://www.buymeacoffee.com/tuanngocptn",
   license: "https://github.com/tuanngocptn/nport/blob/main/LICENSE",
   author: "https://github.com/tuanngocptn",

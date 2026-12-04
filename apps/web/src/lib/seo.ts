@@ -15,7 +15,7 @@ import { LINKS, STEPS, shippingFaqs, shippingFeatures } from "../content/site"
  * ## What v2 had here that is not carried forward
  *
  * - **`softwareRequirements: "Node.js"`** — false since the rewrite. The connector is a native Rust
- *   binary (ADR-0002) and npm is one of four install channels, so this told crawlers NPort needs a
+ *   binary (ADR-0002) and the app is native too, so this told crawlers NPort needs a
  *   runtime it does not need.
  * - **`softwareVersion`, `datePublished`, `dateModified`** — v2 hardcoded `2.1.3` and two dates, which
  *   rule 8 forbids and which had already gone stale. All three are optional in schema.org and none is
@@ -119,7 +119,7 @@ export function webSiteJsonLd(): Record<string, unknown> {
       "@id": `${SITE_URL}/#project`,
       name: "NPort",
       url: `${SITE_URL}/`,
-      sameAs: [LINKS.github, LINKS.npm],
+      sameAs: [LINKS.github],
     },
   }
 }
@@ -134,12 +134,13 @@ export function softwareApplicationJsonLd(): Record<string, unknown> {
     description: SITE_DESCRIPTION,
     applicationCategory: "DeveloperApplication",
     applicationSubCategory: "Networking Tool",
-    // The three targets `crates/cli` builds for. Kept as one string because schema.org models it that
-    // way; the release matrix in docs/RELEASE.md is the authority on the specific triples.
+    // The three platforms `PLATFORMS` in site.ts offers. Kept as one string because schema.org models
+    // it that way; the release matrix in docs/RELEASE.md is the authority on the specific triples.
     operatingSystem: "macOS, Linux, Windows",
     url: `${SITE_URL}/`,
-    downloadUrl: LINKS.npm,
-    installUrl: LINKS.npm,
+    // The hero's downloads: six desktop builds and a package-manager command per platform.
+    downloadUrl: `${SITE_URL}/#download`,
+    installUrl: `${SITE_URL}/#download`,
     codeRepository: LINKS.github,
     license: LINKS.license,
     // Both, because they mean different things to a crawler: no price, and no paywall behind the price.

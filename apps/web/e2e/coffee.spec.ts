@@ -123,7 +123,8 @@ test("the nav Download button carries the accent gradient, not a flat fill, with
   // `linear-gradient(180deg,#3ADB63,#28B84C)` with white text. Asserting the computed style rather
   // than the class name is what would have caught it — the class changed, the token behind it could
   // still be wrong.
-  const download = page.getByRole("link", { name: "Download", exact: true })
+  // The nav's pill; the footer has a plain Download link too.
+  const download = page.locator("header").getByRole("link", { name: "Download", exact: true })
 
   await expect(download).toHaveCSS("color", "rgb(255, 255, 255)")
   const backgroundImage = await download.evaluate(

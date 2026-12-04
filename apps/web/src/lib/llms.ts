@@ -1,8 +1,10 @@
 import { ERROR_CODES, ERRORS, errorSlug } from "@nport/contract"
 
 import {
+  downloadUrl,
   HERO,
   LINKS,
+  PLATFORMS,
   STEPS,
   shippingCompareRows,
   shippingFaqs,
@@ -39,7 +41,12 @@ export function llmsTxt(docs: readonly LlmsDoc[]): string {
     "",
     HERO.supporting,
     "",
-    `Quick start: \`${HERO.command}\`. ${HERO.commandNote}`,
+    "## Install",
+    "",
+    ...PLATFORMS.map(
+      (p) =>
+        `- ${p.os} desktop app: ${p.builds.map((b) => `[${b.label}](${downloadUrl(b.target)})`).join(", ")}. CLI: \`${p.cli}\``,
+    ),
     "",
     "## How it works",
     "",
@@ -75,7 +82,6 @@ export function llmsTxt(docs: readonly LlmsDoc[]): string {
     "",
     `- [Source code](${LINKS.github})`,
     `- [Issues](${LINKS.issues})`,
-    `- [npm package](${LINKS.npm})`,
     "",
   ]
   return lines.join("\n")

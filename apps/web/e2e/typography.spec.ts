@@ -50,7 +50,8 @@ test("the nav Download button computes to the semibold weight, 590", async ({ pa
   await page.goto("/")
   // `font-semibold` is redefined by the token sheet to 590, not Tailwind's stock 600 — this is the one
   // utility on the page where that redefinition, rather than a new named utility, is what's on trial.
-  const download = page.getByRole("link", { name: "Download", exact: true })
+  // The nav's pill; the footer has a plain Download link too.
+  const download = page.locator("header").getByRole("link", { name: "Download", exact: true })
   await expect(download).toHaveCSS("font-weight", "590")
 })
 
@@ -109,8 +110,9 @@ test("the footer carries the marks the design gives it", async ({ page, request 
     expect((await request.get(`/${file}`)).status(), `/${file} must be served`).toBe(200)
   }
 
-  // Three inline marks: GitHub and npm beside their links, Cloudflare beside its line.
-  await expect(footer.locator("svg")).toHaveCount(3)
+  // Two inline marks: GitHub beside its link, Cloudflare beside its line. The npm link and its mark
+  // went when the page stopped offering npm (owner, 2026-12-04).
+  await expect(footer.locator("svg")).toHaveCount(2)
   await expect(footer).toContainText("Powered by Cloudflare")
 
   // The tagline is the design's sentence to the word, not a paraphrase of it.

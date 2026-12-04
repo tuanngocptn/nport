@@ -12,7 +12,7 @@
  * The design's interactive demo of the desktop app is `sections/live-demo.tsx`, directly below; the
  * hero itself holds the one command — which is arguably the better hero for a CLI anyway.
  *
- * **Two more things the design draws here and this does not, both on purpose** (defect 90):
+ * **One more thing the design draws here and this does not, on purpose** (defect 90):
  *
  * - A **star pill above the headline**, whose label is a star count and a licence identifier. The
  *   count is no longer the blocker — ADR-0062 settled it, and the desktop app fetches one — but **the
@@ -21,16 +21,16 @@
  *   asked for. So the pill still waits, on half the reasons it used to. **The label is described rather
  *   than quoted**: `pnpm licence:check` reads this file, and a comment quoting a claim is
  *   indistinguishable from the claim to anything that greps (defect 82 hit this in `i18n.ts`).
- * - **A "Download for macOS" button and its per-OS alternatives.** There are no installers: PKG-5 is
- *   blocked on code-signing identities (OPS-8). A download button that downloads nothing is the
- *   falsest thing this page could say, and `apps/web/CLAUDE.md` rule 2 forbids it outright.
  *
- * The command block **is** the design's, now: a button that copies itself, which it always was and
- * this never built.
+ * The **downloads under the lede are the design's** (`components/downloads.tsx`): the visitor's
+ * platform as the primary button, the other two beside it, both architectures named beneath, and the
+ * CLI's package-manager command below that.
+ *
+ * The command block is the design's: a button that copies itself.
  */
 
 import { HERO } from "../../content/site"
-import { CopyCommand } from "../copy-command"
+import { Downloads } from "../downloads"
 
 export function Hero() {
   return (
@@ -65,30 +65,11 @@ export function Hero() {
         {HERO.supporting}
       </p>
 
-      {/* The design's install block is a 10px column. **Its note is `rgba(235,235,245,.44)` and this
-          keeps `--np-muted` at `.54`** — §11 names that value as the contrast *floor* on dark and
-          the mockup's own line sits below it. `docs/mockup/README.md` rule 4 is the licence for
-          exactly this: the design is not the authority where it contradicts an invariant, and an
-          accessibility floor is one (defect 110).
-
-          **The note's position is the design's too, and its wording is not.** The mockup reads "or
-          install from your package manager" *above* the command, introducing it as the alternative
-          to download buttons — which this page does not have (PKG-5, OPS-8). With nothing to be an
-          alternative *to*, that sentence has no referent, so ours stays a reassurance line below the
-          command. */}
-      {/* **`#download` lives here, in the hero, since SITE-8.** The 2026-08-18 re-export puts the
-          anchor on a `.downloads` div directly under the lede, and the nav's Download pill and the
-          closing CTA both point at it. It was on the closing section, so "Download" scrolled a reader
-          past the entire page to reach it.
-
-          What the anchor lands on differs from the design, for the reason two comments up: the design
-          fills that div with per-OS installer buttons and there are no installers (PKG-5, OPS-8). The
-          install command is how you get NPort today, so it is what `#download` names. The anchor is
-          the design's; its contents are what is true. */}
-      <div id="download" className="flex max-w-md flex-col items-center gap-2.5">
-        <CopyCommand command={HERO.command} />
-        <p className="text-[12.5px] leading-none text-muted">{HERO.commandNote}</p>
-      </div>
+      {/* `#download` is here, in the hero, since SITE-8: the nav's Download pill and the closing CTA
+          both point at it, as the 2026-08-18 re-export does. */}
+      <Downloads />
+      {/* The same line the OpenGraph card shows where the page has buttons. */}
+      <p className="text-[12.5px] leading-none text-muted">{HERO.platforms}</p>
     </section>
   )
 }

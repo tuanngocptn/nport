@@ -30,7 +30,7 @@ src/lib/error-codes.ts                slug ↔ code, in a lib so it is testable 
 src/lib/seo.ts llms.ts                JSON-LD + canonical/OG per page; /llms.txt from the same shipping claims
 src/app/opengraph-image.tsx           the social card, rendered at build time from site.ts's HERO
 src/lib/cli-reference.ts              reads schema/cli.json; src/components/cli-table.tsx renders it
-src/components/marks.tsx copy-command.tsx  §10's marks; the copy button — the one `"use client"` here
+src/components/marks.tsx copy-command.tsx downloads.tsx  §10's marks; the copy button; the per-platform downloads — the `"use client"`s
 scripts/embed.mjs screens.mjs e2e/ playwright.config.ts  the demo's wasm → public/embed/ (gitignored); every page × 2 themes × 2 widths to look at, and Playwright, both against the built Worker (ADR-0048)
 e2e/__screenshots__/linux/            visual baselines: recorded in CI, compared in CI only
 vite.config.ts next.config.ts postcss.config.mjs vitest.config.ts wrangler.jsonc

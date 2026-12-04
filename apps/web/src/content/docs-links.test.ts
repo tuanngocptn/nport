@@ -41,6 +41,8 @@ function internalLinks(): Link[] {
 function servedRoutes(): Set<string> {
   return new Set([
     "/",
+    // The hero's downloads; `e2e/home.spec.ts` asserts the anchor is there.
+    "/#download",
     "/errors",
     ...ERROR_CODES.map((code) => `/errors/${errorSlug(code)}`),
     ...DOC_PAGES.map((page) => docHref(page.slug)),

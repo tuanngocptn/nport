@@ -92,17 +92,36 @@ test("the FAQ answers are in the HTML whether or not they are open", async ({ pa
   await expect(answer).toBeVisible()
 })
 
-test("the install command is one line a reader can copy", async ({ page }) => {
+/**
+ * `#download` offers every platform: the visitor's as the primary link, the other two as buttons that
+ * switch to theirs, both builds named, and that platform's CLI command. Walked through all three, so a
+ * platform whose links or command went missing fails here rather than for the visitors on it.
+ */
+test("the downloads switch between all three platforms, two builds and a CLI command each", async ({
+  page,
+}) => {
   await page.goto("/")
-  // The CTA's whole job. It was a `<pre>` when this was written and is now the design's copy button
-  // (defect 90), so the locator follows the markup — the assertion is unchanged: the command is on
-  // the page, in one piece, in the section whose job is getting somebody to run it.
-  // **In the hero**, which is where `#download` now points (SITE-8) — the design puts installer
-  // buttons there and this page has the command instead. The closing CTA repeats it; asserting the
-  // hero's is what checks the anchor lands on something a reader can act on.
-  await expect(page.locator("#download").getByRole("button", { name: /npx nport/ })).toContainText(
-    "npx nport 3000",
-  )
+  const download = page.locator("#download")
+  const { PLATFORMS, downloadUrl } = await import("../src/content/site")
+
+  for (const platform of PLATFORMS) {
+    const other = download.getByRole("button", { name: platform.os, exact: true })
+    if (await other.count()) await other.click()
+
+    const primary = download.getByRole("link", { name: `Download for ${platform.os}` })
+    await expect(primary).toBeVisible()
+    const href = await primary.getAttribute("href")
+    expect(platform.builds.map((b) => downloadUrl(b.target))).toContain(href)
+    for (const build of platform.builds) {
+      await expect(download.getByRole("link", { name: build.label, exact: true })).toHaveAttribute(
+        "href",
+        downloadUrl(build.target),
+      )
+    }
+    await expect(download.getByRole("button", { name: platform.cli })).toBeVisible()
+  }
+  // The page offers no npm path (owner, 2026-12-04).
+  await expect(page.locator("body")).not.toContainText("npx")
 })
 
 /**
@@ -140,13 +159,17 @@ test("the hero command copies itself, without the shell prompt", async ({ page, 
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await page.goto("/")
 
-  const copy = page.locator("#top").getByRole("button", { name: /npx nport/ })
+  // Linux, whatever the runner is, so the command is known: `sudo apt install nport`.
+  const download = page.locator("#download")
+  const linux = download.getByRole("button", { name: "Linux", exact: true })
+  if (await linux.count()) await linux.click()
+  const copy = download.getByRole("button", { name: /apt install nport/ })
   await expect(copy).toBeVisible()
   await copy.click()
 
   await expect(copy.getByText("Copied")).toBeVisible()
   const clipboard = await page.evaluate(() => navigator.clipboard.readText())
-  expect(clipboard).toBe("npx nport 3000")
+  expect(clipboard).toBe("sudo apt install nport")
 })
 
 /**
