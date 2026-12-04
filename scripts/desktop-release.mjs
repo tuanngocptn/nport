@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
- * Publishes a desktop build that installed copies update to by themselves (ADR-0082).
+ * Publishes a production desktop build that installed copies update to by themselves (ADR-0082).
  *
  *   node scripts/desktop-release.mjs --keygen     # once: make the update key, keep it in the Keychain
  *   node scripts/desktop-release.mjs              # publish the tagged version on the stable channel
- *   node scripts/desktop-release.mjs --staging    # …a staging build, on the staging channel
+ *
+ * **Production only.** Staging builds are never published: every `Release` run attaches them to
+ * itself as artifacts (`desktop-build.yml`), and they never update themselves.
  *
  * Run it on the Mac that holds the signing identity, with `HEAD` on the `v<version>` tag the
  * `Release` workflow cut. It packages, signs and notarises the macOS app here for Apple silicon and
@@ -13,7 +15,7 @@
  * then signs every build with the update key and publishes:
  *
  *   desktop-v<version>   a release holding the builds
- *   desktop-<channel>    a release holding only latest.json, replaced on every publish — the fixed
+ *   desktop-stable       a release holding only latest.json, replaced on every publish — the fixed
  *                        URL every installed app reads
  *
  * **The update key never leaves the Keychain except into this process.** It goes in through
@@ -31,7 +33,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
 const REPO = "tuanngocptn/nport"
 const SERVICE = "nport-desktop-update"
 const ACCOUNT = "nport"
-const STAGING_BACKEND = "https://api.nport.online"
 const args = process.argv.slice(2)
 /** Every build a release must carry; `target()` in `crates/ui/src/update/manifest.rs` names the same. */
 const TARGETS = [
@@ -86,16 +87,15 @@ const cargoVersion = () =>
   /^version = "([^"]+)"/m.exec(readFileSync(join(ROOT, "apps/desktop/Cargo.toml"), "utf8"))?.[1]
 
 function publish() {
-  const staging = args.includes("--staging")
-  const channel = staging ? "staging" : "stable"
+  const channel = "stable"
   const version = cargoVersion()
   const tag = `v${version}`
 
   if (sh("git", ["status", "--porcelain"]).trim()) throw new Error("the tree is not clean")
   const at = sh("git", ["tag", "--points-at", "HEAD"]).split("\n")
   if (!at.includes(tag)) throw new Error(`HEAD is not on ${tag}; check the tag out first`)
-  if (version.endsWith("-dev")) throw new Error("a -dev version is never published")
-  if (!staging && version.includes("-test.")) throw new Error("a snapshot goes to --staging only")
+  // A snapshot or a candidate is staging's; only a released x.y.z reaches installed apps.
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`${version} is not a production version`)
 
   const key = readKey()
   const out = join(ROOT, "target/desktop-release")
@@ -115,8 +115,6 @@ function publish() {
     tag,
     "-f",
     `channel=${channel}`,
-    "-f",
-    `backend=${staging ? STAGING_BACKEND : ""}`,
   ])
   let runId
   for (let attempt = 0; attempt < 30 && !runId; attempt += 1) {
@@ -147,9 +145,8 @@ function publish() {
       channel,
       "--target",
       `${arch}-apple-darwin`,
-      ...(staging ? ["--backend", STAGING_BACKEND] : []),
     ])
-    const zip = `${staging ? "NPort-Staging" : "NPort"}-${version}-macos-${file}.zip`
+    const zip = `NPort-${version}-macos-${file}.zip`
     builds.push({ target: `macos-${arch}`, file: join(ROOT, "target/package", zip) })
   }
   run("gh", ["run", "watch", String(runId), "--repo", REPO, "--exit-status"])
@@ -180,7 +177,6 @@ function publish() {
   const manifest = join(out, "latest.json")
   writeFileSync(manifest, `${JSON.stringify({ version, page, platforms }, null, 2)}\n`)
 
-  const prerelease = staging || version.includes("-")
   run("gh", [
     "release",
     "create",
@@ -188,13 +184,12 @@ function publish() {
     "--repo",
     REPO,
     "--title",
-    `NPort desktop ${version}${staging ? " (staging)" : ""}`,
+    `NPort desktop ${version}`,
     "--notes",
-    `Desktop ${version} for macOS, Windows and Linux, on Intel/AMD and ARM. Installed copies on the ${channel} channel update to it by themselves.`,
+    `Desktop ${version} for macOS, Windows and Linux, on Intel/AMD and ARM. Installed copies update to it by themselves.`,
     "--target",
     head,
     "--latest=false",
-    ...(prerelease ? ["--prerelease"] : []),
     ...builds.map((b) => b.file),
   ])
 

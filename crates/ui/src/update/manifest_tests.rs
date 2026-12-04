@@ -107,24 +107,6 @@ fn newer_is_semver_and_garbage_is_never_newer() {
 }
 
 #[test]
-fn staging_takes_whatever_snapshot_the_channel_points_at_and_stable_only_a_newer_one() {
-    // `g0a1b2c3` sorts below `gfe1963e`, yet it is the newer snapshot.
-    assert!(wanted(
-        "staging",
-        "3.0.0-test.gfe1963e",
-        "3.0.0-test.g0a1b2c3"
-    ));
-    assert!(!wanted(
-        "staging",
-        "3.0.0-test.gfe1963e",
-        "3.0.0-test.gfe1963e"
-    ));
-    assert!(!wanted("staging", "3.0.0-test.gfe1963e", "not a version"));
-    assert!(!wanted("stable", "3.1.0", "3.0.9"));
-    assert!(wanted("stable", "3.0.9", "3.1.0"));
-}
-
-#[test]
 fn the_compiled_in_key_is_a_real_ed25519_key() {
     assert_eq!(public_key().map(|key| key.len()), Some(32));
 }

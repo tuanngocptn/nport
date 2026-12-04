@@ -68,20 +68,24 @@ Retagging `latest` on npm is the fastest and highest-impact step. Do it first.
 
 ## Desktop app
 
-Installed copies update themselves (ADR-0082); publishing is what they update to. On the Mac that
-holds the Developer ID identity and the update key:
+Installed copies update themselves (ADR-0082); publishing is what they update to. **Only production
+is published.** Every `Release` run builds the staging app for all six targets and attaches the
+archives to that run as artifacts — download them from the run's page; they are never a GitHub
+Release, and they never update themselves.
+
+To publish a production version, on the Mac that holds the Developer ID identity and the update key:
 
 1. Once: `node scripts/desktop-release.mjs --keygen`, put the printed key in
    `crates/ui/src/update/manifest.rs`, and **back up** the Keychain item `nport-desktop-update`.
-2. After the `Release` workflow tagged `v3.x.y`: `git checkout v3.x.y`, then `pnpm desktop:release`
-   (stable) or `pnpm desktop:release --staging` (a staging build, on the staging channel).
+2. After the `Release` workflow tagged a released `v3.x.y` (no pre-release suffix — the script refuses
+   one): `git checkout v3.x.y`, then `pnpm desktop:release`.
 
 It packages and notarises macOS here (Apple silicon and Intel), has `desktop-build.yml` build Windows
 and Linux (x86_64 and ARM) at the tag, signs all six, creates `desktop-v3.x.y`, and replaces
-`latest.json` on `desktop-stable` or `desktop-staging` last. Copies on that channel pick it up within six hours, or at their next launch.
+`latest.json` on `desktop-stable` last. Installed copies pick it up within six hours, or at their next
+launch.
 
-**Rollback** on stable is publishing a higher version: the app never installs an older one. On
-staging, whatever was published last is what every copy runs, older or not.
+**Rollback** is publishing a higher version: the app never installs an older one.
 
 ## API
 

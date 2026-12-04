@@ -2720,9 +2720,11 @@ public (ADR-0080), so GitHub Releases is already free hosting with stable downlo
   cross-compiled); the ARM Windows and Linux builds run on GitHub's native ARM runners.
 - The Windows exe is unsigned, so SmartScreen warns on a first manual download; updates bypass it.
   The Linux builds link the runner image's glibc (Ubuntu 24.04), so an older distribution cannot run them.
-- On stable, a downgrade is never offered: only a strictly newer semver installs. On staging, the
-  build the channel points at installs whenever it differs, because snapshots (`3.0.0-test.g<hash>`)
-  sort by hash, not by time.
+- **Amended the same day, by the project owner: only production is published.** There is no
+  `staging` channel and no staging release. Every `Release` run attaches staging builds for all six
+  targets to itself as artifacts (macOS ad-hoc signed); they carry no channel, so they never update.
+  `pnpm desktop:release` takes no `--staging` and refuses any pre-release version.
+- A downgrade is never offered: only a strictly newer semver installs.
 
 ## ADR-0083 — Local dev runs the three backend Workers in one process on one port
 

@@ -472,7 +472,7 @@ impl Shared {
         let Ok(found) = serde_json::from_slice::<manifest::Manifest>(&body) else {
             return Status::Failed;
         };
-        if !manifest::wanted(&target.channel, crate::VERSION, &found.version) {
+        if !manifest::is_newer(crate::VERSION, &found.version) {
             return Status::UpToDate;
         }
         let (Some(platform), Some(key)) = (manifest::target(), manifest::public_key()) else {

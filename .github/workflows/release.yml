@@ -187,3 +187,17 @@ jobs:
     with:
       sha: ${{ needs.release.outputs.tag }}
     secrets: inherit
+
+  # The desktop app at the same tag, for staging: six builds attached to this run as artifacts and
+  # published nowhere (ADR-0082). No channel, so they never update themselves. A production release
+  # is published separately, by `pnpm desktop:release`.
+  desktop:
+    name: Desktop staging builds
+    needs: release
+    permissions:
+      contents: read
+    uses: ./.github/workflows/desktop-build.yml
+    with:
+      ref: ${{ needs.release.outputs.tag }}
+      backend: https://api.nport.online
+      macos: true

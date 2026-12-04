@@ -1,22 +1,42 @@
 name: Desktop build
 
-# Builds the desktop app for Windows and Linux, x86_64 and ARM, at a release tag, for `scripts/desktop-release.mjs`
-# to sign and publish (ADR-0082). The macOS build is made on the Mac that holds the signing identity,
-# so it is not here. No secret is read: the update key never leaves that Mac's Keychain, and these
-# are only the unsigned archives it signs.
+# Builds the desktop app and uploads the archives as this run's artifacts (ADR-0082). Two callers:
+#
+#   release.yml           every Release run: staging builds for all six targets, attached to that run
+#                         and nowhere else. No channel, so they never update themselves.
+#   desktop-release.mjs   a production release: Windows and Linux on the stable channel, which the
+#                         script signs and publishes. macOS is built and notarised on the Mac that
+#                         holds the signing identity, so it is not built here for that caller.
+#
+# No secret is read: the update key never leaves that Mac's Keychain.
 
 on:
   workflow_dispatch:
     inputs:
       channel:
-        description: Update channel compiled in (stable or staging)
-        required: true
-        type: choice
-        options: [stable, staging]
+        description: Update channel compiled in; empty means the build never updates
+        required: false
+        default: stable
       backend:
         description: NPORT_DESKTOP_BACKEND to compile in; empty means production
         required: false
         default: ""
+  workflow_call:
+    inputs:
+      ref:
+        description: The tag to build
+        type: string
+        required: true
+      channel:
+        type: string
+        default: ""
+      backend:
+        type: string
+        default: ""
+      macos:
+        description: Also build macOS, ad-hoc signed
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -41,6 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
           fetch-depth: 1
       - uses: ./.github/actions/install-capnp
@@ -48,21 +69,23 @@ jobs:
       - name: Build
         shell: bash
         env:
-          NPORT_DESKTOP_CHANNEL: ${{ inputs.channel }}
+          CHANNEL: ${{ inputs.channel }}
           BACKEND: ${{ inputs.backend }}
         run: |
-          # Unset rather than empty, so a production build reads the default backend.
+          # Unset rather than empty: `option_env!` would read "" as a value.
           if [ -n "$BACKEND" ]; then export NPORT_DESKTOP_BACKEND="$BACKEND"; fi
+          if [ -n "$CHANNEL" ]; then export NPORT_DESKTOP_CHANNEL="$CHANNEL"; fi
           # No --locked: the release commit bumps the members' versions and leaves Cargo.lock to cargo.
           cargo build --release -p nport-desktop
       - name: Package
         shell: bash
         env:
-          CHANNEL: ${{ inputs.channel }}
+          BACKEND: ${{ inputs.backend }}
           TARGET: ${{ matrix.target }}
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' apps/desktop/Cargo.toml | head -1)
-          name=NPort; if [ "$CHANNEL" = staging ]; then name=NPort-Staging; fi
+          name=NPort
+          if [ -n "$BACKEND" ] && [ "$BACKEND" != https://api.nport.link ]; then name=NPort-Staging; fi
           mkdir -p out
           if [ "$RUNNER_OS" = Windows ]; then
             # The app finds the exe by name at the archive's root (crates/ui/src/update/install.rs).
@@ -75,4 +98,40 @@ jobs:
         with:
           name: desktop-${{ matrix.target }}
           path: out/*
+          if-no-files-found: error
+
+  # Ad-hoc signed, so a downloaded copy needs its quarantine cleared before it opens. Fine for
+  # staging testers; production's macOS builds are notarised by desktop-release.mjs instead.
+  macos:
+    name: Desktop (macos-${{ matrix.arch }})
+    if: inputs.macos
+    runs-on: macos-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [aarch64, x86_64]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: ./.github/actions/install-capnp
+      - run: rustup show active-toolchain || rustup toolchain install
+      - name: Package
+        shell: bash
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          BACKEND: ${{ inputs.backend }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -- --target "$ARCH-apple-darwin"
+          if [ -n "$BACKEND" ]; then set -- "$@" --backend "$BACKEND"; fi
+          if [ -n "$CHANNEL" ]; then set -- "$@" --channel "$CHANNEL"; fi
+          node scripts/desktop-package.mjs "$@"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-macos-${{ matrix.arch }}
+          path: target/package/*.zip
           if-no-files-found: error
