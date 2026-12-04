@@ -157,6 +157,9 @@ body {
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
+  /* `overflow: hidden` cuts the glow off in a hard line at 1180px, which shows on any page whose
+     content does not cover it (the docs). Fade the last stretch into the page instead. */
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
 }
 
 .np-backdrop::before {
