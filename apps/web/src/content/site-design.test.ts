@@ -82,7 +82,7 @@ const OURS: Readonly<Record<string, string>> = {
   "Replay any request":
     "ours: the clause split out of the design's inspector card, so the deferred half can be marked deferred without deferring the card that ships",
   "Pick a port":
-    "the design offers detected ports, which is the desktop app's port detection (FEATURES §7, Phase 4)",
+    "the design's is 'Pick a target', a host as well as a port; forwarding to another host is deferred, and New Tunnel takes a port",
   "Share it":
     "the design's third step is 'Watch the traffic' in the inspector — Phase 4 — so this is the step true at 3.0",
 }

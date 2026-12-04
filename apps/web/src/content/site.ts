@@ -308,9 +308,11 @@ export const STEPS: ReadonlyArray<{ n: string; title: string; description: strin
   {
     n: "1",
     title: "Pick a port",
-    // The design says "or choose from the ones NPort detects", which is the desktop app's port
-    // detection (`docs/FEATURES.md` §7, Phase 4). The CLI takes the port you give it.
-    description: "Run `nport 3000` against whatever your dev server is already listening on.",
+    // **The app's steps, not the CLI's** (owner, 2026-12-04: the page sends people to the app). This
+    // read "Run `nport 3000`…". The design's step is "Pick a target", a host as well as a port, and
+    // forwarding to another host is deferred ("Forward anywhere", above); New Tunnel takes a port.
+    description:
+      "Open the app, press New Tunnel and type the port your dev server is already listening on.",
   },
   {
     n: "2",
@@ -322,9 +324,9 @@ export const STEPS: ReadonlyArray<{ n: string; title: string; description: strin
     n: "3",
     title: "Share it",
     // The design's third step is "Watch the traffic" in the inspector. That is Phase 4, so the step
-    // that is actually true at 3.0 is the one the tunnel exists for.
+    // that is actually true at 3.0 is the one the tunnel exists for: the card's Copy button.
     description:
-      "The URL is live on the public internet, over HTTPS, from the moment it is claimed.",
+      "Copy the link and send it. It is live on the public internet, over HTTPS, from the moment it is claimed.",
   },
 ]
 
