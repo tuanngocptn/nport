@@ -28,8 +28,12 @@ export class TunnelOrchestrator {
 
     UI.displayStartupBanner(config.port);
 
-    const updateInfo = await VersionManager.checkForUpdates();
+    const [updateInfo, notice] = await Promise.all([
+      VersionManager.checkForUpdates(),
+      VersionManager.fetchV2Notice(),
+    ]);
     state.setUpdateInfo(updateInfo);
+    UI.displayV2Notice(notice);
 
     // Ensure binary exists, has correct permissions, and download if missing
     try {

@@ -10,35 +10,18 @@
 
 ---
 
-## 📢 Announcement — Rate Limiting & Upcoming v3.0.0
+## 📢 NPort v3 is coming — v2 will stop working
 
-NPort has been growing fast, and thank you all for that! 🎉
+NPort v3 is a full rewrite: a native binary with no `cloudflared` download, and a backend built to stop the
+Cloudflare API rate limits (`CF API Error: [10429]`) that v2 users have been hitting.
 
-Right now the shared backend is receiving **far more tunnel requests than the Cloudflare API allows**, so many of you are hitting a rate limit. If you see this, **it's not your setup and nothing is broken on your machine**:
+**The day v3 ships, v2 stops working.** The date is shown by the CLI itself every time it starts (v2.2.0+),
+and is kept up to date in [`v2-notice.json`](https://github.com/tuanngocptn/nport/blob/main-v2/v2-notice.json).
+When v3 is out, update with:
 
+```bash
+npm install -g nport@latest
 ```
-✖ Failed to connect to server.
-Backend Error: CF API Error: [10429] Rate limited. Please wait and consider throttling your request speed
-```
-
-Cloudflare returns error `10429` when the account-wide API request quota for the shared `nport.link` backend is exhausted. Because everyone uses the same account by default, heavy usage from a few users can rate-limit everyone else.
-
-**What we're doing about it:** we're working on **v3.0.0**, a release focused specifically on this problem:
-
-- 🧯 Friendly, actionable messaging when you get rate limited (instead of the raw `10429`)
-- 🔁 Automatic retry with backoff, so transient limits recover on their own
-- ♻️ Smarter tunnel cleanup so abandoned tunnels stop burning API calls
-- 📈 Higher capacity and fairer request distribution across users
-- 🔑 Support for **bring-your-own Cloudflare account**, so you're never blocked by the shared quota
-- 🔍 Improved visibility into your current usage
-
-**What we need from you:** please **keep calm and hang in there** 🙏 — this limit is temporary and resets on its own. If you hit it:
-
-1. **Wait a minute or two and run the command again** — this fixes it most of the time.
-2. Avoid starting many tunnels in a tight loop or in CI, since each start consumes API calls.
-3. Need it working right now? Run your own backend with your own Cloudflare account — see [Backend URL Options](#backend-url-options) and the [`server/`](server/) directory.
-
-If you want to help this land sooner, ⭐ the repo, [open an issue](https://github.com/tuanngocptn/nport/issues) with your use case, or contribute a PR. Thanks for your patience and for using NPort!
 
 ---
 

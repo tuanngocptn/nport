@@ -1,5 +1,5 @@
 import chalk from 'chalk';
-import type { UpdateCheckResult } from './types/index.js';
+import type { UpdateCheckResult, V2Notice } from './types/index.js';
 import { GITHUB_URL, COFFEE_URL, WEBSITE_URL } from './constants.js';
 import { CONFIG } from './config.js';
 import { lang } from './lang.js';
@@ -29,6 +29,23 @@ export class UI {
    */
   static displayStartupBanner(_port: number): void {
     this.displayProjectInfo();
+  }
+
+  /**
+   * Displays the v2 end-of-life notice: upcoming before the sunset date, ended from that day on.
+   * Prints nothing without a notice.
+   */
+  static displayV2Notice(notice: V2Notice | null, today: string = new Date().toISOString().slice(0, 10)): void {
+    if (!notice) return;
+    if (notice.sunsetDate) {
+      const ended = today >= notice.sunsetDate;
+      const text = lang.t(ended ? 'v2Ended' : 'v2Upcoming', { date: notice.sunsetDate });
+      console.log(ended ? chalk.red.bold(text) : chalk.yellow.bold(text));
+    }
+    if (notice.message) {
+      console.log(notice.sunsetDate ? chalk.gray(`   ${notice.message}`) : chalk.yellow.bold(`   📢 ${notice.message}`));
+    }
+    console.log();
   }
 
   /**
@@ -122,7 +139,7 @@ export class UI {
   /**
    * Displays version information.
    */
-  static displayVersion(current: string, updateInfo: UpdateCheckResult | null): void {
+  static displayVersion(current: string, updateInfo: UpdateCheckResult | null, notice?: V2Notice | null): void {
     console.log(chalk.cyan.bold(`\n${lang.t('versionTitle', { version: current })}`));
     console.log(chalk.gray(`${lang.t('versionSubtitle')}\n`));
     
@@ -134,5 +151,6 @@ export class UI {
     }
     
     console.log(chalk.gray(lang.t('learnMore')) + chalk.cyan(`${WEBSITE_URL}\n`));
+    this.displayV2Notice(notice ?? null);
   }
 }

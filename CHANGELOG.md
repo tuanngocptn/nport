@@ -5,6 +5,12 @@ All notable changes to NPort will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - 2026-12-04
+
+### Added
+- 📢 **v3 / v2 end-of-life notice**: on startup and in `nport -v`, NPort announces that v3 launches and v2 stops working on the sunset date, and from that day on says v2 is retired and how to update (EN / VI / ES)
+  - Everything shown — the date and an optional extra line — is read from `v2-notice.json` on the `main-v2` branch, so it is changed remotely without a release. Nothing is built in: `"sunsetDate": null` turns the date line off, and if the file can't be fetched nothing is shown
+
 ## [2.1.6] - 2026-08-03
 
 ### Added

@@ -60,6 +60,8 @@ const TRANSLATIONS: Record<LanguageCode, TranslationKeys> = {
     networkIssueFix4: '      • The tunnel will automatically fallback to HTTP/2 if QUIC fails',
     networkIssueIgnore: '\n   ℹ️  This is usually not critical - your tunnel should continue working normally.\n',
     binaryChmodFailed: '⚠️  Could not set executable permissions on {filePath} (permission denied).\n   This usually happens when nport was installed with sudo.\n   The binary should still work. If you hit issues, try either:\n      • Fix permissions: sudo chmod 755 {filePath}\n      • Or run nport with sudo: sudo nport [...args]',
+    v2Upcoming: '   📢 NPort v3 is coming on {date}, and v2 stops working that day.\n      Then update with: npm install -g nport@latest',
+    v2Ended: '   ⛔ NPort v2 was retired on {date} and no longer works.\n      Update to v3 now: npm install -g nport@latest',
   },
   
   vi: {
@@ -115,6 +117,8 @@ const TRANSLATIONS: Record<LanguageCode, TranslationKeys> = {
     networkIssueFix4: '      • Tunnel sẽ tự động chuyển sang HTTP/2 nếu QUIC fail',
     networkIssueIgnore: '\n   ℹ️  Lỗi này thường không nghiêm trọng - tunnel vẫn hoạt động bình thường.\n',
     binaryChmodFailed: '⚠️  Không thể đặt quyền thực thi cho {filePath} (quyền bị từ chối).\n   Lỗi này thường xảy ra khi cài nport bằng sudo.\n   Binary vẫn hoạt động bình thường. Nếu gặp lỗi, thử một trong hai cách:\n      • Sửa quyền: sudo chmod 755 {filePath}\n      • Hoặc chạy nport với sudo: sudo nport [...args]',
+    v2Upcoming: '   📢 NPort v3 sắp ra mắt vào ngày {date}, v2 sẽ ngừng hoạt động từ hôm đó.\n      Khi đó cập nhật bằng: npm install -g nport@latest',
+    v2Ended: '   ⛔ NPort v2 đã ngừng hỗ trợ từ ngày {date}.\n      Cập nhật lên v3 ngay: npm install -g nport@latest',
   },
 
   es: {
@@ -170,6 +174,8 @@ const TRANSLATIONS: Record<LanguageCode, TranslationKeys> = {
     networkIssueFix4: '      • El túnel cambiará automáticamente a HTTP/2 si QUIC falla',
     networkIssueIgnore: '\n   ℹ️  Esto generalmente no es crítico: tu túnel debería seguir funcionando con normalidad.\n',
     binaryChmodFailed: '⚠️  No se pudieron establecer permisos de ejecución en {filePath} (permiso denegado).\n   Esto suele ocurrir cuando nport se instaló con sudo.\n   El binario debería seguir funcionando. Si tienes problemas, prueba una de estas opciones:\n      • Corregir permisos: sudo chmod 755 {filePath}\n      • O ejecutar nport con sudo: sudo nport [...args]',
+    v2Upcoming: '   📢 NPort v3 llega el {date}, y v2 dejará de funcionar ese día.\n      Entonces actualiza con: npm install -g nport@latest',
+    v2Ended: '   ⛔ NPort v2 se retiró el {date} y ya no funciona.\n      Actualiza a v3 ahora: npm install -g nport@latest',
   }
 };
 

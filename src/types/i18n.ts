@@ -82,6 +82,10 @@ export interface TranslationKeys {
 
   // Binary permission errors
   binaryChmodFailed: string;
+
+  // v2 end of life
+  v2Upcoming: string;
+  v2Ended: string;
 }
 
 /**

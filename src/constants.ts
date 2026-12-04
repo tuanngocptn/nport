@@ -28,6 +28,12 @@ export const TUNNEL_TIMEOUT_HOURS = 4;
 export const UPDATE_CHECK_TIMEOUT = 3000;
 
 /**
+ * v2 end-of-life notice. Everything shown comes from this JSON on the main-v2 branch, so the date and
+ * message are changed remotely; nothing is built in, and if it can't be fetched nothing is shown.
+ */
+export const V2_NOTICE_URL = 'https://raw.githubusercontent.com/tuanngocptn/nport/main-v2/v2-notice.json';
+
+/**
  * Analytics request timeout in milliseconds
  */
 export const ANALYTICS_TIMEOUT = 2000;

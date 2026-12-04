@@ -21,10 +21,13 @@ import { configManager } from './config-manager.js';
  */
 async function displayVersion(): Promise<void> {
   const spinner = ora(lang.t('checkingUpdates')).start();
-  const updateInfo = await VersionManager.checkForUpdates();
+  const [updateInfo, notice] = await Promise.all([
+    VersionManager.checkForUpdates(),
+    VersionManager.fetchV2Notice(),
+  ]);
   spinner.stop();
   
-  UI.displayVersion(CONFIG.CURRENT_VERSION, updateInfo);
+  UI.displayVersion(CONFIG.CURRENT_VERSION, updateInfo, notice);
 }
 
 /**

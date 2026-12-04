@@ -1,6 +1,7 @@
 import axios from 'axios';
-import type { UpdateCheckResult, NpmPackageInfo } from './types/index.js';
+import type { UpdateCheckResult, NpmPackageInfo, V2Notice } from './types/index.js';
 import { CONFIG } from './config.js';
+import { V2_NOTICE_URL } from './constants.js';
 import { analytics } from './analytics.js';
 
 /**
@@ -34,6 +35,34 @@ export class VersionManager {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * Fetches the v2 end-of-life notice. Never fails: null when it can't be fetched or says nothing.
+   */
+  static async fetchV2Notice(): Promise<V2Notice | null> {
+    try {
+      const { data } = await axios.get<unknown>(V2_NOTICE_URL, { timeout: CONFIG.UPDATE_CHECK_TIMEOUT });
+      return this.parseV2Notice(data);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Validates remote notice JSON. It is printed to a terminal, so control characters are stripped.
+   */
+  static parseV2Notice(data: unknown): V2Notice | null {
+    const raw = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
+    const sunsetDate =
+      typeof raw.sunsetDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.sunsetDate)
+        ? raw.sunsetDate
+        : null;
+    const message =
+      typeof raw.message === 'string'
+        ? raw.message.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, '').trim().slice(0, 500) || null
+        : null;
+    return sunsetDate || message ? { sunsetDate, message } : null;
   }
 
   /**

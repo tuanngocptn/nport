@@ -42,6 +42,7 @@ export type {
 export type {
   UpdateCheckResult,
   NpmPackageInfo,
+  V2Notice,
 } from './version.js';
 
 // i18n types

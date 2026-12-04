@@ -33,3 +33,29 @@ describe('VersionManager', () => {
     });
   });
 });
+
+describe('VersionManager.parseV2Notice', () => {
+  it('uses the remote date and message when valid', () => {
+    expect(VersionManager.parseV2Notice({ sunsetDate: '2027-01-15', message: 'Hi' })).toEqual({
+      sunsetDate: '2027-01-15',
+      message: 'Hi',
+    });
+  });
+
+  it('has no built-in date: missing or malformed input means no notice', () => {
+    for (const bad of [null, 'x', {}, { sunsetDate: null }, { sunsetDate: '18/12/2026' }, { sunsetDate: 20261218 }]) {
+      expect(VersionManager.parseV2Notice(bad)).toBeNull();
+    }
+  });
+
+  it('keeps a message without a date, and a date without a message', () => {
+    expect(VersionManager.parseV2Notice({ sunsetDate: null, message: 'Hi' })).toEqual({ sunsetDate: null, message: 'Hi' });
+    expect(VersionManager.parseV2Notice({ sunsetDate: '2027-01-15' })).toEqual({ sunsetDate: '2027-01-15', message: null });
+  });
+
+  it('strips terminal control characters and caps the message', () => {
+    const notice = VersionManager.parseV2Notice({ message: '\u001b[31mred\u001b[0m' + 'a'.repeat(600) });
+    expect(notice?.message).toBe('[31mred[0m' + 'a'.repeat(490));
+    expect(VersionManager.parseV2Notice({ message: '  \u0007 ' })).toBeNull();
+  });
+});
