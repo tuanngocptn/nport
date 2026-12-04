@@ -702,7 +702,7 @@ mod tests {
     /// Reaching into a sibling crate's test data is deliberate. These are the only request bytes in
     /// the repository that Cloudflare produced rather than we did, and replaying them through the
     /// real proxy is the closest thing to an end-to-end test that needs no network. Re-capturing
-    /// them is `cargo xtask fixtures`, and a failure here is diagnosed by the rules in
+    /// them is `crates/protocol/tests/fixtures/README.md` § Recapturing, and a failure here is diagnosed by the rules in
     /// `crates/protocol/tests/golden_fixtures.rs`.
     fn fixture(name: &str) -> Vec<u8> {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

@@ -13,7 +13,7 @@ The Rust workspace: the connector, the tunnel manager, and the CLI. Style rules 
 | `cli` | bin `nport`, lib `nport` | Argument parsing, terminal rendering, config file, i18n, signals. The lib exists so `xtask` can read `Args`'s clap definition — `main.rs` holds `main` and nothing else |
 | `contract` | `nport_contract` | API types and `ErrorCode`, **generated** from `packages/contract` into `src/generated.rs` — never hand-edit that file. `src/lib.rs` and `src/subdomain.rs` are hand-written; see the crate README |
 | `ui` | `nport_ui` | The desktop app's UI: theme, screens, i18n, the bridge to `core`. `apps/desktop` is the thin binary over it. A consumer of `core` like `cli`, never a dependency of it |
-| `xtask` | — | `cargo xtask codegen \| fixtures \| npm-packages \| verify-docs`. Depends on `nport` to generate `schema/cli.json`; outside the layering graph |
+| `xtask` | — | `cargo xtask codegen \| verify-docs`. Depends on `nport` to generate `schema/cli.json`; outside the layering graph |
 
 ## Layering
 

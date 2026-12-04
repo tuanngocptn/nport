@@ -38,7 +38,7 @@ Push `cli-v3.x.y`. `release-cli.yml` (Phase 3, not yet written) then:
 1. Builds 8 targets — `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc`. Native runners throughout; `cross` only for the two musl targets, because cross-linking `ring`/`quinn` is where this breaks.
 2. Generates SHA-256 checksums and `actions/attest-build-provenance` attestations.
 3. Creates the GitHub Release with binaries, checksums, and attestations.
-4. `cargo xtask npm-packages` generates the nine `package.json` files from the single Cargo version.
+4. Generates the nine `package.json` files from the single Cargo version (a `cargo xtask npm-packages` command, written with this workflow).
 5. **Publishes the 8 platform packages first, then `nport`.** Order is load-bearing: if the shim goes first, `npm i -g nport` resolves optional dependencies that do not exist yet and users get a broken install in that window.
 6. `cargo publish` for `nport-protocol`, `nport-core`, `nport` in dependency order.
 7. Bumps the Homebrew formula and the Scoop manifest.

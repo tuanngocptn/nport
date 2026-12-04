@@ -110,7 +110,7 @@ crates/protocol/tests/fixtures/
 
 Not done yet, and it needs cloudflared installed locally. Two viable harnesses:
 
-1. **A local fake edge, preferred.** `cloudflared --edge 127.0.0.1:7844 --cacert <our-ca.pem>` works because `tlsconfig.CreateTunnelConfig` *replaces* the root pool when `--cacert` is given rather than adding to it — so cloudflared will trust a self-signed edge and talk to us. Record every byte it sends. Fully reproducible and scriptable from `cargo xtask fixtures`; the cost is implementing the edge half of the registration RPC.
+1. **A local fake edge, preferred.** `cloudflared --edge 127.0.0.1:7844 --cacert <our-ca.pem>` works because `tlsconfig.CreateTunnelConfig` *replaces* the root pool when `--cacert` is given rather than adding to it — so cloudflared will trust a self-signed edge and talk to us. Record every byte it sends. Fully reproducible and scriptable as an xtask command; the cost is implementing the edge half of the registration RPC.
 2. **`SSLKEYLOGFILE` plus Wireshark**, decrypting QUIC and diffing frames against ours. No new code, but manual and unrepeatable in CI.
 
 Neither is a prerequisite for anything downstream: the fixtures protect against future drift, and the frames in question are already verified against the live edge by the fact that registration and proxying work.

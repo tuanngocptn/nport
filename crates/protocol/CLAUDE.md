@@ -40,7 +40,7 @@ build.rs          capnpc codegen
 cargo test -p nport-protocol              # hermetic: codecs, snapshots, fixtures
 cargo test -p nport-protocol -- --ignored # live edge; needs network + a real token
 cargo insta review                        # review snapshot changes one by one
-cargo xtask fixtures                      # capture golden byte fixtures
+# recapturing golden fixtures is a manual procedure: tests/fixtures/README.md § Recapturing
 ```
 
 ## Rules
