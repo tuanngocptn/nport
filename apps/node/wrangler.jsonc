@@ -112,7 +112,7 @@
     "REGISTRY_URL": "https://api.nport.link",
     // Display-only and never verified. CI can overwrite it at deploy time; a stale value costs one
     // confusing line in a node list and nothing else.
-    "NODE_VERSION": "3.0.0-dev"
+    "NODE_VERSION": "3.0.0-test.gd8d9330"
   },
 
   // The staging deployment, on a **separate Cloudflare account** with its own zone (ADR-0038).
@@ -185,7 +185,7 @@
         "NODE_ID": "nport-online-1",
         "PUBLIC_URL": "https://api.nport.online",
         "REGISTRY_URL": "https://api.nport.online",
-        "NODE_VERSION": "3.0.0-dev"
+        "NODE_VERSION": "3.0.0-test.gd8d9330"
       }
     }
   }

@@ -1,6 +1,6 @@
 [package]
 name = "nport-ui"
-version = "3.0.0-dev"
+version = "3.0.0-test.gd8d9330"
 description = "The NPort desktop app's UI: screens, theme, i18n. egui; driven by nport-core."
 edition.workspace = true
 # egui 0.38's own floor.
