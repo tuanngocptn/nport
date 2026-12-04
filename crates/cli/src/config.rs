@@ -103,13 +103,17 @@ mod tests {
 
         impl Dir {
             pub fn new() -> Self {
-                // The nanosecond clock plus the thread id is enough to keep concurrent tests apart,
-                // and this never leaves the test binary.
+                // The clock alone collided: macOS ticks in microseconds, so two parallel tests got
+                // one directory and `an_unknown_key_is_refused` read the other test's file. A
+                // counter keeps them apart within the process, the clock across runs.
+                static NEXT: std::sync::atomic::AtomicUsize =
+                    std::sync::atomic::AtomicUsize::new(0);
+                let unique = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 let stamp = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
                     .expect("after 1970")
                     .as_nanos();
-                let path = std::env::temp_dir().join(format!("nport-cli-test-{stamp:x}"));
+                let path = std::env::temp_dir().join(format!("nport-cli-test-{stamp:x}-{unique}"));
                 std::fs::create_dir_all(&path).expect("create");
                 Self(path)
             }
