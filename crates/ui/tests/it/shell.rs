@@ -111,6 +111,7 @@ fn a_tunnel_reaching_four_connections_is_counted_live() {
             subdomain: "myapp".into(),
             expires_at: 0,
             local_port: 3000,
+            local_host: None,
         },
     )));
     fake.connect_all("myapp", "fra05");

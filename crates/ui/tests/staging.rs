@@ -101,6 +101,8 @@ fn a_desktop_tunnel_serves_every_request_with_the_inspector_attached() {
 
     real.send(Request::StartTunnel {
         local_port: port,
+        local_host: None,
+        backend: None,
         subdomain: None,
     });
     // One pass for `Started` and the four `ConnectionUp`s: they can share a poll, and `until` drops

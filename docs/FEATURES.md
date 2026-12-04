@@ -72,7 +72,7 @@ hostname of their own. ADR-0049, `docs/ARCHITECTURE.md` §1.
 - [x] Detect the local target being down — **built in 2b**, `LOCAL_PORT_CLOSED`, probed *before* provisioning
 - [x] Subdomain availability checked against the server, not local state — **built in 2a**
 - [x] Random subdomain generator when the field is blank — **built in 2a**, server-side
-- [ ] Forward to any reachable host — `127.0.0.1`, LAN IPs, container names. Cheaper than it looks: the target never reaches the API, so it reopens nothing frozen at 1.5. Nothing in `core` can carry a host yet — the tunnel takes `local_port: u16` — and the flag is `--host`, not `-h` (§6)
+- [x] Forward to any reachable host — `127.0.0.1`, LAN IPs, container names — **built**: `TunnelConfig::local_host`, `--host`, and the desktop host field (ADR-0093). The target never reaches the API, so it reopened nothing frozen at 1.5
 - [ ] Validate host: reject unreachable, warn on public IPs
 - [x] WebSocket pass-through — **built in 2b**, and SSE works because `core::exchange` streams
 - [ ] Basic auth option (username/password at the edge) — **deferred**: `docs/ARCHITECTURE.md` §9's "tunnel password protection", out of scope for 3.0 until an ADR promotes it
@@ -89,7 +89,7 @@ hostname of their own. ADR-0049, `docs/ARCHITECTURE.md` §1.
 ## 6. CLI flags and config
 
 - [x] `--node` to pin a node — free as a long flag; no short form, since short flags are scarce
-- [ ] **`-h <host>` is unavailable.** `-h` is `--help`, asserted by a test, and taking it would break the rule that help answers immediately (`crates/CLAUDE.md` CLI rule 2). Use `--host`, or fold it into the positional as `host:port`
+- [x] **`-h <host>` is unavailable** — shipped as `--host`. `-h` is `--help`, asserted by a test, and taking it would break the rule that help answers immediately (`crates/CLAUDE.md` CLI rule 2). Use `--host`, or fold it into the positional as `host:port`
 - [x] Read **`~/.nport/config.toml`** — the schema lives in `crates/core` so any client reading the same file cannot drift from the CLI (ADR-0051)
 - [x] Custom backend URL — **built**, CLI `--backend` and the config file
 - [x] Default node directory (the "Registry URL" setting) — `nport_core::config`

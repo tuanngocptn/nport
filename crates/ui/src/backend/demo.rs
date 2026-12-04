@@ -133,6 +133,7 @@ fn summary(subdomain: &str, local_port: u16, expires_at: i64) -> TunnelSummary {
         subdomain: subdomain.to_owned(),
         expires_at,
         local_port,
+        local_host: None,
     }
 }
 
@@ -150,6 +151,7 @@ fn history(now: i64) -> Vec<Session> {
         url: format!("https://{subdomain}.{}", super::fake::DOMAIN),
         subdomain: subdomain.to_owned(),
         local_port,
+        local_host: None,
         requests,
         at: u64::try_from(now - ago).unwrap_or(0),
     })

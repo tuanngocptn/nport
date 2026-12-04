@@ -99,6 +99,8 @@ fn the_real_backend_answers_every_local_request_and_shuts_down_twice() {
         &mut real,
         Request::StartTunnel {
             local_port: closed,
+            local_host: None,
+            backend: None,
             subdomain: Some("myapp".to_owned()),
         },
         |msg| match msg {

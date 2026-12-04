@@ -241,9 +241,18 @@ impl Shared {
             Request::ListTunnels => out.send(Msg::Tunnels(Ok(self.tunnels.list()))),
             Request::StartTunnel {
                 local_port,
+                local_host,
                 subdomain,
+                backend,
             } => {
-                let config = self.tunnel_config(local_port, subdomain);
+                let mut config = self.tunnel_config(local_port, local_host, subdomain);
+                // A node picked by its domain is used directly: discovery could land elsewhere, and
+                // the domain on screen would then be wrong.
+                if let Some(url) = backend {
+                    config.backend = url;
+                    config.registry = None;
+                    config.node = None;
+                }
                 let task = rt.spawn(Arc::clone(self).start(config));
                 self.track(task);
             }
@@ -390,10 +399,16 @@ impl Shared {
     }
 
     /// Spec §4.2 step 1, with the preferred node passed through (D9; spec §9 item 6).
-    fn tunnel_config(&self, local_port: u16, subdomain: Option<String>) -> TunnelConfig {
+    fn tunnel_config(
+        &self,
+        local_port: u16,
+        local_host: Option<String>,
+        subdomain: Option<String>,
+    ) -> TunnelConfig {
         let saved = self.saved();
         TunnelConfig {
             local_port,
+            local_host,
             subdomain,
             backend: effective_backend(&saved),
             registry: effective_registry(&saved),
@@ -405,9 +420,13 @@ impl Shared {
 
     /// Spec §4.2 steps 2–7.
     async fn start(self: Arc<Self>, config: TunnelConfig) {
-        let local_port = config.local_port;
+        let (local_port, local_host) = (config.local_port, config.local_host.clone());
         let (sink, name, served) = Sink::spawn(self.outbox.clone());
-        let tunnel = match Tunnel::start(config, ClientKind::Desktop, Some(Arc::new(sink))).await {
+        let out = self.outbox.clone();
+        let progress = move |phase| out.send(Msg::Starting(phase));
+        let started =
+            Tunnel::start_reporting(config, ClientKind::Desktop, Some(Arc::new(sink)), progress);
+        let tunnel = match started.await {
             Ok(tunnel) => tunnel,
             Err(error) => return self.outbox.send(Msg::Started(Err(error.code()))),
         };
@@ -418,6 +437,7 @@ impl Shared {
             url: tunnel.url().to_owned(),
             subdomain: subdomain.clone(),
             local_port,
+            local_host: local_host.clone(),
             requests: None,
             at: now_ms(),
         };
@@ -426,7 +446,7 @@ impl Shared {
 
         // The first receiver: `Provisioned` and the `ConnectionUp`s `start` waited for are in it.
         let events = tunnel.events();
-        let (summary, id, displaced) = self.tunnels.insert(tunnel, local_port);
+        let (summary, id, displaced) = self.tunnels.insert(tunnel, local_port, local_host);
         if let Some(old) = displaced {
             old.shutdown().await;
         }

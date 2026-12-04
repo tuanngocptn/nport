@@ -44,6 +44,7 @@ fn a_ready_update_waits_while_a_tunnel_runs() {
         subdomain: "myapp".into(),
         expires_at: nport_ui::format::now_ms() + 14_400_000,
         local_port: 3000,
+        local_host: None,
     });
     let mut h = harness(&fake);
     settle(&mut h);

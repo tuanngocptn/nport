@@ -36,6 +36,7 @@ fn seeded() -> Fake {
             url: format!("https://{sub}.nport.link"),
             subdomain: sub.into(),
             local_port: port,
+            local_host: None,
             requests,
             at: u64::try_from(now - ago).unwrap_or(0),
         };
@@ -55,6 +56,7 @@ fn seeded() -> Fake {
             subdomain: sub.into(),
             expires_at: now + (left * HOUR as f64) as i64,
             local_port: port,
+            local_host: None,
         };
         fake.state().tunnels.push(summary.clone());
         fake.push(Msg::Started(Ok(summary)));
@@ -224,6 +226,20 @@ fn shots() {
         save(&mut h, &format!("settings-menu-bar-{name}"));
     }
     menu_bar_icons();
+    // The domain dropdown, open, in both themes.
+    for (theme, name) in [(Theme::Dark, "dark"), (Theme::Light, "light")] {
+        let fake = Fake::new();
+        // Two domains, so the list has more than the chosen row.
+        if let Ok(directory) = fake.state().nodes.as_mut()
+            && let Some(node) = directory.nodes.get_mut(1)
+        {
+            node.domain = "nport.online".into();
+        }
+        let mut h = harness(theme, &fake);
+        open(&mut h, Screen::NewTunnel);
+        crate::click(&mut h, "subdomain-suffix");
+        save(&mut h, &format!("new-tunnel-domains-{name}"));
+    }
     let fake = Fake::new();
     fake.state().onboarding = true;
     let mut h = Harness::builder()

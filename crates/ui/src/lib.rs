@@ -90,6 +90,7 @@ pub struct Captured {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Prefill {
     pub port: String,
+    pub host: String,
     pub subdomain: String,
 }
 

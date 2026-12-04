@@ -32,7 +32,7 @@ use tokio::sync::{broadcast, oneshot};
 use crate::api::{Api, ApiError};
 use crate::connector::QuicConnector;
 use crate::discovery;
-use crate::event::{ShutdownReason, TunnelEvent};
+use crate::event::{ShutdownReason, StartPhase, TunnelEvent};
 use crate::inspector::Observer;
 
 use crate::manager::{Connector, TunnelConfig, TunnelHandle, TunnelManager};
@@ -110,7 +110,31 @@ pub enum StartError {
 /// enough that no real server is slandered, short enough that nobody thinks the client wedged.
 const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 
-/// Is anything listening on `port`?
+/// Where to forward: `host` resolved once, or loopback when there is none.
+///
+/// `localhost` is loopback too, rather than whatever the resolver returns first: `::1` first would
+/// probe an IPv6 socket that a server bound to `127.0.0.1` never opened, and every tunnel before
+/// this field existed went to `127.0.0.1`.
+///
+/// # Errors
+///
+/// The lookup's own error, or `NotFound` if it resolved to nothing.
+pub async fn resolve_origin(
+    host: Option<&str>,
+    port: u16,
+) -> std::io::Result<std::net::SocketAddr> {
+    let loopback = std::net::SocketAddr::from((std::net::Ipv4Addr::LOCALHOST, port));
+    match host.map(str::trim) {
+        None | Some("" | "localhost") => Ok(loopback),
+        // Brackets are how a v6 literal is written beside a port; the lookup wants it bare.
+        Some(host) => tokio::net::lookup_host((host.trim_matches(['[', ']']), port))
+            .await?
+            .next()
+            .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "no address")),
+    }
+}
+
+/// Is anything listening at `origin`?
 ///
 /// A TCP connect, not a bind: binding would report "free" for exactly the port that *is* serving,
 /// which is backwards. `crates/CLAUDE.md`, CLI rule 6.
@@ -130,9 +154,8 @@ const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 ///
 /// The connect's own [`std::io::Error`], or a `TimedOut` one if it did not answer in
 /// [`PROBE_TIMEOUT`]. The caller decides what to render; this is `core` (invariant 5).
-pub async fn probe_local_port(port: u16) -> std::io::Result<()> {
-    let address = std::net::SocketAddr::from((std::net::Ipv4Addr::LOCALHOST, port));
-    tokio::time::timeout(PROBE_TIMEOUT, tokio::net::TcpStream::connect(address))
+pub async fn probe_local_port(origin: std::net::SocketAddr) -> std::io::Result<()> {
+    tokio::time::timeout(PROBE_TIMEOUT, tokio::net::TcpStream::connect(origin))
         .await
         .map_err(|_| std::io::Error::new(std::io::ErrorKind::TimedOut, "the probe timed out"))??;
     Ok(())
@@ -249,6 +272,21 @@ impl Tunnel {
         client: ClientKind,
         inspector: Option<Arc<dyn Observer>>,
     ) -> Result<Self, StartError> {
+        Self::start_reporting(config, client, inspector, |_| {}).await
+    }
+
+    /// [`Self::start`], calling `progress` as each [`StartPhase`] begins — for a window that shows
+    /// the steps. A failure can follow any of them.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::start`].
+    pub async fn start_reporting(
+        config: TunnelConfig,
+        client: ClientKind,
+        inspector: Option<Arc<dyn Observer>>,
+        progress: impl Fn(StartPhase) + Send,
+    ) -> Result<Self, StartError> {
         // **First, and before anything is claimed.** This is the whole of `LOCAL_PORT_CLOSED`'s
         // "no tunnel is wasted": a lease claimed for a port with nothing behind it costs the user a
         // slot and a DNS record for the lease duration and serves 502 the whole time. It is above
@@ -256,9 +294,15 @@ impl Tunnel {
         //
         // The I/O error is dropped rather than carried: `core` renders nothing (invariant 5), the
         // code is what the caller shows, and a connect refusal says nothing the code does not.
-        if probe_local_port(config.local_port).await.is_err() {
+        // A host that does not resolve is as unreachable as a closed port, and is the same code.
+        let Ok(origin) = resolve_origin(config.local_host.as_deref(), config.local_port).await
+        else {
+            return Err(StartError::LocalPortClosed);
+        };
+        if probe_local_port(origin).await.is_err() {
             return Err(StartError::LocalPortClosed);
         }
+        progress(StartPhase::Claiming);
 
         // **`--backend` skips discovery entirely**, which is what keeps `pnpm dev:cli` and every
         // self-hosted deployment working exactly as before (`docs/SELF_HOSTING.md`). `registry` being
@@ -287,10 +331,11 @@ impl Tunnel {
         // step because a `?` here is silent: it returns the error and leaves the name held for the
         // full lease duration, which is precisely the bug this shape prevents. Adding a step below
         // cannot reintroduce it.
+        progress(StartPhase::Locating);
         let connector = async {
             let token = TunnelToken::parse(&lease.tunnel_token).map_err(|_| StartError::Token)?;
             let endpoint = token.endpoint();
-            let connector = QuicConnector::new(token, config.local_port, endpoint).await?;
+            let connector = QuicConnector::new(token, origin, endpoint).await?;
             Ok::<_, StartError>(match inspector {
                 Some(sink) => connector.watching(sink),
                 None => connector,
@@ -316,6 +361,7 @@ impl Tunnel {
         };
 
         let mut tunnel = Self::serve(config, api, lease, connector, heartbeat_interval(published));
+        progress(StartPhase::Registering);
         if let Some(readiness) = tunnel.readiness.take() {
             until_ready(readiness, CONNECTIONS, READY_TIMEOUT).await;
         }
@@ -636,6 +682,7 @@ mod tests {
     fn config(backend: String) -> TunnelConfig {
         TunnelConfig {
             local_port: a_listening_port(),
+            local_host: None,
             subdomain: Some("myapp".to_owned()),
             backend,
             // Discovery off: these exercise a node directly, which is also every self-hosted
@@ -1057,11 +1104,22 @@ mod tests {
             }
         });
 
-        let error = Tunnel::start(config(format!("http://{addr}")), ClientKind::Cli, None)
-            .await
-            .expect_err("an unparseable token must fail");
+        let phases = std::sync::Mutex::new(Vec::new());
+        let error = Tunnel::start_reporting(
+            config(format!("http://{addr}")),
+            ClientKind::Cli,
+            None,
+            |phase| phases.lock().expect("lock").push(phase),
+        )
+        .await
+        .expect_err("an unparseable token must fail");
 
         assert!(matches!(error, StartError::Token), "{error:?}");
+        assert_eq!(
+            *phases.lock().expect("lock"),
+            [StartPhase::Claiming, StartPhase::Locating],
+            "claimed, then failed while locating the edge: nothing past it may be reported"
+        );
         assert_eq!(
             deletes.load(Ordering::Relaxed),
             1,
@@ -1372,6 +1430,7 @@ mod tests {
         // action promises and no test checked.
         let config = TunnelConfig {
             local_port: a_closed_port(),
+            local_host: None,
             subdomain: None,
             backend: "https://nport-invalid.invalid".to_owned(),
             registry: None,
@@ -1396,13 +1455,37 @@ mod tests {
     async fn the_probe_accepts_a_port_that_is_listening() {
         // The other half, and the one that stops the check from being "always refuse": a bound
         // listener is exactly what a user's dev server looks like to a connect.
-        probe_local_port(a_listening_port())
+        let at = |port| std::net::SocketAddr::from((std::net::Ipv4Addr::LOCALHOST, port));
+        probe_local_port(at(a_listening_port()))
             .await
             .expect("a bound port must probe open");
 
         // And refuses a closed one, or "open" would mean nothing.
-        probe_local_port(a_closed_port())
+        probe_local_port(at(a_closed_port()))
             .await
             .expect_err("a closed port must not look open");
+    }
+
+    #[tokio::test]
+    async fn the_origin_is_loopback_unless_a_host_is_named() {
+        let resolve = |host| resolve_origin(host, 3000);
+        let loopback = "127.0.0.1:3000".parse().expect("addr");
+        // `localhost` is pinned to v4: `::1` first would miss a server bound to 127.0.0.1.
+        for host in [None, Some(""), Some("localhost"), Some(" localhost ")] {
+            assert_eq!(resolve(host).await.expect("resolves"), loopback, "{host:?}");
+        }
+        assert_eq!(
+            resolve(Some("192.168.1.42")).await.expect("an IP"),
+            "192.168.1.42:3000".parse().expect("addr")
+        );
+        assert_eq!(
+            resolve(Some("[::1]"))
+                .await
+                .expect("a bracketed v6 literal"),
+            "[::1]:3000".parse().expect("addr")
+        );
+        resolve(Some("no such host.invalid"))
+            .await
+            .expect_err("a name that cannot resolve is an error, not loopback");
     }
 }

@@ -7,11 +7,11 @@ use egui::{
     Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo, pos2, vec2,
 };
 
-use crate::backend::{Msg, Request};
+use crate::backend::{Msg, Node, NodeStatus, Request, StartPhase};
 use crate::i18n::Key;
 use crate::state::new_tunnel::{
     PortCheck, SubdomainCheck, can_start, check_port, check_requested_subdomain,
-    equivalent_command, reject_key,
+    equivalent_command, reject_key, requested_host, suggested_subdomain,
 };
 use crate::theme::fonts::{Weight, mono, ui as ui_font};
 use crate::theme::{self, HAIRLINE, Tokens, accent, radius};
@@ -20,23 +20,47 @@ use crate::widgets::{
 };
 use crate::{Cx, Screen};
 
-/// The quick targets: label, port, tooltip, and whether it can be used yet (host forwarding is not
-/// built, so the two other-host chips are drawn inert).
-const TARGETS: [(&str, u16, Key, bool); 4] = [
-    ("localhost:3000", 3000, Key::TargetThisMachine, true),
-    ("localhost:5173", 5173, Key::TargetThisMachine, true),
-    ("127.0.0.1:8080", 8080, Key::ForwardHostFixed, false),
-    ("192.168.1.42:80", 80, Key::ForwardHostFixed, false),
+/// The quick targets: label, host, port, tooltip.
+const TARGETS: [(&str, &str, u16, Key); 4] = [
+    ("localhost:3000", "", 3000, Key::TargetThisMachine),
+    ("localhost:5173", "", 5173, Key::TargetThisMachine),
+    ("127.0.0.1:8080", "127.0.0.1", 8080, Key::TargetLoopback),
+    ("192.168.1.42:80", "192.168.1.42", 80, Key::TargetLan),
 ];
 
 const INERT: f32 = 0.45;
 
+/// How long the finished steps stay up before leaving: registering often finishes inside the 300ms
+/// ease, and without this the last steps never visibly complete.
+const HOLD: f64 = 2.2;
+/// Step 4 completes this long after step 3, so the two read as a sequence rather than one flash.
+const STAGGER: f64 = 0.45;
+
+/// Which deployment the domain dropdown points at.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Pick {
+    /// The configured backend, whose domain is not in the directory (self-hosted).
+    Backend,
+    /// A directory node, by id.
+    Node(String),
+}
+
 #[derive(Debug, Default)]
 pub struct State {
+    /// The directory's nodes that are not down, for the domain dropdown.
+    nodes: Vec<Node>,
+    /// The user's choice in it; `None` until they make one.
+    picked: Option<Pick>,
     port: String,
+    /// Empty is this machine, as is `localhost`.
+    host: String,
     subdomain: String,
     copy_url: bool,
     starting: bool,
+    /// How far the running start has got; `None` until the backend says.
+    phase: Option<StartPhase>,
+    /// When the tunnel came up (egui time): the steps show done until [`HOLD`] has passed.
+    established: Option<f64>,
     /// Why the last start failed; drawn as a sentence in the window's language (D18).
     error: Option<crate::backend::ErrorCode>,
     /// Kept from the frame Start was clicked in, to copy the URL when the answer arrives.
@@ -47,12 +71,18 @@ impl State {
     /// A fresh form, prefilled from a History "Reopen" once: the prefill is consumed here, so
     /// leaving and coming back starts blank (spec §9 item 5).
     pub fn open(cx: &mut Cx<'_>) -> State {
-        let (port, subdomain) = match cx.shell.reopening.take() {
-            Some(prefill) => (prefill.port, prefill.subdomain),
-            None => ("3000".to_owned(), String::new()),
+        cx.send(Request::ListNodes);
+        let (port, host, subdomain) = match cx.shell.reopening.take() {
+            Some(prefill) => (prefill.port, prefill.host, prefill.subdomain),
+            None => (
+                "3000".to_owned(),
+                String::new(),
+                suggested_subdomain().unwrap_or_default(),
+            ),
         };
         State {
             port,
+            host,
             subdomain,
             copy_url: true,
             ..State::default()
@@ -60,11 +90,25 @@ impl State {
     }
 
     pub fn on_msg(&mut self, msg: &Msg, cx: &mut Cx<'_>) {
-        let Msg::Started(result) = msg else { return };
-        if !self.starting {
+        if let Msg::Nodes(Ok(directory)) = msg {
+            self.nodes = directory
+                .nodes
+                .iter()
+                .filter(|n| n.status != NodeStatus::Down)
+                .cloned()
+                .collect();
             return;
         }
+        let result = match msg {
+            Msg::Starting(phase) if self.starting => {
+                self.phase = Some(*phase);
+                return;
+            }
+            Msg::Started(result) if self.starting => result,
+            _ => return,
+        };
         self.starting = false;
+        self.phase = None;
         match result {
             Ok(summary) => {
                 if self.copy_url
@@ -73,13 +117,27 @@ impl State {
                     ctx.copy_text(summary.url.clone());
                 }
                 cx.shell.reopening = None;
-                cx.go(Screen::Tunnels);
+                match &self.ctx {
+                    Some(ctx) if !theme::reduced_motion(ctx) => {
+                        self.established = Some(ctx.input(|i| i.time));
+                    }
+                    _ => cx.go(Screen::Tunnels),
+                }
             }
             Err(code) => self.error = Some(*code),
         }
     }
 
     pub fn show(&mut self, ui: &mut Ui, cx: &mut Cx<'_>) {
+        if let Some(at) = self.established {
+            let left = HOLD - (ui.input(|i| i.time) - at);
+            if left <= 0.0 {
+                cx.go(Screen::Tunnels);
+            } else {
+                // Every frame, not just at the end: the stagger lands in the middle.
+                ui.ctx().request_repaint();
+            }
+        }
         let t = theme::tokens(ui.ctx());
         let width = 326.0_f32.min(ui.available_width() * 0.45);
         let mirror = Panel::right("new-tunnel-mirror")
@@ -127,7 +185,7 @@ impl State {
 
     fn forward_to(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, t: &Tokens) {
         field_label(ui, &cx.shell.t(Key::ForwardTo), t);
-        let fixed = cx.shell.t(Key::ForwardHostFixed);
+        let hint = cx.shell.t(Key::ForwardHostHint);
         let total = 400.0_f32.min(ui.available_width());
         let font = mono(15.0, Weight::Regular);
         let colon = ui
@@ -139,8 +197,16 @@ impl State {
             ui.set_width(total);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
-                let host_label = cx.shell.t(Key::ForwardHost);
-                host(ui, &host_label, total - 78.0 - colon, t).on_hover_text(&fixed);
+                let host = input(
+                    ui,
+                    &mut self.host,
+                    "host",
+                    "localhost",
+                    font.clone(),
+                    vec2(12.0, 8.0),
+                    Some(total - 78.0 - colon - 24.0),
+                );
+                label_input(&host, &cx.shell.t(Key::ForwardHost));
                 ui.label(rich(":", font.clone(), t.muted));
                 let port = input(
                     ui,
@@ -152,17 +218,18 @@ impl State {
                     Some(78.0 - 8.0),
                 );
                 label_input(&port, &cx.shell.t(Key::ForwardTo));
-                ((), port.has_focus())
+                ((), host.has_focus() || port.has_focus())
             })
             .inner
         });
-        ui.label(rich(&fixed, ui_font(11.0, Weight::Regular), t.muted));
+        ui.label(rich(&hint, ui_font(11.0, Weight::Regular), t.muted));
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
-            let current = check_port(&self.port);
-            for (label, port, tip, enabled) in TARGETS {
-                let active = enabled && current == PortCheck::Ok(port);
-                if target_chip(ui, label, active, enabled, &cx.shell.t(tip), t).clicked() {
+            let current = (requested_host(&self.host), check_port(&self.port));
+            for (label, host, port, tip) in TARGETS {
+                let active = current == (requested_host(host), PortCheck::Ok(port));
+                if target_chip(ui, label, active, &cx.shell.t(tip), t).clicked() {
+                    host.clone_into(&mut self.host);
                     self.port = port.to_string();
                 }
             }
@@ -183,17 +250,23 @@ impl State {
 
     fn public_subdomain(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, t: &Tokens) {
         field_label(ui, &cx.shell.t(Key::PublicSubdomain), t);
-        let domain = cx.shell.limits.as_ref().and_then(|l| l.domain.clone());
+        let own = cx.shell.limits.as_ref().and_then(|l| l.domain.clone());
+        let options = self.domains(own.as_deref());
+        let chosen = self.domain(own.as_deref());
+        let domain = chosen.as_ref().map(|(d, _)| d.clone());
         let suffix = domain
             .as_ref()
             .map_or_else(|| "—".to_owned(), |d| format!(".{d}"));
         let font = mono(15.0, Weight::Medium);
+        // The dropdown's arrow and gap, when there is a list to drop.
+        let arrow = if options.is_empty() { 0.0 } else { 22.0 };
         let suffix_width = ui
             .painter()
             .layout_no_wrap(suffix.clone(), font.clone(), t.muted)
             .size()
             .x
-            + 26.0;
+            + 26.0
+            + arrow;
         let total = 470.0_f32.min(ui.available_width());
         field_frame(ui, |ui| {
             ui.set_width(total);
@@ -209,22 +282,32 @@ impl State {
                     Some((total - suffix_width - 26.0).max(40.0)),
                 );
                 label_input(&field, &cx.shell.t(Key::PublicSubdomain));
-                let segment = Frame::new()
-                    .inner_margin(Margin::symmetric(13, 9))
-                    .show(ui, |ui| {
-                        let label =
-                            ui.add(Label::new(rich(&suffix, font.clone(), t.muted)).extend());
-                        tag(&label, "subdomain-suffix");
-                    });
-                let r = segment.response.rect;
-                ui.painter().line_segment(
-                    [r.left_top(), r.left_bottom()],
-                    Stroke::new(HAIRLINE, t.hair),
-                );
+                // The whole segment is the dropdown: no button inside a field.
+                let size = vec2(ui.available_width(), field.rect.height());
+                let sense = if options.is_empty() {
+                    Sense::hover()
+                } else {
+                    Sense::click()
+                };
+                let (rect, segment) = ui.allocate_exact_size(size, sense);
+                segment.widget_info(|| {
+                    let mut info = WidgetInfo::labeled(Role::ComboBox, true, &suffix);
+                    info.current_text_value = Some(suffix.clone());
+                    info
+                });
+                tag(&segment, "subdomain-suffix");
+                let open = if options.is_empty() {
+                    false
+                } else {
+                    let picked = domain_menu(&segment, rect.width(), &options, chosen.as_ref(), t);
+                    if let Some(pick) = &picked {
+                        self.picked = Some(pick.clone());
+                    }
+                    egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&segment))
+                };
+                domain_segment(ui, &segment, &suffix, &font, !options.is_empty(), open, t);
                 if domain.is_none() {
-                    segment
-                        .response
-                        .on_hover_text(cx.shell.t(Key::DomainUnpublished));
+                    segment.on_hover_text(cx.shell.t(Key::DomainUnpublished));
                 }
                 ((), field.has_focus())
             })
@@ -297,6 +380,45 @@ impl State {
         });
     }
 
+    /// Every domain on offer: the configured backend's first when the directory lacks it, then
+    /// each node's.
+    fn domains(&self, own: Option<&str>) -> Vec<(String, Pick)> {
+        let mut out = Vec::new();
+        if let Some(own) = own
+            && !self.nodes.iter().any(|n| n.domain == own)
+        {
+            out.push((own.to_owned(), Pick::Backend));
+        }
+        // One row per domain: the list says where the name lives, and two nodes on one domain
+        // issue the same URLs. The first listed serves it.
+        for node in &self.nodes {
+            if !out.iter().any(|(d, _)| *d == node.domain) {
+                out.push((node.domain.clone(), Pick::Node(node.id.clone())));
+            }
+        }
+        out
+    }
+
+    /// The user's pick, else whatever serves the configured backend's domain (so an untouched
+    /// form starts where it always did), else the first.
+    fn domain(&self, own: Option<&str>) -> Option<(String, Pick)> {
+        let options = self.domains(own);
+        self.picked
+            .as_ref()
+            .and_then(|p| options.iter().find(|(_, q)| q == p))
+            .or_else(|| options.iter().find(|(d, _)| Some(d.as_str()) == own))
+            .or(options.first())
+            .cloned()
+    }
+
+    /// The node to provision through, when one was picked from the directory.
+    fn node(&self, own: Option<&str>) -> Option<&Node> {
+        match self.domain(own)? {
+            (_, Pick::Node(id)) => self.nodes.iter().find(|n| n.id == id),
+            (_, Pick::Backend) => None,
+        }
+    }
+
     fn buttons(&mut self, ui: &mut Ui, cx: &mut Cx<'_>, t: &Tokens) {
         let label = cx.shell.t(if self.starting {
             Key::Starting
@@ -304,7 +426,9 @@ impl State {
             Key::StartTunnel
         });
         let start = Button {
-            enabled: can_start(&self.port, &self.subdomain) && !self.starting,
+            enabled: can_start(&self.port, &self.subdomain)
+                && !self.starting
+                && self.established.is_none(),
             ..Button::green(&label)
         }
         .show(ui);
@@ -313,11 +437,14 @@ impl State {
             && let PortCheck::Ok(local_port) = check_port(&self.port)
         {
             let requested = self.subdomain.trim();
+            let own = cx.shell.limits.as_ref().and_then(|l| l.domain.clone());
             self.starting = true;
             self.error = None;
             self.ctx = Some(ui.ctx().clone());
             cx.send(Request::StartTunnel {
                 local_port,
+                local_host: requested_host(&self.host),
+                backend: self.node(own.as_deref()).map(|n| n.url.clone()),
                 subdomain: (!requested.is_empty()).then(|| requested.to_owned()),
             });
         }
@@ -339,7 +466,11 @@ impl State {
     fn mirror(&self, ui: &mut Ui, cx: &Cx<'_>, t: &Tokens) {
         ui.spacing_mut().item_spacing.y = 16.0;
         eyebrow(ui, &cx.shell.t(Key::EquivalentCommand));
-        let command = equivalent_command(&self.port, &self.subdomain, None, None);
+        let mut command = equivalent_command(&self.port, &self.host, &self.subdomain, None, None);
+        let own = cx.shell.limits.as_ref().and_then(|l| l.domain.clone());
+        if let Some(node) = self.node(own.as_deref()) {
+            command.push_str(&format!(" --node {}", node.id));
+        }
         Frame::new()
             .fill(t.field)
             .stroke(Stroke::new(HAIRLINE, t.hair))
@@ -368,16 +499,153 @@ impl State {
             ui.spacing_mut().item_spacing.y = 12.0;
             let steps = [
                 Key::StepClaiming,
-                Key::StepCreating,
-                Key::StepPublishing,
+                Key::StepLocating,
+                Key::StepRegistering,
                 Key::StepEstablished,
             ];
+            // The last step is never active: reaching it is `Started`, after which all four are done.
+            let now = ui.input(|i| i.time);
+            let at = match self.phase {
+                _ if let Some(t0) = self.established => {
+                    if now - t0 < STAGGER {
+                        3
+                    } else {
+                        steps.len()
+                    }
+                }
+                None | Some(StartPhase::Claiming) => 0,
+                Some(StartPhase::Locating) => 1,
+                Some(StartPhase::Registering) => 2,
+            };
+            let lit = self.starting || self.established.is_some();
             for (i, key) in steps.into_iter().enumerate() {
-                // Start is one opaque call: only the first step is ever shown active.
-                step(ui, &cx.shell.t(key), i == 0 && self.starting, t);
+                let (active, done) = (lit && i == at, lit && i < at);
+                step(ui, &cx.shell.t(key), active, done, t);
             }
         });
     }
+}
+
+/// The suffix half of the subdomain field: the domain, and a chevron when it opens a list.
+fn domain_segment(
+    ui: &Ui,
+    response: &Response,
+    suffix: &str,
+    font: &FontId,
+    drops: bool,
+    open: bool,
+    t: &Tokens,
+) {
+    let k = ease(ui, response.id, drops && (open || response.hovered()), 0.16);
+    let (painter, rect) = (ui.painter(), response.rect);
+    let r = radius::FIELD;
+    let corner = CornerRadius {
+        nw: 0,
+        sw: 0,
+        ne: r,
+        se: r,
+    };
+    painter.rect_filled(
+        rect.shrink(HAIRLINE),
+        corner,
+        t.hover_fill.gamma_multiply(k),
+    );
+    painter.line_segment(
+        [rect.left_top(), rect.left_bottom()],
+        Stroke::new(HAIRLINE, t.hair),
+    );
+    let ink = mix(t.muted, t.text, k);
+    let galley = painter.layout_no_wrap(suffix.to_owned(), font.clone(), ink);
+    let text_at = pos2(rect.left() + 13.0, rect.center().y - galley.size().y / 2.0);
+    painter.galley(text_at, galley, ink);
+    if drops {
+        // A thin chevron, flipped while the list is open.
+        let c = pos2(rect.right() - 17.0, rect.center().y);
+        let dy = if open { -2.2 } else { 2.2 };
+        painter.line(
+            vec![c + vec2(-4.0, -dy), c + vec2(0.0, dy), c + vec2(4.0, -dy)],
+            Stroke::new(1.5, ink),
+        );
+    }
+}
+
+/// The list under the domain segment. Returns what was clicked.
+fn domain_menu(
+    anchor: &Response,
+    width: f32,
+    options: &[(String, Pick)],
+    chosen: Option<&(String, Pick)>,
+    t: &Tokens,
+) -> Option<Pick> {
+    let frame = Frame::new()
+        .fill(t.popover)
+        .stroke(Stroke::new(HAIRLINE, t.popover_edge))
+        .corner_radius(CornerRadius::same(radius::MD))
+        .inner_margin(Margin::same(5))
+        .shadow(egui::Shadow {
+            offset: [0, 8],
+            blur: 24,
+            spread: 0,
+            color: Color32::from_black_alpha(if t.dark { 110 } else { 40 }),
+        });
+    let mut picked = None;
+    egui::Popup::menu(anchor)
+        .align(egui::RectAlign::BOTTOM_END)
+        .gap(6.0)
+        .width(width.max(220.0))
+        .frame(frame)
+        .show(|ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            // Wide enough for the longest domain: check 28, name, 16.
+            let needed = options
+                .iter()
+                .map(|(domain, _)| {
+                    let font = mono(13.0, Weight::Medium);
+                    let name = ui
+                        .painter()
+                        .layout_no_wrap(format!(".{domain}"), font, t.text);
+                    28.0 + name.size().x + 16.0
+                })
+                .fold(0.0, f32::max);
+            ui.set_min_width(needed);
+            for (domain, pick) in options {
+                let label = format!(".{domain}");
+                let on = chosen.is_some_and(|(_, p)| p == pick);
+                let (rect, row) =
+                    ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click());
+                row.widget_info(|| WidgetInfo::selected(Role::MenuItem, true, on, &label));
+                let hover = ease(ui, row.id, row.hovered(), 0.12);
+                let painter = ui.painter();
+                painter.rect_filled(
+                    rect,
+                    CornerRadius::same(radius::XS),
+                    // The chosen row keeps a wash, so it reads as selected without the pointer.
+                    t.hover_row.gamma_multiply(if on { 1.0 } else { hover }),
+                );
+                if on {
+                    let c = pos2(rect.left() + 14.0, rect.center().y);
+                    painter.line(
+                        vec![
+                            c + vec2(-4.0, 0.0),
+                            c + vec2(-1.2, 2.8),
+                            c + vec2(4.0, -3.0),
+                        ],
+                        Stroke::new(1.6, accent::GREEN),
+                    );
+                }
+                let name = painter.layout_no_wrap(
+                    label.clone(),
+                    mono(13.0, Weight::Medium),
+                    if on { accent::GREEN } else { t.text },
+                );
+                let y = rect.center().y - name.size().y / 2.0;
+                painter.galley(pos2(rect.left() + 28.0, y), name, t.text);
+                if row.clicked() {
+                    picked = Some(pick.clone());
+                }
+            }
+        });
+    picked
 }
 
 fn format(font: &FontId, color: Color32) -> TextFormat {
@@ -400,51 +668,16 @@ fn label_input(response: &Response, label: &str) {
         .accesskit_node_builder(response.id, |node| node.set_label(label.to_owned()));
 }
 
-/// The fixed `localhost` host: a disabled text input, since forwarding elsewhere is not built.
-fn host(ui: &mut Ui, label: &str, width: f32, t: &Tokens) -> Response {
-    let galley =
-        ui.painter()
-            .layout_no_wrap("localhost".to_owned(), mono(15.0, Weight::Regular), t.muted);
-    let size = vec2(width.max(galley.size().x + 24.0), galley.size().y + 16.0);
-    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
-    response.widget_info(|| {
-        let mut info = WidgetInfo::labeled(Role::TextInput, false, label);
-        info.current_text_value = Some("localhost".to_owned());
-        info
-    });
-    ui.painter().galley(
-        pos2(rect.left() + 12.0, rect.center().y - galley.size().y / 2.0),
-        galley,
-        t.muted,
-    );
-    response
-}
-
-fn target_chip(
-    ui: &mut Ui,
-    label: &str,
-    active: bool,
-    enabled: bool,
-    tooltip: &str,
-    t: &Tokens,
-) -> Response {
+fn target_chip(ui: &mut Ui, label: &str, active: bool, tooltip: &str, t: &Tokens) -> Response {
     let font = mono(11.5, Weight::Medium);
     let galley = ui
         .painter()
         .layout_no_wrap(label.to_owned(), font, Color32::PLACEHOLDER);
     let size = galley.size() + vec2(24.0, 12.0);
-    let sense = if enabled {
-        Sense::click()
-    } else {
-        Sense::hover()
-    };
-    let (rect, response) = ui.allocate_exact_size(size, sense);
-    response.widget_info(|| WidgetInfo::selected(Role::Button, enabled, active, label));
-    let hover = ease(ui, response.id, enabled && response.hovered(), 0.18);
-    let mut painter = ui.painter().clone();
-    if !enabled {
-        painter.multiply_opacity(INERT);
-    }
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    response.widget_info(|| WidgetInfo::selected(Role::Button, true, active, label));
+    let hover = ease(ui, response.id, response.hovered(), 0.18);
+    let painter = ui.painter().clone();
     let corner = CornerRadius::same(radius::PILL);
     painter.rect_filled(rect, corner, mix(t.chip, t.hover_strong, hover));
     let (border, ink) = if active {
@@ -521,19 +754,46 @@ fn option_row(ui: &mut Ui, title: &str, second: &str, on: bool, inert: bool, t: 
 }
 
 /// A connection step: the 17pt marker and its label.
-fn step(ui: &mut Ui, label: &str, active: bool, t: &Tokens) {
+fn step(ui: &mut Ui, label: &str, active: bool, done: bool, t: &Tokens) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 11.0;
         let (rect, _) = ui.allocate_exact_size(vec2(17.0, 17.0), Sense::hover());
-        let k = ease(ui, ui.scope_id().with(("step", label)), active, 0.3);
+        let k = ease(ui, ui.scope_id().with(("step", label)), active || done, 0.3);
+        let solid = ease(ui, ui.scope_id().with(("step-done", label)), done, 0.3);
+        let spin = active && !theme::reduced_motion(ui.ctx());
+        let (c, r) = (rect.center(), 8.5 - HAIRLINE);
         let painter = ui.painter();
-        painter.circle_filled(rect.center(), 8.5, accent::GREEN.gamma_multiply(0.3 * k));
-        painter.circle_stroke(
-            rect.center(),
-            8.5 - HAIRLINE,
-            Stroke::new(1.0, mix(t.idle, accent::GREEN, k)),
-        );
-        let ink = if active { t.text } else { t.muted };
+        // Active: a faint fill under a spinning arc (a still ring under reduced motion). Done: solid
+        // green with a check.
+        let fill = 0.15 * k + 0.85 * solid;
+        painter.circle_filled(c, 8.5, accent::GREEN.gamma_multiply(fill));
+        let ring = if spin {
+            t.idle
+        } else {
+            mix(t.idle, accent::GREEN, k)
+        };
+        painter.circle_stroke(c, r, Stroke::new(1.0, ring));
+        if spin {
+            let start = ui.input(|i| i.time) as f32 * std::f32::consts::TAU;
+            let arc = (0..=16)
+                .map(|i| {
+                    let a = start + i as f32 / 16.0 * std::f32::consts::FRAC_PI_2 * 1.5;
+                    c + r * vec2(a.cos(), a.sin())
+                })
+                .collect();
+            painter.add(egui::Shape::line(arc, Stroke::new(1.8, accent::GREEN)));
+            ui.ctx().request_repaint();
+        }
+        if solid > 0.0 {
+            let tick = vec![
+                c + vec2(-3.6, 0.2),
+                c + vec2(-1.1, 2.8),
+                c + vec2(3.8, -2.6),
+            ];
+            let ink = Color32::WHITE.gamma_multiply(solid);
+            painter.add(egui::Shape::line(tick, Stroke::new(1.6, ink)));
+        }
+        let ink = if active || done { t.text } else { t.muted };
         ui.add(Label::new(rich(label, ui_font(12.0, Weight::Regular), ink)).wrap());
     });
 }

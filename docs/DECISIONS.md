@@ -105,6 +105,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0090 | The desktop app keeps an optional menu bar icon, through `tray-icon` | Accepted · decided by the project owner |
 | 0091 | CI credentials live in HCP Terraform; GitHub holds only the token that opens it | Accepted, **refines 0042** · decided by the project owner |
 | 0092 | The menu bar icon reaches Linux as a StatusNotifierItem, through `ksni` | Accepted · decided by the project owner |
+| 0093 | A tunnel can forward to any host the user's machine reaches, chosen with `--host` | Accepted · decided by the project owner |
 
 ---
 
@@ -3025,3 +3026,31 @@ by name in `[licenses]` `exceptions`, not in `allow`.
 **Rejected.** *The default GTK backend*: GTK and libappindicator become runtime requirements of a
 binary that otherwise draws everything itself. *Trusting `ksni`'s registration*: it assumes a host
 on purpose, so on stock GNOME the window would hide with no way back to it.
+
+## ADR-0093 — A tunnel can forward to any host the user's machine reaches, chosen with `--host`
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** Every tunnel forwarded to `127.0.0.1`. `connector.rs` said so deliberately — "an
+address the user does not control is a different product with a different threat model" — and the
+desktop drew the host field and two of its four chips inert. The owner asked for the field to take
+an IP. `docs/ROADMAP.md` had already costed it: the target never reaches the API, so nothing frozen
+at 1.5 reopens.
+
+**Decision.** `TunnelConfig::local_host: Option<String>`, an IP or a name, resolved **once** at
+start by `tunnel::resolve_origin`; `None`, empty and `localhost` all mean `127.0.0.1`, as before —
+`localhost` is pinned rather than resolved because `::1` first would miss a server bound to v4. The
+probe and the connector take the resolved `SocketAddr`. The CLI flag is **`--host`**, long only:
+`-h` is `--help`. The desktop's host field is a text input, its chips set host and port, and a
+tunnel's row and History entry show the host. A name that does not resolve is `LOCAL_PORT_CLOSED`:
+unreachable is what the code means to the user, and a new code would be a contract change for the
+same advice.
+
+The threat model does not change: the connector reaches only what the user's machine can already
+reach, and the user is the one who names it. Exposing a LAN service is the user's decision, the same
+as exposing a local one.
+
+**Rejected.** *`host:port` in the positional*: `nport 3000` must keep parsing, and a positional that
+is sometimes a port and sometimes not is v2's ambiguity again. *Re-resolving the name on every
+request*: a DNS lookup per request for a target that does not move during a dev session.
+*Refusing public IPs*: the user can already reach them with curl, and NPort is not a firewall.

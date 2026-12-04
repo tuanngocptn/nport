@@ -18,7 +18,7 @@ pub use nport_contract::{
     ErrorCode, MetaResponse, NetworkCapacity, Node, NodeListResponse, NodeStatus,
 };
 pub use nport_core::config::Config;
-pub use nport_core::event::{ShutdownReason, TunnelEvent};
+pub use nport_core::event::{ShutdownReason, StartPhase, TunnelEvent};
 pub use nport_core::inspector::Exchange;
 #[cfg(feature = "native")]
 pub use real::{Options, Real};
@@ -31,6 +31,8 @@ pub struct TunnelSummary {
     /// Epoch ms, server-authoritative: displayed, never enforced.
     pub expires_at: i64,
     pub local_port: u16,
+    /// What `--host` would say; `None` is this machine.
+    pub local_host: Option<String>,
 }
 
 /// One History row (spec §4.4). camelCase on disk, so the old app's `<data dir>/history.json` still reads.
@@ -40,6 +42,9 @@ pub struct Session {
     pub url: String,
     pub subdomain: String,
     pub local_port: u16,
+    /// Absent from files written before hosts could be chosen, which all forwarded to this machine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local_host: Option<String>,
     pub requests: Option<u64>,
     /// Epoch ms.
     pub at: u64,
@@ -52,7 +57,10 @@ pub enum Request {
     ListTunnels,
     StartTunnel {
         local_port: u16,
+        local_host: Option<String>,
         subdomain: Option<String>,
+        /// A node's URL from the directory to provision through, or `None` for the configured one.
+        backend: Option<String>,
     },
     StopTunnel {
         subdomain: String,
@@ -84,6 +92,8 @@ pub enum Request {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Msg {
     Tunnels(Result<Vec<TunnelSummary>, ErrorCode>),
+    /// `StartTunnel` reached this step; `Started` still ends it.
+    Starting(StartPhase),
     Started(Result<TunnelSummary, ErrorCode>),
     /// `stop_tunnel` failed; success is the tunnel's own `Stopped` event.
     StopFailed(ErrorCode),

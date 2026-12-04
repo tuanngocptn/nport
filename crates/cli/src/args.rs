@@ -44,6 +44,11 @@ pub struct Args {
     #[arg(short, long, value_name = "PORT")]
     pub port: Option<u16>,
 
+    /// The host to forward to: an IP or a name on your network. Defaults to this machine.
+    // `--host` and not `-h`: `-h` is `--help`, which must always answer (`docs/ROADMAP.md`).
+    #[arg(long, value_name = "HOST")]
+    pub host: Option<String>,
+
     /// The subdomain to claim. Omit to have one generated.
     #[arg(short, long, value_name = "NAME")]
     pub subdomain: Option<String>,
@@ -154,6 +159,17 @@ mod tests {
         }
         let args = parse(&["3000", "-b", "http://localhost:8787"]).expect("parses");
         assert_eq!(args.backend.as_deref(), Some("http://localhost:8787"));
+    }
+
+    #[test]
+    fn host_is_long_only_and_leaves_help_its_short_flag() {
+        let args = parse(&["80", "--host", "192.168.1.42"]).expect("parses");
+        assert_eq!(args.host.as_deref(), Some("192.168.1.42"));
+        assert_eq!(parse(&["3000"]).expect("parses").host, None);
+        assert_eq!(
+            parse(&["-h"]).expect_err("help").kind(),
+            clap::error::ErrorKind::DisplayHelp
+        );
     }
 
     #[test]

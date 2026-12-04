@@ -22,7 +22,7 @@
 //! map here rather than beside a connection that is about to be dropped.
 
 use std::collections::HashMap;
-use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 
 use nport_protocol::edge::{self, AddressPool, EdgeError};
@@ -80,7 +80,7 @@ impl QuicConnector {
     /// [`SetupError::Discovery`] if neither method yields the two regions the address pool requires.
     pub async fn new(
         token: TunnelToken,
-        local_port: u16,
+        origin: SocketAddr,
         endpoint: TokenEndpoint,
     ) -> Result<Self, SetupError> {
         let regions = match edge::discover_srv(endpoint).await {
@@ -95,10 +95,8 @@ impl QuicConnector {
 
         Ok(Self {
             token: Arc::new(token),
-            // Loopback, deliberately: the connector forwards to the user's own machine and must not
-            // be pointable at someone else's. Tunnelling an address the user does not control is a
-            // different product with a different threat model.
-            origin: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), local_port),
+            // Loopback unless the user named a host (ADR-0093): what they can reach, they may share.
+            origin,
             client_id: Uuid::new_v4(),
             pool: Arc::new(Mutex::new(pool)),
             runtime: LocalRuntime::start(),

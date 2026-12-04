@@ -23,6 +23,7 @@ pub struct Row {
     pub url: String,
     pub expires_at: i64,
     pub local_port: u16,
+    pub local_host: Option<String>,
     pub connections_up: u8,
     pub status: Status,
     pub colo: Option<String>,
@@ -35,12 +36,14 @@ pub fn upsert_summary(rows: &mut Vec<Row>, summary: &TunnelSummary) {
             row.url.clone_from(&summary.url);
             row.expires_at = summary.expires_at;
             row.local_port = summary.local_port;
+            row.local_host.clone_from(&summary.local_host);
         }
         None => rows.push(Row {
             subdomain: summary.subdomain.clone(),
             url: summary.url.clone(),
             expires_at: summary.expires_at,
             local_port: summary.local_port,
+            local_host: summary.local_host.clone(),
             connections_up: 0,
             status: Status::Starting,
             colo: None,
@@ -56,11 +59,11 @@ pub fn apply_event(rows: &mut Vec<Row>, subdomain: &str, event: &TunnelEvent) {
         expires_at,
     } = event
     {
-        // The command result carries the real port and may arrive second; 0 until then.
-        let local_port = rows
+        // The command result carries the real target and may arrive second; 0 until then.
+        let (local_port, local_host) = rows
             .iter()
             .find(|r| r.subdomain == *sub)
-            .map_or(0, |r| r.local_port);
+            .map_or((0, None), |r| (r.local_port, r.local_host.clone()));
         upsert_summary(
             rows,
             &TunnelSummary {
@@ -68,6 +71,7 @@ pub fn apply_event(rows: &mut Vec<Row>, subdomain: &str, event: &TunnelEvent) {
                 subdomain: sub.clone(),
                 expires_at: *expires_at,
                 local_port,
+                local_host,
             },
         );
         return;

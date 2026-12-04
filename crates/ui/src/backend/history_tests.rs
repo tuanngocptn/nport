@@ -5,6 +5,7 @@ fn session(subdomain: &str, at: u64) -> Session {
         url: format!("https://{subdomain}.nport.link"),
         subdomain: subdomain.to_owned(),
         local_port: 3000,
+        local_host: None,
         requests: None,
         at,
     }

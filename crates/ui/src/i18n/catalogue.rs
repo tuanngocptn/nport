@@ -115,7 +115,7 @@ pub enum Key {
     TimingStarted,
     ForwardTo,
     ForwardHost,
-    ForwardHostFixed,
+    ForwardHostHint,
     TargetThisMachine,
     TargetLoopback,
     TargetLan,
@@ -152,8 +152,8 @@ pub enum Key {
     EquivalentCommandBody,
     Connection,
     StepClaiming,
-    StepCreating,
-    StepPublishing,
+    StepLocating,
+    StepRegistering,
     StepEstablished,
     ReadingSettings,
     Backend,
@@ -304,7 +304,7 @@ impl Key {
         Key::TimingStarted,
         Key::ForwardTo,
         Key::ForwardHost,
-        Key::ForwardHostFixed,
+        Key::ForwardHostHint,
         Key::TargetThisMachine,
         Key::TargetLoopback,
         Key::TargetLan,
@@ -341,8 +341,8 @@ impl Key {
         Key::EquivalentCommandBody,
         Key::Connection,
         Key::StepClaiming,
-        Key::StepCreating,
-        Key::StepPublishing,
+        Key::StepLocating,
+        Key::StepRegistering,
         Key::StepEstablished,
         Key::ReadingSettings,
         Key::Backend,
@@ -493,7 +493,7 @@ impl Key {
             Key::TimingStarted => "timingStarted",
             Key::ForwardTo => "forwardTo",
             Key::ForwardHost => "forwardHost",
-            Key::ForwardHostFixed => "forwardHostFixed",
+            Key::ForwardHostHint => "forwardHostHint",
             Key::TargetThisMachine => "targetThisMachine",
             Key::TargetLoopback => "targetLoopback",
             Key::TargetLan => "targetLan",
@@ -530,8 +530,8 @@ impl Key {
             Key::EquivalentCommandBody => "equivalentCommandBody",
             Key::Connection => "connection",
             Key::StepClaiming => "stepClaiming",
-            Key::StepCreating => "stepCreating",
-            Key::StepPublishing => "stepPublishing",
+            Key::StepLocating => "stepLocating",
+            Key::StepRegistering => "stepRegistering",
             Key::StepEstablished => "stepEstablished",
             Key::ReadingSettings => "readingSettings",
             Key::Backend => "backend",
@@ -710,9 +710,7 @@ pub const fn en(key: Key) -> Phrase {
         Key::TimingStarted => Phrase::One("started"),
         Key::ForwardTo => Phrase::One("Forward to"),
         Key::ForwardHost => Phrase::One("Host"),
-        Key::ForwardHostFixed => {
-            Phrase::One("localhost only — forwarding to another host is not built yet")
-        }
+        Key::ForwardHostHint => Phrase::One("localhost, an IP, or a name this machine can reach"),
         Key::TargetThisMachine => Phrase::One("This machine"),
         Key::TargetLoopback => Phrase::One("Loopback"),
         Key::TargetLan => Phrase::One("Another machine on your LAN"),
@@ -755,8 +753,8 @@ pub const fn en(key: Key) -> Phrase {
         ),
         Key::Connection => Phrase::One("Connection"),
         Key::StepClaiming => Phrase::One("Claiming the subdomain"),
-        Key::StepCreating => Phrase::One("Creating the tunnel"),
-        Key::StepPublishing => Phrase::One("Publishing the DNS record"),
+        Key::StepLocating => Phrase::One("Finding a Cloudflare edge"),
+        Key::StepRegistering => Phrase::One("Registering connections"),
         Key::StepEstablished => Phrase::One("Connection established"),
         Key::ReadingSettings => Phrase::One("Reading your settings…"),
         Key::Backend => Phrase::One("Control plane"),
@@ -942,8 +940,8 @@ pub const fn vi(key: Key) -> Phrase {
         Key::TimingStarted => Phrase::One("bắt đầu"),
         Key::ForwardTo => Phrase::One("Chuyển tới"),
         Key::ForwardHost => Phrase::One("Máy chủ"),
-        Key::ForwardHostFixed => {
-            Phrase::One("chỉ localhost — chuyển tới máy khác chưa được xây dựng")
+        Key::ForwardHostHint => {
+            Phrase::One("localhost, một IP, hoặc tên máy mà máy này kết nối được")
         }
         Key::TargetThisMachine => Phrase::One("Máy này"),
         Key::TargetLoopback => Phrase::One("Loopback"),
@@ -989,8 +987,8 @@ pub const fn vi(key: Key) -> Phrase {
         ),
         Key::Connection => Phrase::One("Kết nối"),
         Key::StepClaiming => Phrase::One("Đang đăng ký tên miền phụ"),
-        Key::StepCreating => Phrase::One("Đang tạo tunnel"),
-        Key::StepPublishing => Phrase::One("Đang tạo bản ghi DNS"),
+        Key::StepLocating => Phrase::One("Đang tìm máy chủ Cloudflare"),
+        Key::StepRegistering => Phrase::One("Đang đăng ký kết nối"),
         Key::StepEstablished => Phrase::One("Đã kết nối"),
         Key::ReadingSettings => Phrase::One("Đang đọc cài đặt…"),
         Key::Backend => Phrase::One("Trung tâm điều khiển"),
@@ -1180,8 +1178,8 @@ pub const fn es(key: Key) -> Phrase {
         Key::TimingStarted => Phrase::One("iniciado"),
         Key::ForwardTo => Phrase::One("Reenviar a"),
         Key::ForwardHost => Phrase::One("Anfitrión"),
-        Key::ForwardHostFixed => {
-            Phrase::One("solo localhost — reenviar a otro anfitrión aún no existe")
+        Key::ForwardHostHint => {
+            Phrase::One("localhost, una IP o un nombre al que este equipo llegue")
         }
         Key::TargetThisMachine => Phrase::One("Esta máquina"),
         Key::TargetLoopback => Phrase::One("Loopback"),
@@ -1225,8 +1223,8 @@ pub const fn es(key: Key) -> Phrase {
         ),
         Key::Connection => Phrase::One("Conexión"),
         Key::StepClaiming => Phrase::One("Reservando el subdominio"),
-        Key::StepCreating => Phrase::One("Creando el túnel"),
-        Key::StepPublishing => Phrase::One("Publicando el registro DNS"),
+        Key::StepLocating => Phrase::One("Buscando un servidor de Cloudflare"),
+        Key::StepRegistering => Phrase::One("Registrando las conexiones"),
         Key::StepEstablished => Phrase::One("Conexión establecida"),
         Key::ReadingSettings => Phrase::One("Leyendo tus ajustes…"),
         Key::Backend => Phrase::One("Plano de control"),

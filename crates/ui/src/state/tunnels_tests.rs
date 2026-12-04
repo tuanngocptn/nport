@@ -11,6 +11,7 @@ fn summary(sub: &str, port: u16) -> TunnelSummary {
         subdomain: sub.into(),
         expires_at: 1_000,
         local_port: port,
+        local_host: None,
     }
 }
 
