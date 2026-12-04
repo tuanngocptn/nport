@@ -125,7 +125,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 - [x] Developer ID signing with the hardened runtime, when the keychain holds the identity (the company team, owner's call 2026-12-04)
 - [x] Notarised and stapled when the keychain holds the `nport` notarytool profile; the zip, unpacked under quarantine, is accepted as `Notarized Developer ID` (2026-12-04)
 - [x] Auto-update on macOS, Windows and Linux from GitHub Releases, verified with NPort's own ed25519 key, installed only when no tunnel runs (ADR-0082)
-- [x] Windows and Linux archives built by `desktop-build.yml`; published with `pnpm desktop:release`
+- [x] Six builds: macOS Apple silicon and Intel (packaged on the release Mac), Windows and Linux x86_64 and ARM (`desktop-build.yml`); published with `pnpm desktop:release`
 - [ ] First real update observed end to end: needs two published versions
 
 ## Log

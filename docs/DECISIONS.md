@@ -2712,9 +2712,12 @@ public (ADR-0080), so GitHub Releases is already free hosting with stable downlo
 **Consequences.**
 
 - Lose the Keychain key and no installed copy accepts another update; it must be backed up.
-- Only one macOS architecture is published per release: whatever the release Mac is. An Intel Mac
-  sees no update until an x86_64 build is added.
+- **Amended the same day, by the project owner:** six targets, adding `windows-aarch64` and
+  `linux-aarch64`. Both macOS architectures are built and notarised on the release Mac (Intel is
+  cross-compiled); the ARM Windows and Linux builds run on GitHub's native ARM runners.
 - The Windows exe is unsigned, so SmartScreen warns on a first manual download; updates bypass it.
-  The Linux build links ubuntu-latest's glibc.
-- A downgrade is never offered: only a strictly newer semver installs.
+  The Linux builds link the runner image's glibc (Ubuntu 24.04), so an older distribution cannot run them.
+- On stable, a downgrade is never offered: only a strictly newer semver installs. On staging, the
+  build the channel points at installs whenever it differs, because snapshots (`3.0.0-test.g<hash>`)
+  sort by hash, not by time.
 

@@ -70,6 +70,17 @@ pub fn signed_message(version: &str, target: &str, sha256: &str) -> String {
     format!("nport-desktop-update\n{version}\n{target}\n{sha256}\n")
 }
 
+/// Whether the channel's `candidate` should replace `current`. Staging snapshots are named by commit
+/// (`3.0.0-test.g1a2b3c4`), which semver orders by hash rather than by time, so on staging the build
+/// the channel points at wins whenever it differs. Stable installs only a newer version.
+pub fn wanted(channel: &str, current: &str, candidate: &str) -> bool {
+    if channel == "staging" {
+        candidate != current && semver::Version::parse(candidate).is_ok()
+    } else {
+        is_newer(current, candidate)
+    }
+}
+
 /// Whether `candidate` is newer than `current` by semver. Anything unparseable is not newer, so a
 /// bad manifest can never start a download.
 pub fn is_newer(current: &str, candidate: &str) -> bool {

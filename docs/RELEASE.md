@@ -76,11 +76,12 @@ holds the Developer ID identity and the update key:
 2. After the `Release` workflow tagged `v3.x.y`: `git checkout v3.x.y`, then `pnpm desktop:release`
    (stable) or `pnpm desktop:release --staging` (a staging build, on the staging channel).
 
-It packages and notarises macOS here, has `desktop-build.yml` build Windows and Linux at the tag,
-signs all of them, creates `desktop-v3.x.y`, and replaces `latest.json` on `desktop-stable` or
-`desktop-staging` last. Copies on that channel pick it up within six hours, or at their next launch.
+It packages and notarises macOS here (Apple silicon and Intel), has `desktop-build.yml` build Windows
+and Linux (x86_64 and ARM) at the tag, signs all six, creates `desktop-v3.x.y`, and replaces
+`latest.json` on `desktop-stable` or `desktop-staging` last. Copies on that channel pick it up within six hours, or at their next launch.
 
-**Rollback** is publishing a higher version: the app never installs an older one.
+**Rollback** on stable is publishing a higher version: the app never installs an older one. On
+staging, whatever was published last is what every copy runs, older or not.
 
 ## API
 
