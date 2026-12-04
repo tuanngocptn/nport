@@ -1,6 +1,6 @@
 [package]
 name = "nport-contract"
-version = "3.0.0-dev"
+version = "3.0.0-test.gfe1963e"
 # "Mostly generated": `src/generated.rs` is emitted by `cargo xtask codegen` and off-limits to hand
 # edits, while `src/lib.rs` and `src/subdomain.rs` are hand-written because neither the error
 # envelope's typed code nor NFKC normalization is expressible in JSON Schema.
