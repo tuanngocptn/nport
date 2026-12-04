@@ -188,6 +188,9 @@ describe("registerWithRegistry", () => {
     expect(posted.url).toBe("https://api.nport.link")
     expect(posted.domain).toBe(String(baseEnv.CF_DOMAIN))
     expect(posted.version).toBe("3.0.0")
+    // The node's own limits travel with it, so the directory can show them per domain.
+    expect(posted.tunnelDurationMs).toBe(Number(baseEnv.LEASE_TTL_SECONDS) * 1000)
+    expect(posted.maxConcurrentPerSource).toBe(Number(baseEnv.MAX_CONCURRENT_PER_SOURCE))
 
     // **The nonce actually satisfies the challenge.** Asserting a nonce was merely *present* would
     // pass with a solver that returned "0" — and the registry would then refuse every registration
@@ -200,14 +203,15 @@ describe("registerWithRegistry", () => {
     // asserted the node could not assert them — a lying node must not get picked first. The probe is
     // gone: N nodes probed every five minutes from one Durable Object is a fan-out that grows with the
     // directory, and the node's own number is fresher anyway. The accepted risk is a node overstating
-    // its headroom, which buys it traffic it then has to serve and its own `MAX_ACTIVE_TUNNELS`
-    // refuses past the cap regardless.
+    // its headroom, which buys it traffic it then has to serve and its own derived cap refuses past
+    // regardless.
     const registry = fakeRegistry()
     await registerWithRegistry(federated(), registry.fetch)
 
     const posted = registry.posts[0] as Record<string, unknown>
     expect(typeof posted.activeTunnels).toBe("number")
-    expect(posted.maxActiveTunnels).toBe(Number(baseEnv.MAX_ACTIVE_TUNNELS))
+    // The plan's budget as-is, 200 or 1000 (ADR-0094); here the fallback var.
+    expect(posted.maxActiveTunnels).toBe(Number(baseEnv.ZONE_RECORD_LIMIT))
     // `status` is still the registry's to decide, from `last_seen_at`. A node claiming to be healthy
     // would be claiming the one thing the directory exists to work out for itself.
     expect(posted).not.toHaveProperty("status")
@@ -441,7 +445,7 @@ describe("the traffic-driven heartbeat", () => {
     const registry = registryStub()
     const now = Date.now()
     // First call on a fresh object: nothing recorded, so it is due.
-    expect((await registry.snapshot(240_000, now, 1_000)).shouldRegister).toBe(true)
+    expect((await registry.snapshot(240_000, now)).shouldRegister).toBe(true)
   })
 
   it("does not claim twice inside the interval", async () => {
@@ -449,22 +453,22 @@ describe("the traffic-driven heartbeat", () => {
     // claim every one of them would fire a registration — each costing a proof-of-work solve.
     const registry = registryStub()
     const now = Date.now()
-    await registry.snapshot(240_000, now, 1_000)
-    expect((await registry.snapshot(240_000, now + 1_000, 1_000)).shouldRegister).toBe(false)
-    expect((await registry.snapshot(240_000, now + 239_000, 1_000)).shouldRegister).toBe(false)
+    await registry.snapshot(240_000, now)
+    expect((await registry.snapshot(240_000, now + 1_000)).shouldRegister).toBe(false)
+    expect((await registry.snapshot(240_000, now + 239_000)).shouldRegister).toBe(false)
   })
 
   it("claims again once the interval has passed", async () => {
     const registry = registryStub()
     const now = Date.now()
-    await registry.snapshot(240_000, now, 1_000)
-    expect((await registry.snapshot(240_000, now + 240_001, 1_000)).shouldRegister).toBe(true)
+    await registry.snapshot(240_000, now)
+    expect((await registry.snapshot(240_000, now + 240_001)).shouldRegister).toBe(true)
   })
 
   it("reports the same count `capacity` does, so one hop can do both", async () => {
     const registry = registryStub()
     const now = Date.now()
-    const snapshot = await registry.snapshot(240_000, now, 1_000)
-    expect(snapshot.activeTunnels).toBe((await registry.capacity(1_000)).activeTunnels)
+    const snapshot = await registry.snapshot(240_000, now)
+    expect(snapshot.activeTunnels).toBe((await registry.capacity()).activeTunnels)
   })
 })

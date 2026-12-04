@@ -391,21 +391,38 @@ describe("POST /v1/tunnels", () => {
   })
 
   it("refuses to exceed the global cap, with Retry-After", async () => {
-    const original = env.MAX_ACTIVE_TUNNELS
-    try {
-      env.MAX_ACTIVE_TUNNELS = 1
-      expect((await createTunnel("first")).status).toBe(201)
+    // A zone with room for exactly one more record.
+    const registry = env.REGISTRY.get(env.REGISTRY.idFromName("global"))
+    await registry.observeZoneRecords(Number(env.ZONE_RECORD_LIMIT) - 1)
+    expect((await createTunnel("first")).status).toBe(201)
 
-      const response = await createTunnel("second")
-      expect(response.status).toBe(503)
-      expect(((await response.json()) as { error: { code: string } }).error.code).toBe(
-        "CAPACITY_EXHAUSTED",
-      )
-      // docs/API.md tells clients to honour it, so every 503 must carry one.
-      expect(response.headers.get("retry-after")).toBe("30")
-    } finally {
-      env.MAX_ACTIVE_TUNNELS = original
-    }
+    const response = await createTunnel("second")
+    expect(response.status).toBe(503)
+    expect(((await response.json()) as { error: { code: string } }).error.code).toBe(
+      "CAPACITY_EXHAUSTED",
+    )
+    // docs/API.md tells clients to honour it, so every 503 must carry one.
+    expect(response.headers.get("retry-after")).toBe("30")
+  })
+
+  it("answers a full zone as capacity, not a broken node, and stops asking Cloudflare", async () => {
+    // The five-minute count was stale: Cloudflare refuses the record for quota (ADR-0094).
+    cloudflare.fail("create-dns", { status: 400, codes: [81045] })
+
+    const response = await createTunnel("zonefull")
+    expect(response.status).toBe(503)
+    expect(((await response.json()) as { error: { code: string } }).error.code).toBe(
+      "CAPACITY_EXHAUSTED",
+    )
+    expect(response.headers.get("retry-after")).toBe("30")
+    expect(cloudflare.tunnels.size).toBe(0)
+    expect(cloudflare.dns.size).toBe(0)
+
+    // The cap closed at once: the next create is refused here, before any Cloudflare call.
+    cloudflare.recover()
+    const calls = cloudflare.calls.length
+    expect((await createTunnel("zonefull2")).status).toBe(503)
+    expect(cloudflare.calls.length).toBe(calls)
   })
 
   it("leaves nothing behind when DNS creation fails", async () => {
@@ -638,7 +655,7 @@ describe("GET /v1/meta capacity", () => {
     }
 
     const before = await meta()
-    expect(before.maxActiveTunnels).toBe(Number(env.MAX_ACTIVE_TUNNELS))
+    expect(before.maxActiveTunnels).toBe(Number(env.ZONE_RECORD_LIMIT))
 
     const created = (await (await createTunnel("counted")).json()) as CreatedTunnel
     expect((await meta()).activeTunnels).toBe(before.activeTunnels + 1)

@@ -129,17 +129,19 @@ Set these as `vars` in `apps/node/wrangler.jsonc`, except `MIN_CLIENT_VERSION`, 
 | --- | --- | --- |
 | `LEASE_TTL_SECONDS` | `14400` | The lease ceiling — four hours. Raise it freely on a private instance |
 | `HEARTBEAT_GRACE_SECONDS` | `120` | How long after a client goes quiet its lease is reaped |
-| `MAX_ACTIVE_TUNNELS` | `190` | The **ceiling on** the global cap, not the cap → `503 CAPACITY_EXHAUSTED` |
-| `ZONE_RECORD_LIMIT` | `200` | What your Cloudflare plan allows. See below — getting this wrong costs users, not you |
+| `ZONE_RECORD_LIMIT` | `200` | Fallback only: the node reads the zone's plan every five minutes and uses 200 (Free) or 1000 (paid) |
 | `MAX_CONCURRENT_PER_SOURCE` | `3` | Per-source cap. Raise for a team instance |
 | `MAX_CREATES_PER_HOUR_PER_SOURCE` | `20` | |
 | `POW_DIFFICULTY_BITS` | `20` | Starting difficulty. **The floor is 1, not 0** — see below |
 | `POW_MAX_DIFFICULTY_BITS` | `26` | Ceiling the adaptive difficulty climbs to under load |
 | `MIN_CLIENT_VERSION` | `"3.0.0"` | **In `apps/gateway`.** Raising it is how you tell users to upgrade |
 
-**The global cap is `min(MAX_ACTIVE_TUNNELS, ZONE_RECORD_LIMIT − structural records − 10)`, and
-`ZONE_RECORD_LIMIT` is the one you have to look up** (ADR-0052). Every active tunnel costs one `CNAME`
-in your zone, and a zone's record allowance is a hard Cloudflare limit that the API does not expose:
+**The global cap is `record limit − structural records`, with no setting to change it (ADR-0094), and
+the record limit comes from your zone's plan** (ADR-0052). Every active tunnel costs one `CNAME` in
+your zone, and a zone's record allowance is a hard Cloudflare limit. The reconciliation cron reads the
+zone's plan and uses **200 on Free and 1000 on any paid plan** — 1000 rather than Pro's 3,500
+because the account's limit of 1,000 tunnels binds first. `ZONE_RECORD_LIMIT` is only used until that
+first read, or if it fails. The real allowances, for reference:
 
 | Your zone | Records |
 | --- | --- |
@@ -147,14 +149,12 @@ in your zone, and a zone's record allowance is a hard Cloudflare limit that the 
 | Free, created before it | 1,000 |
 | Pro, Business, Enterprise | 3,500 |
 
-Check the creation date in the Cloudflare dashboard — it is the difference between ~190 concurrent
-tunnels and ~990, and it is not something you can infer. The structural count (everything in the zone
+A Free zone created before 2024-09-01 is read as 200 too, which costs capacity but never a failed
+create. The structural count (everything in the zone
 that is *not* a tunnel record — your apex, `www`, `api`, verification records) is measured for you by
 the reconciliation cron every five minutes, so you do not have to keep it up to date.
 
-Setting `MAX_ACTIVE_TUNNELS` above what the zone allows does not raise capacity. It replaces a clean
-`503 CAPACITY_EXHAUSTED` with a `PROVISION_FAILED` from Cloudflare, on an instance that is still
-telling clients it has room. Past ~990 concurrent there is no single-account answer at all: the
+Past ~990 concurrent there is no single-account answer at all: the
 account's own limit of 1,000 `cfd_tunnel` objects binds next, and more capacity means another node.
 
 **Proof of work cannot be turned off.** `packages/worker-kit/src/pow.ts` sets `MIN_BITS = 1`, and `issueChallenge` throws a `RangeError` outside `1..32` — so a `0` here does not relax the instance, it makes every provision attempt fail. This page recommended `0` until 2026-08-07. One bit is nearly free to solve, so if what you want is "no meaningful gate", `1` is that; it is not the same as no gate, and the note under **Limits** about protecting a private instance still applies.

@@ -437,6 +437,18 @@
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991
           },
+          "tunnelDurationMs": {
+            "description": "How long one tunnel lives on this node. As the node reported it.",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "maxConcurrentPerSource": {
+            "description": "How many tunnels one source may hold at once on this node. As the node reported it.",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
           "lastSeenAt": {
             "type": "integer",
             "exclusiveMinimum": 0,
@@ -534,6 +546,16 @@
             "maximum": 9007199254740991
           },
           "maxActiveTunnels": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "tunnelDurationMs": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "maxConcurrentPerSource": {
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991

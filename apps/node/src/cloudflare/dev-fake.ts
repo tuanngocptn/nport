@@ -259,6 +259,12 @@ export const devFetch: typeof fetch = async (input, init) => {
     }
   }
 
+  // --- Zone ----------------------------------------------------------------
+  // Only the plan is read (`CloudflareClient.zonePlan`). Free, so `pnpm dev` behaves like nport.link.
+  if (method === "GET" && /^\/zones\/[^/]+$/.test(path)) {
+    return ok({ plan: { legacy_id: "free" } })
+  }
+
   // --- DNS records ---------------------------------------------------------
   const dnsMatch = /^\/zones\/[^/]+\/dns_records(?:\/([^/]+))?$/.exec(path)
   if (dnsMatch) {

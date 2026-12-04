@@ -11,7 +11,6 @@ const COMPLETE = {
   CF_DOMAIN: "nport.test",
   LEASE_TTL_SECONDS: 14400,
   HEARTBEAT_GRACE_SECONDS: 120,
-  MAX_ACTIVE_TUNNELS: 190,
   ZONE_RECORD_LIMIT: 200,
   MIN_CLIENT_VERSION: "3.0.0",
   POW_DIFFICULTY_BITS: 20,
@@ -76,6 +75,6 @@ describe("missingBindings", () => {
 
   it("lists every missing binding, not just the first", () => {
     // An operator fixing one at a time is a slow way to learn there were eighteen.
-    expect(missingBindings({}).length).toBe(17)
+    expect(missingBindings({}).length).toBe(16)
   })
 })

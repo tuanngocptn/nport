@@ -881,7 +881,7 @@
             "maximum": 9007199254740991
           },
           "maxActiveTunnels": {
-            "description": "This node's enforceable cap — the smaller of its configured ceiling and its zone's DNS-record budget, not the configured number. With `activeTunnels`, the headroom a client selects on.",
+            "description": "This node's tunnel budget from its zone's Cloudflare plan: 200 on Free, 1000 on a paid plan. With `activeTunnels`, the headroom a client selects on. Creates are refused a few short of it, where the zone's other DNS records begin.",
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991

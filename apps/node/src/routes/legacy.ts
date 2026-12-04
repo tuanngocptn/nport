@@ -143,7 +143,7 @@ export const legacyRoute = new Hono<App>()
       return context.json(payload, status as 400)
     }
 
-    if (!(await registry.hasCapacity(Number(env.MAX_ACTIVE_TUNNELS)))) {
+    if (!(await registry.hasCapacity())) {
       await release(quota, pending)
       const { body: payload, status } = legacyError(
         "NPort is at capacity. Please try again shortly.",
@@ -176,7 +176,11 @@ export const legacyRoute = new Hono<App>()
       await release(quota, pending)
       const { body: payload, status } = legacyError(
         legacyMessageFor(result.code, chosen ?? requested ?? "your tunnel"),
-        result.code === "SUBDOMAIN_IN_USE" || result.code === "DNS_CONFLICT" ? 409 : 502,
+        result.code === "SUBDOMAIN_IN_USE" || result.code === "DNS_CONFLICT"
+          ? 409
+          : result.code === "CAPACITY_EXHAUSTED"
+            ? 503
+            : 502,
       )
       return context.json(payload, status as 400)
     }

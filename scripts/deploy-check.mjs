@@ -5,7 +5,7 @@
  * ## Why this exists
  *
  * Wrangler marks `vars` as **`notInheritable`**: an environment block *replaces* the top-level one
- * rather than merging with it. So adding `MAX_ACTIVE_TUNNELS` to the top level and forgetting the
+ * rather than merging with it. So adding `ZONE_RECORD_LIMIT` to the top level and forgetting the
  * `staging` block does not fail, and does not warn — staging simply deploys without it, `apps/<app>/src/env.ts`
  * falls back or throws on first use, and `GET /v1/meta` answers with numbers that were never
  * configured. The Worker looks healthy the whole time.
@@ -562,49 +562,6 @@ function workflowSuppliesSecret(name) {
       console.error(
         `  ${worker}: \`${name}\` is listed as workflow-supplied, but deploy.yml never writes it into` +
           ` the bulk file — the Worker would deploy green and refuse every request`,
-      )
-      problems += 1
-    }
-  }
-}
-
-// ── The one value this file does check, because it is a relationship rather than a value ──────────
-//
-// Everything above compares *shape* and deliberately ignores values: staging runs a shorter lease and
-// a cheaper proof of work on purpose. `MAX_ACTIVE_TUNNELS` against `ZONE_RECORD_LIMIT` is different in
-// kind — neither number means anything alone, and the pair is only ever right or wrong.
-//
-// Wrong is what shipped. Production declared `MAX_ACTIVE_TUNNELS: 1000` against a zone that allows
-// 200 DNS records, and every active tunnel costs one. The node accepted creates it could not complete:
-// `createDnsRecord` answered a non-retryable 400, the saga compensated exactly as designed, and the
-// caller was handed `PROVISION_FAILED` by a node whose `GET /v1/meta` was still advertising eight
-// hundred free slots — a number it also sent to the registry, so every client choosing a node
-// believed it too.
-//
-// The node clamps at runtime now (ADR-0052), so a configuration like that no longer *breaks*
-// anything. It is still a lie in a file people read to learn what the deployment does, and the whole
-// point of this script is that wrangler will not say so.
-{
-  const RESERVE = 10 // `RECORD_RESERVE` in apps/node/src/do/registry.ts
-  const relative = "apps/node/wrangler.jsonc"
-  const config = loadWranglerConfig(relative)
-
-  for (const [envName, vars] of [
-    ["top level", config.vars ?? {}],
-    ...Object.entries(config.env ?? {}).map(([name, env]) => [`env.${name}`, env.vars ?? {}]),
-  ]) {
-    const configured = Number(vars.MAX_ACTIVE_TUNNELS)
-    const zone = Number(vars.ZONE_RECORD_LIMIT)
-    if (!Number.isFinite(configured) || !Number.isFinite(zone)) {
-      // A missing var is the shape check's business, and it has already reported it.
-      continue
-    }
-    if (configured > zone - RESERVE) {
-      console.error(
-        `  ${relative} ${envName}: MAX_ACTIVE_TUNNELS is ${configured}, but the zone allows` +
-          ` ${zone} records and every tunnel costs one. The reachable ceiling is` +
-          ` ${zone - RESERVE}; the node will clamp to it and this number will read as a promise it` +
-          ` never keeps (ADR-0052)`,
       )
       problems += 1
     }

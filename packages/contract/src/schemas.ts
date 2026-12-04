@@ -239,7 +239,7 @@ export const metaResponseSchema = z
       .positive()
       .optional()
       .describe(
-        "This node's enforceable cap — the smaller of its configured ceiling and its zone's DNS-record budget, not the configured number. With `activeTunnels`, the headroom a client selects on.",
+        "This node's tunnel budget from its zone's Cloudflare plan: 200 on Free, 1000 on a paid plan. With `activeTunnels`, the headroom a client selects on. Creates are refused a few short of it, where the zone's other DNS records begin.",
       ),
   })
   .describe(
@@ -315,6 +315,20 @@ export const nodeSchema = z
       .optional()
       .describe("As the node reported at its last registration. Absent means unknown, not zero."),
     maxActiveTunnels: z.number().int().positive().optional(),
+    tunnelDurationMs: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .describe("How long one tunnel lives on this node. As the node reported it."),
+    maxConcurrentPerSource: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .describe(
+        "How many tunnels one source may hold at once on this node. As the node reported it.",
+      ),
     lastSeenAt: timestampSchema.describe(
       "When this node last registered. The only liveness signal there is — a node that stops calling is presumed gone.",
     ),
@@ -402,6 +416,9 @@ export const registerNodeRequestSchema = z
      */
     activeTunnels: z.number().int().nonnegative().optional(),
     maxActiveTunnels: z.number().int().positive().optional(),
+    /** The node's own limits, the same two `GET /v1/meta` publishes. Optional for the same reason. */
+    tunnelDurationMs: z.number().int().positive().optional(),
+    maxConcurrentPerSource: z.number().int().positive().optional(),
   })
   .describe(
     "Register or refresh a node. Doubles as the liveness heartbeat, and carries the node's capacity claim.",

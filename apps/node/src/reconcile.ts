@@ -94,7 +94,7 @@ export async function reconcile(env: Env): Promise<ReconcileReport> {
   //
   // It lives here because this is the only scheduled work the node does, and the number it collects
   // has to come from somewhere: every active tunnel costs one DNS record, a zone's record allowance
-  // is a hard Cloudflare limit, and without measuring it `MAX_ACTIVE_TUNNELS` is a guess that the
+  // is a hard Cloudflare limit, and without measuring it the cap is a guess that the
   // node discovers is wrong only by failing a user's create. See `Registry.observeZoneRecords`.
   //
   // Its failure is swallowed. Reconciliation is the safety net for orphans and must not stop running
@@ -103,6 +103,11 @@ export async function reconcile(env: Env): Promise<ReconcileReport> {
   const zoneRecords = await countZoneRecords(client)
   if (zoneRecords !== null) {
     await registry.observeZoneRecords(zoneRecords)
+  }
+  // One more, for the same reason: the plan decides the record budget (`Registry.observeZonePlan`).
+  const plan = await zonePlan(client)
+  if (plan !== null) {
+    await registry.observeZonePlan(plan)
   }
 
   const now = Date.now()
@@ -186,6 +191,18 @@ async function countZoneRecords(client: CloudflareClient): Promise<number | null
     return await client.countDnsRecords()
   } catch (error) {
     console.warn("could not count the zone's dns records; capacity stays configured", {
+      error: String(error),
+    })
+    return null
+  }
+}
+
+/** The zone's plan, or `null` if it could not be read. Never throws. */
+async function zonePlan(client: CloudflareClient): Promise<string | null> {
+  try {
+    return await client.zonePlan()
+  } catch (error) {
+    console.warn("could not read the zone's plan; record limit stays configured", {
       error: String(error),
     })
     return null

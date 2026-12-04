@@ -159,6 +159,7 @@ export async function registerWithRegistry(env: Env, fetcher: typeof fetch = fet
         challenge: challenge.challenge,
         nonce,
         ...(await claimedCapacity(env)),
+        ...claimedLimits(env),
       }),
       signal: AbortSignal.timeout(REGISTRY_TIMEOUT_MS),
     })
@@ -262,13 +263,9 @@ async function selfCheck(publicUrl: string, fetcher: typeof fetch): Promise<Self
  * instead of N and is necessarily fresher, at the cost of the registry not verifying them.
  *
  * **What is claimed is now itself measured**, which is the part that changed. `maxActiveTunnels` is
- * the derived cap — the smaller of the configured ceiling and the zone's real DNS-record budget — not
- * `MAX_ACTIVE_TUNNELS`. ADR-0049 argued that a node overstating its headroom "buys it nothing, since
- * the node then has to serve that traffic and its own `MAX_ACTIVE_TUNNELS` refuses past the cap
- * anyway". That reasoning holds only while the configured cap is reachable: when it exceeds the zone
- * allowance the refusal comes from Cloudflare as a `PROVISION_FAILED` instead, which a client cannot
- * distinguish from a broken node, and the overstatement is then paid for by users rather than by the
- * node that made it.
+ * the zone plan's budget, 200 or 1000, read from Cloudflare rather than typed (ADR-0094). The node
+ * itself refuses creates a few short of it, where the zone's other DNS records begin, so a client
+ * that believes the number gets a clean `CAPACITY_EXHAUSTED` rather than a `PROVISION_FAILED`.
  *
  * Both fields are optional in the contract, so a `Registry` DO that will not answer costs a listing
  * without capacity rather than no listing at all — the node is still selectable, just ranked blind.
@@ -276,10 +273,9 @@ async function selfCheck(publicUrl: string, fetcher: typeof fetch): Promise<Self
 async function claimedCapacity(
   env: Env,
 ): Promise<{ activeTunnels?: number; maxActiveTunnels?: number }> {
-  const configured = Number(env.MAX_ACTIVE_TUNNELS)
   try {
     const registry = env.REGISTRY.get(env.REGISTRY.idFromName("global"))
-    const { activeTunnels, maxActiveTunnels } = await registry.capacity(configured)
+    const { activeTunnels, maxActiveTunnels } = await registry.capacity()
     return {
       activeTunnels,
       ...(Number.isFinite(maxActiveTunnels) ? { maxActiveTunnels } : {}),
@@ -287,6 +283,21 @@ async function claimedCapacity(
   } catch (error) {
     console.error("node capacity unavailable; registering without it", { error: String(error) })
     return {}
+  }
+}
+
+/** The per-source limits this node enforces, as `GET /v1/meta` publishes them. Omits what is unset. */
+export function claimedLimits(env: Env): {
+  tunnelDurationMs?: number
+  maxConcurrentPerSource?: number
+} {
+  const tunnelDurationMs = Number(env.LEASE_TTL_SECONDS) * 1000
+  const maxConcurrentPerSource = Number(env.MAX_CONCURRENT_PER_SOURCE)
+  return {
+    ...(Number.isInteger(tunnelDurationMs) && tunnelDurationMs > 0 ? { tunnelDurationMs } : {}),
+    ...(Number.isInteger(maxConcurrentPerSource) && maxConcurrentPerSource > 0
+      ? { maxConcurrentPerSource }
+      : {}),
   }
 }
 

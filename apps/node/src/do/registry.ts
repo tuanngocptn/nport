@@ -59,11 +59,12 @@ export class Registry extends DurableObject<Env> {
           value INTEGER NOT NULL
         )
       `)
-      // Measurements, as opposed to the clock's timestamps. Two keys today:
+      // Measurements, as opposed to the clock's timestamps. Three keys today:
       //
       //   structural_records  DNS records in the zone that are NOT tunnel CNAMEs, from the cron.
       //                       What makes the global cap a real number -- see #derivedMax.
       //   peak_active         the high-water mark of concurrent leases, ever.
+      //   zone_record_limit   the zone's record budget, from its plan. Overrides ZONE_RECORD_LIMIT.
       //
       // A separate key/value table for the same reason `clock` is one, and the reason is worth
       // repeating because it is easy to get wrong: `CREATE TABLE IF NOT EXISTS` runs on every
@@ -98,7 +99,6 @@ export class Registry extends DurableObject<Env> {
   async admitCreate(
     mac: string,
     ledgerExpiresAt: number,
-    maxActive: number,
   ): Promise<
     { readonly ok: true } | { readonly ok: false; readonly reason: "capacity" | "replay" }
   > {
@@ -108,7 +108,7 @@ export class Registry extends DurableObject<Env> {
     const active = this.ctx.storage.sql
       .exec<{ count: number }>("SELECT COUNT(*) AS count FROM lease_index")
       .one().count
-    if (active >= this.#derivedMax(maxActive)) {
+    if (active >= this.#derivedMax()) {
       return { ok: false, reason: "capacity" }
     }
 
@@ -169,12 +169,12 @@ export class Registry extends DurableObject<Env> {
    * solve a proof of work, so there is nothing to put in the ledger. The capacity question is the only
    * part of admission that still applies.
    */
-  async hasCapacity(maxActive: number): Promise<boolean> {
+  async hasCapacity(): Promise<boolean> {
     this.#prune(Date.now())
     const active = this.ctx.storage.sql
       .exec<{ count: number }>("SELECT COUNT(*) AS count FROM lease_index")
       .one().count
-    return active < this.#derivedMax(maxActive)
+    return active < this.#derivedMax()
   }
 
   /**
@@ -214,10 +214,9 @@ export class Registry extends DurableObject<Env> {
   async snapshot(
     heartbeatAfterMs: number,
     now: number,
-    configuredMax: number,
   ): Promise<{
     readonly activeTunnels: number
-    /** The cap that will actually be enforced — see [`#derivedMax`]. */
+    /** The zone plan's tunnel budget, 200 or 1000 — see [`#planLimit`]. */
     readonly maxActiveTunnels: number
     readonly shouldRegister: boolean
   }> {
@@ -241,7 +240,7 @@ export class Registry extends DurableObject<Env> {
       )
     }
 
-    return { activeTunnels, maxActiveTunnels: this.#derivedMax(configuredMax), shouldRegister }
+    return { activeTunnels, maxActiveTunnels: this.#planLimit(), shouldRegister }
   }
 
   /**
@@ -262,14 +261,22 @@ export class Registry extends DurableObject<Env> {
    * — a node that advertises headroom it cannot honour sends every client that believes it into a
    * `PROVISION_FAILED`, and a client cannot tell that apart from the node being broken.
    */
-  async capacity(
-    configuredMax: number,
-  ): Promise<{ readonly activeTunnels: number; readonly maxActiveTunnels: number }> {
+  async capacity(): Promise<{
+    readonly activeTunnels: number
+    /** What the node reports: the plan's budget, 200 or 1000. */
+    readonly maxActiveTunnels: number
+    /** What creates are refused at: the budget less the zone's other records. */
+    readonly enforcedMaxTunnels: number
+  }> {
     this.#prune(Date.now())
     const activeTunnels = this.ctx.storage.sql
       .exec<{ count: number }>("SELECT COUNT(*) AS count FROM lease_index")
       .one().count
-    return { activeTunnels, maxActiveTunnels: this.#derivedMax(configuredMax) }
+    return {
+      activeTunnels,
+      maxActiveTunnels: this.#planLimit(),
+      enforcedMaxTunnels: this.#derivedMax(),
+    }
   }
 
   /**
@@ -292,6 +299,30 @@ export class Registry extends DurableObject<Env> {
       .exec<{ count: number }>("SELECT COUNT(*) AS count FROM lease_index")
       .one().count
     this.#measure("structural_records", Math.max(0, Math.trunc(totalRecords) - active))
+  }
+
+  /**
+   * Records the zone's plan as the record budget the derived cap is computed from: 200 on Free, 1000
+   * on anything paid. 1000 rather than Pro's 3,500 records because an account holds at most 1,000
+   * `cfd_tunnel` objects, and that binds first (`docs/SELF_HOSTING.md`).
+   *
+   * shortcut: a Free zone created before 2024-09-01 really has 1,000 records and is read as 200 — the
+   * safe direction; set the limit per zone age if such a node ever joins.
+   */
+  async observeZonePlan(plan: string): Promise<void> {
+    this.#measure("zone_record_limit", plan === "free" ? FREE_RECORD_LIMIT : PAID_RECORD_LIMIT)
+  }
+
+  /**
+   * Cloudflare just refused a record for quota: the zone is full **now**, whatever the last count
+   * said. Sets the structural figure so the cap equals the live lease count, refusing further creates
+   * here instead of at Cloudflare until the cron's next count replaces it.
+   */
+  async observeZoneFull(): Promise<void> {
+    const active = this.ctx.storage.sql
+      .exec<{ count: number }>("SELECT COUNT(*) AS count FROM lease_index")
+      .one().count
+    this.#measure("structural_records", Math.max(0, this.#planLimit() - active))
   }
 
   /** The high-water mark of concurrent leases, for sizing decisions. `0` until the first lease. */
@@ -349,30 +380,31 @@ export class Registry extends DurableObject<Env> {
   }
 
   /**
-   * The cap this node can actually honour: the configured one, or the zone's record budget, whichever
-   * is smaller.
+   * The cap this node can actually honour: the zone's record budget, and nothing else.
    *
    * **Every active tunnel costs one DNS record**, and a zone's record allowance is a hard,
-   * plan-dependent Cloudflare limit that no amount of configuration can raise — 200 on the Free plan
-   * for zones created on or after 2024-09-01 UTC. `MAX_ACTIVE_TUNNELS` is a number a human typed and
-   * cannot know any of that. When it is the larger of the two, the node accepts creates it cannot
-   * complete: `createDnsRecord` fails with a non-retryable 400, the saga compensates correctly, and
-   * the caller gets `PROVISION_FAILED` from a node that was still advertising free slots.
+   * plan-dependent Cloudflare limit. The budget is read from the zone's plan (200 Free, 1000 paid;
+   * `observeZonePlan`), less the zone's other records, counted exactly. **There is no configured
+   * ceiling** (ADR-0094): a node always offers all its plan allows. A hand-typed cap above this broke
+   * creates with `PROVISION_FAILED`; one below it only wasted the plan.
    *
-   * So `MAX_ACTIVE_TUNNELS` demotes from *the* cap to a **ceiling on** the cap. Invariant 3 says the
-   * server is authoritative for limits; this is what makes that true rather than nominal.
-   *
-   * **Falls back to the configured value while the zone is unmeasured** — a fresh Durable Object, or a
-   * cron that has not run yet. That is the honest direction: the fallback is what the operator asked
-   * for, whereas guessing a budget from no data would refuse creates on the strength of nothing.
+   * **No reserve.** The count is a five-minute sample, so it can be stale — an operator adds a record,
+   * or the zone has not been measured yet. When it is, Cloudflare refuses the record with
+   * `DNS_RECORD_QUOTA_EXCEEDED`, the saga answers `CAPACITY_EXHAUSTED` rather than `PROVISION_FAILED`,
+   * and `observeZoneFull` closes the gap until the next count (ADR-0094).
    */
-  #derivedMax(configuredMax: number): number {
-    const structural = this.#measurement("structural_records")
-    const limit = Number(this.env.ZONE_RECORD_LIMIT)
-    if (structural === undefined || !Number.isFinite(limit) || limit <= 0) {
-      return configuredMax
-    }
-    return Math.max(0, Math.min(configuredMax, limit - structural - RECORD_RESERVE))
+  #derivedMax(): number {
+    const structural = this.#measurement("structural_records") ?? 0
+    return Math.max(0, this.#planLimit() - structural)
+  }
+
+  /**
+   * The zone plan's record budget, **reported as-is**: 200 or 1000 (ADR-0094). The owner's call — a
+   * node lists its plan's number, while creates are refused a few short of it (`#derivedMax`).
+   */
+  #planLimit(): number {
+    // The detected plan wins; `ZONE_RECORD_LIMIT` is what is used until the cron has read it.
+    return this.#measurement("zone_record_limit") ?? Number(this.env.ZONE_RECORD_LIMIT)
   }
 
   #measurement(key: string): number | undefined {
@@ -396,16 +428,9 @@ export class Registry extends DurableObject<Env> {
   }
 }
 
-/**
- * Records held back from the tunnel budget.
- *
- * The structural count is a sample taken every five minutes, so it is stale by up to that long
- * whenever it is read — and the way it goes stale is one-directional in the case that matters: an
- * operator adding a hostname, a Worker custom domain, or a verification record makes the real
- * structural figure *larger* than the stored one, which inflates the derived cap by exactly the
- * amount that then fails to provision.
- *
- * Ten is not a measured number. It is more than one operator adds in a five-minute window and small
- * enough to be invisible against any real allowance, which is all it needs to be.
- */
-const RECORD_RESERVE = 10
+/** Seconds to suggest when the global cap is hit. Short, because capacity frees up as leases expire. */
+export const CAPACITY_RETRY_AFTER = 30
+
+/** Record budgets by plan, applied by `observeZonePlan`. */
+const FREE_RECORD_LIMIT = 200
+const PAID_RECORD_LIMIT = 1000

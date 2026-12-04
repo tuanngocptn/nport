@@ -498,7 +498,7 @@ pub struct MetaResponse {
     pub domain: Option<String>,
     #[serde(rename = "heartbeatIntervalMs")]
     pub heartbeat_interval_ms: u64,
-    /// This node's enforceable cap — the smaller of its configured ceiling and its zone's DNS-record budget, not the configured number. With `activeTunnels`, the headroom a client selects on.
+    /// This node's tunnel budget from its zone's Cloudflare plan: 200 on Free, 1000 on a paid plan. With `activeTunnels`, the headroom a client selects on. Creates are refused a few short of it, where the zone's other DNS records begin.
     #[serde(rename = "maxActiveTunnels")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_active_tunnels: Option<u64>,
@@ -545,10 +545,18 @@ pub struct Node {
     #[serde(rename = "maxActiveTunnels")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_active_tunnels: Option<u64>,
+    /// How many tunnels one source may hold at once on this node. As the node reported it.
+    #[serde(rename = "maxConcurrentPerSource")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_concurrent_per_source: Option<u64>,
     /// Advertised hint only, e.g. `apac`. Never verified; never used for selection.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub region: Option<String>,
     pub status: NodeStatus,
+    /// How long one tunnel lives on this node. As the node reported it.
+    #[serde(rename = "tunnelDurationMs")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tunnel_duration_ms: Option<u64>,
     /// The node's control-plane base URL, e.g. `https://api.nport.link`.
     pub url: String,
     /// The node's build version, as it declared at registration.
@@ -589,9 +597,15 @@ pub struct RegisterNodeRequest {
     #[serde(rename = "maxActiveTunnels")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_active_tunnels: Option<u64>,
+    #[serde(rename = "maxConcurrentPerSource")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_concurrent_per_source: Option<u64>,
     pub nonce: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub region: Option<String>,
+    #[serde(rename = "tunnelDurationMs")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tunnel_duration_ms: Option<u64>,
     pub url: String,
     pub version: String,
 }

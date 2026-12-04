@@ -19,6 +19,7 @@ import {
 import { ApiError, CHALLENGE_TTL_MS, verifyChallenge } from "@nport/worker-kit"
 import { Hono } from "hono"
 import type { Registry } from "../do/registry"
+import { CAPACITY_RETRY_AFTER } from "../do/registry"
 import type { SourceQuota } from "../do/source-quota"
 import type { ClaimResult, SubdomainLease } from "../do/subdomain-lease"
 import { generateSubdomain } from "../domain/generated-name"
@@ -34,9 +35,6 @@ import type { Env, Variables } from "../types"
  * name the caller never chose, which they have no way to act on.
  */
 const GENERATE_ATTEMPTS = 3
-
-/** Seconds to suggest when the global cap is hit. Short, because capacity frees up as leases expire. */
-const CAPACITY_RETRY_AFTER = 30
 
 /**
  * A placeholder holding a concurrency slot while a generated name is being claimed.
@@ -164,11 +162,7 @@ export const tunnelsRoute = new Hono<App>()
       // first inside, so a 503 never burns the caller's solved challenge. The MAC is the challenge's
       // signature half: unique per issuance, and shorter than the whole.
       const mac = request.challenge.split(".")[1] ?? request.challenge
-      const admitted = await registryStub(env).admitCreate(
-        mac,
-        Date.now() + CHALLENGE_LEDGER_MS,
-        Number(env.MAX_ACTIVE_TUNNELS),
-      )
+      const admitted = await registryStub(env).admitCreate(mac, Date.now() + CHALLENGE_LEDGER_MS)
       if (!admitted.ok) {
         await releaseQuietly(quota, pending)
         if (admitted.reason === "capacity") {

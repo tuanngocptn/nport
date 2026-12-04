@@ -130,7 +130,15 @@ describe("GET /v1/nodes", () => {
   it("lists a node once it has registered", async () => {
     const app = createApp(upstream().fetch)
     expect(
-      (await register(app, { ...REGISTRATION, activeTunnels: 7, maxActiveTunnels: 100 })).status,
+      (
+        await register(app, {
+          ...REGISTRATION,
+          activeTunnels: 7,
+          maxActiveTunnels: 100,
+          tunnelDurationMs: 14_400_000,
+          maxConcurrentPerSource: 3,
+        })
+      ).status,
     ).toBe(201)
 
     const response = await app.request("/v1/nodes", { headers: GATEWAY }, env)
@@ -146,6 +154,8 @@ describe("GET /v1/nodes", () => {
       // Claimed by the node and stored as sent (ADR-0049).
       activeTunnels: 7,
       maxActiveTunnels: 100,
+      tunnelDurationMs: 14_400_000,
+      maxConcurrentPerSource: 3,
     })
   })
 

@@ -386,7 +386,7 @@ describe("proof-of-work difficulty rises with how full the node is", () => {
   it("charges a first-time source more on a node that is nearly full", async () => {
     const floor = Number(env.POW_DIFFICULTY_BITS)
     const registry = env.REGISTRY.get(env.REGISTRY.idFromName("global"))
-    const { maxActiveTunnels } = await registry.capacity(Number(env.MAX_ACTIVE_TUNNELS))
+    const { enforcedMaxTunnels: maxActiveTunnels } = await registry.capacity()
     const expiresAt = Date.now() + 3_600_000
     for (let index = 0; index < Math.ceil(maxActiveTunnels * 0.8); index += 1) {
       await registry.record(`load${index}`, expiresAt)

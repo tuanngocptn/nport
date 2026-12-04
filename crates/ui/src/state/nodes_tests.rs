@@ -11,8 +11,10 @@ fn directory(n: usize) -> NodeListResponse {
                 id: format!("n{i}"),
                 last_seen_at: 0,
                 max_active_tunnels: None,
+                max_concurrent_per_source: None,
                 region: None,
                 status: NodeStatus::Up,
+                tunnel_duration_ms: None,
                 url: "https://api.nport.link".into(),
                 version: "3.0.0".into(),
             })
