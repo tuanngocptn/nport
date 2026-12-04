@@ -41,8 +41,13 @@ locals {
   # authority for both strings (`apps/registry/CLAUDE.md`). Restated here because Terraform cannot
   # import TypeScript, and held equal to the contract by `pnpm deploy:check` — which reads the two
   # functions and this file and fails the deploy if they disagree.
+  #
+  # `node_id` is `nodeIdFor(zone_name)` from the same file (ADR-0096): the first 8 hex characters of
+  # the SHA-256 of the lowercased domain. Change the two together; the contract's test pins the values
+  # for nport.link and nport.online.
+  node_id          = substr(sha256(lower(var.zone_name)), 0, 8)
   node_proof_name  = "_nport-node.${var.zone_name}"
-  node_proof_value = "nport-node=${var.node_id}"
+  node_proof_value = "nport-node=${local.node_id}"
 }
 
 # ── The node's own domain proof ─────────────────────────────────────────────────────────

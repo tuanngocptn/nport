@@ -40,13 +40,13 @@
  * encoder at the boundary, not a return to message-matching. Nothing inside NPort branches on them.
  */
 
-import { checkSubdomain, checkSubdomainShape, MAX_INPUT_LENGTH } from "@nport/contract"
+import { checkSubdomainShape, MAX_INPUT_LENGTH } from "@nport/contract"
 import { Hono } from "hono"
 
 import type { ClaimResult } from "../do/subdomain-lease"
 import { generateSubdomain } from "../domain/generated-name"
 import { hashOwnerToken, mintOwnerToken } from "../domain/owner-token"
-import { zoneSuffix } from "../env"
+import { checkClaim, zoneSuffix } from "../env"
 import type { Env, Variables } from "../types"
 
 type App = { Bindings: Env; Variables: Variables }
@@ -106,7 +106,7 @@ export const legacyRoute = new Hono<App>()
     const requested = typeof body.subdomain === "string" ? body.subdomain : undefined
     let chosen: string | undefined
     if (requested !== undefined && requested.length > 0) {
-      const check = checkSubdomain(requested, zoneSuffix(env))
+      const check = checkClaim(requested, env)
       if (!check.ok) {
         // `SUBDOMAIN_PROTECTED:` is what v2 emitted for a reserved name, and what its CLI matches to
         // suggest alternatives. Reused for every rejection here because v2 had no other vocabulary for

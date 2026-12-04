@@ -75,6 +75,13 @@ In `apps/gateway/wrangler.jsonc`: set `name`, set `routes` to your hostname, and
 entry from `services` — you are not running a directory, and a binding to a Worker that does not exist
 fails the deploy.
 
+**The gateway's hostname is yours to choose** (ADR-0095). It does not have to be `api.<domain>` —
+`tunnel.example.com` works the same, which matters when `api` is already taken on your zone. It must
+be one label directly under the zone, and it is written in two places that must agree: the gateway's
+`routes` and the node's `PUBLIC_URL` (`pnpm deploy:check` fails if they do not), plus
+`api_subdomain` if you use the Terraform in `infra/`. The node reserves that label, so no user can
+claim it as a tunnel. Tunnels themselves are always `*.<your zone>`. The examples below use `api`.
+
 **Deploy the node first.** The gateway's `services` binding must resolve at deploy time.
 
 ```bash
@@ -178,20 +185,23 @@ Optional, and only if you want strangers' tunnels on your Cloudflare account and
 
 | Var | What it is |
 | --- | --- |
-| `NODE_ID` | your node's id in the directory: `[a-z0-9-]`, 3–32 characters, stable across deploys |
-| `PUBLIC_URL` | where clients reach you — your **gateway's** hostname. **Must be under your `CF_DOMAIN`** |
+| `PUBLIC_URL` | where clients reach you — your **gateway's** hostname, any one label under your `CF_DOMAIN`. Must match the gateway's `routes` |
 | `REGISTRY_URL` | the directory. `https://api.nport.link` for the public one |
 | `NODE_VERSION` | display-only, and never verified |
 
 Then publish a TXT record proving you control the domain, which is what stands in for an account. **On
 a self-hosted node this is yours to create**, in whatever manages your DNS; NPort's own deployments
-create it in `infra/terraform` from the same `NODE_ID`, because leaving it manual is a step that gets
+create it in `infra/terraform`, because leaving it manual is a step that gets
 forgotten once and then looks like a bug in the registry — which is precisely how staging's first
 federated deploy produced an empty directory and no error anywhere:
 
 ```text
-_nport-node.<your domain>   TXT   "nport-node=<your NODE_ID>"
+_nport-node.<your domain>   TXT   "nport-node=<your node id>"
 ```
+
+**Your node id is not something you choose**: it is the first 8 hex characters of the SHA-256 of
+your domain, like a short commit hash (`nodeIdFor` in `packages/contract/src/node.ts`, ADR-0096).
+`nport.link` is `a0635adf`; `printf %s example.com | shasum -a 256 | cut -c1-8` prints yours.
 
 The registry resolves that record and lists you. `PUBLIC_URL` has to be under your domain because that record proves control of the domain and nothing else — a URL outside it would be a listing the proof does not cover.
 
@@ -220,19 +230,14 @@ the intended shape.
 **The steps**
 
 1. **Register the zone** in account #2 and let it go active. Nothing below works while it is pending.
-2. **Choose a `node_id`** — `[a-z0-9-]`, 3–32 characters, stable forever. Follow the existing
-   convention: node #1 on staging is `nport-online-1`, so node #2 on its own domain is
-   `<zone-with-dashes>-1`. It is the directory's primary key; renaming it later is a delist and a
-   re-register, not a rename.
-3. **Terraform the zone**, from `infra/terraform`, with a `terraform.tfvars` carrying account #2's
-   `account_id`, its `zone_name`, and that `node_id`. This is what publishes the `_nport-node` TXT
+2. **Terraform the zone**, from `infra/terraform`, with a `terraform.tfvars` carrying account #2's
+   `account_id` and its `zone_name`. The node id comes from the zone name (ADR-0096). This is what publishes the `_nport-node` TXT
    record proving the zone — the step that is easy to forget and whose absence looks like a registry
    bug rather than a missing record.
-4. **Set the four vars** in `apps/node/wrangler.jsonc` for this deployment: `NODE_ID` (equal to the
-   Terraform one — `pnpm deploy:check` fails if they drift), `PUBLIC_URL` (the gateway hostname under
+3. **Set the three vars** in `apps/node/wrangler.jsonc` for this deployment: `PUBLIC_URL` (the gateway hostname under
    *this* zone), `REGISTRY_URL` (the existing directory — the master deployment's, not a new one), and
    `NODE_VERSION`.
-5. **Deploy the two Workers** to account #2 exactly as § 2 does for the first: gateway, node, and
+4. **Deploy the two Workers** to account #2 exactly as § 2 does for the first: gateway, node, and
    **no registry**. The registry is master-deployments-only (`apps/registry/CLAUDE.md`) — a second one
    would be a second directory, which is the opposite of federation.
 6. **Wait one cron tick** (five minutes). The node registers itself; the registry never fetches it.

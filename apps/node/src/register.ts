@@ -28,6 +28,8 @@
  * sweep running beside it, which does have a job that matters.
  */
 
+import { nodeIdFor } from "@nport/contract"
+
 import type { Env } from "./types"
 
 /** The `Registry` instance that only solves challenges — never `"global"`, which holds the index. */
@@ -47,11 +49,11 @@ const SELF_CHECK_TIMEOUT_MS = 5_000
  * What a node needs to know about itself before it can be listed.
  *
  * Resolved as a group, because a half-configured node is a different thing from a private one: a
- * `NODE_ID` with no `PUBLIC_URL` is a mistake worth a log line, while none of them set is the
- * documented private case and worth silence.
+ * `REGISTRY_URL` with no `PUBLIC_URL` is a mistake worth a log line, while neither set is the
+ * documented private case and worth silence. The id is never configured: it is `nodeIdFor(CF_DOMAIN)`
+ * (ADR-0096).
  */
 interface NodeIdentity {
-  readonly id: string
   readonly url: string
   readonly domain: string
   readonly version: string
@@ -66,17 +68,15 @@ type Resolution =
 /** Reads the identity out of `env`, distinguishing "not federated" from "misconfigured". */
 export function resolveIdentity(env: Env): Resolution {
   const registryUrl = env.REGISTRY_URL?.trim()
-  const id = env.NODE_ID?.trim()
   const url = env.PUBLIC_URL?.trim()
 
   // The private case: nothing about federation is set, so there is nothing to do and nothing wrong.
-  if (!registryUrl && !id && !url) {
+  if (!registryUrl && !url) {
     return { kind: "private" }
   }
 
   const missing: string[] = []
   if (!registryUrl) missing.push("REGISTRY_URL")
-  if (!id) missing.push("NODE_ID")
   if (!url) missing.push("PUBLIC_URL")
   // `CF_DOMAIN` is required for the Worker to function at all, so it is never missing here — but the
   // registry needs it as the domain being claimed, and reading it explicitly is what makes the
@@ -91,7 +91,6 @@ export function resolveIdentity(env: Env): Resolution {
     kind: "ok",
     identity: {
       // Non-null asserted by the checks above; TypeScript cannot see through the pushes.
-      id: id as string,
       url: url as string,
       domain: String(env.CF_DOMAIN),
       // Display-only in the contract, so an unset value is a cosmetic gap rather than a reason to
@@ -126,6 +125,7 @@ export async function registerWithRegistry(env: Env, fetcher: typeof fetch = fet
   }
 
   const { identity } = resolved
+  const id = await nodeIdFor(identity.domain)
 
   try {
     // **Only a refusal stops a registration; an unanswered check does not.** See `selfCheck`.
@@ -152,7 +152,7 @@ export async function registerWithRegistry(env: Env, fetcher: typeof fetch = fet
         "user-agent": `nport/${nodeUserAgentVersion(env)} (worker; node)`,
       },
       body: JSON.stringify({
-        id: identity.id,
+        id,
         url: identity.url,
         domain: identity.domain,
         version: identity.version,
@@ -175,18 +175,18 @@ export async function registerWithRegistry(env: Env, fetcher: typeof fetch = fet
       // answers HTML cannot fill the log.
       const refusal = await refusalDetail(response)
       console.error("node registration refused", {
-        nodeId: identity.id,
+        nodeId: id,
         status: response.status,
         ...refusal,
       })
       return
     }
 
-    console.log("node registered", { nodeId: identity.id })
+    console.log("node registered", { nodeId: id })
   } catch (error) {
     // A registry that is down, a timeout, a DNS failure. All of them mean "not listed this tick", and
     // the next tick tries again — which is the whole reason this is a schedule rather than a one-off.
-    console.error("node registration failed", { nodeId: identity.id, error: String(error) })
+    console.error("node registration failed", { nodeId: id, error: String(error) })
   }
 }
 

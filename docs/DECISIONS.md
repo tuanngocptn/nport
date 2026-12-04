@@ -107,6 +107,8 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0092 | The menu bar icon reaches Linux as a StatusNotifierItem, through `ksni` | Accepted · decided by the project owner |
 | 0093 | A tunnel can forward to any host the user's machine reaches, chosen with `--host` | Accepted · decided by the project owner |
 | 0094 | A node reads its record budget from the zone's plan, and reports its per-source limits | Accepted, **amends 0052** · decided by the project owner |
+| 0095 | The gateway's hostname is the operator's choice; tunnels stay one label under the zone | Accepted · decided by the project owner |
+| 0096 | A node's id is derived from its domain, never configured | Accepted · decided by the project owner |
 
 ---
 
@@ -3091,3 +3093,50 @@ directory adds them as columns with `ALTER TABLE` because it is already deployed
 **Rejected.** *Mapping each plan to its real allowance (3,500 for Pro)*: the tunnel limit binds at
 1,000. *Detecting a pre-2024-09-01 Free zone's 1,000 records*: the API does not expose the zone's tier
 date reliably, and reading it as 200 costs capacity, never a failed create.
+
+## ADR-0095 — The gateway's hostname is the operator's choice; tunnels stay one label under the zone
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** Every deployment's gateway was `api.<domain>`, and `api` was the only name a node kept
+from its users, through the contract's fixed reserved list. An operator whose zone already serves
+`api` had no other option. The owner also considered tunnels under a deeper suffix (`*.def.abc.com`)
+and declined it: Universal SSL covers one level only, and the registry's domain proof would have to
+move from the tunnel domain to the zone.
+
+**Decision.** The gateway may be any one label under the zone. The node reads it from `PUBLIC_URL`
+(`gatewayLabel`) and refuses it as a subdomain with `SUBDOMAIN_RESERVED` (`checkClaim`), on `/v1` and
+the v2 shim alike. The hostname is still written twice, the gateway's route and the node's
+`PUBLIC_URL`, because a Worker route is deploy-time config and not a var; `pnpm deploy:check` fails
+when the two disagree. Tunnels stay `*.<zone>`, so `CF_DOMAIN` keeps meaning zone, tunnel suffix and
+proved domain at once, and the registry is unchanged.
+
+**Rejected.** *Generating the route from one value at deploy*: a build step for two strings a check
+already keeps equal. *A `GATEWAY_HOSTNAME` var beside `PUBLIC_URL`*: a third copy of the same name.
+*Tunnels under a deeper suffix*: above.
+
+## ADR-0096 — A node's id is derived from its domain, never configured
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** `NODE_ID` was a var an operator invented (`nport-online-1`) and then had to write twice,
+in `apps/node/wrangler.jsonc` and in Terraform's `node_id`, because the `_nport-node` TXT proof names
+it. Nothing about it was a real choice: a node has exactly one domain, and the registry already binds
+an id to the domain that proved it.
+
+**Decision.** `nodeIdFor(domain)` in `packages/contract`: the first 8 hex characters of the SHA-256
+of the lowercased domain, like a short commit hash — `nport.link` is `a0635adf`. The node registers
+as `nodeIdFor(CF_DOMAIN)`; Terraform computes `substr(sha256(lower(zone_name)), 0, 8)` for the TXT
+record, and the contract's test pins both deployments' values so the two cannot drift unnoticed.
+`NODE_ID`, Terraform's `node_id` variable, the deploy's step that read one into the other, and
+`scripts/wrangler-var.mjs` are gone. `verify-deployment` finds its own node by `PUBLIC_URL`. A node is
+federated when `REGISTRY_URL` and `PUBLIC_URL` are set, private when neither is.
+
+Existing listings change id once: `nport-online-1` becomes `c6075c87`, and the old entry ages out of
+the directory. A client holding a `--node nport-online-1` preference has to pick again.
+
+**Rejected.** *The domain with dots as hyphens* (`nport-link`): the owner wanted an id that reads as
+an id. *The full 64-character hash, shown as 8*: the length cap, the clients' display and a
+prefix-matching `--node` would all change, for uniqueness 8 characters already give (32 bits, about
+one in ten million across a few hundred nodes; the registry refuses a collision as `id-taken`).
+*Keeping `NODE_ID` as an optional override*: two ways to name a node, which is what this removes.

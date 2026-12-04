@@ -102,7 +102,7 @@ For a fresh deployment (also the basis of `docs/SELF_HOSTING.md`):
 3. `wrangler deploy` in `apps/node`; DO migrations apply automatically on first deploy.
 4. `terraform apply` — generates the runtime secrets; the deploy merges in `WORKER_CF_API_TOKEN` and syncs the set (ADR-0040, ADR-0043).
 5. Confirm `api.<domain>` resolves to `nport-gateway` and `GET /v1/health` returns 200. **That proves the front door only** — the gateway answers health itself and never forwards it, so follow it with `GET /v1/meta`, which is the first request that crosses a service binding. A healthy `/v1/health` beside an `INTERNAL` on `/v1/meta` means a binding did not resolve, not that the node is down (ADR-0049).
-6. `_nport-node.<domain>` TXT record — `infra/terraform` applies it, content `nport-node=<NODE_ID>`.
+6. `_nport-node.<domain>` TXT record — `infra/terraform` applies it, content `nport-node=<node id>`, the id being the first 8 hex characters of the domain's SHA-256 (ADR-0096).
    The registry resolves it on **every** registration, so deleting it delists the node within
    `NODE_DELIST_AFTER_SECONDS` rather than at the next deploy. That is the intended way to withdraw a
    node from the directory.

@@ -179,17 +179,19 @@ if (
    * serves normally. Nothing noticed for hours, because each side looks healthy on its own — you have
    * to hold both up at once, which no check did until this one.
    *
-   * Only this deployment's own node is checked, by `NODE_ID`. Other operators' nodes going quiet is
+   * Only this deployment's own node is checked, found by its `PUBLIC_URL` (the id is derived from a
+   * domain this script never sees, ADR-0096). Other operators' nodes going quiet is
    * the directory working, not our deploy failing.
    *
    * **Absence is not a failure and staleness is.** Straight after a deploy the node has not had a cron
    * tick yet, so "not listed" is the expected transient — warned about, never failed. Listed-but-`down`
    * is different: something registered it and then stopped, which no amount of waiting fixes.
    */
-  const nodeId = vars.NODE_ID
+  const publicUrl = vars.REGISTRY_URL ? vars.PUBLIC_URL : undefined
   const self = Array.isArray(directory.nodes)
-    ? directory.nodes.find((node) => node.id === nodeId)
+    ? directory.nodes.find((node) => node.url === publicUrl)
     : undefined
+  const nodeId = self?.id ?? publicUrl
 
   /**
    * **Judged on `lastSeenAt`, not on `status`.**
@@ -210,9 +212,9 @@ if (
   const ageSeconds = self === undefined ? 0 : Math.round((Date.now() - self.lastSeenAt) / 1000)
   const stale = Number.isFinite(downAfterSeconds) && ageSeconds > downAfterSeconds
 
-  if (nodeId === undefined) {
+  if (publicUrl === undefined) {
     console.log(
-      "  – node listing not checked: this deployment sets no NODE_ID, so it never registers",
+      "  – node listing not checked: this deployment sets no REGISTRY_URL, so it never registers",
     )
   } else if (self === undefined) {
     console.log(

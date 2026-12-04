@@ -41,12 +41,10 @@ interface DevOnly {
  * no `REGISTRY_URL` never registers and is never listed — which is exactly the self-hosted deployment
  * `docs/SELF_HOSTING.md` already describes, reached by setting nothing rather than by opting out.
  * `missingBindings` therefore does not require them; `src/register.ts` checks the group together and
- * declines as a whole, because a `NODE_ID` with no `PUBLIC_URL` is a half-configured node rather than
- * a private one.
+ * declines as a whole, because a `REGISTRY_URL` with no `PUBLIC_URL` is a half-configured node rather
+ * than a private one. There is no id var: the id is derived from `CF_DOMAIN` (ADR-0096).
  */
 interface NodeIdentity {
-  /** This node's id in the directory. Stable across deploys; `[a-z0-9-]`, 3–32 characters. */
-  NODE_ID?: string
   /** Where clients reach this node, e.g. `https://api.nport.link`. Must be under `CF_DOMAIN`. */
   PUBLIC_URL?: string
   /** The directory to register with. **Absent means never register.** */

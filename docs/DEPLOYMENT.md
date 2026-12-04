@@ -212,9 +212,9 @@ and registry in parallel, then the gateway — syncs each one's own
 secrets and verifies the result.
 
 **Terraform also publishes the node's domain proof**, the `_nport-node` TXT record the registry
-resolves before it will list a node (ADR-0031). Its content comes from `NODE_ID` in
-`apps/node/wrangler.jsonc`, read by `scripts/wrangler-var.mjs` at plan time rather than passed in, so
-the record and the Worker cannot name different nodes. Nothing published it before 2026-08-07, which is
+resolves before it will list a node (ADR-0031). Its content is the node id, which
+Terraform and the node both derive from the zone name (ADR-0096), so the record and the Worker cannot
+name different nodes. Nothing published it before 2026-08-07, which is
 why staging's first federated deploy came up entirely green with an empty directory: registration is
 refused `proof-missing` and swallowed by design.
 

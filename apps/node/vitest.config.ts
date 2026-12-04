@@ -57,7 +57,6 @@ export default defineConfig({
           // unrelated suite does.
           //
           // `test/register.test.ts` supplies these itself, with a fake registry.
-          NODE_ID: "",
           PUBLIC_URL: "",
           REGISTRY_URL: "",
           NODE_VERSION: "",

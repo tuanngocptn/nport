@@ -8,6 +8,7 @@
  */
 
 import { env as testEnv } from "cloudflare:test"
+import { nodeIdFor } from "@nport/contract"
 import { hasLeadingZeroBits, issueChallenge } from "@nport/worker-kit"
 import { describe, expect, it } from "vitest"
 
@@ -28,7 +29,6 @@ const REGISTRY = "https://registry.nport.link"
 function federated(overrides: Partial<Env> = {}): Env {
   return {
     ...baseEnv,
-    NODE_ID: "nport-link-1",
     PUBLIC_URL: "https://api.nport.link",
     REGISTRY_URL: REGISTRY,
     NODE_VERSION: "3.0.0",
@@ -116,7 +116,6 @@ describe("resolveIdentity", () => {
     const resolved = resolveIdentity(federated())
     expect(resolved.kind).toBe("ok")
     if (resolved.kind !== "ok") return
-    expect(resolved.identity.id).toBe("nport-link-1")
     // The domain comes from `CF_DOMAIN` — the zone this node actually provisions into — rather than
     // being configured twice and allowed to disagree with itself.
     expect(resolved.identity.domain).toBe(String(baseEnv.CF_DOMAIN))
@@ -133,10 +132,10 @@ describe("resolveIdentity", () => {
 
   it("treats whitespace as unset", () => {
     // A var set to an empty string in a config is a var somebody meant to remove.
-    expect(resolveIdentity(federated({ NODE_ID: "   " })).kind).toBe("incomplete")
-    expect(
-      resolveIdentity({ ...baseEnv, NODE_ID: "  ", PUBLIC_URL: "  ", REGISTRY_URL: "  " }).kind,
-    ).toBe("private")
+    expect(resolveIdentity(federated({ PUBLIC_URL: "   " })).kind).toBe("incomplete")
+    expect(resolveIdentity({ ...baseEnv, PUBLIC_URL: "  ", REGISTRY_URL: "  " }).kind).toBe(
+      "private",
+    )
   })
 
   it("falls back to an unknown version rather than refusing to register", () => {
@@ -184,7 +183,7 @@ describe("registerWithRegistry", () => {
     expect(registry.posts).toHaveLength(1)
 
     const posted = registry.posts[0] as Record<string, string>
-    expect(posted.id).toBe("nport-link-1")
+    expect(posted.id).toBe(await nodeIdFor(String(baseEnv.CF_DOMAIN)))
     expect(posted.url).toBe("https://api.nport.link")
     expect(posted.domain).toBe(String(baseEnv.CF_DOMAIN))
     expect(posted.version).toBe("3.0.0")
@@ -344,7 +343,7 @@ describe("registerWithRegistry", () => {
 
   it("does nothing when the identity is incomplete", async () => {
     const registry = fakeRegistry()
-    await registerWithRegistry(federated({ NODE_ID: undefined }), registry.fetch)
+    await registerWithRegistry(federated({ PUBLIC_URL: undefined }), registry.fetch)
     // Not even a self-check: a node that cannot say who it is has nothing to register, so there is
     // nothing to prove reachable either.
     expect(registry.calls).toEqual([])
