@@ -1,0 +1,55 @@
+# Git hooks. Installed by the root `prepare` script, so `pnpm install` is enough.
+# Formatting and fast checks only — the full suite runs in CI (docs/CONTRIBUTING.md).
+# Do not bypass with `--no-verify` unless you are fixing the hook itself.
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: biome
+      glob: "*.{ts,tsx,js,jsx,mjs,cjs,json,jsonc,css}"
+      # Mirrors the exclusions in biome.jsonc. Stated twice on purpose: lefthook passes explicit
+      # paths, and a hook that reformats a file `codegraph upgrade` rewrites is a diff nobody asked for.
+      exclude:
+        - ".mcp.json"
+      run: pnpm exec biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      stage_fixed: true
+
+    - name: rustfmt
+      glob: "*.rs"
+      # Guarded so a docs- or Workers-only contributor does not need a Rust toolchain to commit.
+      run: sh -c 'command -v cargo >/dev/null 2>&1 || { echo "cargo not found — skipping rustfmt"; exit 0; }; cargo fmt --all -- --check'
+
+pre-push:
+  jobs:
+    - name: lockfile
+      # `pnpm add` writes a caret; pinning the version by hand afterwards (ADR-0022) leaves the
+      # lockfile recording the old specifier, and a plain `pnpm install` reconciles it in silence.
+      # CI installs `--frozen-lockfile`, so the first thing that ever says so is a red run — which is
+      # exactly what happened on the first push to the private remote (defect 58).
+      #
+      # Only on push, and only the lockfile: it is two seconds, and the alternative is finding out
+      # after the round trip.
+      glob: "{package.json,pnpm-lock.yaml,**/package.json}"
+      run: pnpm install --frozen-lockfile --ignore-scripts --lockfile-only
+
+commit-msg:
+  jobs:
+    - name: conventional commit
+      # git-cliff builds CHANGELOG.md from these subjects, so the format is load-bearing.
+      run: |
+        subject=$(head -1 "{1}")
+        case "$subject" in
+          Merge*|Revert*|fixup!*|squash!*) exit 0 ;;
+        esac
+        if ! printf '%s' "$subject" | grep -Eq '^(feat|fix|docs|refactor|test|chore)(\((gateway|node|registry|cli|core|protocol|contract|worker-kit|desktop|ci|docs)\))?!?: .+$'; then
+          echo "Commit subject must be: type(scope): description"
+          echo "  types:  feat fix docs refactor test chore"
+          # Kept in step with the pattern above by hand — `api` was removed from both by ADR-0049
+          # and lingered here, so a rejected `api(...)` was told `api` was valid (defect 53). The
+          # root `CLAUDE.md` carries the same list a third time, which is the standing cost of a
+          # commit hook that cannot read a markdown file: three copies, and defect 53 is what the
+          # second one drifting looks like.
+          echo "  scopes: gateway node registry cli core protocol contract worker-kit desktop ci docs"
+          echo "  got:    $subject"
+          exit 1
+        fi

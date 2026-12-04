@@ -1,0 +1,29 @@
+[package]
+name = "nport-contract"
+version = "3.0.0-dev"
+# "Mostly generated": `src/generated.rs` is emitted by `cargo xtask codegen` and off-limits to hand
+# edits, while `src/lib.rs` and `src/subdomain.rs` are hand-written because neither the error
+# envelope's typed code nor NFKC normalization is expressible in JSON Schema.
+description = "Rust mirror of the NPort control-plane API contract, mostly generated."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# NFKC, and nothing else. See the note in the workspace manifest for why this crate rather than
+# `unicode-normalization`.
+icu_normalizer = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+# The subdomain properties `docs/TESTING.md` § Property tests lists as owed: normalization is
+# idempotent, and a name the validator accepts makes a hostname DNS accepts (defect 149).
+proptest = { workspace = true }

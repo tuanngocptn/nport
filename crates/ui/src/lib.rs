@@ -1,0 +1,349 @@
+//! The NPort desktop app's UI (`docs/DESKTOP_PORT.md`, spec in `docs/DESKTOP_SPEC.md`).
+//!
+//! [`App`] owns the shell state that survives navigation (spec §2.5) and a [`backend::Backend`]; each
+//! screen owns state that resets every time it opens. `apps/desktop` is the thin binary around it.
+
+#![forbid(unsafe_code)]
+#![deny(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::print_stdout,
+    clippy::print_stderr
+)]
+
+pub mod backend;
+pub mod format;
+pub mod i18n;
+pub mod screens;
+pub mod shell;
+pub mod state;
+pub mod theme;
+pub mod widgets;
+
+use std::collections::VecDeque;
+
+use backend::{Backend, Exchange, MetaResponse, Msg, NetworkCapacity, Request};
+use i18n::{Key, Lang};
+use state::tunnels::{self, Row};
+
+/// The app's own version, shown in the sidebar.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Exchanges the window keeps, newest first — the same bound as core's inspector (spec §3.3).
+pub const KEEP: usize = nport_core::inspector::DEFAULT_CAPACITY;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum Screen {
+    #[default]
+    Tunnels,
+    NewTunnel,
+    Inspector,
+    Nodes,
+    History,
+    Settings,
+}
+
+impl Screen {
+    /// The five nav rows, in sidebar order. New Tunnel is reached by its button, not a row.
+    pub const NAV: [Screen; 5] = [
+        Screen::Tunnels,
+        Screen::Inspector,
+        Screen::Nodes,
+        Screen::History,
+        Screen::Settings,
+    ];
+
+    /// The test hook id (`screen:<id>`), as the old app spelled it.
+    pub const fn id(self) -> &'static str {
+        match self {
+            Screen::Tunnels => "tunnels",
+            Screen::NewTunnel => "new",
+            Screen::Inspector => "inspector",
+            Screen::Nodes => "nodes",
+            Screen::History => "history",
+            Screen::Settings => "settings",
+        }
+    }
+
+    pub const fn title(self) -> Key {
+        match self {
+            Screen::Tunnels => Key::TitleTunnels,
+            Screen::NewTunnel => Key::TitleNew,
+            Screen::Inspector => Key::TitleInspector,
+            Screen::Nodes => Key::TitleNodes,
+            Screen::History => Key::TitleHistory,
+            Screen::Settings => Key::TitleSettings,
+        }
+    }
+}
+
+/// One captured exchange and the tunnel it went through.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Captured {
+    pub subdomain: String,
+    pub exchange: Exchange,
+}
+
+/// A History "Reopen": New Tunnel's form, prefilled, not started.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Prefill {
+    pub port: String,
+    pub subdomain: String,
+}
+
+/// State that survives navigation (spec §2.5).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Shell {
+    pub lang: Lang,
+    pub onboarding: bool,
+    pub rows: Vec<Row>,
+    /// Shown in the Tunnels error banner as a sentence in [`Self::lang`], code beneath (D18).
+    pub tunnels_error: Option<backend::ErrorCode>,
+    /// Newest first, at most [`KEEP`].
+    pub exchanges: VecDeque<Captured>,
+    /// Paused drops incoming exchanges: no buffer, no replay.
+    pub live: bool,
+    pub limits: Option<MetaResponse>,
+    pub capacity: Option<NetworkCapacity>,
+    pub reopening: Option<Prefill>,
+    /// GitHub stars; `None` is unknown and renders `—`.
+    pub stars: Option<u64>,
+}
+
+impl Default for Shell {
+    fn default() -> Self {
+        Shell {
+            lang: Lang::En,
+            onboarding: false,
+            rows: Vec::new(),
+            tunnels_error: None,
+            exchanges: VecDeque::new(),
+            live: true,
+            limits: None,
+            capacity: None,
+            reopening: None,
+            stars: None,
+        }
+    }
+}
+
+impl Shell {
+    pub fn t(&self, key: Key) -> String {
+        i18n::t(self.lang, key)
+    }
+
+    pub fn text(&self, key: Key, vars: &[i18n::Var<'_>]) -> String {
+        i18n::text(self.lang, key, vars)
+    }
+
+    /// The shell's share of a message. Screens see every message after this.
+    fn apply(&mut self, msg: &Msg) {
+        match msg {
+            Msg::Tunnels(Ok(list)) => {
+                self.tunnels_error = None;
+                for summary in list {
+                    tunnels::upsert_summary(&mut self.rows, summary);
+                }
+            }
+            Msg::Tunnels(Err(code)) | Msg::StopFailed(code) => self.tunnels_error = Some(*code),
+            Msg::Started(Ok(summary)) => {
+                tunnels::upsert_summary(&mut self.rows, summary);
+                self.reopening = None;
+            }
+            Msg::Event { subdomain, event } => {
+                tunnels::apply_event(&mut self.rows, subdomain, event)
+            }
+            Msg::Exchange {
+                subdomain,
+                exchange,
+            } => {
+                if self.live {
+                    self.exchanges.push_front(Captured {
+                        subdomain: subdomain.clone(),
+                        exchange: exchange.clone(),
+                    });
+                    self.exchanges.truncate(KEEP);
+                }
+            }
+            Msg::Limits(limits) => self.limits.clone_from(limits),
+            Msg::Capacity(capacity) => self.capacity.clone_from(capacity),
+            Msg::Stars(count) => self.stars = Some(*count),
+            Msg::Onboarding(show) => self.onboarding = *show,
+            // Language comes from the config only (spec §9 item 17).
+            Msg::Settings(Ok(config)) => {
+                self.lang = config
+                    .lang
+                    .as_deref()
+                    .and_then(Lang::parse)
+                    .unwrap_or_default()
+            }
+            _ => {}
+        }
+    }
+}
+
+/// What a screen gets while it draws: the shell, the backend, and a way to navigate.
+pub struct Cx<'a> {
+    pub shell: &'a mut Shell,
+    backend: &'a mut dyn Backend,
+    next: Option<Screen>,
+}
+
+impl Cx<'_> {
+    pub fn send(&mut self, request: Request) {
+        self.backend.send(request);
+    }
+
+    /// Opens `screen` after this frame, resetting its state.
+    pub fn go(&mut self, screen: Screen) {
+        self.next = Some(screen);
+    }
+}
+
+/// The window (spec §2.1): 1200×756, at least 720×480, opaque everywhere (ADR-0050). On macOS the
+/// traffic lights float over the sidebar's 40pt top padding, with no title text.
+pub fn viewport(icon: Option<egui::IconData>) -> egui::ViewportBuilder {
+    let mut builder = egui::ViewportBuilder::default()
+        .with_title("NPort")
+        .with_app_id("link.nport.desktop")
+        .with_inner_size([1200.0, 756.0])
+        .with_min_inner_size([720.0, 480.0])
+        .with_resizable(true)
+        .with_transparent(false);
+    if cfg!(target_os = "macos") {
+        builder = builder
+            .with_fullsize_content_view(true)
+            .with_title_shown(false)
+            .with_titlebar_shown(false);
+    }
+    if let Some(icon) = icon {
+        builder = builder.with_icon(icon);
+    }
+    builder
+}
+
+pub struct App {
+    backend: Box<dyn Backend>,
+    pub screen: Screen,
+    pub shell: Shell,
+    screens: screens::States,
+    started: bool,
+}
+
+impl App {
+    /// The window, on `backend`. Fonts and theme are installed by [`App::boot`] or the caller.
+    pub fn new(backend: Box<dyn Backend>) -> App {
+        App {
+            backend,
+            screen: Screen::default(),
+            shell: Shell::default(),
+            screens: screens::States::default(),
+            started: false,
+        }
+    }
+
+    /// eframe's entry: installs the theme with the platform font, then the app.
+    pub fn boot(cc: &eframe::CreationContext<'_>, backend: Box<dyn Backend>) -> App {
+        theme::install(&cc.egui_ctx, &theme::fonts::FontSource::system_or_bundled());
+        App::new(backend)
+    }
+
+    /// The startup sequence (spec §2.5): settings, onboarding, tunnels, then the numbers fetched once: limits, capacity, stars.
+    fn start(&mut self) {
+        for request in [
+            Request::ReadSettings,
+            Request::NeedsOnboarding,
+            Request::ListTunnels,
+            Request::ServerLimits,
+            Request::NetworkCapacity,
+            Request::Stars,
+        ] {
+            self.backend.send(request);
+        }
+        let screen = self.screen;
+        let mut cx = Cx {
+            shell: &mut self.shell,
+            backend: self.backend.as_mut(),
+            next: None,
+        };
+        self.screens.open(screen, &mut cx);
+    }
+
+    /// Drains the backend into the shell and the screens.
+    pub fn pump(&mut self) {
+        let messages = self.backend.poll();
+        if messages.is_empty() {
+            return;
+        }
+        let mut cx = Cx {
+            shell: &mut self.shell,
+            backend: self.backend.as_mut(),
+            next: None,
+        };
+        for msg in &messages {
+            cx.shell.apply(msg);
+            self.screens.on_msg(msg, &mut cx);
+        }
+        if let Some(next) = cx.next {
+            self.navigate(next);
+        }
+    }
+
+    pub fn navigate(&mut self, screen: Screen) {
+        self.screen = screen;
+        let mut cx = Cx {
+            shell: &mut self.shell,
+            backend: self.backend.as_mut(),
+            next: None,
+        };
+        self.screens.open(screen, &mut cx);
+    }
+
+    /// One frame of the whole window.
+    pub fn ui(&mut self, ui: &mut egui::Ui) {
+        if !self.started {
+            self.started = true;
+            self.start();
+        }
+        self.pump();
+        let screen = self.screen;
+        let next = {
+            // `screens` is borrowed beside the shell and backend, not through `Cx`.
+            let App {
+                backend,
+                shell,
+                screens,
+                ..
+            } = self;
+            let mut cx = Cx {
+                shell,
+                backend: backend.as_mut(),
+                next: None,
+            };
+            shell::frame(ui, screen, &mut cx, |ui, cx| screens.show(screen, ui, cx));
+            cx.next
+        };
+        if let Some(next) = next {
+            self.navigate(next);
+        }
+        // Countdowns and the lease bar move with the clock (spec §9 item 3).
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_secs(1));
+    }
+
+    /// Drains every tunnel before the process ends (spec §2.7).
+    pub fn shutdown(&mut self) {
+        self.backend.shutdown();
+    }
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        App::ui(self, ui);
+    }
+
+    fn on_exit(&mut self) {
+        self.shutdown();
+    }
+}

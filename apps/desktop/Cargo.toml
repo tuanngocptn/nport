@@ -1,0 +1,18 @@
+[package]
+name = "nport-desktop"
+version = "3.0.0-dev"
+description = "The NPort desktop app. A thin binary: window and platform glue, the UI lives in nport-ui."
+edition.workspace = true
+rust-version = "1.95"
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+eframe = { workspace = true }
+nport-ui = { workspace = true }

@@ -1,0 +1,81 @@
+{
+  "$comment": [
+    "Backend addresses and whether `crates/core`'s `Backend::parse` accepts them.",
+    "",
+    "Read by that parser's own tests and by `apps/desktop/src/lib/settings-state.test.ts`, whose",
+    "`checkBackend` mirrors it so Settings cannot save a config the CLI then refuses (UI-12). The two",
+    "agreed by hand until defect 162, with different corpora, so a case only one side tested was a case",
+    "neither side compared — which is exactly how the padded value below got through.",
+    "",
+    "HAND-AUTHORED. Generating these from either implementation would make the corpus agree with",
+    "whichever produced it, which is trap 1 in .claude/skills/testing-policy/SKILL.md. `lang-tags.json`",
+    "carries the same warning for the same reason (UI-23).",
+    "",
+    "Empty is not here. The parser is never called with it — an unset `backend` means the built-in",
+    "default, which both sides handle before parsing and neither treats as an address.",
+    "",
+    "`valid` is what `Backend::parse(input)` does, and Rust asserts exactly that. `saves` is for the",
+    "one thing the two sides are *allowed* to differ on: Settings normalises before storing, so a",
+    "value the parser refuses may still be something the field accepts and cleans up. Where `saves` is",
+    "given, `checkBackend` must accept the input and hand the save path that string — and that string",
+    "must itself appear here as a case the parser accepts. That pair is the UI-12 property written",
+    "down: nothing Settings stores can be a config the CLI refuses."
+  ],
+  "cases": [
+    { "input": "https://api.nport.link", "valid": true, "why": "the default backend's shape" },
+    { "input": "http://localhost:8787", "valid": true, "why": "what `pnpm dev` points at" },
+    {
+      "input": "https://example.test/nport/",
+      "valid": true,
+      "why": "a path prefix, which the parser keeps"
+    },
+    { "input": "http://[::1]:8787", "valid": true, "why": "an IPv6 literal with a port" },
+    {
+      "input": "http://[2001:db8::1]",
+      "valid": true,
+      "why": "a bare IPv6 literal takes the scheme's default port"
+    },
+    {
+      "input": "https://[2001:db8::1]/nport",
+      "valid": true,
+      "why": "brackets and a path together"
+    },
+    { "input": "http://host:65535", "valid": true, "why": "the top of the port range" },
+
+    {
+      "input": " https://api.nport.link ",
+      "valid": false,
+      "saves": "https://api.nport.link",
+      "why": "defect 162: the parser does not trim, so padding is part of the scheme. Settings accepts the paste and stores the trimmed form — what it validated"
+    },
+    {
+      "input": "\thttp://localhost:8787\n",
+      "valid": false,
+      "saves": "http://localhost:8787",
+      "why": "a tab and a newline are whitespace too; a value pasted out of a terminal carries them"
+    },
+    {
+      "input": "api.nport.link",
+      "valid": false,
+      "why": "no scheme at all — the likeliest way to get --backend wrong"
+    },
+    { "input": "ftp://api.nport.link", "valid": false, "why": "a scheme the client cannot speak" },
+    { "input": "https://", "valid": false, "why": "a scheme with no authority after it" },
+    { "input": "http://:8787", "valid": false, "why": "a port with no host in front of it" },
+    { "input": "http://host:", "valid": false, "why": "a colon with no port after it" },
+    { "input": "http://host:port", "valid": false, "why": "a port that is not a number" },
+    { "input": "http://host:65536", "valid": false, "why": "one past the top of the port range" },
+    { "input": "http://[::1", "valid": false, "why": "a bracket that is never closed" },
+    {
+      "input": "http://[::1]x",
+      "valid": false,
+      "why": "something other than a port after the closing bracket"
+    },
+    {
+      "input": "http://[::1]:port",
+      "valid": false,
+      "why": "a bracketed host with a port that is not a number"
+    },
+    { "input": "http://[]:80", "valid": false, "why": "brackets with no address inside them" }
+  ]
+}

@@ -1,0 +1,115 @@
+//! The window's only way to reach the world (spec §4): it sends a [`Request`] and drains [`Msg`]s
+//! once a frame. The UI never blocks on network or tunnel work, and never talks to the API itself.
+//!
+//! Two implementations: [`real::Real`] runs `nport_core` on a tokio runtime thread, and [`Fake`]
+//! answers from the old app's stub fixtures, synchronously, so a kittest frame sees the answer.
+
+mod fake;
+mod history;
+pub mod real;
+pub mod stars;
+
+pub use fake::Fake;
+pub use nport_contract::{
+    ErrorCode, MetaResponse, NetworkCapacity, Node, NodeListResponse, NodeStatus,
+};
+pub use nport_core::config::Config;
+pub use nport_core::event::{ShutdownReason, TunnelEvent};
+pub use nport_core::inspector::Exchange;
+pub use real::{Options, Real};
+
+/// A running tunnel as the window sees it. Never a token (spec §7 rule 2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TunnelSummary {
+    pub url: String,
+    pub subdomain: String,
+    /// Epoch ms, server-authoritative: displayed, never enforced.
+    pub expires_at: i64,
+    pub local_port: u16,
+}
+
+/// One History row (spec §4.4). camelCase on disk, so the old app's `<data dir>/history.json` still reads.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Session {
+    pub url: String,
+    pub subdomain: String,
+    pub local_port: u16,
+    pub requests: Option<u64>,
+    /// Epoch ms.
+    pub at: u64,
+}
+
+/// What the window asks for. Each has exactly one answering [`Msg`], except `FinishOnboarding`
+/// (fire-and-forget) and `StartTunnel`, which also produces the tunnel's events.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Request {
+    ListTunnels,
+    StartTunnel {
+        local_port: u16,
+        subdomain: Option<String>,
+    },
+    StopTunnel {
+        subdomain: String,
+    },
+    ServerLimits,
+    NetworkCapacity,
+    ListNodes,
+    NeedsOnboarding,
+    FinishOnboarding,
+    ReadSettings,
+    WriteSettings(Config),
+    ListHistory,
+    /// The GitHub star count: the cached one now if any, a fresh one when it is stale.
+    Stars,
+}
+
+/// What comes back. Errors are registry codes, never prose (spec §4.1).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Msg {
+    Tunnels(Result<Vec<TunnelSummary>, ErrorCode>),
+    Started(Result<TunnelSummary, ErrorCode>),
+    /// `stop_tunnel` failed; success is the tunnel's own `Stopped` event.
+    StopFailed(ErrorCode),
+    Event {
+        subdomain: String,
+        event: TunnelEvent,
+    },
+    Exchange {
+        subdomain: String,
+        exchange: Exchange,
+    },
+    /// `None` when the control plane did not answer: nothing is shown, never a guess.
+    Limits(Option<MetaResponse>),
+    Capacity(Option<NetworkCapacity>),
+    Nodes(Result<NodeListResponse, ErrorCode>),
+    Onboarding(bool),
+    Settings(Result<Config, ErrorCode>),
+    SettingsWritten(Result<(), ErrorCode>),
+    History(Vec<Session>),
+    /// Only ever a real count; unknown sends nothing, so a shown count is never replaced by `—`.
+    Stars(u64),
+}
+
+/// The control plane when the config names none. **Chosen at build time**: `NPORT_DESKTOP_BACKEND`
+/// set while compiling makes a build for another deployment — `pnpm desktop:package:staging` sets it
+/// to staging — and unset it is production's, the same default as the CLI. A URL, not a secret.
+pub const DEFAULT_BACKEND: &str = match option_env!("NPORT_DESKTOP_BACKEND") {
+    Some(url) => url,
+    None => nport_core::api::DEFAULT_BACKEND,
+};
+
+/// The directory the Nodes screen and the meter read when the config names none: the same
+/// deployment as [`DEFAULT_BACKEND`] in a build that overrides it, production's otherwise.
+pub const DEFAULT_DIRECTORY: &str = match option_env!("NPORT_DESKTOP_BACKEND") {
+    Some(url) => url,
+    None => nport_core::discovery::DEFAULT_REGISTRY,
+};
+
+pub trait Backend {
+    fn send(&mut self, request: Request);
+    /// Everything that arrived since the last call, in arrival order.
+    fn poll(&mut self) -> Vec<Msg>;
+    /// Drains every tunnel and releases its lease. Blocks; called once, on exit (spec §2.7).
+    fn shutdown(&mut self) {}
+}

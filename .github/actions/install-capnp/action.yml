@@ -1,0 +1,107 @@
+name: Install the Cap'n Proto compiler
+description: >-
+  `crates/protocol/build.rs` runs capnpc, which shells out to the `capnp` binary. It is not a cargo
+  dependency, so every workflow that builds the protocol crate has to install it per platform.
+
+# Extracted because two workflows need it and the failure when one of them forgets is not obviously
+# about a missing tool: cargo reports "failed to run custom build command for nport-protocol", and
+# the sentence naming capnp is inside the build script's own error several lines further down.
+#
+# **That is exactly the failure this action then produced itself** (defect 69). Chocolatey's community
+# feed answered 503, `choco install` printed "Chocolatey installed 0/0 packages" and **exited 0**, the
+# step was marked successful, and the run died much later in clippy with the build-script error above.
+# An install step that cannot fail is worse than no install step: it moves the error away from its
+# cause, which is the one thing this file exists to stop.
+#
+# So: retry the transient case, then prove the binary is actually there. `capnp --version` is the same
+# invocation `capnpc-rust` makes, so if this passes the build script cannot fail for want of the tool.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+
+        # Already provisioned — the persistent-runner case, and the reason this is at the very top.
+        #
+        # A GitHub-hosted runner starts without capnp every time, so before the two-repository split
+        # this branch was dead code. A self-hosted runner is the opposite: it installs capnp once and
+        # keeps it, and re-running `apt-get` on every job then buys nothing and costs two real
+        # problems. It needs passwordless sudo, which a hardened runner may not have; and two runners
+        # on one machine collide on `/var/lib/dpkg/lock-frontend`, which is a race that will happen
+        # rather than might.
+        #
+        # The check is `command -v`, the same one the loop below uses to decide it succeeded and the
+        # same one the post-loop assertion uses to decide the step passed — so a short-circuit here
+        # cannot be more permissive than running the installer would have been.
+        if command -v capnp >/dev/null 2>&1; then
+          echo "capnp is already installed: $(command -v capnp)"
+          capnp --version
+          exit 0
+        fi
+
+        # **Bounded, because the retry loop below is useless against a hang.** This step hung for
+        # 45 minutes on 2026-08-19 and took a `Codegen drift` job and a `Prove a tunnel` job with it;
+        # neither failed, they simply stopped, and one was eventually killed by concurrency. Three
+        # attempts only help a command that *returns*.
+        #
+        # `DPkg::Lock::Timeout` is the specific cause this file already predicted a few lines up —
+        # two runners on one machine contending for `/var/lib/dpkg/lock-frontend`, where apt's default
+        # is to wait forever. `timeout` is the general backstop for the rest: a slow mirror, a hung
+        # brew, a Chocolatey feed that accepts a connection and never answers.
+        #
+        # `timeout` is absent on a bare macOS runner, so the wrapper degrades to running the command
+        # directly rather than failing on a missing tool — the job-level `timeout-minutes` in the
+        # workflows is the floor under that case.
+        bounded() {
+          if command -v timeout >/dev/null 2>&1; then
+            timeout 300 "$@"
+          else
+            "$@"
+          fi
+        }
+
+        install() {
+          case "${{ runner.os }}" in
+            Linux)
+              # **`install` is tried before `update`, because `update` is the half that breaks.**
+              # Run 32224853056: `apt-get update` hung on `file:/etc/apt/apt-mirrors.txt Mirrorlist`
+              # on all three attempts, burned the whole bounded budget each time, and the job failed
+              # after 16 minutes without ever reaching `install`. Nothing was wrong with the package
+              # — the runner image ships package lists, and `capnproto` installs straight from them.
+              #
+              # So refreshing the index is the fallback rather than the precondition. It still runs
+              # when the cached lists genuinely lack the package, which is the case that needs it,
+              # and a mirror outage no longer decides whether this repository can build.
+              bounded sudo apt-get -o DPkg::Lock::Timeout=120 install -y capnproto \
+                || {
+                  echo "install from the cached lists failed — refreshing the index and retrying"
+                  bounded sudo apt-get -o DPkg::Lock::Timeout=120 update
+                  bounded sudo apt-get -o DPkg::Lock::Timeout=120 install -y capnproto
+                }
+              ;;
+            macOS)   bounded brew install capnp ;;
+            Windows) bounded choco install capnproto --no-progress -y ;;
+          esac
+        }
+
+        # Three attempts with a widening gap. A package feed returning 503 is the transient this
+        # guards; a genuinely missing package fails all three and reports below either way.
+        for attempt in 1 2 3; do
+          if install; then
+            if command -v capnp >/dev/null 2>&1; then break; fi
+            echo "attempt ${attempt}: the installer reported success but no capnp is on PATH"
+          else
+            echo "attempt ${attempt}: the installer failed"
+          fi
+          [ "${attempt}" = 3 ] || sleep $((attempt * 15))
+        done
+
+        # The check that makes the exit code mean something. Deliberately after the loop rather than
+        # inside it, so a run that exhausts its attempts still says *what* is wrong here, where the
+        # log is about capnp, rather than in a build script several minutes later.
+        if ! command -v capnp >/dev/null 2>&1; then
+          echo "::error::capnp is not installed after 3 attempts — crates/protocol's build script will fail."
+          exit 1
+        fi
+        capnp --version

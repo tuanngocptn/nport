@@ -1,0 +1,253 @@
+//! A backend that answers from the old app's `nport/main:apps/desktop/scripts/stub.mjs` fixtures (spec §6.3), synchronously.
+//!
+//! Cloneable: a test keeps one handle to inject events and read what the window asked for, and the
+//! app owns the other.
+
+use std::sync::{Arc, Mutex, MutexGuard};
+
+use nport_contract::NodeStatus;
+
+use super::{
+    Backend, Config, ErrorCode, MetaResponse, Msg, NetworkCapacity, Node, NodeListResponse,
+    Request, Session, TunnelEvent, TunnelSummary,
+};
+
+#[derive(Debug, Clone)]
+pub struct FakeState {
+    pub limits: Option<MetaResponse>,
+    pub capacity: Option<NetworkCapacity>,
+    /// `Err` makes the directory unreachable.
+    pub nodes: Result<NodeListResponse, ErrorCode>,
+    pub onboarding: bool,
+    pub settings: Config,
+    pub history: Vec<Session>,
+    /// `None` answers nothing, as an unreachable GitHub does.
+    pub stars: Option<u64>,
+    pub tunnels: Vec<TunnelSummary>,
+    /// Ports that fail to start with this code, as a closed local port would.
+    pub refuse: Vec<(u16, ErrorCode)>,
+    /// Every request the window sent, in order.
+    pub sent: Vec<Request>,
+    pub inbox: Vec<Msg>,
+    pub shut_down: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct Fake(Arc<Mutex<FakeState>>);
+
+pub const DOMAIN: &str = "nport.link";
+
+impl Default for Fake {
+    fn default() -> Self {
+        Fake::new()
+    }
+}
+
+impl Fake {
+    /// The stub fixtures: three slots, four-hour leases, two nodes online out of three listed.
+    pub fn new() -> Fake {
+        Fake(Arc::new(Mutex::new(FakeState {
+            limits: Some(limits()),
+            capacity: Some(NetworkCapacity {
+                nodes_online: 2,
+                active_tunnels: 47,
+                max_active_tunnels: 380,
+            }),
+            nodes: Ok(nodes()),
+            onboarding: false,
+            settings: Config::default(),
+            history: Vec::new(),
+            stars: None,
+            tunnels: Vec::new(),
+            refuse: Vec::new(),
+            sent: Vec::new(),
+            inbox: Vec::new(),
+            shut_down: false,
+        })))
+    }
+
+    /// The shared state, to arrange a test or inspect what happened.
+    pub fn state(&self) -> MutexGuard<'_, FakeState> {
+        // A poisoned lock means a test already panicked; recovering keeps its message the one shown.
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Delivers `msg` on the window's next poll.
+    pub fn push(&self, msg: Msg) {
+        self.state().inbox.push(msg);
+    }
+
+    /// Brings `subdomain` to four connections at `colo`, as the stub's `__seed` did.
+    pub fn connect_all(&self, subdomain: &str, colo: &str) {
+        for index in 0..4 {
+            self.push(Msg::Event {
+                subdomain: subdomain.to_owned(),
+                event: TunnelEvent::ConnectionUp {
+                    index,
+                    colo: colo.to_owned(),
+                },
+            });
+        }
+    }
+}
+
+fn limits() -> MetaResponse {
+    MetaResponse {
+        active_tunnels: None,
+        domain: Some(DOMAIN.to_owned()),
+        heartbeat_interval_ms: 30_000,
+        max_active_tunnels: None,
+        max_concurrent_per_source: 3,
+        max_creates_per_hour_per_source: 30,
+        min_client_version: "3.0.0-dev".to_owned(),
+        pow_difficulty: 0,
+        tunnel_duration_ms: 14_400_000,
+    }
+}
+
+fn node(
+    id: &str,
+    url: &str,
+    region: &str,
+    status: NodeStatus,
+    counts: Option<(u64, u64)>,
+    version: &str,
+) -> Node {
+    Node {
+        active_tunnels: counts.map(|c| c.0),
+        domain: DOMAIN.to_owned(),
+        id: id.to_owned(),
+        last_seen_at: 0,
+        max_active_tunnels: counts.map(|c| c.1),
+        region: Some(region.to_owned()),
+        status,
+        url: url.to_owned(),
+        version: version.to_owned(),
+    }
+}
+
+fn nodes() -> NodeListResponse {
+    NodeListResponse {
+        network: Some(NetworkCapacity {
+            nodes_online: 2,
+            active_tunnels: 47,
+            max_active_tunnels: 380,
+        }),
+        nodes: vec![
+            node(
+                "hk1",
+                "https://api.nport.link",
+                "apac",
+                NodeStatus::Up,
+                Some((41, 190)),
+                "3.0.0",
+            ),
+            node(
+                "fra1",
+                "https://api.fra.nport.link",
+                "eu",
+                NodeStatus::Degraded,
+                Some((6, 190)),
+                "3.0.0",
+            ),
+            node(
+                "syd1",
+                "https://api.syd.nport.link",
+                "apac",
+                NodeStatus::Down,
+                None,
+                "2.9.0",
+            ),
+        ],
+        refresh_after_ms: 300_000,
+    }
+}
+
+impl Backend for Fake {
+    fn send(&mut self, request: Request) {
+        let mut s = self.state();
+        s.sent.push(request.clone());
+        let reply = match request {
+            Request::ListTunnels => Msg::Tunnels(Ok(s.tunnels.clone())),
+            Request::StartTunnel {
+                local_port,
+                subdomain,
+            } => {
+                if let Some((_, code)) = s.refuse.iter().find(|(p, _)| *p == local_port) {
+                    Msg::Started(Err(*code))
+                } else {
+                    let subdomain = subdomain.map_or_else(
+                        || format!("tunnel-{}", s.sent.len()),
+                        |x| x.trim().to_lowercase(),
+                    );
+                    let summary = TunnelSummary {
+                        url: format!("https://{subdomain}.{DOMAIN}"),
+                        subdomain: subdomain.clone(),
+                        expires_at: now_ms() + 14_400_000,
+                        local_port,
+                    };
+                    s.tunnels.retain(|t| t.subdomain != subdomain);
+                    s.tunnels.push(summary.clone());
+                    s.inbox.push(Msg::Event {
+                        subdomain: subdomain.clone(),
+                        event: TunnelEvent::Provisioned {
+                            url: summary.url.clone(),
+                            subdomain,
+                            expires_at: summary.expires_at,
+                        },
+                    });
+                    Msg::Started(Ok(summary))
+                }
+            }
+            Request::StopTunnel { subdomain } => {
+                if s.tunnels.iter().any(|t| t.subdomain == subdomain) {
+                    s.tunnels.retain(|t| t.subdomain != subdomain);
+                    Msg::Event {
+                        subdomain,
+                        event: TunnelEvent::Stopped { drained: true },
+                    }
+                } else {
+                    Msg::StopFailed(ErrorCode::TunnelNotFound)
+                }
+            }
+            Request::ServerLimits => Msg::Limits(s.limits.clone()),
+            Request::NetworkCapacity => Msg::Capacity(s.capacity.clone()),
+            Request::ListNodes => Msg::Nodes(s.nodes.clone()),
+            Request::NeedsOnboarding => Msg::Onboarding(s.onboarding),
+            Request::FinishOnboarding => {
+                s.onboarding = false;
+                return;
+            }
+            Request::ReadSettings => Msg::Settings(Ok(s.settings.clone())),
+            Request::WriteSettings(config) => {
+                s.settings = config;
+                Msg::SettingsWritten(Ok(()))
+            }
+            Request::ListHistory => Msg::History(s.history.clone()),
+            Request::Stars => match s.stars {
+                Some(count) => Msg::Stars(count),
+                None => return,
+            },
+        };
+        s.inbox.push(reply);
+    }
+
+    fn poll(&mut self) -> Vec<Msg> {
+        std::mem::take(&mut self.state().inbox)
+    }
+
+    fn shutdown(&mut self) {
+        let mut s = self.state();
+        s.shut_down = true;
+        s.tunnels.clear();
+    }
+}
+
+pub fn now_ms() -> i64 {
+    let since = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default();
+    i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
+}

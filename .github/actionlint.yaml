@@ -1,0 +1,17 @@
+# actionlint configuration.
+#
+# Without this, `runs-on: [self-hosted, panda]` is reported as an unknown label on every workflow
+# that targets the self-hosted runners — actionlint knows GitHub's hosted images and has no way to
+# learn a custom label. One unfixable warning is how a linter stops being read.
+#
+# `panda-alpha` and `panda-beta` pin a single machine and nothing in the tree uses them today. They
+# are listed because the runners genuinely carry those labels, so reaching for one is a legitimate
+# thing to do — usually to keep a job on the box with a warm `CARGO_TARGET_DIR` — and it should not
+# have to come with a config change.
+#
+# `docs/CI.md` § Self-hosted notes; the runners themselves are registered to this repository only.
+self-hosted-runner:
+  labels:
+    - panda
+    - panda-alpha
+    - panda-beta

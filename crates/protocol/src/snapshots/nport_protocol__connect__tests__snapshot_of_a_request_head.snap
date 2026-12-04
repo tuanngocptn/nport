@@ -1,0 +1,9 @@
+---
+source: crates/protocol/src/connect.rs
+expression: "request_head(&request, &[], Some(17))"
+---
+POST /api/items?page=2 HTTP/1.1
+host: myapp.nport.link
+Accept: application/json
+Cookie: session=abc
+content-length: 17

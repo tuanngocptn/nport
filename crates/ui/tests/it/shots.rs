@@ -1,0 +1,231 @@
+//! The screenshot pass (spec §6.2 shots, seeded like `nport/main:apps/desktop/scripts/screens.mjs`):
+//! every screen in dark and light, then Settings, Tunnels, Inspector and History in vi and es.
+//! Ignored by default — it renders through wgpu and writes PNGs to look at, not to compare:
+//!
+//! ```text
+//! cargo test -p nport-ui --test it shots -- --ignored
+//! ```
+//!
+//! Files land in `target/tmp/desktop-shots/`.
+
+use std::path::PathBuf;
+use std::time::{Duration, SystemTime};
+
+use egui::Theme;
+use egui_kittest::Harness;
+use nport_core::inspector::{BodyPreview, Exchange};
+use nport_ui::backend::{Config, Fake, Msg, Session, TunnelSummary};
+use nport_ui::format::now_ms;
+use nport_ui::i18n::Lang;
+use nport_ui::theme::{self, fonts::FontSource};
+use nport_ui::{App, Screen};
+
+const HOUR: i64 = 3_600_000;
+
+fn seeded() -> Fake {
+    let fake = Fake::new();
+    let now = now_ms();
+    {
+        let mut s = fake.state();
+        s.settings = Config {
+            backend: Some("https://api.nport.link".into()),
+            lang: Some("en".into()),
+            ..Config::default()
+        };
+        let session = |sub: &str, port, requests, ago: i64| Session {
+            url: format!("https://{sub}.nport.link"),
+            subdomain: sub.into(),
+            local_port: port,
+            requests,
+            at: u64::try_from(now - ago).unwrap_or(0),
+        };
+        s.stars = Some(777);
+        s.history = vec![
+            session("northloop", 3000, None, 2_000),
+            session("webhooks-dev", 5173, None, 9_000),
+            session("ui-lab", 3000, Some(1_204), 26 * HOUR),
+            session("admin-preview", 8000, Some(63), 11 * 24 * HOUR),
+            session("demo-acme", 3000, Some(2_881), 14 * 24 * HOUR),
+            session("user-4471", 8080, Some(12), 15 * 24 * HOUR),
+        ];
+    }
+    for (sub, port, left) in [("northloop", 3000, 3.2), ("webhooks-dev", 5173, 1.1)] {
+        let summary = TunnelSummary {
+            url: format!("https://{sub}.nport.link"),
+            subdomain: sub.into(),
+            expires_at: now + (left * HOUR as f64) as i64,
+            local_port: port,
+        };
+        fake.state().tunnels.push(summary.clone());
+        fake.push(Msg::Started(Ok(summary)));
+        fake.connect_all(sub, "fra05");
+    }
+    let json = |s: &str| BodyPreview {
+        bytes: s.as_bytes().to_vec(),
+        total: s.len() as u64,
+    };
+    let header = |n: &str, v: &str| (n.to_owned(), v.to_owned());
+    let exchange = |id, method: &str, path: &str, status, ms, body: BodyPreview| Exchange {
+        id,
+        at: SystemTime::now(),
+        duration: Duration::from_millis(ms),
+        method: method.into(),
+        url: format!("https://northloop.nport.link{path}"),
+        status: Some(status),
+        response_body: body,
+        ..Exchange::default()
+    };
+    let mut stripe = exchange(
+        9,
+        "POST",
+        "/api/webhooks/stripe",
+        200,
+        38,
+        json(r#"{"received":true}"#),
+    );
+    stripe.request_body = json(r#"{"id":"evt_1","type":"invoice.paid","livemode":0}"#);
+    stripe.request_headers = vec![
+        header("content-type", "application/json"),
+        header("stripe-signature", "t=1,v1=…"),
+    ];
+    stripe.response_headers = vec![
+        header("content-type", "application/json"),
+        header("x-powered-by", "Express"),
+    ];
+    let mut users = exchange(
+        8,
+        "GET",
+        "/api/users?page=2",
+        200,
+        12,
+        BodyPreview {
+            bytes: Vec::new(),
+            total: 1_204,
+        },
+    );
+    users.response_headers = vec![header("content-type", "application/json")];
+    for e in [
+        exchange(6, "GET", "/assets/app.css", 304, 3, BodyPreview::default()),
+        exchange(
+            7,
+            "DELETE",
+            "/api/sessions/abc",
+            500,
+            512,
+            BodyPreview::default(),
+        ),
+        users,
+        stripe,
+    ] {
+        fake.push(Msg::Exchange {
+            subdomain: "northloop".into(),
+            exchange: e,
+        });
+    }
+    fake
+}
+
+fn out_dir() -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("desktop-shots");
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn save(h: &mut Harness<'_, App>, name: &str) {
+    let image = h.render().unwrap();
+    let path = out_dir().join(format!("{name}.png"));
+    let file = std::fs::File::create(&path).unwrap();
+    let mut encoder =
+        png::Encoder::new(std::io::BufWriter::new(file), image.width(), image.height());
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder
+        .write_header()
+        .unwrap()
+        .write_image_data(image.as_raw())
+        .unwrap();
+}
+
+fn harness(theme: Theme, fake: &Fake) -> Harness<'static, App> {
+    let mut h = Harness::builder()
+        .with_size([1200.0, 756.0])
+        .with_pixels_per_point(2.0)
+        .with_theme(theme)
+        .wgpu()
+        .with_context_setup(|ctx| {
+            theme::install(ctx, &FontSource::bundled());
+            theme::set_reduced_motion(ctx, true);
+        })
+        .build_ui_state(
+            |ui, app: &mut App| app.ui(ui),
+            App::new(Box::new(fake.clone())),
+        );
+    h.run_steps(6);
+    h
+}
+
+fn open(h: &mut Harness<'_, App>, screen: Screen) {
+    h.state_mut().navigate(screen);
+    h.run_steps(6);
+}
+
+#[test]
+#[ignore = "renders through wgpu and writes PNGs; run on demand"]
+fn shots() {
+    let all = [
+        Screen::Tunnels,
+        Screen::NewTunnel,
+        Screen::Inspector,
+        Screen::Nodes,
+        Screen::History,
+        Screen::Settings,
+    ];
+    for (theme, name) in [(Theme::Dark, "dark"), (Theme::Light, "light")] {
+        let mut h = harness(theme, &seeded());
+        for screen in all {
+            open(&mut h, screen);
+            save(&mut h, &format!("{}-{name}", screen.id()));
+        }
+    }
+    let fake = seeded();
+    let mut h = harness(Theme::Dark, &fake);
+    for lang in [Lang::Vi, Lang::Es] {
+        // The language is the config's (D10): Settings re-reads it on open.
+        fake.state().settings.lang = Some(lang.tag().into());
+        h.state_mut().shell.lang = lang;
+        for screen in [
+            Screen::Settings,
+            Screen::Tunnels,
+            Screen::Inspector,
+            Screen::History,
+        ] {
+            open(&mut h, screen);
+            save(&mut h, &format!("{}-dark-{}", screen.id(), lang.tag()));
+        }
+    }
+    // A refused start, so the error card's sentence is looked at in every language (D18).
+    for lang in Lang::ALL {
+        let fake = Fake::new();
+        fake.state()
+            .refuse
+            .push((3000, nport_ui::backend::ErrorCode::LocalPortClosed));
+        let mut h = harness(Theme::Dark, &fake);
+        h.state_mut().shell.lang = lang;
+        open(&mut h, Screen::NewTunnel);
+        crate::click(&mut h, "action:start-tunnel");
+        save(&mut h, &format!("new-tunnel-error-dark-{}", lang.tag()));
+    }
+    let fake = Fake::new();
+    fake.state().onboarding = true;
+    let mut h = Harness::builder()
+        .with_size([1200.0, 756.0])
+        .with_pixels_per_point(2.0)
+        .wgpu()
+        .with_context_setup(|ctx| {
+            theme::install(ctx, &FontSource::bundled());
+            theme::set_reduced_motion(ctx, true);
+        })
+        .build_ui_state(|ui, app: &mut App| app.ui(ui), App::new(Box::new(fake)));
+    h.run_steps(6);
+    save(&mut h, "onboarding-dark");
+}

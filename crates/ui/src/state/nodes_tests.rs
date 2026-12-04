@@ -1,0 +1,97 @@
+use super::*;
+use crate::backend::Node;
+
+fn directory(n: usize) -> NodeListResponse {
+    NodeListResponse {
+        network: None,
+        nodes: (0..n)
+            .map(|i| Node {
+                active_tunnels: None,
+                domain: "nport.link".into(),
+                id: format!("n{i}"),
+                last_seen_at: 0,
+                max_active_tunnels: None,
+                region: None,
+                status: NodeStatus::Up,
+                url: "https://api.nport.link".into(),
+                version: "3.0.0".into(),
+            })
+            .collect(),
+        refresh_after_ms: 0,
+    }
+}
+
+#[test]
+fn reports_unreachable_not_empty_when_the_call_failed_and_left_an_empty_directory() {
+    assert_eq!(
+        directory_state(Some(&directory(0)), true),
+        DirectoryState::Unreachable
+    );
+}
+
+#[test]
+fn reports_empty_when_the_registry_answered_with_nothing_listed() {
+    assert_eq!(
+        directory_state(Some(&directory(0)), false),
+        DirectoryState::Empty
+    );
+}
+
+#[test]
+fn reports_loading_only_before_the_first_answer() {
+    assert_eq!(directory_state(None, false), DirectoryState::Loading);
+}
+
+#[test]
+fn reports_unreachable_even_when_a_previous_answer_left_nodes_in_hand() {
+    assert_eq!(
+        directory_state(Some(&directory(2)), true),
+        DirectoryState::Unreachable
+    );
+}
+
+#[test]
+fn reports_the_list_when_there_is_one() {
+    assert_eq!(
+        directory_state(Some(&directory(2)), false),
+        DirectoryState::Listed
+    );
+}
+
+#[test]
+fn gives_each_empty_state_its_own_sentence_and_a_list_none() {
+    let loading = DirectoryState::Loading.message();
+    let unreachable = DirectoryState::Unreachable.message();
+    let empty = DirectoryState::Empty.message();
+    assert!(loading.is_some() && unreachable.is_some() && empty.is_some());
+    assert_ne!(loading, unreachable);
+    assert_ne!(loading, empty);
+    assert_ne!(unreachable, empty);
+    assert_eq!(DirectoryState::Listed.message(), None);
+}
+
+#[test]
+fn slots_available_is_the_headroom_never_negative_and_unknown_is_none() {
+    let cap = |active, max| NetworkCapacity {
+        active_tunnels: active,
+        max_active_tunnels: max,
+        nodes_online: 2,
+    };
+    assert_eq!(slots_available(Some(&cap(47, 380))), Some(333));
+    assert_eq!(slots_available(Some(&cap(400, 380))), Some(0));
+    assert_eq!(slots_available(None), None);
+}
+
+#[test]
+fn a_down_node_is_offline_even_when_preferred() {
+    assert_eq!(node_action(NodeStatus::Down, true), NodeAction::Offline);
+    assert_eq!(node_action(NodeStatus::Down, false), NodeAction::Offline);
+}
+
+#[test]
+fn a_reachable_node_offers_prefer_or_shows_preferred() {
+    assert_eq!(node_action(NodeStatus::Up, false), NodeAction::Prefer);
+    assert_eq!(node_action(NodeStatus::Degraded, false), NodeAction::Prefer);
+    assert_eq!(node_action(NodeStatus::Up, true), NodeAction::Preferred);
+    assert_eq!(NodeAction::Preferred.key(), Key::UnpreferNode);
+}

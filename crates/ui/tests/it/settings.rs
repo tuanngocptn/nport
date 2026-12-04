@@ -1,0 +1,148 @@
+use egui::accesskit::Toggled;
+use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
+use nport_ui::App;
+use nport_ui::backend::{Config, Fake, Request};
+use nport_ui::i18n::Lang;
+use nport_ui::state::settings::Rejection;
+
+use crate::{click, harness, id, settle, window_text};
+
+fn opened(fake: &Fake) -> Harness<'static, App> {
+    let mut h = harness(fake);
+    click(&mut h, "screen:settings");
+    h
+}
+
+/// Types `text` at the end of `field`, then tabs out of it (the blur that saves).
+fn type_then_blur(h: &mut Harness<'static, App>, field: &str, text: &str) {
+    h.get(id(field)).focus();
+    settle(h);
+    h.get(id(field)).type_text(text);
+    settle(h);
+    h.key_press(egui::Key::Tab);
+    settle(h);
+}
+
+fn writes(fake: &Fake) -> usize {
+    fake.state()
+        .sent
+        .iter()
+        .filter(|r| matches!(r, Request::WriteSettings(_)))
+        .count()
+}
+
+fn choose_language(h: &mut Harness<'static, App>, label: &str) {
+    h.get_by_label(label).scroll_to_me();
+    settle(h);
+    h.get_by_label(label).click();
+    settle(h);
+}
+
+#[test]
+fn the_fields_show_the_saved_addresses() {
+    let fake = Fake::new();
+    fake.state().settings = Config {
+        backend: Some("http://localhost:8787".into()),
+        registry: Some("https://registry.example.test".into()),
+        ..Config::default()
+    };
+    let h = opened(&fake);
+    assert_eq!(
+        h.get(id("backend")).value().as_deref(),
+        Some("http://localhost:8787")
+    );
+    assert_eq!(
+        h.get(id("registry")).value().as_deref(),
+        Some("https://registry.example.test")
+    );
+    assert!(window_text(&h).len() > 200, "{}", window_text(&h));
+    // Inert, not deleted: the three preference switches are drawn and cannot be used.
+    for title in [
+        "Launch at login",
+        "Keep the menu bar icon",
+        "Notify before auto-cleanup",
+    ] {
+        let switch = h
+            .get_all_by_label_contains(title)
+            .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Switch);
+        assert!(
+            switch.is_some_and(|n| n.accesskit_node().is_disabled()),
+            "{title}"
+        );
+    }
+}
+
+#[test]
+fn a_valid_backend_is_saved_trimmed_on_blur_keeping_every_other_key() {
+    let fake = Fake::new();
+    fake.state().settings = Config {
+        node: Some("hk1".into()),
+        lang: Some("en".into()),
+        ..Config::default()
+    };
+    let mut h = opened(&fake);
+    assert_eq!(writes(&fake), 0);
+    type_then_blur(&mut h, "backend", " http://localhost:8787 ");
+    let saved = fake.state().settings.clone();
+    assert_eq!(saved.backend.as_deref(), Some("http://localhost:8787"));
+    assert_eq!(saved.node.as_deref(), Some("hk1"));
+    assert_eq!(saved.lang.as_deref(), Some("en"));
+    h.get_by_label("Saved");
+}
+
+#[test]
+fn an_invalid_backend_shows_why_and_is_never_written_even_by_a_language_change() {
+    let fake = Fake::new();
+    let mut h = opened(&fake);
+    type_then_blur(&mut h, "backend", "localhost:8787");
+    h.get_by_label(&format!("{} — not saved", Rejection::NoScheme.reason()));
+    assert_eq!(writes(&fake), 0);
+
+    choose_language(&mut h, "Español");
+    assert_eq!(writes(&fake), 1);
+    let saved = fake.state().settings.clone();
+    assert_eq!(saved.lang.as_deref(), Some("es"));
+    assert_eq!(saved.backend, None, "D9: only validated values are written");
+}
+
+#[test]
+fn the_language_switch_rerenders_the_window_and_saves_lang() {
+    let fake = Fake::new();
+    fake.state().settings.backend = Some("http://localhost:8787".into());
+    let mut h = opened(&fake);
+    choose_language(&mut h, "Tiếng Việt");
+    assert_eq!(h.state().shell.lang, Lang::Vi);
+    // A support pill and the save status, both in Vietnamese now.
+    h.get_by_label("Báo lỗi");
+    h.get_by_label("Đã lưu");
+    let saved = fake.state().settings.clone();
+    assert_eq!(saved.lang.as_deref(), Some("vi"));
+    assert_eq!(saved.backend.as_deref(), Some("http://localhost:8787"));
+}
+
+#[test]
+fn a_regional_tag_highlights_its_language() {
+    let fake = Fake::new();
+    fake.state().settings.lang = Some("vi-VN".into());
+    let h = opened(&fake);
+    let on = |label: &str| h.get_by_label(label).accesskit_node().toggled() == Some(Toggled::True);
+    assert!(on("Tiếng Việt"));
+    assert!(!on("English"));
+}
+
+#[test]
+fn the_attribution_names_cloudflare_and_the_author_and_never_a_licence() {
+    let fake = Fake::new();
+    let h = opened(&fake);
+    let text = window_text(&h);
+    for want in [
+        "Powered by Cloudflare",
+        "Free forever",
+        "Created by Nick — Ngoc Pham",
+        "Made with ❤️ in Vietnam",
+    ] {
+        assert!(text.contains(want), "{want:?} in {text}");
+    }
+    assert!(!text.contains("MIT licensed"));
+}

@@ -1,0 +1,153 @@
+use egui_kittest::kittest::Queryable;
+use nport_ui::backend::{Fake, Request};
+use nport_ui::{App, Screen};
+
+use crate::{click, harness, id, settle};
+
+#[test]
+fn startup_asks_for_settings_onboarding_tunnels_and_each_number_once() {
+    let fake = Fake::new();
+    let _h = harness(&fake);
+    let sent = fake.state().sent.clone();
+    for request in [
+        Request::ReadSettings,
+        Request::NeedsOnboarding,
+        Request::ListTunnels,
+        Request::ServerLimits,
+        Request::NetworkCapacity,
+        Request::Stars,
+    ] {
+        assert_eq!(
+            sent.iter().filter(|r| **r == request).count(),
+            1,
+            "{request:?} in {sent:?}"
+        );
+    }
+}
+
+#[test]
+fn every_nav_row_opens_its_screen() {
+    let fake = Fake::new();
+    let mut h = harness(&fake);
+    for screen in Screen::NAV {
+        click(&mut h, &format!("screen:{}", screen.id()));
+        assert_eq!(h.state().screen, screen);
+    }
+}
+
+#[test]
+fn the_new_tunnel_button_opens_new_tunnel() {
+    let fake = Fake::new();
+    let mut h = harness(&fake);
+    h.get_by_label("New Tunnel").click();
+    settle(&mut h);
+    assert_eq!(h.state().screen, Screen::NewTunnel);
+}
+
+#[test]
+fn exactly_tunnels_inspector_and_nodes_carry_a_count() {
+    let fake = Fake::new();
+    let h = harness(&fake);
+    for screen in [Screen::Tunnels, Screen::Inspector, Screen::Nodes] {
+        let hook = format!("nav-count:{}", screen.id());
+        let count = h.get(id(&hook));
+        assert!(!count.value().unwrap_or_default().is_empty(), "{screen:?}");
+    }
+    for screen in [Screen::History, Screen::Settings] {
+        let hook = format!("nav-count:{}", screen.id());
+        assert!(h.query(id(&hook)).is_none(), "{screen:?}");
+    }
+    assert_eq!(h.get(id("nav-count:nodes")).value().as_deref(), Some("2"));
+}
+
+#[test]
+fn unknown_network_capacity_is_a_dash_never_zero() {
+    let fake = Fake::new();
+    fake.state().capacity = None;
+    let h = harness(&fake);
+    assert_eq!(h.get(id("nav-count:nodes")).value().as_deref(), Some("—"));
+    // Nodes online, the meter's value and the update status: three dashes, no zeros.
+    assert!(h.get_all_by_label("—").count() >= 3);
+    assert!(h.query_by_label("0 of 0").is_none());
+}
+
+#[test]
+fn the_sidebar_meter_shows_the_networks_headroom() {
+    let fake = Fake::new();
+    let h = harness(&fake);
+    // The heading, and the meter it labels.
+    assert_eq!(h.get_all_by_label("Network capacity").count(), 2);
+    h.get_by_label("47 of 380");
+}
+
+#[test]
+fn onboarding_shows_when_needed_and_skip_dismisses_it_for_good() {
+    let fake = Fake::new();
+    fake.state().onboarding = true;
+    let mut h = harness(&fake);
+    h.get(id("onboarding:overlay"));
+    click(&mut h, "onboarding:skip");
+    assert!(h.query(id("onboarding:overlay")).is_none());
+    assert!(fake.state().sent.contains(&Request::FinishOnboarding));
+    assert!(!fake.state().onboarding);
+}
+
+#[test]
+fn onboarding_is_absent_when_not_needed() {
+    let fake = Fake::new();
+    let h = harness(&fake);
+    assert!(h.query(id("onboarding:overlay")).is_none());
+}
+
+#[test]
+fn a_tunnel_reaching_four_connections_is_counted_live() {
+    let fake = Fake::new();
+    let mut h = harness(&fake);
+    h.get_by_label("0 live");
+    h.state_mut().shell.reopening = None;
+    fake.push(nport_ui::backend::Msg::Started(Ok(
+        nport_ui::backend::TunnelSummary {
+            url: "https://myapp.nport.link".into(),
+            subdomain: "myapp".into(),
+            expires_at: 0,
+            local_port: 3000,
+        },
+    )));
+    fake.connect_all("myapp", "fra05");
+    settle(&mut h);
+    h.get_by_label("1 live");
+    assert_eq!(h.get(id("nav-count:tunnels")).value().as_deref(), Some("1"));
+}
+
+#[test]
+fn quitting_drains_the_backend() {
+    let fake = Fake::new();
+    let h = harness(&fake);
+    let mut app: App = h.into_state();
+    eframe::App::on_exit(&mut app);
+    assert!(fake.state().shut_down);
+}
+
+#[test]
+fn the_window_is_opaque_and_starts_at_the_old_size() {
+    let viewport = nport_ui::viewport(None);
+    assert_eq!(viewport.transparent, Some(false));
+    assert_eq!(viewport.inner_size, Some(egui::vec2(1200.0, 756.0)));
+    assert_eq!(viewport.min_inner_size, Some(egui::vec2(720.0, 480.0)));
+}
+
+#[test]
+fn the_star_count_shows_once_known_and_is_a_dash_until_then() {
+    let fake = Fake::new();
+    let mut h = harness(&fake);
+    assert!(h.query_by_label("Star NPort on GitHub —").is_some());
+    fake.push(nport_ui::backend::Msg::Stars(1204));
+    settle(&mut h);
+    assert!(h.query_by_label("Star NPort on GitHub 1,204").is_some());
+    click(&mut h, "screen:settings");
+    let text = crate::window_text(&h);
+    assert!(
+        text.contains("Star on GitHub 1,204"),
+        "the Settings pill too: {text}"
+    );
+}

@@ -1,0 +1,253 @@
+{
+  "$comment": "Shared normalization and validation cases. Exercised by packages/contract/src/subdomain.test.ts AND by crates/contract/src/subdomain.rs's tests, so the two implementations cannot disagree. Add a case here first, then make both sides pass. Cases in `normalize`, `valid` and `invalid` use the default zone suffix; `normalizeInZone` carries a per-case suffix, because every node has its own domain (ADR-0031). docs/ARCHITECTURE.md \u00a77.",
+  "normalize": [
+    {
+      "input": "myapp",
+      "output": "myapp",
+      "why": "already canonical"
+    },
+    {
+      "input": "  myapp  ",
+      "output": "myapp",
+      "why": "surrounding whitespace"
+    },
+    {
+      "input": "MyApp",
+      "output": "myapp",
+      "why": "case"
+    },
+    {
+      "input": "MYAPP",
+      "output": "myapp",
+      "why": "all caps"
+    },
+    {
+      "input": "myapp.nport.link",
+      "output": "myapp",
+      "why": "people paste the whole hostname out of their terminal"
+    },
+    {
+      "input": "MyApp.NPort.Link",
+      "output": "myapp",
+      "why": "suffix stripping must run after lowercasing, or the comparison misses"
+    },
+    {
+      "input": "myapp.nport.link.",
+      "output": "myapp",
+      "why": "a trailing dot is a legal FQDN and meaningless here"
+    },
+    {
+      "input": "\uff4d\uff59\uff41\uff50\uff50",
+      "output": "myapp",
+      "why": "NFKC folds full-width forms; without it this is a visually identical second claim"
+    },
+    {
+      "input": "myapp.nport.link.nport.link",
+      "output": "myapp",
+      "why": "repeated suffix, from pasting twice"
+    },
+    {
+      "input": "myapp.nport.link..nport.link..",
+      "output": "myapp",
+      "why": "stripping one suffix exposes a dot that the next strip needs gone, so the dot trim has to run INSIDE the suffix loop rather than once before it. Moved here from subdomain.test.ts, where only one of the two languages could see it: the Rust mirror passed every shared case with the trim hoisted out of the loop, and this is the input that fails"
+    },
+    {
+      "input": "myapp .nport.link",
+      "output": "myapp",
+      "why": "whitespace behind the zone suffix - exposed only once the suffix is stripped, so the trim at the top of the function never saw it (defect 149)"
+    },
+    {
+      "input": "myapp .",
+      "output": "myapp",
+      "why": "the same, behind a trailing dot rather than a suffix"
+    },
+    {
+      "input": "\u00a1\u000b.",
+      "output": "\u00a1",
+      "why": "proptest shrank the idempotence failure to this: a vertical tab behind a dot. Not a claimable name - the point is that normalizing twice gave two answers"
+    }
+  ],
+  "valid": [
+    {
+      "input": "myapp",
+      "why": "the ordinary case"
+    },
+    {
+      "input": "abc",
+      "why": "exactly the minimum length"
+    },
+    {
+      "input": "a1b",
+      "why": "digits are allowed"
+    },
+    {
+      "input": "my-app",
+      "why": "an interior hyphen"
+    },
+    {
+      "input": "my-long-app-name-2",
+      "why": "several hyphens and a trailing digit"
+    },
+    {
+      "input": "123",
+      "why": "all digits is a legal DNS label"
+    },
+    {
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "why": "exactly 63 characters, the DNS label limit"
+    }
+  ],
+  "invalid": [
+    {
+      "input": "",
+      "reason": "empty",
+      "why": "nothing supplied"
+    },
+    {
+      "input": "   ",
+      "reason": "empty",
+      "why": "whitespace normalizes to nothing"
+    },
+    {
+      "input": "ab",
+      "reason": "too-short",
+      "why": "one under the minimum"
+    },
+    {
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "reason": "too-long",
+      "why": "64 characters, one over the DNS label limit"
+    },
+    {
+      "input": "-myapp",
+      "reason": "leading-or-trailing-hyphen",
+      "why": "not a legal DNS label, and reported specifically rather than as a charset error"
+    },
+    {
+      "input": "myapp-",
+      "reason": "leading-or-trailing-hyphen",
+      "why": "trailing hyphen"
+    },
+    {
+      "input": "my_app",
+      "reason": "invalid-characters",
+      "why": "underscore is legal in some DNS contexts but not in a browser-visible hostname"
+    },
+    {
+      "input": "a.b.c",
+      "reason": "invalid-characters",
+      "why": "v2 accepted this and interpolated it straight into a hostname"
+    },
+    {
+      "input": "*",
+      "reason": "too-short",
+      "why": "v2 accepted a wildcard; caught by length here, which is enough"
+    },
+    {
+      "input": "my&app",
+      "reason": "invalid-characters",
+      "why": "v2 interpolated this unencoded into a Cloudflare API query string"
+    },
+    {
+      "input": "my#app",
+      "reason": "invalid-characters",
+      "why": "same class of injection as the ampersand"
+    },
+    {
+      "input": "my app",
+      "reason": "invalid-characters",
+      "why": "interior space"
+    },
+    {
+      "input": "my/app",
+      "reason": "invalid-characters",
+      "why": "a path separator would break the URL"
+    },
+    {
+      "input": "xn--80ak6aa92e",
+      "reason": "double-hyphen-prefix",
+      "why": "an IDN A-label; caught by the positions-3-4 rule, which also covers ab--cd"
+    },
+    {
+      "input": "ab--cd",
+      "reason": "double-hyphen-prefix",
+      "why": "positions 3\u20134 are the RFC 5890 tagged-label space"
+    },
+    {
+      "input": "api",
+      "reason": "reserved",
+      "why": "the one name v2 did reserve"
+    },
+    {
+      "input": "www",
+      "reason": "reserved",
+      "why": "v2 left this claimable"
+    },
+    {
+      "input": "_dmarc",
+      "reason": "invalid-characters",
+      "why": "underscore can never pass the pattern, so this is the honest reason \u2014 but the name stays in RESERVED_PREFIXES so the sweeper does not delete the real DNS record"
+    },
+    {
+      "input": "_acme-challenge",
+      "reason": "invalid-characters",
+      "why": "underscore can never pass the pattern, so this is the honest reason \u2014 but the name stays in RESERVED_PREFIXES so the sweeper does not delete the real DNS record"
+    },
+    {
+      "input": "login",
+      "reason": "reserved",
+      "why": "phishing surface"
+    },
+    {
+      "input": "paypal",
+      "reason": "reserved",
+      "why": "brand impersonation"
+    },
+    {
+      "input": "API",
+      "reason": "reserved",
+      "why": "reserved names are checked after normalization, not before"
+    },
+    {
+      "input": "smoke-linux-123",
+      "reason": "reserved-prefix",
+      "why": "belongs to nightly CI"
+    },
+    {
+      "input": "nport-abc12345",
+      "reason": "reserved-prefix",
+      "why": "the generated-name space; a user claim could collide with one we hand out"
+    },
+    {
+      "input": "\u0430\u0431\u0432",
+      "reason": "invalid-characters",
+      "why": "non-ASCII that NFKC does not fold to anything legal. Here to pin the two languages to the same REASON and not merely to the same refusal: every length check runs before the charset check, so whichever unit a language counts in decides what the user is told"
+    }
+  ],
+  "normalizeInZone": [
+    {
+      "input": "myapp.nport.dev",
+      "zoneSuffix": ".nport.dev",
+      "output": "myapp",
+      "why": "a node on its own domain accepts back the hostname it handed out \u2014 defect 36, where a node built URLs from CF_DOMAIN and normalized against a hardcoded .nport.link, so every deployment but one refused its own URLs"
+    },
+    {
+      "input": "myapp.nport.link",
+      "zoneSuffix": ".nport.dev",
+      "output": "myapp.nport.link",
+      "why": "another zone's hostname is NOT stripped, and must not be: silently claiming `myapp` here would hand back a URL on a domain the user did not ask for. It then fails validation as invalid-characters, which is the honest answer"
+    },
+    {
+      "input": "MyApp.Tunnels.Example.COM",
+      "zoneSuffix": ".tunnels.example.com",
+      "output": "myapp",
+      "why": "a self-hoster's longer domain, and case-insensitively \u2014 the suffix strip runs after lowercasing"
+    },
+    {
+      "input": "myapp.tunnels.example.com.tunnels.example.com..",
+      "zoneSuffix": ".tunnels.example.com",
+      "output": "myapp",
+      "why": "the repeated-suffix and trailing-dot rules hold for any zone, not just the default one. Also past the old fixed 95-character input bound, which is why that bound is now derived from the suffix"
+    }
+  ]
+}

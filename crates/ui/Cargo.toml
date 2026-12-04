@@ -1,0 +1,36 @@
+[package]
+name = "nport-ui"
+version = "3.0.0-dev"
+description = "The NPort desktop app's UI: screens, theme, i18n. egui; driven by nport-core."
+edition.workspace = true
+# egui 0.38's own floor.
+rust-version = "1.95"
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+eframe = { workspace = true }
+egui = { workspace = true }
+jiff = { workspace = true }
+nport-contract = { workspace = true }
+nport-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+vello_cpu = { workspace = true }
+
+[dev-dependencies]
+eframe = { workspace = true }
+egui = { workspace = true }
+egui_kittest = { workspace = true }
+png = { workspace = true }
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"

@@ -1,0 +1,183 @@
+use super::{Key, Lang, Piece, parts, t, text};
+
+#[derive(serde::Deserialize)]
+struct Corpus {
+    cases: Vec<Case>,
+}
+
+#[derive(serde::Deserialize)]
+struct Case {
+    tag: String,
+    lang: Option<String>,
+    why: String,
+}
+
+/// The corpus `crates/cli`'s `Lang::parse` reads too, so the two parsers cannot drift (UI-23).
+#[test]
+fn parses_every_case_in_the_shared_corpus() {
+    let raw = include_str!("../../../cli/tests/fixtures/lang-tags.json");
+    let corpus: Corpus = serde_json::from_str(raw).unwrap();
+    assert!(corpus.cases.len() >= 20);
+    for case in corpus.cases {
+        let got = Lang::parse(&case.tag).map(Lang::tag);
+        assert_eq!(got, case.lang.as_deref(), "{:?}: {}", case.tag, case.why);
+    }
+}
+
+#[test]
+fn fills_placeholders() {
+    let s = text(
+        Lang::En,
+        Key::SlotsRemaining,
+        &[("free", "1".into()), ("total", "3".into())],
+    );
+    assert!(
+        s.contains('1') && s.contains('3') && !s.contains('{'),
+        "{s}"
+    );
+}
+
+#[test]
+fn picks_the_plural_form_on_count() {
+    let one = text(
+        Lang::En,
+        Key::AutoCleanup,
+        &[("count", "1".into()), ("hours", "1".into())],
+    );
+    let many = text(
+        Lang::En,
+        Key::AutoCleanup,
+        &[("count", "4".into()), ("hours", "4".into())],
+    );
+    assert!(one.contains("1 hour") && !one.contains("hours"), "{one}");
+    assert!(many.contains("4 hours"), "{many}");
+}
+
+#[test]
+fn leaves_a_placeholder_nobody_supplied() {
+    let s = text(Lang::En, Key::SlotsRemaining, &[("free", "1".into())]);
+    assert!(s.contains("{total}"), "{s}");
+}
+
+#[test]
+fn parts_lets_the_translation_place_the_slots() {
+    for lang in Lang::ALL {
+        let pieces = parts(lang, Key::BackendHint, &["file", "cmd"], &[]);
+        assert!(pieces.contains(&Piece::Slot("file".into())), "{lang:?}");
+        assert!(pieces.contains(&Piece::Slot("cmd".into())), "{lang:?}");
+        // Adjacent text is merged, never two text pieces in a row.
+        assert!(
+            pieces
+                .windows(2)
+                .all(|w| !matches!(w, [Piece::Text(_), Piece::Text(_)]))
+        );
+    }
+}
+
+#[test]
+fn no_language_is_left_as_a_copy_of_the_english() {
+    // Words that are genuinely the same, each a deliberate claim (old i18n.test.ts, UI-49, defect 148).
+    let same_vi = [
+        Key::NavTunnels,
+        Key::TitleTunnels,
+        Key::FilterApi,
+        Key::TargetLoopback,
+    ];
+    let same_es = [
+        Key::NavInspector,
+        Key::TitleInspector,
+        Key::FilterApi,
+        Key::TimingTotal,
+        Key::Backend,
+        Key::TargetLoopback,
+        Key::Reqs,
+    ];
+    for (lang, allowed) in [(Lang::Vi, &same_vi[..]), (Lang::Es, &same_es[..])] {
+        let copied: Vec<_> = Key::ALL
+            .iter()
+            .filter(|k| t(lang, **k) == t(Lang::En, **k) && !allowed.contains(k))
+            .map(|k| k.name())
+            .collect();
+        assert!(copied.is_empty(), "{lang:?} copies English for {copied:?}");
+    }
+}
+
+/// The meter counts what is *used*; a label promising availability contradicts the number (UI-18).
+#[test]
+fn the_capacity_label_never_claims_availability() {
+    let words: [(Lang, &[&str]); 3] = [
+        (Lang::En, &["available", "remaining", "free", "left"]),
+        (Lang::Vi, &["còn", "trống", "khả dụng"]),
+        (Lang::Es, &["disponible", "restante", "libre"]),
+    ];
+    for (lang, banned) in words {
+        let label = t(lang, Key::NetworkCapacity).to_lowercase();
+        for word in banned {
+            assert!(!label.contains(word), "{lang:?}: {label:?} says {word:?}");
+        }
+    }
+    let remaining = text(
+        Lang::Es,
+        Key::SlotsRemaining,
+        &[("free", "1".into()), ("total", "3".into())],
+    )
+    .to_lowercase();
+    assert!(
+        remaining.contains("disponibles"),
+        "the control case stopped holding: {remaining}"
+    );
+}
+
+/// Spec §6: a key nothing draws is a string the old app had and this one lost. Reads the source
+/// rather than the window, because some keys only appear in states a test would have to stage.
+#[test]
+fn every_key_is_used_outside_the_catalogue() {
+    fn sources(dir: &std::path::Path, out: &mut String) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                if path.file_name().is_some_and(|n| n != "i18n") {
+                    sources(&path, out);
+                }
+            } else if path.extension().is_some_and(|e| e == "rs")
+                && !path.to_string_lossy().ends_with("_tests.rs")
+            {
+                out.push_str(&std::fs::read_to_string(&path).unwrap());
+            }
+        }
+    }
+    let mut code = String::new();
+    sources(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+        &mut code,
+    );
+    // Kept so the catalogue stays the old app's, each with the reason nothing draws it.
+    let unused_on_purpose = [
+        // The old catalogue had them and the old app drew neither: its chips' tooltips are
+        // `TargetThisMachine` and `ForwardHostFixed` (spec §4.2).
+        Key::TargetLoopback,
+        Key::TargetLan,
+        // The old app's fallback for a reason it did not know; `RejectionReason` is a closed enum.
+        Key::NotAValidName,
+        // Shown when copying fails, and egui's `copy_text` reports nothing.
+        Key::SelectIt,
+    ];
+    let used = |key: &Key| {
+        let name = format!("Key::{key:?}");
+        // Followed by a non-identifier character, so `Key::Foo` does not count for `Key::FooBar`.
+        code.match_indices(&name).any(|(i, _)| {
+            code[i + name.len()..]
+                .chars()
+                .next()
+                .is_none_or(|c| !c.is_alphanumeric() && c != '_')
+        })
+    };
+    let unused: Vec<_> = Key::ALL
+        .iter()
+        .filter(|key| !unused_on_purpose.contains(key) && !used(key))
+        .collect();
+    assert!(unused.is_empty(), "keys no screen uses: {unused:?}");
+    for key in &unused_on_purpose {
+        assert!(!used(key), "{key:?} is used now: drop it from the list");
+    }
+}

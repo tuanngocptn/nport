@@ -1,0 +1,129 @@
+use super::*;
+
+#[test]
+fn a_blank_port_is_empty() {
+    assert_eq!(check_port(""), PortCheck::Empty);
+    assert_eq!(check_port("   "), PortCheck::Empty);
+}
+
+#[test]
+fn a_port_is_trimmed() {
+    assert_eq!(check_port("  8080 "), PortCheck::Ok(8080));
+    assert_eq!(check_port("3000"), PortCheck::Ok(3000));
+    assert_eq!(check_port("1"), PortCheck::Ok(1));
+    assert_eq!(check_port("65535"), PortCheck::Ok(65535));
+}
+
+#[test]
+fn trailing_junk_or_a_fraction_is_not_a_number() {
+    for input in ["3000abc", "80.5", "abc", "inf", "NaN"] {
+        assert_eq!(check_port(input), PortCheck::NotANumber, "{input}");
+    }
+}
+
+#[test]
+fn zero_negative_and_too_large_are_out_of_range() {
+    for input in ["0", "65536", "-1", "99999999999999999999"] {
+        assert_eq!(check_port(input), PortCheck::OutOfRange, "{input}");
+    }
+}
+
+#[test]
+fn a_blank_subdomain_is_generated() {
+    assert_eq!(check_requested_subdomain(""), SubdomainCheck::Generated);
+    assert_eq!(check_requested_subdomain("  "), SubdomainCheck::Generated);
+}
+
+#[test]
+fn a_subdomain_is_normalized() {
+    assert_eq!(
+        check_requested_subdomain("MyApp"),
+        SubdomainCheck::Ok("myapp".into())
+    );
+    assert_eq!(
+        check_requested_subdomain("myapp.nport.link"),
+        SubdomainCheck::Ok("myapp".into())
+    );
+}
+
+#[test]
+fn bad_subdomains_say_why() {
+    for (input, reason) in [
+        ("ab", RejectionReason::TooShort),
+        ("-nope", RejectionReason::LeadingOrTrailingHyphen),
+        ("my app", RejectionReason::InvalidCharacters),
+    ] {
+        assert_eq!(
+            check_requested_subdomain(input),
+            SubdomainCheck::Rejected(reason),
+            "{input}"
+        );
+    }
+    assert!(matches!(
+        check_requested_subdomain("www"),
+        SubdomainCheck::Rejected(_)
+    ));
+}
+
+#[test]
+fn every_rejection_has_its_own_hint() {
+    let reasons = [
+        RejectionReason::Empty,
+        RejectionReason::TooShort,
+        RejectionReason::TooLong,
+        RejectionReason::InvalidCharacters,
+        RejectionReason::LeadingOrTrailingHyphen,
+        RejectionReason::DoubleHyphenPrefix,
+        RejectionReason::Reserved,
+        RejectionReason::ReservedPrefix,
+    ];
+    let mut keys: Vec<Key> = reasons.into_iter().map(reject_key).collect();
+    keys.dedup();
+    assert_eq!(keys.len(), reasons.len());
+}
+
+#[test]
+fn start_needs_a_valid_port_and_a_name_that_is_not_rejected() {
+    assert!(can_start("3000", ""));
+    assert!(can_start("3000", "myapp"));
+    assert!(!can_start("", "myapp"));
+    assert!(!can_start("0", ""));
+    assert!(!can_start("3000", "ab"));
+}
+
+#[test]
+fn the_equivalent_command_mirrors_the_form() {
+    assert_eq!(equivalent_command("3000", "", None, None), "nport 3000");
+    assert_eq!(
+        equivalent_command("3000", "myapp", None, None),
+        "nport 3000 -s myapp"
+    );
+    assert_eq!(
+        equivalent_command("", "myapp", None, None),
+        "nport <port> -s myapp"
+    );
+    assert_eq!(
+        equivalent_command("abc", " myapp ", None, None),
+        "nport <port> -s myapp"
+    );
+    assert_eq!(
+        equivalent_command("3000", "", Some("http://localhost:8787"), None),
+        "nport 3000 --backend http://localhost:8787"
+    );
+    assert_eq!(
+        equivalent_command("3000", "myapp", None, Some("https://api.nport.online")),
+        "nport 3000 -s myapp --registry https://api.nport.online"
+    );
+    assert_eq!(
+        equivalent_command("3000", "", Some(""), Some("")),
+        "nport 3000"
+    );
+}
+
+#[test]
+fn the_equivalent_command_keeps_the_raw_name() {
+    assert_eq!(
+        equivalent_command("3000", "MyApp", None, None),
+        "nport 3000 -s MyApp"
+    );
+}

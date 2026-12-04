@@ -1,0 +1,55 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "globalDependencies": [".nvmrc", "biome.jsonc", "pnpm-workspace.yaml"],
+
+  // Declared so Biome's `noUndeclaredEnvVars` is satisfied and Turborepo's caching stays correct.
+  //
+  // **`globalPassThroughEnv`, not `globalEnv`**: these are read by scripts the pipeline runs directly
+  // (`scripts/verify-deployment.mjs`, Playwright), never by a cached task, so they should reach a
+  // process without becoming part of any cache key. Listing them under `globalEnv` would invalidate
+  // every cached build whenever one changed, for no gain.
+  //
+  // NPORT_KNOWN_STALE_NODE — a named allowance for one open defect; see .github/workflows/deploy.yml.
+  // NPORT_VISUAL          — arms the visual baselines (ADR-0023), which need a Linux runner.
+  // CLOUDFLARE_API_TOKEN  — `scripts/reconcile-routes.mjs`, run by the deploy after `wrangler
+  //                         deploy` to detach routes the config dropped (defect 197), and
+  //                         `scripts/inspect-tunnel-config.mjs`. Pass-through for the reason above
+  //                         and one more: a credential in a cache key would be a credential written
+  //                         to the cache.
+  // CLOUDFLARE_ACCOUNT_ID — `scripts/inspect-tunnel-config.mjs`, which reads the ingress rule a
+  //                         tunnel was given (defect 205). Not a secret, and listed here rather than
+  //                         in `globalEnv` for the same caching reason as the rest.
+  "globalPassThroughEnv": [
+    "NPORT_KNOWN_STALE_NODE",
+    "NPORT_VISUAL",
+    "CLOUDFLARE_API_TOKEN",
+    "CLOUDFLARE_ACCOUNT_ID"
+  ],
+  "tasks": {
+    // `pnpm dev` — every long-running surface at once. `persistent` tells Turborepo these never
+    // exit, so it must not wait on them; `cache: false` because a dev server has no output to
+    // cache and a cache hit would mean not starting it.
+    //
+    // No `dependsOn`: the Workers are genuinely independent. Each reads @nport/contract as
+    // TypeScript source rather than a build artifact, so there is nothing to build first — and
+    // making them depend on each other would mean one slow start blocks the others.
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"]
+    },
+    "codegen": {
+      "cache": false
+    }
+  }
+}

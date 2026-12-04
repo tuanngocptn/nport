@@ -1,0 +1,65 @@
+# cargo-deny: licence allowlist, RUSTSEC advisories, and source restrictions.
+# Run with `cargo deny check`; CI runs it on every PR.
+
+[graph]
+all-features = true
+
+[advisories]
+yanked = "deny"
+# Every entry here needs a comment saying why it is tolerated and when it expires.
+ignore = [
+  # All five are Linux-only, reach us only through eframe → egui-winit → winit/accesskit_unix, and
+  # leave with an egui release that moves to zbus ≥ 6 and wayland-scanner on quick-xml ≥ 0.42.
+  # Re-check on every egui bump; remove the moment `cargo deny` stops reporting them.
+  #
+  # quick-xml in wayland-scanner: a proc-macro that parses Wayland's own protocol XML at compile
+  # time, never input from a peer.
+  # quick-xml in zbus_xml: D-Bus introspection XML from the local session bus, not the network.
+  { id = "RUSTSEC-2026-0194", reason = "quick-xml via wayland-scanner/zbus_xml: trusted local XML only (deny.toml)" },
+  { id = "RUSTSEC-2026-0195", reason = "quick-xml via wayland-scanner/zbus_xml: trusted local XML only (deny.toml)" },
+  # Unmaintained as standalone crates because upstream folded them into zbus; no fix to take.
+  { id = "RUSTSEC-2026-0370", reason = "zvariant folded into zbus upstream; via accesskit_unix" },
+  { id = "RUSTSEC-2026-0371", reason = "zbus_names folded into zbus upstream; via accesskit_unix" },
+  { id = "RUSTSEC-2026-0372", reason = "zvariant_derive folded into zbus upstream; via accesskit_unix" },
+]
+
+[licenses]
+# **NPort's own crates are exempt, and they have to be** (ADR-0068). Since the relicence they declare
+# `LicenseRef-Apache-2.0-with-Commons-Clause` (ADR-0078), which is not an SPDX identifier — there is
+# no SPDX id for Apache-2.0 with the Commons Clause — so `cargo deny` rejected every workspace member as an unapproved
+# licence. Every one of them is `publish = false`, which is exactly what this switch keys on.
+#
+# It narrows nothing about third parties: a *dependency* that is unpublished is still checked, because
+# this only ignores crates in this workspace.
+private = { ignore = true }
+
+# Permissive only, for everything we did not write. A copyleft or source-available dependency
+# statically linked into a proprietary binary is a decision, not an accident — it needs an ADR, not
+# an entry here.
+allow = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "BSL-1.0",
+  "CC0-1.0",
+  "ISC",
+  "MIT",
+  "MIT-0",
+  "Unicode-3.0",
+  "Zlib",
+]
+confidence-threshold = 0.93
+# The TLS stack is the known exception: `ring` and `aws-lc-rs` carry compound licences
+# that need a [[licenses.clarify]] block. Add it when Phase 1 picks the provider
+# (see the rustls comment in Cargo.toml).
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+deny = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
