@@ -129,8 +129,10 @@ fn node(
         id: id.to_owned(),
         last_seen_at: 0,
         max_active_tunnels: counts.map(|c| c.1),
+        max_concurrent_per_source: Some(3),
         region: Some(region.to_owned()),
         status,
+        tunnel_duration_ms: Some(14_400_000),
         url: url.to_owned(),
         version: version.to_owned(),
     }
