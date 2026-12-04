@@ -137,6 +137,23 @@ async function openMenu(trigger: Locator) {
   }).toPass()
 }
 
+/** The closing CTA's download is the hero's control, menu and terminal included (owner, 2026-12-04). */
+test("the closing CTA offers the same download menu", async ({ page }) => {
+  await page.goto("/")
+  const cta = page.locator("#cta")
+  const trigger = cta.getByRole("button", { name: "Other downloads" })
+  await expect(cta.getByRole("link", { name: /^Download for / })).toBeVisible()
+
+  await openMenu(trigger)
+  await cta.locator('[data-choice="cli-windows-winget"]').click()
+  await expect(cta.getByRole("button", { name: "Install with winget" })).toBeVisible()
+  await expect(cta.locator("pre")).toContainText("winget install Tuanngocptn.NPort")
+  // Its own state: the hero still offers the app.
+  await expect(
+    page.locator("#download").getByRole("link", { name: /^Download for / }),
+  ).toBeVisible()
+})
+
 /** The menu is drawn rather than native, so the keyboard is this page's job (owner, 2026-12-04). */
 test("the download menu works from the keyboard", async ({ page }) => {
   await page.goto("/")
@@ -159,7 +176,7 @@ test("the download menu works from the keyboard", async ({ page }) => {
 
   await trigger.click()
   await page.mouse.click(5, 5)
-  await expect(download.locator("#download-menu")).toHaveCount(0)
+  await expect(download.locator("fieldset")).toHaveCount(0)
 })
 
 /**
@@ -290,7 +307,7 @@ test("the page hydrates without a React error", async ({ page }) => {
     if (message.type() === "error") errors.push(message.text())
   })
   await page.goto("/")
-  await expect(page.getByLabel("Other downloads")).toBeVisible()
+  await expect(page.locator("#download").getByLabel("Other downloads")).toBeVisible()
   await page.waitForLoadState("networkidle")
   expect(errors).toEqual([])
 })

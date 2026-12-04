@@ -1,5 +1,5 @@
 import { LINKS } from "../../content/site"
-import { DownloadFor } from "../downloads"
+import { Downloads } from "../downloads"
 
 /**
  * The closing CTA. Design: `docs/mockup/site/index.html`, the last `<section class="sec">`.
@@ -68,7 +68,7 @@ export function ClosingCta() {
         </p>
 
         <div className="mt-2 flex flex-wrap items-center justify-center gap-3 text-sm">
-          <DownloadFor />
+          <Downloads inRow />
           <a
             href={LINKS.github}
             target="_blank"

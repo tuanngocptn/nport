@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 
 import type { Platform } from "../content/site"
 import { downloadUrl, LINKS, PLATFORMS } from "../content/site"
@@ -23,8 +23,12 @@ import { downloadUrl, LINKS, PLATFORMS } from "../content/site"
  * **The menu is drawn, not a native `<select>`** (owner, 2026-12-04: the OS picker looked out of place).
  * So it carries the keyboard itself: arrows and Home/End move, Escape and a click outside close, and
  * focus goes back to the chevron.
+ *
+ * **Twice on the page**: here in the hero, and `inRow` in the closing CTA (owner, 2026-12-04: "like
+ * the top one"). There the wrapper is `display: contents`, so the split button sits in the CTA's row of
+ * buttons and a CLI's terminal breaks onto a line of its own beneath the whole row.
  */
-export function Downloads() {
+export function Downloads({ inRow = false }: { readonly inRow?: boolean }) {
   const [picked, setPicked] = useState<string | undefined>(undefined)
   const [open, setOpen] = useState(false)
   const detected = useDetected()
@@ -32,6 +36,7 @@ export function Downloads() {
   const wrapper = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const [copied, copy] = useCopy()
+  const menuId = useId()
 
   useEffect(() => {
     if (!open) return
@@ -59,7 +64,10 @@ export function Downloads() {
   }
 
   return (
-    <div id="download" className="flex flex-col items-center gap-3">
+    <div
+      id={inRow ? undefined : "download"}
+      className={inRow ? "contents" : "flex flex-col items-center gap-3"}
+    >
       {/* biome-ignore lint/a11y/noStaticElementInteractions: focus leaving the button and its menu closes the menu; nothing here is clicked */}
       <div
         ref={wrapper}
@@ -87,7 +95,7 @@ export function Downloads() {
           aria-label="Other downloads"
           aria-haspopup="true"
           aria-expanded={open}
-          aria-controls="download-menu"
+          aria-controls={menuId}
           onClick={() => setOpen(!open)}
           onKeyDown={(event) => {
             if (event.key === "ArrowDown") {
@@ -112,7 +120,7 @@ export function Downloads() {
         {open && (
           // biome-ignore lint/a11y/noStaticElementInteractions: the keys are handled for the buttons inside, which bubble here
           <div
-            id="download-menu"
+            id={menuId}
             onKeyDown={onMenuKey}
             className="absolute top-full left-1/2 z-50 mt-2 w-[min(320px,calc(100vw-32px))] -translate-x-1/2 rounded-xl border border-rim bg-sheet p-1.5 text-left shadow-popover backdrop-blur-[40px] backdrop-saturate-[190%]"
           >
@@ -149,9 +157,13 @@ export function Downloads() {
         )}
       </div>
 
-      {choice.lines && choice.copy && <Terminal lines={choice.lines} copy={choice.copy} />}
+      {choice.lines && choice.copy && (
+        <div className={inRow ? "order-last flex basis-full justify-center" : "contents"}>
+          <Terminal lines={choice.lines} copy={choice.copy} />
+        </div>
+      )}
 
-      <p className="text-[12.5px] leading-none text-muted">
+      <p className={inRow ? "hidden" : "text-[12.5px] leading-none text-muted"}>
         {choice.caption}
         {choice.copy && (
           <>
@@ -172,20 +184,6 @@ export function Downloads() {
         )}
       </p>
     </div>
-  )
-}
-
-/**
- * The closing CTA's button: the design's `Download for {os}`, pointing back up at `#download`.
- * A client component for the same reason as the one above; it renders "macOS" until hydration.
- */
-export function DownloadFor() {
-  const id = useDetected()
-  const detected = CHOICES.find((c) => c.id === id) ?? DEFAULT
-  return (
-    <a href="#download" className={`${PRIMARY} rounded-lg shadow-green`}>
-      Download for {detected.platform.os}
-    </a>
   )
 }
 
