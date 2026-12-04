@@ -106,6 +106,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0091 | CI credentials live in HCP Terraform; GitHub holds only the token that opens it | Accepted, **refines 0042** · decided by the project owner |
 | 0092 | The menu bar icon reaches Linux as a StatusNotifierItem, through `ksni` | Accepted · decided by the project owner |
 | 0093 | A tunnel can forward to any host the user's machine reaches, chosen with `--host` | Accepted · decided by the project owner |
+| 0094 | A node reads its record budget from the zone's plan, and reports its per-source limits | Accepted, **amends 0052** · decided by the project owner |
 
 ---
 
@@ -3054,3 +3055,39 @@ as exposing a local one.
 is sometimes a port and sometimes not is v2's ambiguity again. *Re-resolving the name on every
 request*: a DNS lookup per request for a target that does not move during a dev session.
 *Refusing public IPs*: the user can already reach them with curl, and NPort is not a firewall.
+
+## ADR-0094 — A node reads its record budget from the zone's plan, and reports its per-source limits
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · amends ADR-0052
+
+**Context.** ADR-0052 made `ZONE_RECORD_LIMIT` a var because the record allowance "is not
+discoverable through the API". The allowance is not, but the plan is: `GET /zones/:id` answers
+`plan.legacy_id`. The owner asked for the node to report 200 for a Free account and 1000 for Pro, and
+for each node's per-source limit and tunnel lifetime to travel with it.
+
+**Decision.** The reconciliation cron makes one more call, `zone-plan`, and `Registry` stores 200 for
+`free` and 1000 for any other plan as the record limit the derived cap uses. 1000 rather than Pro's
+3,500 records because an account holds at most 1,000 tunnels, which binds first. `ZONE_RECORD_LIMIT`
+stays as the fallback until the first read or when it fails. `MAX_ACTIVE_TUNNELS` is removed: there is no
+configured ceiling, so a node always offers and reports its plan's whole budget. The `deploy:check`
+rule comparing it to `ZONE_RECORD_LIMIT` goes with it. An unmeasured zone counts as holding no
+structural records, overstating by its few fixed records for at most one cron tick.
+
+**`maxActiveTunnels` reports the plan's number as-is — exactly 200 or 1000** — in `GET /v1/meta` and
+in the registration. Creates are still refused at that number less the zone's other records, counted
+exactly, so a full zone answers `503 CAPACITY_EXHAUSTED`, never a `PROVISION_FAILED`.
+
+**ADR-0052's 10-record reserve is removed.** It covered the five-minute count going stale, by
+guessing. Instead, when Cloudflare refuses a record with `81045` (*Record quota exceeded*), the saga
+compensates as for any failure and answers `CAPACITY_EXHAUSTED` with `Retry-After`, and
+`Registry.observeZoneFull` sets the cap to the live lease count so the next creates are refused before
+reaching Cloudflare, until the cron counts again. `81045` is not in Cloudflare's published docs; it is
+the code its community threads report for exactly this failure. The
+reported number is therefore a few above what can be filled; the owner chose a plain plan figure over
+the exact one. Proof-of-work load pricing uses the enforced number. A registration also carries `tunnelDurationMs` and
+`maxConcurrentPerSource`, from the same vars `GET /v1/meta` publishes; both optional, and the
+directory adds them as columns with `ALTER TABLE` because it is already deployed.
+
+**Rejected.** *Mapping each plan to its real allowance (3,500 for Pro)*: the tunnel limit binds at
+1,000. *Detecting a pre-2024-09-01 Free zone's 1,000 records*: the API does not expose the zone's tier
+date reliably, and reading it as 200 costs capacity, never a failed create.

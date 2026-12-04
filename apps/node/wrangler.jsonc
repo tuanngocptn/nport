@@ -64,19 +64,11 @@
   "vars": {
     "LEASE_TTL_SECONDS": 14400,
     "HEARTBEAT_GRACE_SECONDS": 120,
-    // The **ceiling on** the global cap, not the cap. The enforced number is the smaller
-    // of this and the zone's real record budget, measured every five minutes by the
-    // reconciliation cron (Registry.#derivedMax).
-    //
-    // This read 1000 until the ceiling was measured, and 1000 was never reachable: every
-    // active tunnel costs one DNS record and this zone allows 200. At ~190 live tunnels
-    // createDnsRecord returns a non-retryable 400 and the caller gets PROVISION_FAILED
-    // while GET /v1/meta is still advertising eight hundred free slots.
-    "MAX_ACTIVE_TUNNELS": 190,
-    // What the Cloudflare plan allows. 200 on Free for zones created on or after
-    // 2024-09-01 UTC -- nport.link was registered 2024-12-12, so it is on that tier.
-    // 1000 for zones created before it, 3500 on Pro and above. Not discoverable through
-    // the API; it is a property of the plan, so it has to be told to the node.
+    // No tunnel-count cap here: the node always offers all its zone's plan allows
+    // (Registry.#derivedMax, ADR-0094).
+    // The fallback record budget, used only until the cron has read the zone's plan:
+    // after that the node uses 200 on Free and 1000 on any paid plan (Registry.observeZonePlan).
+    // nport.link was registered 2024-12-12, so it is on the 200-record Free tier.
     "ZONE_RECORD_LIMIT": 200,
     "MIN_CLIENT_VERSION": "3.0.0",
     // The floor every caller pays: ~100 ms of work for a first tunnel. A source that
@@ -153,12 +145,7 @@
       "vars": {
         "LEASE_TTL_SECONDS": 3600,
         "HEARTBEAT_GRACE_SECONDS": 120,
-        // Under the zone budget already, which is why staging never hit the wall that
-        // production's 1000 would have. Left alone deliberately: staging is where the
-        // derived cap gets exercised while it is still the *larger* of the two, so the
-        // fallback path stays covered by something other than a unit test.
-        "MAX_ACTIVE_TUNNELS": 100,
-        // nport.online was registered 2026-08-06, so it is on the post-2024-09-01 tier too.
+        // Fallback until the plan is read. nport.online is Free, registered 2026-08-06.
         "ZONE_RECORD_LIMIT": 200,
         // **Staging accepts any version, and production must not.**
         //

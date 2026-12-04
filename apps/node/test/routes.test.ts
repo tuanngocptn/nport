@@ -115,7 +115,8 @@ describe("GET /v1/meta", () => {
   it("publishes its own capacity, so the registry can see this node's headroom", async () => {
     const body = (await (await get("/v1/meta")).json()) as Record<string, number>
 
-    expect(body.maxActiveTunnels).toBe(Number(env.MAX_ACTIVE_TUNNELS))
+    // The plan's budget as-is (ADR-0094); here the fallback var.
+    expect(body.maxActiveTunnels).toBe(Number(env.ZONE_RECORD_LIMIT))
     // Not merely present: a real count, and a fresh isolate holds no leases. Asserting only
     // `toBeDefined` would pass with a hardcoded zero, which is the value that makes a node look
     // emptiest and get picked first.

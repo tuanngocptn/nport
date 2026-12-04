@@ -61,6 +61,12 @@ const BACKOFF_MS = [150, 600] as const
 /** Cloudflare's code for "a DNS record with this name already exists". */
 export const DNS_RECORD_EXISTS = 81053
 
+/**
+ * Cloudflare's code for "Record quota exceeded": the zone holds all the records its plan allows.
+ * Not in Cloudflare's published docs; seen in its community threads on exactly this failure.
+ */
+export const DNS_RECORD_QUOTA_EXCEEDED = 81045
+
 /** The tunnel name NPort gives a subdomain's tunnel. */
 export function tunnelNameFor(subdomain: string): string {
   // Namespaced on purpose. A self-hoster's account may hold tunnels NPort did not create, and
@@ -461,7 +467,7 @@ export class CloudflareClient {
    * **This is the number that makes the global cap true rather than aspirational.** Every active
    * tunnel consumes one record (`createDnsRecord`), and a zone's record allowance is a hard,
    * plan-dependent limit — 200 on the Free plan for zones created on or after 2024-09-01 UTC, which
-   * `nport.link` is. `MAX_ACTIVE_TUNNELS` alone is a hand-typed number that cannot know any of that,
+   * `nport.link` is. A hand-typed cap that cannot know any of that,
    * and when it exceeds the real allowance the failure is ugly: `createDnsRecord` returns a
    * non-retryable 400, the saga compensates, and the caller gets `PROVISION_FAILED` while
    * `GET /v1/meta` is still advertising free slots. The registry then propagates that phantom
@@ -484,6 +490,22 @@ export class CloudflareClient {
     )
     const total = envelope.result_info?.total_count
     return typeof total === "number" && Number.isFinite(total) && total >= 0 ? total : null
+  }
+
+  /**
+   * The zone's plan, as Cloudflare's `legacy_id` (`free`, `pro`, `business`, `enterprise`), or `null`
+   * when Cloudflare did not say. What `Registry.observeZonePlan` turns into a record budget, so an
+   * operator does not have to know which tier the zone is on.
+   */
+  async zonePlan(): Promise<string | null> {
+    const zone = await this.#call<{ plan?: { legacy_id?: unknown } }>(
+      "zone-plan",
+      "GET",
+      `/zones/${this.#config.zoneId}`,
+      null,
+    )
+    const plan = zone?.plan?.legacy_id
+    return typeof plan === "string" && plan.length > 0 ? plan : null
   }
 
   /** The common case: the caller wants `result` and nothing else. */

@@ -161,9 +161,9 @@ Have the ladder ready before you need it — that is the whole point of ADR-0017
 
 `CAPACITY_EXHAUSTED` (global cap) or Worker/DO limits. Check whether it is genuine growth or abuse via the source-hash distribution.
 
-**Raising `MAX_ACTIVE_TUNNELS` on its own may do nothing**, because it is only the ceiling on a cap the node derives from the zone's real record budget (ADR-0052). Read the cron's log line — `reconciliation complete` carries `zoneRecords` and `peakActive` — and compare `zoneRecords` against `ZONE_RECORD_LIMIT`. If the zone is what is full, the answer is a Pro plan (200 → 3,500 records) or another node, not a larger number in `wrangler.jsonc`. `peakActive` is the figure that says which.
+**There is no tunnel-count setting** (ADR-0094): the cap is the zone's real record budget, read from its plan (ADR-0052). Read the cron's log line — `reconciliation complete` carries `zoneRecords` and `peakActive` — and compare `zoneRecords` against `ZONE_RECORD_LIMIT`. If the zone is what is full, the answer is a Pro plan (200 → 3,500 records) or another node, not a larger number in `wrangler.jsonc`. `peakActive` is the figure that says which.
 
-**A `PROVISION_FAILED` spike with `/v1/meta` still reporting free slots means the two numbers disagree** — the zone is full and the node has not measured it. Check that the cron is firing at all; an unmeasured zone falls back to the configured ceiling by design.
+**A `PROVISION_FAILED` spike with `/v1/meta` still reporting free slots means the two numbers disagree** — the zone is full and the node has not measured it. Check that the cron is firing at all; an unmeasured zone is assumed to hold no structural records, so it overstates by those.
 
 Abuse: see below.
 
@@ -171,7 +171,7 @@ Abuse: see below.
 
 Signals: create rate far above baseline, concentrated ASNs, subdomains matching phishing patterns, short-lived tunnels churning names.
 
-Levers in escalation order: raise PoW difficulty (fastest, no deploy if it is a var); lower per-source concurrent and hourly caps; tighten the zone rate-limiting rule; add patterns to the reserved deny list; block ASNs at the zone. Lowering `MAX_ACTIVE_TUNNELS` is a last resort — it hurts legitimate users equally.
+Levers in escalation order: raise PoW difficulty (fastest, no deploy if it is a var); lower per-source concurrent and hourly caps; tighten the zone rate-limiting rule; add patterns to the reserved deny list; block ASNs at the zone.
 
 ### Stuck lease / force-release
 

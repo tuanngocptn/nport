@@ -66,20 +66,8 @@ interface Vars {
   LEASE_TTL_SECONDS: number
   HEARTBEAT_GRACE_SECONDS: number
   /**
-   * The **ceiling on** the global cap, not the cap itself.
-   *
-   * The enforced number is the smaller of this and the zone's real DNS-record budget
-   * (`Registry.#derivedMax`), because every active tunnel costs one record and a zone's allowance is
-   * a hard Cloudflare limit. Raising this alone cannot raise capacity past the zone.
-   */
-  MAX_ACTIVE_TUNNELS: number
-  /**
-   * DNS records this zone is allowed to hold, from the Cloudflare plan.
-   *
-   * **200 on the Free plan for zones created on or after 2024-09-01 UTC; 1,000 for zones created
-   * before it; 3,500 on Pro and above.** Not discoverable through the API — it is a property of the
-   * plan, so it has to be told to the node — and getting it wrong in the generous direction is what
-   * `MAX_ACTIVE_TUNNELS` alone already gets wrong.
+   * DNS records this zone is allowed to hold — the **fallback** until the cron has read the zone's
+   * plan, after which `Registry.observeZonePlan` sets it: 200 on Free, 1000 on any paid plan.
    */
   ZONE_RECORD_LIMIT: number
   MIN_CLIENT_VERSION: string

@@ -53,6 +53,15 @@ export class Directory extends DurableObject<Env> {
           registered_at      INTEGER NOT NULL
         )
       `)
+      // Columns added after the first deploy: `CREATE TABLE` above does not reach an existing object,
+      // so each is an `ALTER TABLE` that throws once the column exists. That throw is the "done" case.
+      for (const column of ["tunnel_duration_ms", "max_concurrent_per_source"]) {
+        try {
+          ctx.storage.sql.exec(`ALTER TABLE node ADD COLUMN ${column} INTEGER`)
+        } catch {
+          // Already added.
+        }
+      }
       // The proof-of-work ledger, exactly as `apps/node`'s `Registry` keeps one and for the same
       // reason (ADR-0027): without it, one solved challenge registers unlimited nodes inside its
       // two-minute validity window, and the control that is supposed to cost something does not.
@@ -140,8 +149,9 @@ export class Directory extends DurableObject<Env> {
     const now = Date.now()
     this.ctx.storage.sql.exec(
       `INSERT INTO node (id, url, domain, region, version, status, active_tunnels,
-                         max_active_tunnels, last_seen_at, registered_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                         max_active_tunnels, tunnel_duration_ms, max_concurrent_per_source,
+                         last_seen_at, registered_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          url = excluded.url,
          domain = excluded.domain,
@@ -150,6 +160,8 @@ export class Directory extends DurableObject<Env> {
          status = excluded.status,
          active_tunnels = excluded.active_tunnels,
          max_active_tunnels = excluded.max_active_tunnels,
+         tunnel_duration_ms = excluded.tunnel_duration_ms,
+         max_concurrent_per_source = excluded.max_concurrent_per_source,
          last_seen_at = excluded.last_seen_at`,
       entry.id,
       entry.url,
@@ -159,6 +171,8 @@ export class Directory extends DurableObject<Env> {
       entry.status,
       entry.activeTunnels ?? null,
       entry.maxActiveTunnels ?? null,
+      entry.tunnelDurationMs ?? null,
+      entry.maxConcurrentPerSource ?? null,
       entry.lastSeenAt,
       now,
     )
@@ -278,6 +292,8 @@ interface NodeRow extends Record<string, SqlStorageValue> {
   status: string
   active_tunnels: number | null
   max_active_tunnels: number | null
+  tunnel_duration_ms: number | null
+  max_concurrent_per_source: number | null
   last_seen_at: number
   registered_at: number
 }
@@ -300,6 +316,10 @@ function toNode(row: NodeRow): Node {
     status: row.status as NodeStatus,
     ...(row.active_tunnels === null ? {} : { activeTunnels: row.active_tunnels }),
     ...(row.max_active_tunnels === null ? {} : { maxActiveTunnels: row.max_active_tunnels }),
+    ...(row.tunnel_duration_ms === null ? {} : { tunnelDurationMs: row.tunnel_duration_ms }),
+    ...(row.max_concurrent_per_source === null
+      ? {}
+      : { maxConcurrentPerSource: row.max_concurrent_per_source }),
     lastSeenAt: row.last_seen_at,
   }
 }

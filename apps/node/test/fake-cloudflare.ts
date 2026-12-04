@@ -30,6 +30,7 @@ export type Operation =
   | "count-dns"
   | "create-dns"
   | "delete-dns"
+  | "zone-plan"
 
 interface FakeTunnel {
   id: string
@@ -54,6 +55,8 @@ export interface FailureSpec {
 }
 
 export class FakeCloudflare {
+  /** What `GET /zones/:id` answers as `plan.legacy_id`. */
+  plan = "free"
   readonly tunnels = new Map<string, FakeTunnel>()
   readonly dns = new Map<string, FakeDnsRecord>()
   /** Every operation, in order. Asserting on this is how "nothing was left behind" is checked. */
@@ -250,6 +253,8 @@ export class FakeCloudflare {
           },
         })
       }
+      case "zone-plan":
+        return json(200, { success: true, result: { plan: { legacy_id: this.plan } } })
       case "create-dns": {
         const name = String(payload.name)
         if (this.dns.has(name)) {
@@ -306,6 +311,7 @@ function classify(url: URL, method: string): Operation {
     if (method === "GET") return url.searchParams.has("name") ? "find-dns" : "count-dns"
     return "delete-dns"
   }
+  if (method === "GET" && /^\/client\/v4\/zones\/[^/]+$/.test(pathname)) return "zone-plan"
   throw new Error(`fake cloudflare: unrecognised ${method} ${pathname}`)
 }
 

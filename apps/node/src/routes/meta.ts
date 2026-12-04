@@ -45,7 +45,6 @@ export const metaRoute = new Hono<{ Bindings: Env; Variables: Variables }>().get
     const { activeTunnels, maxActiveTunnels, shouldRegister } = await registry.snapshot(
       HEARTBEAT_AFTER_MS,
       Date.now(),
-      Number(env.MAX_ACTIVE_TUNNELS),
     )
 
     if (shouldRegister) {
@@ -75,10 +74,8 @@ export const metaRoute = new Hono<{ Bindings: Env; Variables: Variables }>().get
       // without the leading dot — it is a domain, and the client joins it.
       domain: env.CF_DOMAIN,
       activeTunnels,
-      // **The derived cap, not `MAX_ACTIVE_TUNNELS`.** Every tunnel costs a DNS record and a zone's
-      // record allowance is a hard Cloudflare limit, so the configured value is a ceiling on the cap
-      // rather than the cap itself (`Registry.#derivedMax`). Publishing the configured number instead
-      // is how a client comes to believe in slots that cannot be filled.
+      // **The zone plan's budget, as-is: 200 or 1000** (ADR-0094). Creates are refused a few short of
+      // it, where the zone's other records begin (`Registry.#derivedMax`).
       maxActiveTunnels,
     })
   },

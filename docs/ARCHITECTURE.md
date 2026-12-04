@@ -257,12 +257,11 @@ Cloudflare resources are returned on teardown, and teardown happens at
 `min(expires_at, last_heartbeat_at + 120s)` — so a slot comes back about two minutes after the client
 exits, not after the four-hour lease. Lifetime tunnels are unbounded; simultaneous ones are not.
 
-**Which is why the cap is derived rather than configured** (ADR-0052). `MAX_ACTIVE_TUNNELS` is a
-ceiling *on* the cap; the enforced number is
-`min(MAX_ACTIVE_TUNNELS, ZONE_RECORD_LIMIT − structural − 10)`, where the structural record count is
-measured by the reconciliation cron every five minutes. A configured number larger than the zone
-allows does not raise capacity — it converts a clean `503 CAPACITY_EXHAUSTED` into a
-`PROVISION_FAILED` from Cloudflare, on a node still advertising free slots.
+**Which is why the cap is derived rather than configured** (ADR-0052, ADR-0094). The enforced number
+is `record limit − structural`: the record limit comes from the zone's plan (200 Free, 1000 paid),
+and the structural record count is measured by the reconciliation cron every five minutes. There is no
+configured ceiling — a node always offers all its plan allows. What it *reports* as
+`maxActiveTunnels` is the plan's number as-is, 200 or 1000, a few above where it refuses.
 
 Past the account's 1,000 tunnels there is no single-account fix: capacity is added by adding nodes
 (§1), each with its own account and domain.
@@ -289,7 +288,7 @@ This is an invariant because v2's takeover path was a *deliberate feature*: any 
 | Per-source | **`apps/gateway`** | Workers rate-limit binding keyed on `HMAC(source, rotating_secret)` + ASN, where `source` is an IPv4 address whole or an IPv6 address narrowed to its 64-bit prefix. **Raw IPs are never stored, and no other Worker ever sees one** — the gateway forwards the hash (ADR-0049) |
 | Cost | `apps/node`, `apps/registry` | Stateless proof-of-work on create: a challenge endpoint returns an HMAC'd challenge; the write requires a nonce with N leading zero bits. ~100 ms for one user, prohibitive at scale, invisible in the CLI. The node's difficulty rises per source with recent creates (ADR-0028) and for everyone once the node is past half full (ADR-0079). **The two services sign with different secrets**, so a node's challenge is not redeemable at the registry — which is why the registry's sits at `/v1/nodes/challenge` rather than sharing a path |
 | Concurrency | `apps/node` | Per-source cap on simultaneous leases and hourly creates, keyed on the forwarded hash |
-| Global | `apps/node` | `min(MAX_ACTIVE_TUNNELS, zone record budget)` → `503 CAPACITY_EXHAUSTED`. The budget is measured, not configured (§6, ADR-0052) |
+| Global | `apps/node` | The zone record budget → `503 CAPACITY_EXHAUSTED`. The budget is measured, not configured (§6, ADR-0052) |
 | Browser | all | **No CORS headers at all**, so no web page can drive the API |
 | Client | **`apps/gateway`** | Required client identification with a minimum-version gate → `426 CLIENT_TOO_OLD`, applied once in front of both services |
 

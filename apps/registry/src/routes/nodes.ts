@@ -164,6 +164,10 @@ export function createNodesRoute(fetcher: typeof fetch = fetch) {
         // that reports nothing is listed without capacity and ranked blind rather than refused.
         ...(body.activeTunnels === undefined ? {} : { activeTunnels: body.activeTunnels }),
         ...(body.maxActiveTunnels === undefined ? {} : { maxActiveTunnels: body.maxActiveTunnels }),
+        ...(body.tunnelDurationMs === undefined ? {} : { tunnelDurationMs: body.tunnelDurationMs }),
+        ...(body.maxConcurrentPerSource === undefined
+          ? {}
+          : { maxConcurrentPerSource: body.maxConcurrentPerSource }),
         lastSeenAt: now,
       }
       await directory.upsert(entry)

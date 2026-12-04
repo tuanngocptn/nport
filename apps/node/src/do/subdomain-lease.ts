@@ -6,12 +6,13 @@ import {
   CloudflareError,
   cnameTargetFor,
   DNS_RECORD_EXISTS,
+  DNS_RECORD_QUOTA_EXCEEDED,
   tunnelNameFor,
 } from "../cloudflare/client"
 import { cloudflareFor } from "../cloudflare/factory"
 import { hashesMatch } from "../domain/owner-token"
 import type { Env } from "../types"
-import type { Registry } from "./registry"
+import { CAPACITY_RETRY_AFTER, type Registry } from "./registry"
 import type { SourceQuota } from "./source-quota"
 
 /**
@@ -506,6 +507,17 @@ export class SubdomainLease extends DurableObject<Env> {
         }
         // It is already exactly the record we were about to create. Nothing to do — this is the
         // retry path, not an error.
+      } else if (error instanceof CloudflareError && error.has(DNS_RECORD_QUOTA_EXCEEDED)) {
+        // The zone is full and the last count had not seen it. Capacity, not a broken node: the
+        // caller gets the same 503 the admission check would have given, and the cap closes now.
+        await this.#compensate(withTunnel, "create-dns")
+        await this.#registry().observeZoneFull()
+        console.warn("zone record quota reached", { subdomain: row.subdomain })
+        return {
+          ok: false,
+          code: "CAPACITY_EXHAUSTED",
+          details: { retryAfter: CAPACITY_RETRY_AFTER },
+        }
       } else {
         await this.#compensate(withTunnel, "create-dns")
         return this.#provisionFailure(error, row.subdomain, "create-dns")

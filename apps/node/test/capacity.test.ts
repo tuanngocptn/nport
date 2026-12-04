@@ -3,7 +3,7 @@
  *
  * Every active tunnel costs one DNS record, and a zone's record allowance is a hard, plan-dependent
  * Cloudflare limit — 200 on the Free plan for a zone created on or after 2024-09-01 UTC. So
- * `MAX_ACTIVE_TUNNELS` cannot be the cap on its own: when it is the larger of the two, the node
+ * a hand-typed `MAX_ACTIVE_TUNNELS` could not be the cap (it is gone now, ADR-0094): when it is the larger of the two, the node
  * accepts creates it cannot complete. `createDnsRecord` answers a non-retryable 400, the saga
  * compensates correctly, and the caller is handed `PROVISION_FAILED` by a node that was still
  * advertising free slots — and that phantom headroom propagates through `GET /v1/meta` and the node's
@@ -29,9 +29,6 @@ import { FakeCloudflare } from "./fake-cloudflare"
 import { asGateway } from "./gateway"
 
 const env = testEnv as unknown as Env
-
-/** Kept in step with `RECORD_RESERVE` in `src/do/registry.ts`. */
-const RESERVE = 10
 
 let cloudflare: FakeCloudflare
 
@@ -66,13 +63,12 @@ async function sweep(): Promise<void> {
 }
 
 describe("the derived cap", () => {
-  it("is the configured ceiling while the zone is unmeasured", async () => {
-    // The honest direction for a fresh object or a cron that has not run yet: fall back to what the
-    // operator asked for. Inventing a budget from no measurement would refuse creates on the strength
-    // of nothing at all.
+  it("is the configured record budget, less the reserve, while the zone is unmeasured", async () => {
+    // A fresh object or a cron that has not run yet: no structural records are assumed, so creates
+    // are not refused on the strength of no data. Overstates by at most the zone's fixed records.
     const registry = freshRegistry()
 
-    expect((await registry.capacity(190)).maxActiveTunnels).toBe(190)
+    expect((await registry.capacity()).enforcedMaxTunnels).toBe(Number(env.ZONE_RECORD_LIMIT))
   })
 
   it("clamps to what the zone's records leave room for", async () => {
@@ -80,9 +76,7 @@ describe("the derived cap", () => {
     // 50 records in a zone with no leases: all 50 are structural, so they are gone for good.
     await registry.observeZoneRecords(50)
 
-    expect((await registry.capacity(190)).maxActiveTunnels).toBe(
-      Number(env.ZONE_RECORD_LIMIT) - 50 - RESERVE,
-    )
+    expect((await registry.capacity()).enforcedMaxTunnels).toBe(Number(env.ZONE_RECORD_LIMIT) - 50)
   })
 
   it("subtracts only the records that are not tunnels", async () => {
@@ -96,18 +90,7 @@ describe("the derived cap", () => {
     // Four records in the zone, two of which are those leases.
     await registry.observeZoneRecords(4)
 
-    expect((await registry.capacity(190)).maxActiveTunnels).toBe(
-      Number(env.ZONE_RECORD_LIMIT) - 2 - RESERVE,
-    )
-  })
-
-  it("never rises above the configured ceiling, however empty the zone", async () => {
-    // `MAX_ACTIVE_TUNNELS` demotes from *the* cap to a ceiling **on** the cap. It still binds — a
-    // self-hoster who sets it low means it.
-    const registry = freshRegistry()
-    await registry.observeZoneRecords(0)
-
-    expect((await registry.capacity(25)).maxActiveTunnels).toBe(25)
+    expect((await registry.capacity()).enforcedMaxTunnels).toBe(Number(env.ZONE_RECORD_LIMIT) - 2)
   })
 
   it("floors at zero rather than going negative", async () => {
@@ -117,18 +100,31 @@ describe("the derived cap", () => {
     const registry = freshRegistry()
     await registry.observeZoneRecords(Number(env.ZONE_RECORD_LIMIT) + 40)
 
-    expect((await registry.capacity(190)).maxActiveTunnels).toBe(0)
+    expect((await registry.capacity()).enforcedMaxTunnels).toBe(0)
   })
 
   it("refuses a create against the derived cap, not the configured one", async () => {
     // The behaviour the whole change exists for. Configured says there is room; the zone says there
     // is not; the node has to believe the zone, because Cloudflare will.
     const registry = freshRegistry()
-    await registry.observeZoneRecords(Number(env.ZONE_RECORD_LIMIT) - RESERVE - 1)
+    await registry.observeZoneRecords(Number(env.ZONE_RECORD_LIMIT) - 1)
 
-    expect(await registry.hasCapacity(190)).toBe(true)
+    expect(await registry.hasCapacity()).toBe(true)
     await registry.record("the-only-slot", Date.now() + 60_000)
-    expect(await registry.hasCapacity(190)).toBe(false)
+    expect(await registry.hasCapacity()).toBe(false)
+  })
+
+  it("takes the record budget from the zone's plan once it is known", async () => {
+    // 200 on Free, 1000 on anything paid, whatever `ZONE_RECORD_LIMIT` says.
+    const free = freshRegistry()
+    await free.observeZoneRecords(0)
+    await free.observeZonePlan("free")
+    expect((await free.capacity()).enforcedMaxTunnels).toBe(200)
+
+    const pro = freshRegistry()
+    await pro.observeZoneRecords(0)
+    await pro.observeZonePlan("pro")
+    expect((await pro.capacity()).enforcedMaxTunnels).toBe(1000)
   })
 
   it("ignores a count that is not a count", async () => {
@@ -138,7 +134,7 @@ describe("the derived cap", () => {
     await registry.observeZoneRecords(-1)
     await registry.observeZoneRecords(Number.NaN)
 
-    expect((await registry.capacity(190)).maxActiveTunnels).toBe(190)
+    expect((await registry.capacity()).enforcedMaxTunnels).toBe(Number(env.ZONE_RECORD_LIMIT))
   })
 })
 
@@ -177,7 +173,7 @@ describe("the reconciliation cron measures the zone", () => {
     expect(cloudflare.calls).toContain("count-dns")
   })
 
-  it("publishes a cap that reflects what it measured", async () => {
+  it("publishes the plan's number but refuses where the zone's records leave off", async () => {
     for (let record = 0; record < 12; record += 1) {
       cloudflare.seedDns(`structural-${record}.nport.test`, "CNAME", "somewhere.example.com")
     }
@@ -188,10 +184,28 @@ describe("the reconciliation cron measures the zone", () => {
       await SELF.fetch("https://api.nport.link/v1/meta", { headers: asGateway() })
     ).json()) as Record<string, number>
 
-    expect(body.maxActiveTunnels).toBe(Number(env.ZONE_RECORD_LIMIT) - 12 - RESERVE)
-    // And it is genuinely below the configured ceiling, or this test would pass on the fallback path
-    // and prove nothing.
-    expect(body.maxActiveTunnels).toBeLessThan(Number(env.MAX_ACTIVE_TUNNELS))
+    // Reported as-is: exactly 200 on Free (ADR-0094).
+    expect(body.maxActiveTunnels).toBe(200)
+    const registry = env.REGISTRY.get(env.REGISTRY.idFromName("global"))
+    expect((await registry.capacity()).enforcedMaxTunnels).toBe(200 - 12)
+  })
+
+  it("has no configured ceiling, so a paid zone reports its whole budget", async () => {
+    const registry = freshRegistry()
+    await registry.observeZoneRecords(0)
+    await registry.observeZonePlan("pro")
+    expect((await registry.capacity()).enforcedMaxTunnels).toBe(1000)
+  })
+
+  it("reads the zone's plan and publishes the cap it allows", async () => {
+    cloudflare.plan = "pro"
+
+    await sweep()
+
+    expect(cloudflare.calls).toContain("zone-plan")
+    const registry = env.REGISTRY.get(env.REGISTRY.idFromName("global"))
+    expect((await registry.capacity()).maxActiveTunnels).toBe(1000)
+    expect((await registry.capacity()).enforcedMaxTunnels).toBe(1000)
   })
 
   it("still reaps orphans when the count fails", async () => {

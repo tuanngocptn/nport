@@ -138,6 +138,40 @@ describe("the node schemas", () => {
     expect(registerNodeRequestSchema.safeParse({ ...base, activeTunnels: -1 }).success).toBe(false)
   })
 
+  describe("the node's published limits", () => {
+    const registration = {
+      id: "hk1",
+      url: "https://api.nport.link",
+      domain: "nport.link",
+      version: "3.0.0",
+      challenge: "c",
+      nonce: "n",
+    }
+    const limits = { tunnelDurationMs: 3_600_000, maxConcurrentPerSource: 3 }
+    const schemas = [
+      ["nodeSchema", nodeSchema, entry],
+      ["registerNodeRequestSchema", registerNodeRequestSchema, registration],
+    ] as const
+
+    for (const [name, schema, fixture] of schemas) {
+      it(`${name} accepts both limits when the node reports them`, () => {
+        expect(schema.safeParse({ ...fixture, ...limits }).success).toBe(true)
+      })
+
+      it(`${name} accepts neither limit, as an older node sends`, () => {
+        expect(schema.safeParse(fixture).success).toBe(true)
+      })
+
+      for (const field of Object.keys(limits)) {
+        for (const value of [0, -1, 1.5]) {
+          it(`${name} refuses ${field} of ${value}`, () => {
+            expect(schema.safeParse({ ...fixture, ...limits, [field]: value }).success).toBe(false)
+          })
+        }
+      }
+    }
+  })
+
   it("bounds every attacker-supplied string on the open endpoint", () => {
     // ADR-0034: the bound lives in the contract, not in the caller. This endpoint is anonymous, and
     // the registry resolves a DNS name built from `domain` and fetches `url`.
