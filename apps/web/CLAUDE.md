@@ -4,20 +4,20 @@
 
 The public site at `nport.link`: marketing page, user documentation, and generated error-code pages. Next.js App Router source, built by **vinext** on Vite and deployed as a Cloudflare Worker (ADR-0081). There is no `next` package: `next/*` imports resolve to vinext's implementations.
 
-**Not responsible for:** any runtime API calls, any dashboard, any authenticated surface. There are no accounts (ADR-0007), so this is a static-ish content site and should stay one.
+**Not responsible for:** any runtime API calls — except `/download/<target>`, a redirect read from the desktop updater's manifest (ADR-0088) — any dashboard, any authenticated surface. There are no accounts (ADR-0007), so this is a static-ish content site and should stay one.
 
 **This is the only place user-facing documentation lives** — `apps/web/src/content/docs/*.mdx`. `docs/` at the repo root is contributor-only.
 
 **The approved design is `docs/mockup/site/index.html`.** Read `docs/mockup/README.md` before building or changing anything visual — that file is what UI, UX, and behaviour are checked against. It is reference only: never imported, never hand-edited, excluded from every check.
 
-**Status: 2c is code-complete.** `/errors/[code]` (one generated page per code in the registry), the marketing page with `#compare` and `#faq`, the SEO surface including a build-time OpenGraph card, four MDX doc pages with a **generated CLI reference**, and Playwright driving the built Worker, covering the 404 in the gotcha below, the copy rules, type, geometry and SEO — with the **visual baselines armed on Linux** (the home baseline needs re-recording after the vinext move). **The spec count that used to be here is gone rather than corrected**: it was stale by half once, was stale again the day SITE-7 landed, and a number no check verifies drifts the moment anyone adds a test (defect 38). Read `ls apps/web/e2e`. **What is left is the deploy**, which is an ops step, not code. **The embedded demo (SITE-7) is back** as the egui app compiled to WebAssembly (ADR-0084), so building the site needs Rust.
+**Status: 2c is code-complete.** `/errors/[code]` (one generated page per code in the registry), the marketing page with `#compare` and `#faq`, the SEO surface including a build-time OpenGraph card, MDX doc pages with a **generated CLI reference**, and Playwright driving the built Worker, covering the 404 in the gotcha below, the copy rules, type, geometry and SEO — with the **visual baselines armed on Linux** (the home baseline needs re-recording after the vinext move). **The spec count that used to be here is gone rather than corrected**: it was stale by half once, was stale again the day SITE-7 landed, and a number no check verifies drifts the moment anyone adds a test (defect 38). Read `ls apps/web/e2e`. **What is left is the deploy**, which is an ops step, not code. **The embedded demo (SITE-7) is back** as the egui app compiled to WebAssembly (ADR-0084), so building the site needs Rust.
 
 **The design's copy is not shippable as written, and that is recorded rather than worked around.** `docs/mockup` was drawn for the finished product, so its hero and four of its eight features advertise a desktop app (Phase 4), a request inspector (Phase 4), and request replay (**Deferred**). `src/content/site.ts` keeps every one of those claims with a `ships` tag and the reason it is held back; the page renders only what is true, and `site.test.ts` fails if it ever renders more. Phase 4 is a status flip. The mockup's own README rule 4 is what licenses this — the design is not the authority on behaviour.
 
 ## Layout
 
 ```
-src/app/layout.tsx page.tsx globals.css sitemap.ts robots.ts llms.txt/route.ts
+src/app/layout.tsx page.tsx globals.css sitemap.ts robots.ts llms.txt/route.ts download/[target]/route.ts
 src/components/sections/              navbar, hero, live-demo, how-it-works, features, compare, closing-cta, faq, footer
 src/content/site.ts                   the copy as data + which claims are true yet. site-design.test.ts diffs it against the mockup
 src/app/errors/page.tsx               the index; src/app/errors/[code]/page.tsx one page per code

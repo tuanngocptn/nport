@@ -94,7 +94,7 @@ test("the FAQ answers are in the HTML whether or not they are open", async ({ pa
 
 /**
  * `#download` is one button for the visitor's own build and a dropdown holding every other choice: six
- * app builds and three CLIs (owner, 2026-12-04). Walked through every option, so a build whose link or a
+ * app builds and four CLIs (owner, 2026-12-04). Walked through every option, so a build whose link or a
  * CLI whose command went missing fails here rather than for the visitors on it.
  */
 test("the download dropdown reaches every build and every CLI", async ({ page }) => {
@@ -111,8 +111,10 @@ test("the download dropdown reaches every build and every CLI", async ({ page })
       ).toHaveAttribute("href", downloadUrl(build.target))
       await expect(download).toContainText(build.label)
     }
-    await select.selectOption(`cli-${platform.os.toLowerCase()}`)
-    await expect(download.getByRole("button", { name: new RegExp(platform.cli) })).toBeVisible()
+    for (const cli of platform.clis) {
+      await select.selectOption(`cli-${platform.os.toLowerCase()}-${cli.manager.toLowerCase()}`)
+      await expect(download.getByRole("button", { name: new RegExp(cli.install) })).toBeVisible()
+    }
   }
   // The page offers no npm path.
   await expect(page.locator("body")).not.toContainText("npx")
@@ -152,7 +154,7 @@ test("a CLI choice copies its command", async ({ page, context }) => {
 
   // The Linux CLI, whatever the runner is, so the command is known.
   const download = page.locator("#download")
-  await download.getByLabel("Other downloads").selectOption("cli-linux")
+  await download.getByLabel("Other downloads").selectOption("cli-linux-apt")
   const copy = download.getByRole("button", { name: /apt install nport/ })
   await expect(copy).toBeVisible()
   await copy.click()
@@ -247,4 +249,16 @@ test("the page hydrates without a React error", async ({ page }) => {
   await expect(page.getByLabel("Other downloads")).toBeVisible()
   await page.waitForLoadState("networkidle")
   expect(errors).toEqual([])
+})
+
+/**
+ * A download button is `/download/<target>`, which the Worker answers with a 302 into this repository's
+ * releases (ADR-0088): the asset when the updater's manifest names one, the releases page until then.
+ */
+test("a download link redirects into the repository's releases", async ({ request }) => {
+  const response = await request.get("/download/macos-aarch64", { maxRedirects: 0 })
+  expect(response.status()).toBe(302)
+  expect(response.headers().location).toMatch(
+    /^https:\/\/github\.com\/tuanngocptn\/nport\/releases/,
+  )
 })

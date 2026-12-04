@@ -100,6 +100,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0085 | The CLI wears v2's look when a person is watching, and stays plain everywhere else | Accepted, **refines 0019** · decided by the project owner |
 | 0086 | The CLI ships through GitHub Releases, a Homebrew tap, winget and an apt repository on R2 | Accepted · decided by the project owner |
 | 0087 | The CLI lives in `apps/cli`, beside the desktop app | Accepted · decided by the project owner |
+| 0088 | The site's download buttons are `/download/<target>`, a redirect read from the desktop updater's manifest | Accepted |
 
 ---
 
@@ -2879,3 +2880,33 @@ Rust rules, as the desktop app's do.
 **Consequences.** Every path that named `crates/cli` was rewritten, including history in this file
 and `docs/ROADMAP.md`, so a path in the docs always resolves. `apps/cli` has no `package.json`, so
 pnpm and turbo ignore it, as they ignore `apps/desktop`.
+
+## ADR-0088 — The site's download buttons are `/download/<target>`, a redirect read from the desktop updater's manifest
+
+**Date** 2026-12-04 · **Status** Accepted
+
+**Context.** The hero picks the visitor's desktop build and links straight to it. GitHub has no fixed
+link for that: every asset name carries its version (`NPort-<v>-macos-arm64.zip`), and
+`releases/latest` is whichever of a `desktop-v*` and a `cli-v*` release went out last, so
+`releases/latest/download/…` 404s half the time even if the names matched. Rule 8 of
+`apps/web/CLAUDE.md` forbids hardcoding a version, and redeploying the site for every app release
+would couple two release trains that are deliberately separate.
+
+**Decision.** Each download button is `nport.link/download/<target>`. The site Worker fetches
+`desktop-stable/latest.json` — the manifest the app's own updater already reads (ADR-0082) — and
+answers a 302 to the URL it names for that target. It redirects only into this repository's
+releases, so a manifest cannot turn the site into an open redirect. With no manifest, an unknown
+target, or GitHub down, the answer is a 302 to the releases page. The CLI's manual download is a link
+to GitHub's releases filtered to `cli-v`, since every package manager already tracks the newest
+version and a hand download is the exception.
+
+**Consequences.** The site Worker makes one outbound request per download click, and nothing else of
+its own. The manifest's target names (`macos-aarch64`, …) are now a contract with the site as well as
+the updater. A release that publishes the archives but not `latest.json` leaves the buttons on the
+releases page.
+
+**Rejected.** *The GitHub API, filtered to `desktop-v*`*: 60 unauthenticated requests an hour per
+Worker IP, and it would need a token in the site. *Version-free asset names on every release*:
+fixes the names but not `releases/latest`. *A version baked in at build time*: a site deploy per app
+release.
+

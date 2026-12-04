@@ -45,7 +45,7 @@ export function llmsTxt(docs: readonly LlmsDoc[]): string {
     "",
     ...PLATFORMS.map(
       (p) =>
-        `- ${p.os} desktop app: ${p.builds.map((b) => `[${b.label}](${downloadUrl(b.target)})`).join(", ")}. CLI: \`${p.cli}\`${p.setup ? ` after adding NPort's apt repository ([Getting started](${url("/docs")}))` : ""}`,
+        `- ${p.os} desktop app: ${p.builds.map((b) => `[${b.label}](${url(downloadUrl(b.target))})`).join(", ")}. CLI: ${p.clis.map((c) => `\`${c.install}\``).join(" or ")} ([Install](${url("/docs/install")}))`,
     ),
     "",
     "## How it works",

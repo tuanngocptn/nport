@@ -59,11 +59,24 @@ export interface Platform {
   readonly os: "macOS" | "Windows" | "Linux"
   /** The first build is the default when the browser does not say which architecture it runs on. */
   readonly builds: readonly [Build, Build]
-  /** The CLI from this platform's package manager, and that manager's name (`docs/RELEASE.md`). */
-  readonly cli: string
+  /** The CLI from each package manager that carries it here, the platform's own first (ADR-0086). */
+  readonly clis: readonly [Cli, ...Cli[]]
+}
+
+export interface Cli {
   readonly manager: string
-  /** What must run before `cli` on a fresh machine; copied with it. apt needs the repository added. */
+  readonly install: string
+  readonly update: string
+  readonly remove: string
+  /** What must run before `install` on a fresh machine; copied with it. apt needs the repository added. */
   readonly setup?: string
+}
+
+const BREW: Cli = {
+  manager: "Homebrew",
+  install: "brew install tuanngocptn/tap/nport",
+  update: "brew upgrade nport",
+  remove: "brew uninstall nport",
 }
 
 interface Build {
@@ -85,8 +98,7 @@ export const PLATFORMS: readonly Platform[] = [
       { target: "macos-aarch64", label: "Apple silicon", arm: true },
       { target: "macos-x86_64", label: "Intel", arm: false },
     ],
-    cli: "brew install tuanngocptn/tap/nport",
-    manager: "Homebrew",
+    clis: [BREW],
   },
   {
     os: "Windows",
@@ -94,8 +106,14 @@ export const PLATFORMS: readonly Platform[] = [
       { target: "windows-x86_64", label: "x64", arm: false },
       { target: "windows-aarch64", label: "ARM64", arm: true },
     ],
-    cli: "winget install Tuanngocptn.NPort",
-    manager: "winget",
+    clis: [
+      {
+        manager: "winget",
+        install: "winget install Tuanngocptn.NPort",
+        update: "winget upgrade Tuanngocptn.NPort",
+        remove: "winget uninstall Tuanngocptn.NPort",
+      },
+    ],
   },
   {
     os: "Linux",
@@ -103,25 +121,32 @@ export const PLATFORMS: readonly Platform[] = [
       { target: "linux-x86_64", label: "x64", arm: false },
       { target: "linux-aarch64", label: "ARM64", arm: true },
     ],
-    cli: "sudo apt install nport",
-    manager: "apt",
-    setup: [
-      "sudo install -d /etc/apt/keyrings",
-      "curl -fsSL https://apt.nport.link/nport.gpg | sudo tee /etc/apt/keyrings/nport.gpg >/dev/null",
-      'echo "deb [signed-by=/etc/apt/keyrings/nport.gpg] https://apt.nport.link stable main" | sudo tee /etc/apt/sources.list.d/nport.list',
-      "sudo apt update",
-    ].join("\n"),
+    clis: [
+      {
+        manager: "apt",
+        install: "sudo apt install nport",
+        update: "sudo apt update && sudo apt upgrade nport",
+        remove: "sudo apt remove nport",
+        setup: [
+          "sudo install -d /etc/apt/keyrings",
+          "curl -fsSL https://apt.nport.link/nport.gpg | sudo tee /etc/apt/keyrings/nport.gpg >/dev/null",
+          'echo "deb [signed-by=/etc/apt/keyrings/nport.gpg] https://apt.nport.link stable main" | sudo tee /etc/apt/sources.list.d/nport.list',
+          "sudo apt update",
+        ].join("\n"),
+      },
+      BREW,
+    ],
   },
 ]
 
 /**
  * A fixed URL per build, so the page carries no version (rule 8) and never needs a redeploy when the app
- * ships. **This is the contract with the release side**: the latest release carries one asset per target
- * under exactly this name. Change it here and there together.
+ * ships. GitHub has no fixed link of its own: asset names carry the version, and `releases/latest` is
+ * whichever of `desktop-v*` and `cli-v*` went out last. `/download/[target]` reads the updater's
+ * manifest and redirects to the asset it names (ADR-0088).
  */
 export function downloadUrl(target: Target): string {
-  const ext = target.startsWith("linux") ? "tar.gz" : "zip"
-  return `${LINKS.github}/releases/latest/download/NPort-${target}.${ext}`
+  return `/download/${target}`
 }
 
 /**
@@ -366,8 +391,10 @@ export const FAQS: readonly FaqEntry[] = [
       (p) => `${p.os} (${p.builds.map((b) => b.label).join(" or ")})`,
     ).join(", ")}. For the command line, install the CLI with ${PLATFORMS.map(
       (p) =>
-        `${p.cli} on ${p.os}${p.setup ? " once NPort's apt repository is added (the docs have the lines)" : ""}`,
-    ).join(", ")}.`,
+        `${p.clis[0].install} on ${p.os}${p.clis[0].setup ? " once NPort's apt repository is added" : ""}`,
+    ).join(
+      ", ",
+    )}. The install page in the docs has every command, including updating and removing it.`,
     ships: "3.0",
   },
   {

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 
 import type { Platform } from "../content/site"
-import { downloadUrl, PLATFORMS } from "../content/site"
+import { downloadUrl, LINKS, PLATFORMS } from "../content/site"
 
 /**
  * The hero's download: **one button for the visitor's own build of the desktop app**, and a dropdown
@@ -59,7 +59,26 @@ export function Downloads() {
           </select>
         </div>
       </div>
-      <p className="text-[12.5px] leading-none text-muted">{choice.caption}</p>
+      <p className="text-[12.5px] leading-none text-muted">
+        {choice.caption}
+        {choice.command && (
+          <>
+            {" · "}
+            <a href="/docs/install" className="font-link underline hover:text-text">
+              all commands
+            </a>
+            {" · "}
+            <a
+              href={CLI_RELEASES}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-link underline hover:text-text"
+            >
+              download the binary
+            </a>
+          </>
+        )}
+      </p>
     </div>
   )
 }
@@ -77,6 +96,9 @@ export function DownloadFor() {
     </a>
   )
 }
+
+/** GitHub has no fixed link to the newest CLI (the desktop's releases share the repository), so: a search. */
+const CLI_RELEASES = `${LINKS.github}/releases?q=cli-v&expanded=true`
 
 const PRIMARY =
   "bg-linear-to-b from-green-hi to-green-lo px-6 py-[13px] font-semibold text-[14.5px] text-on-accent tracking-[-0.01em]"
@@ -117,7 +139,7 @@ interface Choice {
   readonly arm?: boolean
 }
 
-/** Every choice, in dropdown order: each platform's two app builds, then its CLI. */
+/** Every choice, in dropdown order: each platform's two app builds, then its CLIs. */
 export const CHOICES: readonly Choice[] = PLATFORMS.flatMap((platform) => [
   ...platform.builds.map((build) => ({
     id: build.target,
@@ -127,16 +149,16 @@ export const CHOICES: readonly Choice[] = PLATFORMS.flatMap((platform) => [
     href: downloadUrl(build.target),
     arm: build.arm,
   })),
-  {
-    id: `cli-${platform.os.toLowerCase()}`,
+  ...platform.clis.map((cli) => ({
+    id: `cli-${platform.os.toLowerCase()}-${cli.manager.toLowerCase()}`,
     platform,
-    label: `CLI · ${platform.manager}`,
-    caption: platform.setup
-      ? `The command-line tool, from ${platform.manager} — copies the repository setup too`
-      : `The command-line tool, from ${platform.manager}`,
-    command: platform.cli,
-    copy: platform.setup ? `${platform.setup}\n${platform.cli}` : undefined,
-  },
+    label: `CLI · ${cli.manager}`,
+    caption: cli.setup
+      ? `The command-line tool, from ${cli.manager} — copies the repository setup too`
+      : `The command-line tool, from ${cli.manager}`,
+    command: cli.install,
+    copy: cli.setup ? `${cli.setup}\n${cli.install}` : undefined,
+  })),
 ])
 
 const DEFAULT = CHOICES[0] as Choice // `PLATFORMS` is a non-empty literal, so this is macOS on Apple silicon.
