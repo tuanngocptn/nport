@@ -1,0 +1,13 @@
+{
+  "extends": "@nport/tsconfig/vite.json",
+  "compilerOptions": {
+    // `vinext/types` declares `next` and `next/*` — there is no `next` package (ADR-0081). Named here
+    // rather than left to the generated, gitignored `next-env.d.ts`, which a fresh checkout lacks.
+    "types": ["vite/client", "vinext/types"],
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "*.ts", "*.mjs"],
+  "exclude": ["node_modules", "dist", "next-env.d.ts"]
+}

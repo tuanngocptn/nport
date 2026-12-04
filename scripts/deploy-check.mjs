@@ -629,12 +629,9 @@ function workflowSuppliesSecret(name) {
   const jobs = new Map()
   for (const block of workflow.split(/^ {2}(?=[a-z][a-z0-9-]*:$)/m)) {
     const id = block.match(/^([a-z][a-z0-9-]*):$/m)?.[1]
-    // `wrangler deploy` for a plain Worker, `opennextjs-cloudflare deploy` for `apps/web` — the
-    // site is a Worker like the rest, built by a different tool. Matching only the first would have
-    // reported the site as undeployed, which is how this check first ran.
-    const pkg = block.match(
-      /pnpm --filter (@nport\/[a-z-]+) exec (?:wrangler|opennextjs-cloudflare) deploy/,
-    )?.[1]
+    // `apps/web` is built by `vite build` first, but its deploy is the same `wrangler deploy` as
+    // every other Worker (ADR-0081).
+    const pkg = block.match(/pnpm --filter (@nport\/[a-z-]+) exec wrangler deploy/)?.[1]
     if (!id || !pkg) continue
     const needs = block.match(/^ {4}needs: (.+)$/m)?.[1] ?? ""
     jobs.set(id, {

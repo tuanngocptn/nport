@@ -12,6 +12,7 @@ Runbook for the production service. v2 ran for years with no runbook; this is th
 | Worker (front door) | `nport-gateway` → `api.nport.link` | `apps/gateway/wrangler.jsonc` |
 | Worker (node) | `nport-node` — **no route**, reached only by the gateway's binding | `apps/node/wrangler.jsonc` |
 | Worker (registry) | `nport-registry` — **no route**, reached only by the gateway's binding | `apps/registry/wrangler.jsonc` |
+| Worker (site) | `nport-web` → `nport.link`, `www.nport.link`. **The zone's "Block AI bots" and managed robots.txt stay off**: either silently overrides `robots.txt` and hides the site from answer engines | `apps/web/wrangler.jsonc` |
 | Durable Objects | `SubdomainLease`, `Registry`, `SourceQuota` (node) · `Directory` (registry) | each app's migrations |
 | npm | `nport` + 8 `@nport/cli-*` | `release-cli.yml` |
 | crates.io | `nport`, `nport-core`, `nport-protocol` | `release-cli.yml` |
@@ -33,6 +34,7 @@ A **separate Cloudflare account** on a separate domain (ADR-0038), so nothing in
 | Worker (front door) | `nport-gateway` → `api.nport.online` | `apps/gateway/wrangler.jsonc` § `env.staging` |
 | Worker (node) | `nport-node` — no route | `apps/node/wrangler.jsonc` § `env.staging` |
 | Worker (registry) | `nport-registry` — no route | `apps/registry/wrangler.jsonc` § `env.staging` |
+| Worker (site) | `nport-web` → `nport.online`, `www.nport.online` | `apps/web/wrangler.jsonc` § `env.staging` |
 | Edge rate limit | ruleset on `api.nport.online` | `infra/terraform` (same config as production) |
 | Terraform state | HCP Terraform workspace `nport-staging` | app.terraform.io, local execution mode (ADR-0042) |
 | Deploy | `deploy.yml`, called by `release.yml` | gate → terraform → workers → verify → smoke (ADR-0080) |

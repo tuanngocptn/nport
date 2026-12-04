@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NPort — Your tunnels, your Cloudflare, your rules</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Cookie&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../shared/tokens.css" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div class="bloom" aria-hidden="true"><i></i></div>
+
+<header class="topbar">
+  <nav class="navpill">
+    <a class="brand" href="#top">
+      <img src="../assets/nport-logo-dark.png" alt="" width="19" height="19" />
+      <span>NPort</span>
+    </a>
+    <div class="navlinks">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#compare">vs ngrok</a>
+      <a href="https://github.com/tuanngocptn/nport" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <div class="navacts">
+      <a class="btn btn--coffee btn--sm" href="https://buymeacoffee.com/tuanngocptn" target="_blank" rel="noopener">
+        <img src="../assets/buy-me-a-coffee.png" alt="" width="13" height="19" />
+        <span class="coffee-type">Buy me a coffee</span>
+      </a>
+      <a class="btn btn--primary btn--sm" href="#download">Download</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="hero" id="top">
+    <a class="proof" href="https://github.com/tuanngocptn/nport" target="_blank" rel="noopener">
+      <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      <span class="star">★</span><span data-bind="starLine"></span>
+    </a>
+
+    <h1>Your tunnels, your Cloudflare, <span class="dim">your rules.</span></h1>
+    <p class="lede">Expose localhost over Cloudflare's edge with a real desktop app — custom subdomains, live request inspection, and the option to run every tunnel on infrastructure you own.</p>
+
+    <div class="downloads" id="download" data-bind="downloads"></div>
+
+    <div class="install">
+      <span class="install__note">or install from your package manager</span>
+      <button type="button" class="cmd" data-act="copy">
+        <span class="mono"><span class="cmd__p">$</span> <span data-bind="installCmd"></span></span>
+        <span class="cmd__copy" data-bind="copyLabel">Copy</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- The preview is the REAL app, in embed mode. Authored at 1200×756 and
+       scaled to fit; see site/app.js scaleFrame(). -->
+  <section class="preview">
+    <div class="preview__box" data-el="scaler">
+      <iframe src="../desktop/index.html?embed" title="NPort desktop app" scrolling="no"></iframe>
+    </div>
+    <p class="preview__cap">The real app, running right here. Click anything.</p>
+  </section>
+
+  <section class="sec" id="how">
+    <div class="sec__head">
+      <span class="eyebrow eyebrow--accent">How it works</span>
+      <h2>Three steps, then Cloudflare does the rest.</h2>
+    </div>
+    <div class="cards-3">
+      <article class="card">
+        <span class="num">1</span>
+        <h3>Pick a target</h3>
+        <p>Type the host and port your dev server runs on — this machine, a container, or another computer on your LAN.</p>
+      </article>
+      <article class="card">
+        <span class="num">2</span>
+        <h3>Name your URL</h3>
+        <p>Claim any free subdomain on the fastest relay node with capacity, and it stays yours for the session.</p>
+      </article>
+      <article class="card">
+        <span class="num">3</span>
+        <h3>Watch the traffic</h3>
+        <p>Every request that hits the tunnel appears in the inspector, headers and body included.</p>
+      </article>
+    </div>
+
+    <div class="chain">
+      <div class="chain__node"><span class="chain__t">Internet</span><span class="chain__s mono">anyone, anywhere</span></div>
+      <span class="chain__arrow">→</span>
+      <div class="chain__node chain__node--edge"><span class="chain__t">Cloudflare Edge</span><span class="chain__s mono">330+ cities</span></div>
+      <span class="chain__arrow">→</span>
+      <div class="chain__node chain__node--relay"><span class="chain__t">Relay node</span><span class="chain__s mono">encrypted tunnel</span></div>
+      <span class="chain__arrow">→</span>
+      <div class="chain__node chain__node--local"><span class="chain__t">Your machine</span><span class="chain__s mono">:3000</span></div>
+    </div>
+  </section>
+
+  <section class="sec" id="features">
+    <div class="sec__head">
+      <span class="eyebrow eyebrow--accent">Features</span>
+      <h2>Everything the CLI does, plus what a terminal can't show you.</h2>
+    </div>
+    <div class="cards-4" data-bind="features"></div>
+  </section>
+
+  <section class="sec sec--narrow" id="compare">
+    <div class="sec__head">
+      <span class="eyebrow eyebrow--accent">Comparison</span>
+      <h2>NPort vs ngrok</h2>
+    </div>
+    <div class="cmp">
+      <div class="cmp__head">
+        <span class="eyebrow">Feature</span>
+        <span class="cmp__us">NPort</span>
+        <span class="cmp__them">ngrok</span>
+      </div>
+      <div data-bind="compare"></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="cta">
+      <img src="../assets/nport-logo-dark.png" alt="" width="52" height="52" />
+      <h2>Open source. No account. No paid tier.</h2>
+      <p>Point NPort at your own Cloudflare Worker and every tunnel runs on infrastructure you control.</p>
+      <div class="cta__acts">
+        <a class="btn btn--primary" href="#download" data-bind="ctaDownload"></a>
+        <a class="btn btn--glass" href="https://github.com/tuanngocptn/nport" target="_blank" rel="noopener">
+          <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          <span class="star">★</span> Star on GitHub
+          <span class="split-count mono" data-bind="starNum"></span>
+        </a>
+      </div>
+
+      <div class="coffee-card">
+        <img src="../assets/buy-me-a-coffee.png" alt="" width="26" height="38" />
+        <h3>NPort has no paid tier. It runs on coffee.</h3>
+        <p>One developer maintains it and pays the server bills out of pocket. If NPort replaced a subscription for you, sending a few back keeps it free for everyone else.</p>
+        <a class="btn btn--coffee btn--lg" href="https://buymeacoffee.com/tuanngocptn" target="_blank" rel="noopener">
+          <img src="../assets/buy-me-a-coffee.png" alt="" width="17" height="24" />
+          <span class="coffee-type">Buy me a coffee</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer__cols">
+    <div class="footer__brand">
+      <a class="brand" href="#top">
+        <img src="../assets/nport-logo-dark.png" alt="" width="20" height="20" />
+        <span>NPort</span>
+      </a>
+      <p>Localhost on the public internet, running on Cloudflare's edge.</p>
+      <span class="cf">
+        <svg class="i" viewBox="0 0 256 116" aria-hidden="true"><path d="M202.36 49.31c-.86 0-1.72.02-2.57.07C198.24 21.7 175.36 0 147.4 0c-22.9 0-42.5 14.55-49.94 34.9a28.1 28.1 0 0 0-17.5-6.06c-15.2 0-27.6 12-28.3 27.03A34.3 34.3 0 0 0 0 89.05c0 3.2.44 6.3 1.26 9.24.3 1.08 1.3 1.82 2.42 1.82h195.4c.13 0 .25 0 .38-.02 16-1.36 28.54-14.9 28.54-31.24 0-11.06-5.74-20.78-14.4-26.36a31.9 31.9 0 0 0-11.24-3.18Z"/></svg>
+        Powered by Cloudflare
+      </span>
+    </div>
+
+    <nav class="footer__col">
+      <span class="eyebrow">Product</span>
+      <a href="#download">Download</a>
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#compare">vs ngrok</a>
+    </nav>
+
+    <nav class="footer__col">
+      <span class="eyebrow">Open source</span>
+      <a href="https://github.com/tuanngocptn/nport" target="_blank" rel="noopener">
+        <svg class="i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>GitHub
+      </a>
+      <a href="https://www.npmjs.com/package/nport" target="_blank" rel="noopener">
+        <svg class="i" viewBox="0 0 27.23 27.23" aria-hidden="true"><path d="M0 0v27.23h27.23V0H0zm21.78 21.78h-2.72V8.16h-5.45v13.62H5.45V5.45h16.33v16.33z"/></svg>npm
+      </a>
+      <a href="https://github.com/tuanngocptn/nport/issues" target="_blank" rel="noopener">Report an issue</a>
+    </nav>
+
+    <div class="footer__col">
+      <span class="eyebrow">Support</span>
+      <p class="footer__note">No paid tier. Coffees cover the server bill.</p>
+      <a class="btn btn--coffee" href="https://buymeacoffee.com/tuanngocptn" target="_blank" rel="noopener">
+        <img src="../assets/buy-me-a-coffee.png" alt="" width="11" height="16" />
+        <span class="coffee-type">Buy me a coffee</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="footer__legal">
+    <span>MIT licensed · Created by Nick — Ngoc Pham</span>
+    <span>Made with ❤️ in Vietnam</span>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

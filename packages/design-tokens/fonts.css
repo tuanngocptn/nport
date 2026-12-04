@@ -1,0 +1,76 @@
+/**
+ * Font stacks, and the one webfont NPort ships.
+ *
+ * **No `@import`, no `<link>` to a font CDN, and exactly one `@font-face`** — `Cookie`, bundled as a
+ * file in this package (UI-17, decided by the owner 2026-08-14). `fonts/README.md` records the
+ * version, the licence and why a committed binary rather than `next/font`.
+ *
+ * The mockup preconnects to Google Fonts, which is right for a design export and wrong for the
+ * site: a render-blocking request to a third party on every page load, and a third party that sees
+ * every visitor.
+ *
+ * **This said `apps/web` loads Geist through `next/font`, and it does not** (defect 141). There is no
+ * `next/font` import and no `geist` dependency in that app, and a full build emits no `@font-face` at
+ * all — **neither surface ships a webfont**. `Geist` appears in the stacks below because the mockup's
+ * own stacks name it, so a machine that happens to have it installed gets it; nothing fetches it.
+ *
+ * What every visitor actually renders is the next entry: `-apple-system`, which on macOS *is* the
+ * design — SF Pro is what the mockup draws — and elsewhere is `system-ui`, so Windows and Linux get
+ * Segoe UI and Cantarell rather than the drawn face. That is a real deviation on two of the three
+ * platforms and it is the honest state, not a gap being hidden.
+ *
+ * **The false sentence was load-bearing**: it made `next/font` look like an established mechanism
+ * here, which is exactly the premise UI-17 turned on — whether bundling `Cookie` needed a new asset
+ * class. It did, and the owner took it: `fonts/` is that class, and this is still the only webfont.
+ *
+ * **Cookie is not in the stacks above and must not be.** §3 gives it to Buy Me a Coffee labels
+ * *only*; it reaches them through `--font-coffee` in `tokens.css`, which is a separate family token.
+ * A cursive face in the UI stack would set the whole window in it.
+ *
+ * The optical weights are not a rounding error. SF Pro's "Medium" is 510 and its "Semibold" is 590;
+ * asking for 500 and 600 gets you a synthesized weight that reads subtly wrong at display sizes.
+ */
+
+:root {
+  --np-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Geist", system-ui, sans-serif;
+  --np-font-display:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "Geist", system-ui, sans-serif;
+  --np-font-mono: "SF Mono", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --np-w-regular: 400;
+  --np-w-medium: 510;
+  --np-w-semibold: 590;
+  /* Three more the mockups draw and the paragraph above does not mention (defect 68's sibling, 67):
+     display headings, the site's nav and footer links, and mono counts. `SF Mono` carries 500 where
+     the UI face carries 510 — a monospace face's optical weights are not the sans's. */
+  --np-w-title: 600;
+  --np-w-link: 450;
+  --np-w-numeric: 500;
+}
+
+/**
+ * `Cookie`, for the coffee labels §3 and §8 name — the five across `apps/web` and `apps/desktop`
+ * that fell back to the system cursive until UI-17 was answered.
+ *
+ * **`swap`, not `block`.** The label is decorative and its fallback is legible; blocking paint on a
+ * 14 KB download to avoid a flash of the wrong cursive would trade a real cost for a cosmetic one.
+ *
+ * The `unicode-range` is Google's own latin subset, kept verbatim so the browser fetches nothing for
+ * a page with no Latin coffee label on it — which is every page of `/errors` and `/docs`.
+ */
+@font-face {
+  font-family: "Cookie";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  /* **A package specifier, not a relative path** (defect 154). `./fonts/…` is relative to *this*
+     file, and Tailwind v4 inlines this `@import` before Vite's asset pass sees it — so the desktop
+     production bundle emitted the rule verbatim, pointing at `dist/assets/fonts/…`, and shipped no
+     font. It worked in the dev server, which resolves through `node_modules`, and in Next, which
+     rewrote it. Naming the package makes both bundlers resolve and emit it; `exports` already
+     publishes `./fonts/*`. */
+  src: url("@nport/design-tokens/fonts/cookie-400-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}

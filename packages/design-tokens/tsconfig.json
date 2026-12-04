@@ -1,0 +1,9 @@
+{
+  "extends": "@nport/tsconfig/base.json",
+  "compilerOptions": {
+    // `tokens.test.ts` reads the token sheet and the design handoff off disk, so it needs Node's
+    // globals. The package ships no TypeScript at all — the only `.ts` here is the test.
+    "types": ["node"]
+  },
+  "include": ["*.ts"]
+}

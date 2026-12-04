@@ -19,8 +19,25 @@
       "!**/worker-configuration.d.ts",
       // Rewritten by `codegraph install`, which `codegraph upgrade` re-runs. Formatting it would
       // just mean lint failing after every upgrade (docs/CONTRIBUTING.md § Dev loop).
-      "!.mcp.json"
+      "!.mcp.json",
+      // vinext's own outputs, rewritten on every `vite dev`/`vite build`.
+      "!apps/web/dist",
+      "!apps/web/.vinext",
+      "!apps/web/.next",
+      // The approved UI mockup, exported from Claude Design (docs/mockup/README.md). It is a
+      // reference artifact, not source: nothing imports it, nothing ships from it, and it is
+      // re-exported wholesale whenever the design changes. Linting it produced 160 errors and 16
+      // warnings — every one of them a note about someone else's generated bundle.
+      "!docs/mockup"
     ]
+  },
+  "css": {
+    "parser": {
+      // Tailwind v4 has no config file: `@theme` and `@custom-variant` in
+      // packages/design-tokens *are* the configuration. Without this Biome refuses to parse those
+      // files at all, which also disables formatting them.
+      "tailwindDirectives": true
+    }
   },
   "formatter": {
     "enabled": true,

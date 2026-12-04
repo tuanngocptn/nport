@@ -17,7 +17,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0003 | Rust for the CLI | Accepted |
 | 0004 | Tauri v2 for the desktop app | Superseded by 0074 |
 | 0005 | Hono on Workers for the API | Accepted |
-| 0006 | Next.js + OpenNext on Workers, retiring Pages | Accepted |
+| 0006 | Next.js + OpenNext on Workers, retiring Pages | Superseded by 0081 |
 | 0007 | Account-free forever | Accepted |
 | 0008 | One monorepo: pnpm + Cargo workspaces | Accepted |
 | 0009 | zod-first API contract, generated into Rust | Accepted |
@@ -92,6 +92,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0078 | The whole repository is published, under one licence | Accepted, **amends 0068, 0075 and 0076** · **amended by 0080** · decided by the project owner |
 | 0079 | One machine stays at three tunnels: IPv4 only, mapped addresses folded, PoW priced by load | Accepted, **amends 0028 and 0033** · decided by the project owner |
 | 0080 | One public repository: work, CI and deploys all happen in `tuanngocptn/nport` | Accepted, **supersedes 0057, 0058 and 0075**, **amends 0078** · decided by the project owner |
+| 0081 | The site comes back into this tree, built by vinext instead of Next + OpenNext | Accepted, **supersedes 0006**, **refines 0048** · decided by the project owner |
 
 ---
 
@@ -165,7 +166,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 
 ## ADR-0006 — Next.js + OpenNext on Workers, retiring Pages
 
-**Date** 2026-08-03 · **Status** Accepted · **Refined by** ADR-0048
+**Date** 2026-08-03 · **Status** Superseded by ADR-0081 (the build tool; Next.js App Router source stays) · **Refined by** ADR-0048
 
 ADR-0048 adds the piece this one got wrong by omission: OpenNext needs an incremental cache to *serve*
 prerendered pages, not only to revalidate them. Without one, every `generateStaticParams` route 404s on
@@ -1040,7 +1041,7 @@ The boundary is **no bindings, no `env`, no Hono**. That is what keeps the packa
 
 ## ADR-0048 — Prerendered pages are served from Workers Static Assets, and e2e drives the Worker
 
-**Date** 2026-08-07 · **Status** Accepted · **Refines** ADR-0006, ADR-0023
+**Date** 2026-08-07 · **Status** Accepted · **Refines** ADR-0006, ADR-0023 · **Refined by** ADR-0081 (vinext's `staticAssetsAdapter()` is the same answer)
 
 **Context.** `apps/web` deployed a Worker in which **all 33 `/errors/[code]` pages returned 404**. Nothing local could see it. `next build` prerendered every one, `src/lib/error-codes.test.ts` asserted one page per code and passed, and the two routes anyone would check by hand — `/` and `/errors` — worked throughout, because they are fully static and get inlined into the Worker. The broken routes were exactly the ones nothing on the site links to, and they are the ones the product deep-links users to from a failing terminal.
 
@@ -2634,3 +2635,46 @@ continuing from the one-commit public `main` — the private history is **not** 
 - If the account's Actions billing is still in the state OPS-10 recorded, public-repository jobs may
   be refused too; the first push says.
 - Anything ever committed to `nport-server` stays private — the reason ADR-0078 published without history.
+
+## ADR-0081 — The site comes back into this tree, built by vinext instead of Next + OpenNext
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · **Supersedes** ADR-0006 ·
+**Refines** ADR-0048
+
+**Context.** The site (`apps/web`) was left behind in `nport-link` when this tree was snapshotted
+without the frontend. The owner asked for it to be ported here and moved from Next.js + OpenNext to
+**vinext** — Cloudflare's reimplementation of the Next.js API on Vite, which targets Workers first.
+
+**Decision.** `apps/web` and `packages/design-tokens` are copied from `nport-link` `main` @ `ce13b61`
+with their source unchanged, and `docs/mockup` + `.claude/DESIGN.md` come with them because the site's
+tests read them. The App Router source in `src/app` stays Next.js code; only the toolchain moves.
+
+- **Build:** `vite build` with `vinext()` and `@cloudflare/vite-plugin`, which runs the RSC environment
+  in `workerd` in dev as well as in the build. No `next` package is installed; vinext ships the types.
+- **Serving:** every route is prerendered and served by `staticAssetsAdapter()`, a read-only cache in
+  Workers Static Assets — the same answer ADR-0048 gave OpenNext, for the same reason: a prerendered
+  page has to be *read back* from somewhere, and a route that starts wanting revalidation should fail
+  loudly. It also keeps the Satori OpenGraph card off a free-plan Worker's CPU budget.
+- **Config:** `wrangler.jsonc` stays (vinext's `--legacy-wrangler-cloudflare-init`), so the site is
+  deployed by the same `wrangler deploy` as every other Worker and `pnpm deploy:check` reads it the
+  same way. `main` is `vinext/server/fetch-handler`; the plugin writes the deployable config to
+  `dist/server/wrangler.json`, choosing the environment from `CLOUDFLARE_ENV` at build time.
+- **MDX** is compiled by `@mdx-js/rollup`, which vinext registers itself. Nothing resolves
+  `src/mdx-components.tsx` by convention any more, so the docs route passes it explicitly — the e2e
+  tier caught the unstyled pages that dropping it produced.
+- **The embedded demo is removed.** It framed the Tauri app's web bundle, which ADR-0074 deleted; the
+  string it rendered is listed as owed in `site-design.test.ts`, and the home visual baseline goes
+  with it until it is re-recorded on Linux.
+- **React moves to 19.3**, vinext's floor. `wrangler` is pinned to 4.168.0 for `apps/web` alone,
+  because `@cloudflare/vite-plugin` needs it and the Workers' shared pin is older.
+
+**Consequences.** One build tool for the site (Vite) instead of two (Next, then OpenNext), and dev runs
+in `workerd`. vinext is younger than OpenNext and says so in its own README; the e2e tier, which drives
+the built Worker (ADR-0048), is what stands between that and a broken deploy. `pnpm dev` leaves the
+site out, because it would take port 3000, which is the port `pnpm dev:cli` tunnels; `pnpm dev:web`
+starts it.
+
+**Rejected.** *Keeping Next + OpenNext* — not what was asked. *`cloudflare.config.ts` and the `cf` CLI*,
+vinext's default — a second deploy path and a config `deploy:check` cannot read, for one Worker.
+*Rendering on request with no cache* — every page would cost Worker CPU for bytes that only change on
+deploy, and the OG card would not fit the free plan.

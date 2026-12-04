@@ -1,0 +1,66 @@
+{
+  // The public site at nport.link: Next.js App Router source, built by vinext on Vite (ADR-0081).
+  //
+  // `@cloudflare/vite-plugin` reads this file at build time and writes the deployable config to
+  // `dist/server/wrangler.json`, with `.wrangler/deploy/config.json` pointing `wrangler deploy` at
+  // it. So `main` names vinext's handler, not a built file, and `assets.directory` is overridden
+  // with the build's client output. Nothing under `dist/` is committed.
+  "name": "nport-web",
+  "main": "vinext/server/fetch-handler",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // **Worker first for everything except hashed bundles** — the shape `vinext init` generates.
+  // Prerendered pages live under `/_vinext/static-cache/*` in the assets (ADR-0048's lesson: that
+  // cache is where they are *read back from*), and only the Worker may serve them; answering those
+  // paths straight from the asset handler would publish raw cache entries.
+  "assets": {
+    "directory": "dist/client",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": ["/*", "!/_next/static/*"]
+  },
+  "observability": { "enabled": true },
+
+  // Both hostnames, so the apex cutover from the Pages project is a repo change with a
+  // rollback path (docs/OPERATIONS.md § Pages → Workers cutover).
+  // Off for the same reason as the API, plus one of its own: a second hostname serving the
+  // same marketing pages is duplicate content the site's canonical tags do not cover.
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "nport.link", "custom_domain": true },
+    { "pattern": "www.nport.link", "custom_domain": true }
+  ],
+
+  // Staging, on the separate account (ADR-0038). No `vars` here to repeat — the site has none — but
+  // the same `notInheritable` rule would apply the moment one is added, so add it to both blocks.
+  "env": {
+    "staging": {
+      // **The same name as production, deliberately.** Staging and production are separate
+      // Cloudflare accounts (ADR-0038), so the account is the isolation and a name suffix would
+      // only make the two deployments differ in a way nothing else does. Identical names mean the
+      // dashboards, the logs and the docs read the same in both places.
+      //
+      // Wrangler defaults an environment's name to `<name>-<env>`, so this line is what stops
+      // that. The account comes from CLOUDFLARE_ACCOUNT_ID, scoped per GitHub Environment.
+      "name": "nport-web",
+      "workers_dev": false,
+      "routes": [
+        { "pattern": "nport.online", "custom_domain": true },
+        { "pattern": "www.nport.online", "custom_domain": true }
+      ],
+      "observability": { "enabled": true },
+      "assets": {
+        "directory": "dist/client",
+        "binding": "ASSETS",
+        "html_handling": "none",
+        "not_found_handling": "none",
+        "run_worker_first": ["/*", "!/_next/static/*"]
+      }
+    }
+  }
+
+  // No KV or R2 cache: the site is static content plus generated error pages, with no ISR.
+  // Prerendered pages ship as static assets (vite.config.ts). Add one only if a route
+  // genuinely needs revalidation.
+}

@@ -41,7 +41,7 @@ commit-msg:
         case "$subject" in
           Merge*|Revert*|fixup!*|squash!*) exit 0 ;;
         esac
-        if ! printf '%s' "$subject" | grep -Eq '^(feat|fix|docs|refactor|test|chore)(\((gateway|node|registry|cli|core|protocol|contract|worker-kit|desktop|ci|docs)\))?!?: .+$'; then
+        if ! printf '%s' "$subject" | grep -Eq '^(feat|fix|docs|refactor|test|chore)(\((gateway|node|registry|web|cli|core|protocol|contract|worker-kit|desktop|ci|docs)\))?!?: .+$'; then
           echo "Commit subject must be: type(scope): description"
           echo "  types:  feat fix docs refactor test chore"
           # Kept in step with the pattern above by hand — `api` was removed from both by ADR-0049
@@ -49,7 +49,7 @@ commit-msg:
           # root `CLAUDE.md` carries the same list a third time, which is the standing cost of a
           # commit hook that cannot read a markdown file: three copies, and defect 53 is what the
           # second one drifting looks like.
-          echo "  scopes: gateway node registry cli core protocol contract worker-kit desktop ci docs"
+          echo "  scopes: gateway node registry web cli core protocol contract worker-kit desktop ci docs"
           echo "  got:    $subject"
           exit 1
         fi

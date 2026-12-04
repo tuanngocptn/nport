@@ -8,7 +8,7 @@ NPort tunnels HTTP/HTTPS from localhost to a public `*.nport.link` URL over Clou
 
 **Status: staging is deployed and every Worker is live** (2026-08-18). **That real tunnels *serve traffic* is not currently verified by anything** — `deploy.yml`'s smoke job and `nightly-tunnel.yml` are both written and neither has ever passed; the smoke ran for the first time on 2026-08-18 and the tunnel answered 522 (defect 199). This line used to assert both as verified per deploy. Gate G2 is five of six: the gap is graceful Ctrl+C on Windows, where there is no `SIGINT` to send a child process. **Phase 5 (federation) is deployed to staging** — ADR-0049 reshaped its topology mid-phase to one hostname per deployment, a gateway dispatching over service bindings, and liveness inverted from registry-pull to node-push, and a real client has discovered a node through the directory and tunnelled through it. G5 is open on a **second** node, not on code. `docs/ROADMAP.md` § Backend first is the live list.
 
-**Scope of this tree: the backend (TypeScript on Cloudflare Workers), the CLI (Rust), and the desktop app (Rust, egui + eframe, no WebView).** It was snapshotted from nport-link `main` @ `ce13b61` without the frontend; the desktop app is being ported back in pure Rust — `docs/DESKTOP_PORT.md` is the tracker, `docs/DESKTOP_SPEC.md` the reference. The website is not in this tree; do not add web frontend code here. Where history (ADRs, the roadmap, defect notes) mentions the Tauri app or the site, it describes the old frontend.
+**Scope of this tree: the backend (TypeScript on Cloudflare Workers), the CLI (Rust), the desktop app (Rust, egui + eframe, no WebView), and the site (`apps/web`, Next.js App Router source built by vinext, ADR-0081).** It was snapshotted from nport-link `main` @ `ce13b61` without the frontend; the desktop app was ported back in pure Rust (`docs/DESKTOP_PORT.md`, `docs/DESKTOP_SPEC.md`) and the site was copied back and moved off Next + OpenNext. Where history mentions the Tauri app, it describes the old frontend; where it mentions OpenNext or `next build`, read vinext and `vite build`.
 
 ## The apps
 
@@ -17,6 +17,7 @@ NPort tunnels HTTP/HTTPS from localhost to a public `*.nport.link` URL over Clou
 | `apps/gateway` | `@nport/gateway` | Hono on Workers | Worker `nport-gateway` → api.nport.link | **The only public backend Worker.** Shared middleware, dispatch by path |
 | `apps/node` | `@nport/node` | Hono on Workers | Worker `nport-node`, service binding `NODE` | A **node**: provisions tunnels. No route of its own |
 | `apps/registry` | `@nport/registry` | Hono on Workers | Worker `nport-registry`, service binding `REGISTRY` | The node directory. No credentials, no route, fetches no node. Master deployments only |
+| `apps/web` | `@nport/web` | vinext (Next.js API on Vite) | Worker `nport-web` → nport.link | The site: marketing page, user docs, one page per error code |
 | `crates/cli` | `nport` | native Rust binary | npm, crates.io, Homebrew, Scoop, Releases | The CLI everyone uses |
 | `apps/desktop` + `crates/ui` | `nport-desktop`, `nport-ui` | native Rust, egui + eframe | not yet released | The desktop app: a thin binary over the UI library, which links `crates/core` in-process |
 
@@ -39,13 +40,14 @@ Do not violate these without adding an ADR to `docs/DECISIONS.md` first.
 apps/gateway/      the public front door; the only routed Worker → apps/gateway/CLAUDE.md
 apps/node/          a node: one Cloudflare account + zone   → apps/node/CLAUDE.md
 apps/registry/     the node directory, no credentials      → apps/registry/CLAUDE.md
+apps/web/          the site, vinext on Workers             → apps/web/CLAUDE.md
 crates/cli/        the `nport` binary          → crates/CLAUDE.md
 crates/core/       TunnelManager, headless     → crates/CLAUDE.md
 crates/protocol/   connector wire protocol     → crates/protocol/CLAUDE.md
 crates/contract/   Rust API mirror; generated.rs generated, subdomain.rs hand-written
 crates/xtask/      codegen, fixtures, verify-docs
 packages/contract/ zod + OpenAPI + errors — API AUTHORITY
-packages/worker-kit/ envelope, proof of work, source identity, forwarded headers · packages/tsconfig/ bases
+packages/worker-kit/ envelope, proof of work, source identity, forwarded headers · packages/tsconfig/ bases · packages/design-tokens/ the site's Tailwind theme
 scripts/           repo-wide gates: `smoke`, `deploy:check`, `licence:check` → docs/TESTING.md · and three tools that are not gates, all defect 205: `measure-tunnel` (how often a tunnel serves), `probe-tunnel` (what a broken one does, request by request), `inspect-tunnel-config` (what ingress rule it got)
 schema/            GENERATED: two OpenAPI docs, error registry, subdomain rules
 infra/terraform/   staging + prod infrastructure → docs/DEPLOYMENT.md
@@ -64,6 +66,7 @@ pnpm dev                           # gateway :8787 + node + registry, at once
 pnpm dev:cli                       # tunnel localhost:3000 through the local gateway
 pnpm staging:cli                   # …through deployed staging instead — the only way to see a real tunnel in the Cloudflare dashboard
 pnpm dev:gateway  dev:node  dev:registry  # one Worker at a time
+pnpm dev:web  pnpm test:e2e         # the site (not in `pnpm dev`: it would take :3000) · Playwright on its built Worker
 cargo run -p nport -- 3000 -s test # run the CLI
 cargo run -p nport-desktop          # run the desktop app · pnpm desktop:e2e · pnpm desktop:package:staging → target/package/
 pnpm test          cargo test      # tests · pnpm lint  cargo clippy  # lint
@@ -95,7 +98,7 @@ pnpm codegen       cargo xtask codegen   # regenerate; must leave the tree clean
 1. **`CLAUDE.md` files are imperative and navigational** — commands, invariants, where to look. Root ≤130 lines, per-app ≤90.
 2. **`docs/*.md` are descriptive and specificational** — how and why. Never restate a command that lives in a `package.json` or a `CLAUDE.md`.
 3. **A fact appears exactly once.** If two files need it, one links to the other. If it must live in two places, generate it.
-4. **`docs/` is contributor-only.** User-facing docs belong to the frontend, which is not in this tree.
+4. **`docs/` is contributor-only.** User-facing docs are MDX in `apps/web/src/content/docs`.
 5. **Anything a human and a program must both agree on is generated** — error codes, API fields, the subdomain rules, and the CLI flag reference (`schema/cli.json`, from `Args::command()`), which three files *claimed* was generated for weeks before it was (defect 38).
 
 ## Conventions
@@ -103,7 +106,7 @@ pnpm codegen       cargo xtask codegen   # regenerate; must leave the tree clean
 @docs/conventions/typescript.md
 @docs/conventions/rust.md
 
-Commits are conventional: `type(scope): description` with types `feat|fix|docs|refactor|test|chore` and scopes `gateway|node|registry|cli|core|protocol|contract|worker-kit|desktop|ci|docs`. The first three arrived with ADR-0049; `desktop` (both `apps/desktop` and `crates/ui`) with the Rust port. **`api`, `edge` and `relay` are not scopes** — retired names (the node before its rename; the relay, removed by ADR-0077) that appear in history and in no new commit. Branches are prefixed `feature/`, `fix/`, `docs/`, `refactor/`, `protocol/`.
+Commits are conventional: `type(scope): description` with types `feat|fix|docs|refactor|test|chore` and scopes `gateway|node|registry|web|cli|core|protocol|contract|worker-kit|desktop|ci|docs`. The first three arrived with ADR-0049; `desktop` (both `apps/desktop` and `crates/ui`) with the Rust port. **`api`, `edge` and `relay` are not scopes** — retired names (the node before its rename; the relay, removed by ADR-0077) that appear in history and in no new commit. Branches are prefixed `feature/`, `fix/`, `docs/`, `refactor/`, `protocol/`.
 
 Every user-visible failure carries a code from the registry in `packages/contract`. Never match on an error message string — that was v2's central design mistake (see ADR-0018).
 

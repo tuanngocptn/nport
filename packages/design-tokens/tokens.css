@@ -1,0 +1,533 @@
+/**
+ * NPort design tokens. Transcribed from `docs/mockup/shared/tokens.css`.
+ *
+ * Aesthetic: macOS 26 "Tahoe" / Liquid Glass. Dark is the default; light is `[data-theme="light"]`
+ * on the root element.
+ *
+ * ## Two halves, and why
+ *
+ * The **glass surfaces switch at runtime**, so they are ordinary custom properties under `:root` and
+ * `[data-theme="light"]`. Tailwind v4's `@theme` values are static — a token defined there cannot
+ * change when an attribute flips — so putting them in `@theme` would freeze the app in dark mode.
+ *
+ * The **`@theme` block below then points Tailwind's scales at those properties**, which is what
+ * gives you `bg-card` and `text-muted` that follow the theme. That indirection is the whole trick:
+ * one definition, two consumers, and no JS config object crossing a workspace boundary (ADR-0014).
+ *
+ * Consumed by `apps/web` and `apps/desktop`, each running its own Tailwind build over it. Add a
+ * token here rather than a raw hex value in a component — that rule is in both apps' CLAUDE.md.
+ */
+
+@import "./fonts.css";
+
+:root {
+  /* --- Brand and system accents (Apple system palette) -------------------- */
+  --np-green: #30d158; /* primary accent, success, the live state            */
+  --np-green-hi: #3adb63; /* gradient top stop for filled buttons            */
+  /* Ink on a filled accent. Both mockups set every green button to `color:#fff` — pure white, not
+     `--np-text`'s 94% — and it does **not** flip with the theme: a saturated accent is dark in both.
+     `text-page` was standing in for it, which is near-black on dark and near-white on light, so the
+     one button the design paints white was the one reading black. */
+  --np-on-accent: #fff;
+  --np-green-lo: #28b84c; /* gradient bottom stop                            */
+  --np-blue: #0a84ff; /* POST, info                                          */
+  --np-orange: #ff9f0a; /* PUT, 4xx                                          */
+  --np-red: #ff453a; /* DELETE, 5xx, destructive                            */
+  --np-purple: #bf5af2; /* PATCH, wallpaper bloom                            */
+  --np-yellow: #ffdd00; /* Buy Me a Coffee brand yellow                      */
+  --np-yellow-ink: #e0b400; /* readable yellow on dark surfaces              */
+  --np-star: #ffd60a; /* GitHub star glyph                                   */
+  --np-headline-echo: rgba(255, 255, 255, 0.42);
+  --np-cloudflare: #f6821f; /* the Cloudflare mark, and nothing else          */
+
+  /* --- Window controls ---------------------------------------------------- */
+  --np-tl-red: #ff5f57;
+  --np-tl-yellow: #febc2e;
+  --np-tl-green: #28c840;
+
+  /* --- Radii. Concentric: 26 → 18 → 14 → 11 → 9 --------------------------- */
+  --np-r-window: 26px;
+  --np-r-xl: 18px;
+  /* The site's own two outer radii, which §4's concentric scale does not reach: the download CTA
+     card is 24 (`docs/mockup/site/index.html` line 161) and the supporter card is 20 — the same 20 §6 gives a
+     sheet. Named for the component, as `window` and `field` are (defect 89). */
+  --np-r-cta: 24px;
+  --np-r-sheet: 20px;
+  --np-r-panel: 16px;
+  --np-r-lg: 14px;
+  --np-r-md: 11px;
+  /* §6 sets every field at 10, which is **not** on §4's concentric scale and is in the design seven
+     times — every input, and the buttons that sit inside a combined field row. Kept as its own name
+     rather than bent to `md` (11px), which is what the fields were rendering at (defect 85). */
+  --np-r-field: 10px;
+  --np-r-sm: 9px;
+  --np-r-xs: 7px;
+  --np-r-pill: 999px;
+
+  /* --- Motion ------------------------------------------------------------- */
+  --np-ease: cubic-bezier(0.32, 0.72, 0, 1); /* the macOS spring-ish curve    */
+  --np-t-fast: 0.18s;
+  --np-t-base: 0.22s;
+  --np-t-slow: 0.35s;
+
+  /* --- Glass: DARK (the default) ------------------------------------------ */
+  /* The page underneath everything, and the only surface here that is opaque — every glass value
+     below is translucent and composites over *this*. It belongs in this file for the same reason
+     `--np-text` does: it differs per theme, and `apps/web`'s `globals.css` was carrying both values
+     as raw hex, which is the one thing ADR-0014 exists to prevent. From the mockup's `<body>`. */
+  --np-page: #07070a;
+  --np-window: rgba(30, 30, 34, 0.62);
+  --np-sidebar: rgba(255, 255, 255, 0.045);
+  --np-content: rgba(20, 20, 24, 0.4);
+  --np-detail: rgba(255, 255, 255, 0.035);
+  --np-toolbar: rgba(255, 255, 255, 0.05);
+  --np-card: rgba(255, 255, 255, 0.07);
+  --np-field: rgba(0, 0, 0, 0.26);
+  --np-chip: rgba(120, 120, 128, 0.22);
+  --np-seg: rgba(0, 0, 0, 0.24);
+  --np-hair: rgba(255, 255, 255, 0.11);
+  --np-rim: rgba(255, 255, 255, 0.18);
+  --np-spec: rgba(255, 255, 255, 0.22);
+  --np-dash: rgba(255, 255, 255, 0.18);
+  --np-sheet: rgba(24, 24, 28, 0.88);
+  --np-tray: rgba(34, 34, 38, 0.72);
+  --np-idle: rgba(255, 255, 255, 0.12);
+  --np-text: rgba(255, 255, 255, 0.94);
+  --np-muted: rgba(235, 235, 245, 0.54);
+
+  /* --- Blur recipes -------------------------------------------------------- */
+  --np-blur-window: blur(64px) saturate(190%);
+  --np-blur-panel: blur(50px) saturate(180%);
+  --np-blur-bar: blur(40px) saturate(180%);
+  --np-blur-chip: blur(30px) saturate(180%);
+
+  /* --- Elevation ----------------------------------------------------------- */
+  --np-sh-window:
+    inset 0 1px 0 0 var(--np-spec), 0 44px 100px -24px rgba(0, 0, 0, 0.72),
+    0 0 0 0.5px rgba(0, 0, 0, 0.35);
+  --np-sh-popover: inset 0 0.5px 0 var(--np-spec), 0 30px 70px -18px rgba(0, 0, 0, 0.75);
+  /* The site's floating nav capsule (defect 106). Its own elevation: a specular edge and a shallower,
+     tighter drop than the popover's, because the capsule sits 14px from the top of the page rather
+     than over it. `docs/mockup/site/index.html` line 36. */
+  --np-sh-nav: inset 0 0.5px 0 var(--np-spec), 0 10px 30px -12px rgba(0, 0, 0, 0.7);
+  --np-sh-card: inset 0 0.5px 0 var(--np-spec), 0 1px 3px rgba(0, 0, 0, 0.14);
+  --np-sh-card-hover:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.3), 0 12px 28px -10px rgba(0, 0, 0, 0.4);
+  --np-sh-inset: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+  /* **`--np-sh-knob` is the segmented control's active pill, not the switch's knob** (defect 117),
+     and the two were crossed: the mockup's `knobSh` — this value — is passed to `seg()`, while the
+     switch knob carries its own `0 1px 3px rgba(0,0,0,.28)` with **no theme branch**. Both switches
+     were using this one, so in light they got `.16` plus a hairline ring instead of `.28`, and a
+     white knob on a 22%-grey track over a white card all but disappeared.
+
+     Found by looking at the light screens after fourteen defects had been verified only in dark. */
+  --np-sh-switch-knob: 0 1px 3px rgba(0, 0, 0, 0.28);
+
+  /* §6: the active segment takes a fill of its own — white at 22% in dark, solid `#fff` in light —
+     plus the pill shadow above. All three of ours were `--np-chip` with no shadow at all. */
+  --np-seg-on: rgba(255, 255, 255, 0.22);
+
+  --np-sh-knob: inset 0 0.5px 0 rgba(255, 255, 255, 0.24), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --np-sh-green: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 4px 14px -4px rgba(40, 184, 76, 0.7);
+  /* **§4 names one green elevation and the design draws three** (defect 113). `--np-sh-green` above
+     is the one §4 prints, and it belongs to *Start tunnel* and the menu-bar's *Reopen window* — the
+     two big filled buttons. The sidebar's smaller **New Tunnel** gets a tighter, dimmer glow, which
+     is this token. The third, `0 3px 12px -4px rgba(40,184,76,.7)`, is on the supporter OTP buttons
+     (§11, behind DEC-3) and is deliberately absent here: a token for an unbuilt surface would be an
+     orphan, and `tokens.test.ts` would be right to say so. */
+  --np-sh-green-sm: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 2px 8px -2px rgba(40, 184, 76, 0.6);
+  /* A status dot's halo (defect 112): symmetric, no inset, no offset. The live dot borrowed
+     `--np-sh-green` — the *filled button's* elevation, which is an inset specular plus a downward
+     drop — and a 9px circle lit from above reads as a bead rather than a signal.
+     **`--np-sh-dot-warn` is derived rather than transcribed**: the mockup only ever draws a live
+     tunnel, so the halo's *shape* is the design's and the hue is the one §2 gives `degraded`. */
+  --np-sh-dot: 0 0 8px rgba(48, 209, 88, 0.7);
+  --np-sh-dot-warn: 0 0 8px rgba(255, 159, 10, 0.7);
+  --np-sh-yellow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 3px 10px -3px rgba(255, 221, 0, 0.7);
+  --np-focus-ring: 0 0 0 3.5px rgba(48, 209, 88, 0.28);
+  --np-focus-ring-color: rgba(48, 209, 88, 0.28); /* the ring on its own, for `outline`     */
+
+  /* --- Hover: §5, transcribed from the mockup's own `:root` block ----------
+     "Hover is light, not colour. The fill brightens and a specular edge appears." Both apps
+     approximated this with `hover:bg-rim` and `hover:text-text` until UI-25, which is why hover
+     read the same on a nav row as on a capsule button — the design gives those two different
+     fills *and* different specular edges, and `--np-hover-row-spec` is `none` in light, so even
+     the dark/light asymmetry was lost.
+
+     **Ten, where §5's prose names eight.** `--np-hover-dash` and `--np-hover-dash-fill` are the
+     dashed "Start another tunnel" slot's, and appear only in the mockup — the same undercount §3
+     made about the type weights (defect 67). Read the design, not the summary. */
+  --np-hover-fill: rgba(255, 255, 255, 0.18);
+  --np-hover-strong: rgba(255, 255, 255, 0.2);
+  --np-hover-row: rgba(255, 255, 255, 0.08);
+  --np-hover-spec: inset 0 0.5px 0 rgba(255, 255, 255, 0.32);
+  --np-hover-row-spec: inset 0 0.5px 0 rgba(255, 255, 255, 0.2);
+  --np-hover-text: rgba(255, 255, 255, 0.98);
+  --np-hover-dash: rgba(255, 255, 255, 0.36);
+  --np-hover-dash-fill: rgba(255, 255, 255, 0.08);
+  --np-hover-danger: rgba(255, 69, 58, 0.24);
+  --np-hover-danger-text: #ff9a90;
+
+  /* **Selected is tinted glass, and both surfaces that have one used the neutral chip** (defect 102).
+     §5 gives the recipe — a green fill, a specular top edge and a green inset ring, with the text
+     colour unchanged — and names the three places it applies: the sidebar nav, selected inspector
+     rows, and the node radio rows UI-8 has not built. The two that exist rendered `--np-chip`, a
+     grey, so the app never showed the accent on the thing the reader had chosen.
+
+     **§5 documents the dark values only**, exactly as it did for the dashed slot's hover (defect 83):
+     the mockup's `selTint`/`selSpec` are a different alpha *and* a much stronger specular in light,
+     because a .26 green over a white panel is weaker than the same green over a dark one. */
+  /* **The switch's off track, which is a system grey and was a white wash** (defect 103). The
+     mockup's `sw()` gives it `rgba(120,120,128,.34)` dark and `.22` light — the same
+     `rgb(120,120,128)` §2 already uses for `chip`, at a heavier alpha. `--np-idle` is ours, not the
+     design's, and it has seven other consumers, so this is a new token rather than a redefinition. */
+  /* The tunnel card's lease rail, which the design draws with its own two values (defect 104): a
+     `rgba(120,120,128,.2)` track — the same system grey as `--np-track`, at a lighter alpha — under a
+     green *gradient* that fades in from 40%. Not the button's `green-hi`/`green-lo` ramp, which is a
+     different pair for a different job. **Both are theme-independent**: the mockup writes them as
+     literals with no `dark ?` branch, unlike the switch track directly above. */
+  --np-rail: rgba(120, 120, 128, 0.2);
+  --np-rail-fill: linear-gradient(90deg, rgba(48, 209, 88, 0.4), #30d158);
+
+  /* The sidebar meter's bar, which is **not** the lease rail (defect 170). The design draws two
+     horizontal green gradients and they differ in the stop nobody would check: the meter fades in
+     from **50%** over a 5px track at radius 3, the lease rail from 40% over a 3px track with no
+     radius. Same shape of mistake as §4's green elevation being three values where the doc printed
+     one (defect 113) — so this is a second token rather than a reuse of the first.
+
+     The track is `glass.chip` rather than `--np-rail`: the meter sits on the sidebar's card, and the
+     design gives it the chip fill the rest of that card uses. */
+  --np-meter-fill: linear-gradient(90deg, rgba(48, 209, 88, 0.5), #30d158);
+
+  --np-track: rgba(120, 120, 128, 0.34);
+
+  --np-selected: rgba(48, 209, 88, 0.26);
+  /* The node radio rows' border, new in the 2026-08-18 handoff. UI-8 built those rows before the
+     token existed and reached for `--np-chip`; this is the value the design actually draws. */
+  --np-radio-bd: rgba(255, 255, 255, 0.26);
+  --np-selected-spec:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.32), inset 0 0 0 0.5px rgba(48, 209, 88, 0.4);
+}
+
+/* --- Glass: LIGHT --------------------------------------------------------- */
+[data-theme="light"] {
+  --np-page: #f2f2f6;
+  --np-window: rgba(250, 250, 252, 0.7);
+  --np-sidebar: rgba(255, 255, 255, 0.34);
+  --np-content: rgba(255, 255, 255, 0.55);
+  --np-detail: rgba(255, 255, 255, 0.42);
+  --np-toolbar: rgba(255, 255, 255, 0.5);
+  --np-card: rgba(255, 255, 255, 0.72);
+  --np-field: rgba(255, 255, 255, 0.9);
+  --np-chip: rgba(120, 120, 128, 0.14);
+  --np-seg: rgba(120, 120, 128, 0.14);
+  --np-hair: rgba(0, 0, 0, 0.1);
+  --np-rim: rgba(255, 255, 255, 0.65);
+  --np-spec: rgba(255, 255, 255, 0.85);
+  --np-dash: rgba(0, 0, 0, 0.18);
+  --np-sheet: rgba(248, 248, 250, 0.92);
+  --np-tray: rgba(252, 252, 254, 0.8);
+  --np-idle: rgba(0, 0, 0, 0.14);
+  --np-text: rgba(0, 0, 0, 0.88);
+  --np-muted: rgba(60, 60, 67, 0.58);
+
+  --np-seg-on: #fff;
+
+  --np-sh-knob: 0 1px 3px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+  --np-sh-inset: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+
+  /* Light's hover fills are a grey wash rather than a white one — the design does not simply
+     invert. `--np-hover-row-spec: none` is deliberate and is the one value here that is not a
+     colour: a specular edge on a light row would be white on near-white. */
+  /* The headline echo in light: the design is dark-only, so this is the same 42% against the other
+     ground rather than a value transcribed from anywhere. */
+  --np-headline-echo: rgba(0, 0, 0, 0.42);
+
+  --np-hover-fill: rgba(120, 120, 128, 0.26);
+  --np-hover-strong: rgba(120, 120, 128, 0.32);
+  --np-hover-row: rgba(0, 0, 0, 0.05);
+  --np-hover-spec: inset 0 0.5px 0 rgba(255, 255, 255, 0.6);
+  --np-hover-row-spec: none;
+  --np-hover-text: rgba(0, 0, 0, 0.92);
+  --np-hover-dash: rgba(0, 0, 0, 0.32);
+  --np-hover-dash-fill: rgba(0, 0, 0, 0.04);
+  --np-hover-danger: rgba(255, 69, 58, 0.16);
+  --np-hover-danger-text: #c8281c;
+
+  /* Light's selection: a lighter green (.22, not .26) under a much stronger white specular (.8, not
+     .32) and a fractionally stronger ring. Taken from the mockup's own `selTint`/`selSpec`, which
+     are the only place either light value is written down. */
+  --np-track: rgba(120, 120, 128, 0.22);
+
+  --np-selected: rgba(48, 209, 88, 0.22);
+  --np-radio-bd: rgba(0, 0, 0, 0.24);
+  --np-selected-spec:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.8), inset 0 0 0 0.5px rgba(48, 209, 88, 0.42);
+}
+
+/**
+ * Tailwind's scales, pointed at the properties above.
+ *
+ * `--color-card: var(--np-card)` is what makes `bg-card` follow `[data-theme]`. Naming here is
+ * Tailwind's — `--color-*` becomes `bg-*`/`text-*`/`border-*`, `--radius-*` becomes `rounded-*` —
+ * so the utility names fall out of the token names rather than being invented separately.
+ */
+@theme {
+  --color-green: var(--np-green);
+  --color-on-accent: var(--np-on-accent);
+  --color-green-hi: var(--np-green-hi);
+  --color-green-lo: var(--np-green-lo);
+  --color-blue: var(--np-blue);
+  --color-orange: var(--np-orange);
+  --color-red: var(--np-red);
+  --color-purple: var(--np-purple);
+  --color-yellow: var(--np-yellow);
+  --color-yellow-ink: var(--np-yellow-ink);
+  --color-star: var(--np-star);
+  /* The site headline's second line, which the design renders at 42% white so the claim above it
+     carries the weight (defect 94). Not `muted` — that is `rgba(235,235,245,.54)` on dark and a
+     different colour entirely on light. */
+  --color-headline-echo: var(--np-headline-echo);
+  --color-cloudflare: var(--np-cloudflare);
+  --color-focus-ring: var(--np-focus-ring-color);
+
+  --color-page: var(--np-page);
+  --color-window: var(--np-window);
+  --color-sidebar: var(--np-sidebar);
+  --color-content: var(--np-content);
+  --color-detail: var(--np-detail);
+  --color-toolbar: var(--np-toolbar);
+  --color-card: var(--np-card);
+  --color-field: var(--np-field);
+  --color-chip: var(--np-chip);
+  --color-seg: var(--np-seg);
+  --color-seg-on: var(--np-seg-on);
+  --color-hair: var(--np-hair);
+  --color-rim: var(--np-rim);
+  /* §4: "Borders are hairlines — `.5px solid var(hair)`, never 1px." **Every border in both apps was
+     1px**, because that is what Tailwind's bare `border` is and nothing here said otherwise (defect
+     121). Doubling a hairline is invisible on any one element and is the difference between a surface
+     that reads as glass and one that reads as a box; the design draws `.5px` 200-odd times and never
+     draws 1px.
+
+     `--default-border-width` is Tailwind v4's hook for exactly this, so `border`, `border-b` and
+     `border-l` all become hairlines everywhere at once and no call site carries a literal. An element
+     that genuinely wants a thicker rule still asks for it by name (`border-2`), which is now a visible
+     decision rather than the default nobody chose. */
+  --default-border-width: 0.5px;
+  /* Buy Me a Coffee's own brand, and §8's rule that its labels are always this yellow. The ink is
+     the mockup's #0B0C0A rather than plain black: it is the one place text sits *on* the accent. */
+  --color-coffee: var(--np-yellow);
+  --color-coffee-ink: #0b0c0a;
+  /* §5's hover system. Colours here, the two specular edges among the shadows below — Tailwind
+     splits them by utility family, so `hover:bg-hover-fill hover:shadow-hover-spec` is the pair
+     that reproduces one `style-hover` rule in the mockup. */
+  /* The dashed slot's border colour, which the design gives its own token and the app was drawing
+     with `hair` — a hairline is 11%, this is 18%, and the difference is the whole point of a dashed
+     affordance reading as one (defect 88). */
+  --color-dash: var(--np-dash);
+  --color-rail: var(--np-rail);
+  --color-track: var(--np-track);
+  --color-selected: var(--np-selected);
+  --color-radio-bd: var(--np-radio-bd);
+  --color-hover-fill: var(--np-hover-fill);
+  --color-hover-strong: var(--np-hover-strong);
+  --color-hover-row: var(--np-hover-row);
+  --color-hover-text: var(--np-hover-text);
+  --color-hover-dash: var(--np-hover-dash);
+  --color-hover-dash-fill: var(--np-hover-dash-fill);
+  --color-hover-danger: var(--np-hover-danger);
+  --color-hover-danger-text: var(--np-hover-danger-text);
+  --color-sheet: var(--np-sheet);
+  --color-tray: var(--np-tray);
+  --color-idle: var(--np-idle);
+  --color-text: var(--np-text);
+  --color-muted: var(--np-muted);
+
+  --radius-window: var(--np-r-window);
+  --radius-xl: var(--np-r-xl);
+  --radius-cta: var(--np-r-cta);
+  --radius-sheet: var(--np-r-sheet);
+  --radius-panel: var(--np-r-panel);
+  --radius-lg: var(--np-r-lg);
+  --radius-field: var(--np-r-field);
+  --radius-md: var(--np-r-md);
+  --radius-sm: var(--np-r-sm);
+  --radius-xs: var(--np-r-xs);
+  --radius-pill: var(--np-r-pill);
+
+  --font-sans: var(--np-font);
+  --font-display: var(--np-font-display);
+  --font-mono: var(--np-font-mono);
+  /* §3: Cookie is for Buy Me a Coffee labels **only**. The face is not bundled — no webfont is —
+     so this carries the design's own fallback and the intent stays in the token sheet. */
+  --font-coffee: "Cookie", cursive;
+
+  /* §3's weights, which had been specified and never built (UI-20).
+
+     **`medium` and `semibold` are deliberately redefined**, not added alongside Tailwind's 500 and
+     600. §3 names these values *as* medium and semibold — "510 (medium) and 590 (semibold), not
+     500/600, these hit SF Pro's true optical weights" — so the design's vocabulary and Tailwind's
+     are the same two words with different numbers behind them. Overriding means every `font-medium`
+     and `font-semibold` already written becomes correct, and every one written later is correct by
+     default; adding `font-medium-510` beside it would leave the wrong utility as the easy one to
+     reach for, which is how all of defects 60–66 happened.
+
+     The consequence to know: `font-medium` is 510 here, not the 500 you would get in a stock
+     Tailwind project. That is intended.
+
+     `title`, `link` and `numeric` are the three weights the mockups use that have no Tailwind name.
+     None may be called `display`, `mono`, `ui` or `coffee` — those are font-*family* tokens above,
+     and Tailwind derives `font-<name>` utilities from both namespaces, so the two would collide. */
+  --font-weight-medium: var(--np-w-medium);
+  --font-weight-semibold: var(--np-w-semibold);
+  /* Display headings — the site's section h2s and the app's screen and panel titles. §3 gives 600
+     for both, and it is the one weight above semibold that is not a logo mark. */
+  --font-weight-title: var(--np-w-title);
+  /* Nav and footer links on the site, at 13px. Between `normal` and `medium`, and used 14 times in
+     `docs/mockup/site/index.html` — a weight §3's prose does not mention at all, which is why reading the
+     design file rather than only its summary is what this task needed. */
+  --font-weight-link: var(--np-w-link);
+  /* Mono counts — the toolbar's live count, the sidebar's per-item numbers. `SF Mono` at 10–11px
+     carries 500 in the mockups where the UI face would carry 510; a monospace face's optical weights
+     are not the sans's, and the design tracks that. */
+  --font-weight-numeric: var(--np-w-numeric);
+
+  --ease-np: var(--np-ease);
+  /* §4 splits the two: the spring curve above for "anything that moves or scales", and **plain
+     `ease`** for colour and opacity. Tailwind's default for `transition-colors` is neither — it is
+     `cubic-bezier(0.4, 0, 0.2, 1)` — so a colour transition needs this named as explicitly as a
+     transform needs the spring (defect 87). */
+  --ease-plain: ease;
+
+  --shadow-window: var(--np-sh-window);
+  --shadow-popover: var(--np-sh-popover);
+  --shadow-nav: var(--np-sh-nav);
+  --shadow-card: var(--np-sh-card);
+  /* The coffee surfaces' elevation, from the mockups: a specular top edge and a yellow-tinted drop,
+     because a neutral shadow under a saturated accent reads as dirt. Three, because the design gives
+     three — the app's sidebar card, the site's nav pill, and the site's download CTA — and they differ
+     in how far off the page each sits. */
+  --shadow-coffee: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 2px 8px -3px rgb(255 221 0 / 0.5);
+  --shadow-coffee-pill: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 3px 12px -3px rgb(255 221 0 / 0.7);
+  --shadow-coffee-cta:
+    inset 0 1px 0 rgb(255 255 255 / 0.5), 0 10px 28px -10px rgb(255 221 0 / 0.75);
+  /* The two specular edges §5 pairs with the fills above. `row-spec` resolves to `none` in light,
+     which is a value rather than an omission — see the light block. */
+  --shadow-selected-spec: var(--np-selected-spec);
+  --shadow-hover-spec: var(--np-hover-spec);
+  --shadow-hover-row-spec: var(--np-hover-row-spec);
+  /* §6's field inset. **`--np-sh-inset` existed in both themes and was mapped into `@theme` by
+     nothing**, so every `shadow-inset` written in the app compiled to no rule at all (defect 88) —
+     the same declared-but-unreachable shape as §3's weights and §5's hovers. Named `field` rather
+     than `inset` because Tailwind v4 treats `inset` as a keyword inside `--shadow-*`. */
+  --shadow-field: var(--np-sh-inset);
+  --shadow-card-hover: var(--np-sh-card-hover);
+  --shadow-knob: var(--np-sh-knob);
+  --shadow-switch-knob: var(--np-sh-switch-knob);
+  --shadow-dot: var(--np-sh-dot);
+  --shadow-dot-warn: var(--np-sh-dot-warn);
+  --shadow-green: var(--np-sh-green);
+  --shadow-green-sm: var(--np-sh-green-sm);
+  /* The live dot's pulse, from the mockup's toolbar. The keyframes are below; this is what makes
+     them reachable as `animate-np-pulse`. */
+  --animate-np-pulse: np-pulse 2s ease-in-out infinite;
+  --shadow-yellow: var(--np-sh-yellow);
+}
+
+/* --- Shared keyframes ------------------------------------------------------ */
+/**
+ * **Three of the design's five, and the two absences are deliberate** (defect 96).
+ *
+ * `docs/mockup/desktop/index.html` also defines `np-row` — an entry animation on each inspector request row —
+ * and `np-tray`, the menu-bar popover's. Neither is here:
+ *
+ * - **`np-row` is incompatible with the list this repo requires.** ADR-0021 virtualizes the request
+ *   table, so a row animates whenever it enters the DOM — which is every scroll, not every arrival.
+ *   The mockup's list is a static demo of eight rows and does not have that problem. This is
+ *   `docs/mockup/README.md` rule 4: the design is not the authority on behaviour.
+ * - **`np-tray` belongs to a surface nobody has built.** UI-5 owns the tray and the popover; the
+ *   keyframes arrive with it rather than sitting here unused.
+ */
+@keyframes np-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.3;
+    transform: scale(0.75);
+  }
+}
+@keyframes np-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(48, 209, 88, 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 16px rgba(48, 209, 88, 0);
+  }
+}
+@keyframes np-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/**
+ * Not a nicety. Every surface in this file is a `backdrop-filter` glass layer, and the design
+ * animates most of them; on a machine that has asked for less motion, that is the difference
+ * between an interface and a hazard.
+ */
+/**
+ * §2's blur recipes, as classes.
+ *
+ * The four values have been tokens since the sheet was written and had **no consumer at all** — not a
+ * utility, not a call site — so no surface in either app was blurred (defect 86). ADR-0050 describes
+ * the opposite: *"`backdrop-filter` stays in the component styles unguarded"*, which is the arrangement
+ * its whole argument rests on. Composite the translucent stack over an opaque page and you get a
+ * legible flat interface; the blur is what makes it glass the day `data-glass` turns on.
+ *
+ * **Classes rather than Tailwind utilities**, for the one reason §2 states outright: *"Always ship the
+ * `-webkit-` prefix alongside `backdrop-filter`."* WebKitGTK is the oldest engine shipped against, and
+ * a recipe that is two properties in one declaration cannot be half-applied by a call site that
+ * remembers `backdrop-blur` and forgets `backdrop-saturate`.
+ */
+.np-glass-window {
+  -webkit-backdrop-filter: var(--np-blur-window);
+  backdrop-filter: var(--np-blur-window);
+}
+.np-glass-panel {
+  -webkit-backdrop-filter: var(--np-blur-panel);
+  backdrop-filter: var(--np-blur-panel);
+}
+.np-glass-bar {
+  -webkit-backdrop-filter: var(--np-blur-bar);
+  backdrop-filter: var(--np-blur-bar);
+}
+.np-glass-chip {
+  -webkit-backdrop-filter: var(--np-blur-chip);
+  backdrop-filter: var(--np-blur-chip);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* The three below have to beat author styles this file has never seen — Tailwind utilities and
+       vendored shadcn/ui source among them — and specificity cannot be relied on to win against
+       rules that do not exist yet. That is the one case `!important` is the correct tool, and
+       suppressing per line rather than per file keeps the next one from slipping in unnoticed. */
+    /* biome-ignore lint/complexity/noImportantStyles: reduced-motion must beat unseen author styles */
+    animation-duration: 0.001ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced-motion must beat unseen author styles */
+    animation-iteration-count: 1 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduced-motion must beat unseen author styles */
+    transition-duration: 0.001ms !important;
+  }
+}

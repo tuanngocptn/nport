@@ -45,3 +45,15 @@ catalog:
   # thing. A mocked DO proves nothing about the semantics the design rests on (docs/TESTING.md).
   '@cloudflare/vitest-pool-workers': 0.20.1
 
+  # apps/web: Next.js App Router source built by vinext on Vite (ADR-0081). React is pinned to the
+  # 19.3 line because vinext's peer range starts there; react-server-dom-webpack must match react
+  # exactly, or the RSC payload and the renderer disagree about the wire format.
+  react: 19.3.1
+  react-dom: 19.3.1
+  react-server-dom-webpack: 19.3.1
+  '@types/react': 19.3.3
+  '@types/react-dom': 19.3.0
+  # Tailwind v4 has no tailwind.config.js: the tokens in packages/design-tokens are the config,
+  # via `@theme` (apps/web/CLAUDE.md § Gotchas). v3 idioms will not work here.
+  tailwindcss: 4.3.3
+  '@tailwindcss/postcss': 4.3.3

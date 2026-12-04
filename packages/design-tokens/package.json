@@ -1,0 +1,28 @@
+{
+  "name": "@nport/design-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NPort brand tokens as plain CSS: the site's Tailwind theme (ADR-0014).",
+  "license": "UNLICENSED",
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./fonts.css": "./fonts.css",
+    "./fonts/*": "./fonts/*"
+  },
+  "files": [
+    "tokens.css",
+    "fonts.css",
+    "fonts"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@nport/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -436,6 +436,40 @@ jobs:
             --env ${{ inputs.environment || 'staging' }}
           rm -f /tmp/secrets/worker-secrets.json
 
+  # **The site** (ADR-0081). No bindings and no secrets; it needs only the zone its custom domains sit
+  # on. `CLOUDFLARE_ENV` is read by `@cloudflare/vite-plugin` at build time, which flattens that
+  # environment into `dist/server/wrangler.json` — so `wrangler deploy` takes no `--env` here: the
+  # choice was made by the build, and passing it again is an error against a generated config.
+  web:
+    name: Deploy site
+    needs: terraform
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.environment || 'staging' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.NPORT_SHA }}
+          persist-credentials: false
+          fetch-depth: 1
+      - run: corepack enable
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: vite build
+        run: pnpm --filter @nport/web build
+        env:
+          CLOUDFLARE_ENV: ${{ inputs.environment || 'staging' }}
+
+      - name: wrangler deploy
+        run: pnpm --filter @nport/web exec wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
   # **Last, and it is the only one with a hostname.** Until this deploys, the deployment answers
   # nothing at all — which is the right failure order: a gateway pointing at Workers that exist beats
   # a hostname pointing at bindings that do not.

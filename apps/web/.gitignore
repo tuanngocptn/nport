@@ -1,0 +1,12 @@
+# Rendered by `pnpm screens` for a person to look at — derived, and regenerated on demand. The
+# visual baselines in `e2e/__screenshots__` are deliberately not here: those are reviewed like a
+# golden fixture and committed.
+screens/
+/dist/
+.vinext/
+.wrangler/
+# vinext writes route types here on every build, as Next did.
+.next/
+next-env.d.ts
+test-results/
+playwright-report/

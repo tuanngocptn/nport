@@ -6,10 +6,12 @@
   "license": "SEE LICENSE IN LICENSE",
   "files": [
     "base.json",
-    "worker.json"
+    "worker.json",
+    "vite.json"
   ],
   "exports": {
     "./base.json": "./base.json",
-    "./worker.json": "./worker.json"
+    "./worker.json": "./worker.json",
+    "./vite.json": "./vite.json"
   }
 }

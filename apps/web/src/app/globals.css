@@ -1,0 +1,210 @@
+@import "tailwindcss";
+@import "@nport/design-tokens/tokens.css";
+
+/**
+ * Dark mode is an attribute on the root element, not a class.
+ *
+ * The tokens switch on `[data-theme="light"]`, so the variant has to agree with them or half the
+ * palette would follow one signal and half the other. `apps/desktop` uses the same attribute, which
+ * is the point of sharing a token file at all.
+ */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+/**
+ * **`dark` is defined here on purpose, and leaving it undefined was the trap** (defect 105).
+ *
+ * Tailwind v4 ships a built-in `dark` variant keyed on `prefers-color-scheme`. Ours is not: the
+ * theme is `data-theme` on the root, set before first paint. So a `dark:` utility written without
+ * this line would compile happily and follow the *operating system* while every token followed the
+ * attribute — half the palette on one signal, half on the other, which is the failure the `light`
+ * variant above exists to prevent.
+ *
+ * It costs nothing today: nothing in either app uses a `dark:` or `light:` utility, because theming
+ * is done by swapping token *values* rather than by variant utilities. It matters the moment
+ * somebody writes one, and the OS preference and the attribute currently agree only because nothing
+ * writes `nport-theme` — a user-facing toggle (UI-11, DEC-5) is exactly what pulls them apart.
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+html {
+  color-scheme: dark light;
+}
+
+/**
+ * `--np-page` rather than two hex values and a second selector.
+ *
+ * This block used to hardcode `#07070a` here and `#f2f2f6` under `[data-theme="light"]`, which is the
+ * raw-hex-in-a-stylesheet that ADR-0014 exists to prevent — and it meant the page background was the one
+ * surface switching theme by its own rule rather than by the token file's. The token switches, so the
+ * second selector is gone with it.
+ *
+ * Not shared with `apps/desktop`, which sets `background: transparent` so the real OS wallpaper shows
+ * through the glass. The token earns its place by being the base every translucent surface composites
+ * over, and by being the only colour this app had that `packages/design-tokens` did not define.
+ */
+body {
+  background: var(--np-page);
+  color: var(--np-text);
+  font-family: var(--np-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/**
+ * **A visible focus ring on every control**, the same rule and the same recipe as `apps/desktop`.
+ *
+ * `.claude/DESIGN.md` is the reference for the desktop app **and this site**, and §11 asks for the
+ * green 3.5px ring on every control. The site had no focus styling at all — defect 60 found the same
+ * hole in the app and this is its other half, which that sweep missed by only looking at one surface.
+ *
+ * `outline` rather than the token's `box-shadow` form: identical for a solid ring, and it does not
+ * overwrite the shadow a card or a filled button already carries.
+ *
+ * **Invisible to the visual baselines**, deliberately — `:focus-visible` needs a keyboard, and the
+ * screenshots are taken with nothing focused, so this changes no recorded pixel.
+ */
+:focus-visible {
+  outline: 3.5px solid var(--np-focus-ring-color);
+  outline-offset: 0;
+  border-color: var(--np-green);
+}
+
+/* §10's logo swap, the same rule `apps/desktop` follows: both files ship with a literal `src` and
+   which one shows is a `display` toggle keyed on the theme. A templated `src` 404s during render,
+   which is the failure the rule exists to prevent. The site had neither file until defect 70. */
+.np-logo-light {
+  display: none;
+}
+[data-theme="light"] .np-logo-dark {
+  display: none;
+}
+[data-theme="light"] .np-logo-light {
+  display: block;
+}
+
+/**
+ * The page backdrop (defect 95).
+ *
+ * `docs/mockup/site/index.html` line 32 is the page's most distinctive surface and this site did not have it:
+ * four radial blooms — blue, purple, green, orange, in that order and at those strengths — over a
+ * `170deg` ramp from `#12121a` to the page colour, blurred 20px and drifting on a 28s loop. The site
+ * rendered a flat fill, which is the one thing §2 says a surface must never be: *"Never use opaque
+ * panel fills. Every surface is an alpha over the blurred backdrop."* Every glass token in this sheet
+ * composites over **this**, and without it they composite over nothing.
+ *
+ * **Its own layer, per §7**, and that rule is the whole reason this is here rather than on `body`:
+ * *"The full-bleed backdrop lives in its own absolutely-positioned, `overflow:hidden` layer — putting
+ * `overflow-x:hidden` on the page root makes it a scroll container and breaks `position:sticky` in the
+ * nav."* The nav is sticky, so getting this wrong is a visible regression rather than a subtle one.
+ *
+ * **`absolute` and 1180px tall, not `fixed` and full-viewport** (defect 106). It shipped as
+ * `position: fixed; inset: 0`, which pins the blooms to the *viewport*: they follow the reader down
+ * the page and sit behind the comparison table and the footer forever. The design bounds them —
+ * `height:1180px` from the top of the *document* — so they belong to the hero and scroll away. §7's
+ * own word is "absolutely-positioned", and `fixed` was not it.
+ *
+ * **Colours come from the tokens**, not the mockup's literals, per ADR-0014 — its blue is `#007AFF`
+ * where §2's is `#0A84FF`, two points apart and the token is the authority. `color-mix` is how a
+ * token becomes a translucent stop without restating it as an `rgba`.
+ *
+ * **Dark only.** The design is a dark page; on light the blooms would wash the text out, and the base
+ * ramp assumes a near-black ground. `--np-page` alone is what light gets, which is what it already had.
+ */
+/**
+ * The page's scrollable overflow must not be set by a decoration (defect 125).
+ *
+ * An absolutely positioned box is out of flow but still contributes to its containing block's
+ * *scrollable* overflow, so a 1180px-tall backdrop makes every page at least 1180px of scroll. On the
+ * marketing page that is invisible, because the content is three times taller. On `/errors/<slug>` the
+ * content ends at 712px and the page scrolled to 1180 — 468px of nothing under the one page every
+ * error message in the product links to.
+ *
+ * `overflow: clip` rather than `hidden`, and the distinction is the whole fix: `hidden` makes the box
+ * a scroll container, which is exactly what §7 warns breaks `position: sticky` in the nav (defect 95,
+ * and the reason this layer exists at all). `clip` clips without ever becoming scrollable, so the
+ * nav keeps sticking — `layout.spec.ts` asserts both halves.
+ */
+/**
+ * **The clip belongs on the page wrapper, never on `body`** (defect 182).
+ *
+ * This said `body { overflow: clip }`, and CSS propagates `body`'s overflow to the *viewport* when
+ * `html` is `visible`. A viewport that clips has no user scrolling mechanism: the site could not be
+ * scrolled by wheel or by keyboard on any page. `window.scrollTo()` still moved the offset, which is
+ * why every check here passed — full-page screenshots, visual baselines and layout assertions all
+ * drive the page programmatically, and none of them scrolls it the way a person does.
+ *
+ * It also never fixed what it was added for. `/errors/<slug>` still measured 1180px against ~712px of
+ * content, because an absolutely positioned box contributes to its containing block's scrollable
+ * overflow and `body`'s clip does not change what the *initial containing block* was asked to hold.
+ *
+ * `.np-page` is the design's own wrapper — `position:relative;min-height:100vh` in
+ * `docs/mockup/site/index.html` — which makes it the backdrop's containing block, so clipping it clips the
+ * backdrop against the page. `clip` rather than `hidden` for the reason §7 gives: `hidden` would make
+ * this a scroll container and break `position:sticky` in the nav (defect 95). `clip` never becomes
+ * scrollable, so the nav still sticks to the viewport.
+ */
+.np-page {
+  position: relative;
+  min-height: 100vh;
+  overflow: clip;
+}
+
+.np-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* The design's own extent. Tall enough to carry the hero and the first section, then gone. */
+  height: 1180px;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.np-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  background:
+    radial-gradient(
+      56% 46% at 20% 16%,
+      color-mix(in srgb, var(--np-blue) 50%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      50% 44% at 84% 10%,
+      color-mix(in srgb, var(--np-purple) 42%, transparent),
+      transparent 64%
+    ),
+    radial-gradient(
+      62% 50% at 66% 86%,
+      color-mix(in srgb, var(--np-green) 32%, transparent),
+      transparent 66%
+    ),
+    radial-gradient(
+      48% 42% at 8% 84%,
+      color-mix(in srgb, var(--np-orange) 24%, transparent),
+      transparent 64%
+    ),
+    linear-gradient(170deg, #12121a, var(--np-page) 66%);
+  filter: blur(20px);
+  animation: np-drift 28s ease-in-out infinite;
+}
+
+/* Light gets the page colour and nothing else — see the note above. */
+[data-theme="light"] .np-backdrop::before {
+  content: none;
+}
+
+/**
+ * The 28s loop the backdrop drifts on. Named as the mockup names it; the desktop token sheet carries
+ * the same animation for the same reason, and `prefers-reduced-motion` in `packages/design-tokens`
+ * already reduces every animation to 0.001ms, so this needs no guard of its own.
+ */
+@keyframes np-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2%, -2%, 0) scale(1.08);
+  }
+}
