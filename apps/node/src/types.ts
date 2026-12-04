@@ -72,6 +72,8 @@ interface SelfUpdate {
   NODE_SCRIPT_NAME?: string
   /** The gateway's script name, when it is not `nport-gateway`. */
   GATEWAY_SCRIPT_NAME?: string
+  /** `"staging"` follows `node-staging` instead of `node-stable`. NPort's canary only (ADR-0098). */
+  UPDATE_CHANNEL?: string
 }
 
 /** Plain values from `wrangler.jsonc` § vars. Strings, because Workers vars are strings. */

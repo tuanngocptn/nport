@@ -45,9 +45,12 @@ import type { Env } from "./types"
 /** Set by `pnpm node:release` through `wrangler --define`; absent from a deploy made from git. */
 declare const NPORT_BUILD: string | undefined
 
-/** The one URL a node polls. A fixed prerelease holding only the manifest, as for the desktop. */
-export const UPDATE_MANIFEST_URL =
-  "https://github.com/tuanngocptn/nport/releases/download/node-stable/latest.json"
+/**
+ * The one URL a node polls: a fixed prerelease holding only the manifest, as for the desktop.
+ * `node-staging` is where every release lands first, and only NPort's canary reads it (ADR-0098).
+ */
+export const manifestUrl = (env: Pick<Env, "UPDATE_CHANNEL">): string =>
+  `https://github.com/tuanngocptn/nport/releases/download/node-${env.UPDATE_CHANNEL === "staging" ? "staging" : "stable"}/latest.json`
 
 /** The desktop updater's public key (`crates/ui/src/update/manifest.rs`); one key, two prefixes. */
 export const UPDATE_PUBLIC_KEY = "0kAPoUIBqu9fICsQpjTY/xtqRGBVAvTf1aETlQCkccc="
@@ -107,7 +110,7 @@ export async function selfUpdate(
   const running = buildVersion(env) ?? "0.0.0"
 
   try {
-    const manifest = parseManifest(await (await fetch(UPDATE_MANIFEST_URL)).json())
+    const manifest = parseManifest(await (await fetch(manifestUrl(env))).json())
     if (!manifest) {
       console.error("node update: unreadable manifest")
       return "rejected"
