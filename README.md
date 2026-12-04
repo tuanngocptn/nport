@@ -87,23 +87,15 @@ Cloudflare, so everything up to the edge works offline — what that covers and 
 | Command | What it does |
 | --- | --- |
 | `pnpm dev` | **the whole backend in one `wrangler dev`**: gateway, node and registry on :8787 |
-| `pnpm dev:cli` | tunnel localhost:3000 through the local gateway |
-| `pnpm staging:cli` | the same, through deployed staging: a real tunnel on a real Cloudflare account |
+| `pnpm dev:cli` · `pnpm staging:cli` | tunnel localhost:3000 through the local gateway · through deployed staging (a real tunnel) |
 | `pnpm dev:web` · `pnpm test:e2e` | the site on :3000 · Playwright against its built Worker |
-| `cargo run -p nport-desktop` | the desktop app |
-| `pnpm lint` · `pnpm lint:fix` · `pnpm format` | Biome: check, fix, format only |
-| `pnpm typecheck` | `tsc` in every package (Biome and Vitest do not type-check) |
-| `pnpm test` | Vitest, including the Workers' real-`workerd` tests |
+| `cargo run -p nport -- 3000 -s test` · `cargo run -p nport-desktop` | the CLI · the desktop app |
+| `pnpm lint && pnpm typecheck && pnpm test` | the TypeScript half of "done" |
+| `cargo clippy --all-targets -- -D warnings && cargo test` | the Rust half; add `-- --ignored` to `cargo test` for the live-edge tests |
+| `pnpm codegen && cargo xtask codegen` | regenerate everything generated; must leave the tree clean |
 | `pnpm smoke` | the local stack end to end with the real `nport` binary |
-| `pnpm deploy:check` | refuses a deploy whose Wrangler environments or service bindings have drifted |
-| `pnpm codegen` · `cargo xtask codegen` | regenerate everything generated; must leave the tree clean |
-| `cargo run -p nport -- 3000 -s test` | the CLI |
-| `cargo test` | all Rust, hermetic; add `-- --ignored` for the live-edge tests |
-| `cargo clippy --all-targets -- -D warnings` · `cargo fmt` | Rust lint as CI runs it · formatting |
-| `cargo deny check all` | licence allowlist and RUSTSEC advisories |
-| `cargo xtask fixtures` | capture golden protocol byte fixtures |
-| `cargo xtask verify-docs` | check repo-map paths, error codes, and markdown links |
-| `cargo xtask npm-packages` | generate the nine npm manifests from the Cargo version |
+
+CI also runs `pnpm deploy:check`, `cargo xtask verify-docs` and `cargo deny`; run them locally only when you touch what they guard.
 
 `pnpm install` installs the git hooks, so committing runs Biome and `cargo fmt` on what you staged and checks the commit subject. Full script list: root [`package.json`](package.json).
 
