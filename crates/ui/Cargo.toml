@@ -43,6 +43,10 @@ web-time = { workspace = true }
 eframe = { workspace = true, features = ["glow"] }
 jiff = { workspace = true, features = ["js"] }
 
+# Launch at login writes the HKCU Run value (ADR-0089).
+[target.'cfg(windows)'.dependencies]
+windows-registry = { workspace = true }
+
 [dev-dependencies]
 eframe = { workspace = true, features = ["wgpu"] }
 egui = { workspace = true }

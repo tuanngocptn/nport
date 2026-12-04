@@ -57,6 +57,8 @@ wasm-bindgen-futures = "0.4"
 web-sys = { version = "0.3", features = ["Document", "HtmlCanvasElement", "Window"] }
 # Writes the desktop app's screenshot pass (`crates/ui/tests/it/shots.rs`). Already linked via vello_cpu.
 png = "0.18"
+# Launch at login on Windows: the HKCU Run value, without `unsafe`. Already linked via hickory (ADR-0089).
+windows-registry = "0.6"
 vello_cpu = { version = "0.4", default-features = false, features = ["std", "u8_pipeline", "png"] }
 # Not a new stack: rustls already pulls this in, and using its SHA-256 for proof of work keeps a
 # second hash implementation out of the binary (ADR-0029).

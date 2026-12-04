@@ -50,6 +50,8 @@ pub struct State {
     status: Status,
     /// Whether the next `SettingsWritten` answers this screen (Nodes writes the same file).
     writing: bool,
+    /// `None` until answered, and for a build that cannot launch at login: the row stays inert.
+    launch_at_login: Option<bool>,
 }
 
 #[derive(Clone, Copy)]
@@ -61,6 +63,7 @@ enum Address {
 impl State {
     pub fn open(cx: &mut Cx<'_>) -> State {
         cx.send(Request::ReadSettings);
+        cx.send(Request::LaunchAtLogin);
         State::default()
     }
 
@@ -74,6 +77,7 @@ impl State {
             Msg::Settings(Err(code)) if self.saved.is_none() => {
                 self.load_error = Some(*code);
             }
+            Msg::LaunchAtLogin(on) => self.launch_at_login = *on,
             Msg::SettingsWritten(result) if self.writing => {
                 self.writing = false;
                 self.status = match result {
@@ -114,7 +118,7 @@ impl State {
                     ui.spacing_mut().item_spacing.y = 24.0;
                     self.address(ui, Address::Backend, &saved, cx, &t);
                     self.address(ui, Address::Registry, &saved, cx, &t);
-                    preferences(ui, cx, &t);
+                    preferences(ui, cx, &t, self.launch_at_login);
                     if !cx.shell.embed {
                         support(ui, cx, &t);
                     }
@@ -279,7 +283,8 @@ fn hint(ui: &mut Ui, pieces: &[Piece], t: &Tokens) {
     ui.add(Label::new(job).wrap());
 }
 
-fn preferences(ui: &mut Ui, cx: &Cx<'_>, t: &Tokens) {
+/// `launch_at_login` is the first row's switch when this build can launch at login.
+fn preferences(ui: &mut Ui, cx: &mut Cx<'_>, t: &Tokens, launch_at_login: Option<bool>) {
     let rows = [
         (
             Key::PrefLaunchAtLogin,
@@ -306,9 +311,15 @@ fn preferences(ui: &mut Ui, cx: &Cx<'_>, t: &Tokens) {
             for (i, (title, body, reason)) in rows.into_iter().enumerate() {
                 let (title, body, reason) =
                     (cx.shell.t(title), cx.shell.t(body), cx.shell.t(reason));
-                // Inert, not deleted (rule 13): drawn at 45% with the reason, nothing behind it yet.
+                let live = launch_at_login.filter(|_| i == 0);
+                // A live row shows what it does; an inert one (rule 13) why it cannot yet.
+                let second = if live.is_some() { &body } else { &reason };
+                let mut clicked = false;
                 let row = ui.scope(|ui| {
-                    ui.multiply_opacity(0.45);
+                    if live.is_none() {
+                        // Inert, not deleted: drawn at 45% with the reason, nothing behind it yet.
+                        ui.multiply_opacity(0.45);
+                    }
                     egui::Frame::new()
                         .inner_margin(Margin::symmetric(15, 12))
                         .show(ui, |ui| {
@@ -318,20 +329,26 @@ fn preferences(ui: &mut Ui, cx: &Cx<'_>, t: &Tokens) {
                                 ui.vertical(|ui| {
                                     ui.spacing_mut().item_spacing.y = 3.0;
                                     ui.label(rich(&title, ui_font(12.5, Weight::Regular), t.text));
-                                    ui.label(rich(
-                                        &reason,
-                                        ui_font(11.0, Weight::Regular),
-                                        t.muted,
-                                    ));
+                                    ui.label(rich(second, ui_font(11.0, Weight::Regular), t.muted));
                                 });
                                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                     // The description is for screen readers only.
-                                    switch(ui, false, false, &format!("{title}. {body}"));
+                                    let on = live.unwrap_or(false);
+                                    clicked =
+                                        switch(ui, on, live.is_some(), &format!("{title}. {body}"))
+                                            .clicked();
                                 });
                             });
                         });
                 });
-                let rect = row.response.on_hover_text(&reason).rect;
+                if clicked {
+                    cx.send(Request::SetLaunchAtLogin(!live.unwrap_or(false)));
+                }
+                let rect = if live.is_some() {
+                    row.response.rect
+                } else {
+                    row.response.on_hover_text(&reason).rect
+                };
                 if i + 1 < 3 {
                     theme::hairline_bottom(ui.painter(), rect, t.hair);
                 }

@@ -114,7 +114,7 @@ to the desktop app and CLI, which pick the best node with a free slot.
 - [x] Close → "Keep your tunnels running?" sheet with "Don't ask me again" — **designed**
 - [ ] Menu bar icon with live tunnel count
 - [ ] Quit stops all tunnels cleanly
-- [ ] Launch at login
+- [x] Launch at login — **built** (ADR-0089): opens the window, no tray yet
 - [ ] Notification 10 min before auto-cleanup
 - [ ] Notification on tunnel failure, node failover, or reconnect
 

@@ -22,9 +22,11 @@ use super::history::{self, Counters};
 use super::stars;
 use super::{Backend, ErrorCode, Msg, Request, Session, TunnelEvent};
 use crate::update::{self, Status, install, manifest};
+use login::LoginItem;
 use registry::{Registry, TunnelId};
 use sink::Sink;
 
+mod login;
 mod registry;
 mod sink;
 
@@ -43,12 +45,21 @@ pub struct Options {
     pub data_dir: Option<PathBuf>,
     /// What to update, and from which channel. `None`: this build never updates itself.
     pub update: Option<crate::update::Target>,
+    /// This app's launch-at-login entry. `None`: this build cannot launch at login.
+    pub login: Option<LoginItem>,
 }
 
 impl Options {
     /// The real paths, from the process environment.
     pub fn from_env() -> Options {
-        Options::resolve(&|key| std::env::var(key).ok(), std::env::consts::OS)
+        let env = |key: &str| std::env::var(key).ok();
+        let mut options = Options::resolve(&env, std::env::consts::OS);
+        // Not in `resolve`, which tests call: this one reads the running executable.
+        options.login = std::env::current_exe()
+            .ok()
+            .and_then(|exe| install::installed(&exe, install::OS))
+            .and_then(|app| LoginItem::resolve(&env, install::OS, &app));
+        options
     }
 
     fn resolve(env: &dyn Fn(&str) -> Option<String>, os: &str) -> Options {
@@ -56,6 +67,7 @@ impl Options {
             config_path: config::path(env),
             data_dir: data_dir(env, os),
             update: crate::update::Target::from_env(),
+            login: None,
         }
     }
 }
@@ -358,6 +370,14 @@ impl Shared {
                 self.config_path(),
                 &config,
             ))),
+            Request::LaunchAtLogin => out.send(Msg::LaunchAtLogin(self.launch_at_login())),
+            Request::SetLaunchAtLogin(on) => {
+                if let Some(item) = &self.options.login {
+                    // A failure answers with what is really there, so the switch flips back.
+                    let _ = item.set(on);
+                }
+                out.send(Msg::LaunchAtLogin(self.launch_at_login()));
+            }
             Request::ListHistory => {
                 let sessions = data_file(self.data_dir(), "history.json")
                     .map(|path| history::load(&path))
@@ -570,6 +590,10 @@ impl Shared {
 
     fn data_dir(&self) -> Option<&Path> {
         self.options.data_dir.as_deref()
+    }
+
+    fn launch_at_login(&self) -> Option<bool> {
+        self.options.login.as_ref().map(LoginItem::enabled)
     }
 }
 

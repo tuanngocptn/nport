@@ -357,8 +357,8 @@ running tunnel** (`shutdown_all`): for each tunnel, write its request count into
   "1 tunnel still running" / "{n} tunnels still running" / "All tunnels stopped", body "The window is
   closed but the tunnels are not. NPort keeps serving from the menu bar — click the icon above to copy
   a URL, or reopen the full window.", buttons "Reopen window" (filled green) / "Stop everything and quit".
-- Settings' "Launch at login", "Keep the menu bar icon", "Notify before auto-cleanup" switches are
-  drawn **inert** pending this work (§3.6). None of these strings is in the i18n catalogue.
+- Settings' "Keep the menu bar icon" and "Notify before auto-cleanup" switches are drawn **inert**
+  pending this work (§3.6). "Launch at login" is live without a tray: it opens the window (ADR-0089). None of these strings is in the i18n catalogue.
 - **AMBIGUITY**: "exactly like the old one" means *no* tray; building the mockup's tray is new scope.
 
 ### 2.8 First-run onboarding overlay (`old:src/components/onboarding.tsx`)
@@ -671,8 +671,11 @@ max width 576, gap 24, padding 24. Sections gap 8:
    **Save on blur** only if not rejected: value = validated trimmed string, or `None` if blank.
 2. **Node directory** — same with key `registry`, id `registry`, hint `registryHint`, same validator.
    (Added beyond the mockup: defect 207.)
-3. **Preferences** — eyebrow; one card with three **inert** rows (whole row 45% opacity, tooltip =
-   reason, gap 14, padding 12×15; title 12.5 `text`; second line 11 muted shows the **reason**, the
+3. **Preferences** — eyebrow; one card with three rows. **Launch at login is live** when the backend
+   answers `LaunchAtLogin(Some(on))`: full opacity, second line = `prefLaunchAtLoginBody`, no tooltip,
+   the switch shows `on` and a click sends `SetLaunchAtLogin(!on)`; the switch moves only when the
+   answer arrives. `None` (no installed app, the web demo) leaves it inert like the other two.
+   **Inert** rows (whole row 45% opacity, tooltip = reason, gap 14, padding 12×15; title 12.5 `text`; second line 11 muted shows the **reason**, the
    description is screen-reader only; switch off). Rows: `prefLaunchAtLogin`/`arrivesWithMenuBar`;
    `prefKeepMenuBar`/`arrivesWithMenuBar`; `prefNotify`/`arrivesWithNotifications`. Then `noAnalytics`
    11/1.625 muted. (Mockup's "Anonymous analytics" switch is never drawn.)
@@ -1287,7 +1290,7 @@ Placeholders in `{braces}`. Plural entries show `one:`/`other:`. Order = source 
 | `notSaved` | not saved | chưa lưu | no guardado |
 | `preferences` | Preferences | Tuỳ chọn | Preferencias |
 | `prefLaunchAtLogin` | Launch at login | Khởi động cùng máy | Abrir al iniciar sesión |
-| `prefLaunchAtLoginBody` | Start NPort in the menu bar when you log in. | Chạy NPort trên thanh menu khi bạn đăng nhập. | Arranca NPort en la barra de menús al iniciar sesión. |
+| `prefLaunchAtLoginBody` | Open NPort when you log in. | Mở NPort khi bạn đăng nhập. | Abre NPort al iniciar sesión. |
 | `prefKeepMenuBar` | Keep the menu bar icon | Giữ biểu tượng trên thanh menu | Mantener el icono en la barra de menús |
 | `prefKeepMenuBarBody` | Close the window without stopping tunnels. | Đóng cửa sổ mà không dừng tunnel. | Cierra la ventana sin detener los túneles. |
 | `prefNotify` | Notify before auto-cleanup | Báo trước khi tự động dọn | Avisar antes del cierre automático |

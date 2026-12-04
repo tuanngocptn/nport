@@ -164,6 +164,7 @@ fn a_tunnel_started_from_the_window_serves_a_visitor_and_is_drained_on_quit() {
             config_path: Some(config.clone()),
             data_dir: Some(data.clone()),
             update: None,
+            login: None,
         },
     )
     .unwrap();
