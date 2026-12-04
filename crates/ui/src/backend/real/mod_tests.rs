@@ -87,6 +87,7 @@ fn the_saved_node_reaches_the_tunnel_config() {
         options: Options {
             config_path: Some(config_path),
             data_dir: Some(dir.join("data")),
+            update: None,
         },
         tunnels: Registry::default(),
         counters: Counters::default(),
@@ -96,6 +97,8 @@ fn the_saved_node_reaches_the_tunnel_config() {
             tx,
             ctx: egui::Context::default(),
         },
+        staged: Mutex::new(None),
+        checking: AtomicBool::new(false),
     };
 
     let config = shared.tunnel_config(3000, Some("myapp".to_owned()));

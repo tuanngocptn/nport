@@ -62,6 +62,10 @@ pub enum Request {
     ListHistory,
     /// The GitHub star count: the cached one now if any, a fresh one when it is stale.
     Stars,
+    /// Looks for a newer build and stages it (ADR-0082). Answered by one or more `Update`s.
+    CheckUpdate,
+    /// Swaps the staged build in and starts it. Refused while a tunnel runs.
+    InstallUpdate,
 }
 
 /// What comes back. Errors are registry codes, never prose (spec §4.1).
@@ -89,6 +93,8 @@ pub enum Msg {
     History(Vec<Session>),
     /// Only ever a real count; unknown sends nothing, so a shown count is never replaced by `—`.
     Stars(u64),
+    /// Where the updater is. `Installing` means the new build has been started: close the window.
+    Update(crate::update::Status),
 }
 
 /// The control plane when the config names none. **Chosen at build time**: `NPORT_DESKTOP_BACKEND`

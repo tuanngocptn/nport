@@ -270,7 +270,9 @@ Container: width 224, vertical, gap 16, padding 12 (top 40), right hairline, fil
    label `maxConcurrentPerSource` as this).
 5. **Version row** — gap 9, padding x2: logo 24×24 (dark mark in dark theme, light mark in light) +
    column gap 2: "`version` {APP_VERSION}" 11.5/510 `text` (version = app version, `3.0.0-dev`), and
-   `—` 10.5 muted with tooltip `updateStatusUnknown` (mockup's "Up to date" deliberately not shown).
+   below it the updater's state, 10.5 muted (ADR-0082): `updateUpToDate`, `updateDownloading`,
+   `updateWaiting` (staged, tunnels running), `updateInstalling`; `updateManual` as a blue link to the
+   release page; otherwise `—` with tooltip `updateStatusUnknown` (no updater) or `updateFailed`.
 
 ### 2.4 Toolbar (`old:src/components/toolbar.tsx`, `lib/toolbar-state.ts`)
 
@@ -1303,4 +1305,10 @@ Placeholders in `{braces}`. Plural entries show `one:`/`other:`. Order = source 
 | `saved` | Saved | Đã lưu | Guardado |
 | `star` | Star | Gắn sao | Destacar |
 | `starOnGithubTitle` | Star NPort on GitHub | Gắn sao cho NPort trên GitHub | Dar una estrella a NPort en GitHub |
-| `updateStatusUnknown` | Update checking arrives with the updater | Việc kiểm tra cập nhật sẽ có cùng trình cập nhật | La comprobación de actualizaciones llega con el actualizador |
+| `updateStatusUnknown` | This build doesn't update itself | Bản này không tự cập nhật | Esta versión no se actualiza sola |
+| `updateUpToDate` | Up to date | Đã là bản mới nhất | Actualizado |
+| `updateDownloading` | Downloading {version}… | Đang tải {version}… | Descargando {version}… |
+| `updateWaiting` | {version} installs when tunnels stop | Cài {version} khi các tunnel dừng | {version} se instala cuando paren los túneles |
+| `updateInstalling` | Installing {version}… | Đang cài {version}… | Instalando {version}… |
+| `updateManual` | Get {version} | Tải {version} | Descargar {version} |
+| `updateFailed` | Couldn't check for updates | Không kiểm tra được bản cập nhật | No se pudo buscar actualizaciones |

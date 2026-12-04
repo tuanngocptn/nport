@@ -182,11 +182,17 @@ pub enum Key {
     Star,
     StarOnGithubTitle,
     UpdateStatusUnknown,
+    UpdateUpToDate,
+    UpdateDownloading,
+    UpdateWaiting,
+    UpdateInstalling,
+    UpdateManual,
+    UpdateFailed,
 }
 
 impl Key {
     /// Every key, in source order.
-    pub const ALL: [Key; 175] = [
+    pub const ALL: [Key; 181] = [
         Key::NavTunnels,
         Key::NavInspector,
         Key::NavNodes,
@@ -362,6 +368,12 @@ impl Key {
         Key::Star,
         Key::StarOnGithubTitle,
         Key::UpdateStatusUnknown,
+        Key::UpdateUpToDate,
+        Key::UpdateDownloading,
+        Key::UpdateWaiting,
+        Key::UpdateInstalling,
+        Key::UpdateManual,
+        Key::UpdateFailed,
     ];
 
     /// The old catalogue's camelCase name, for test messages.
@@ -542,6 +554,12 @@ impl Key {
             Key::Star => "star",
             Key::StarOnGithubTitle => "starOnGithubTitle",
             Key::UpdateStatusUnknown => "updateStatusUnknown",
+            Key::UpdateUpToDate => "updateUpToDate",
+            Key::UpdateDownloading => "updateDownloading",
+            Key::UpdateWaiting => "updateWaiting",
+            Key::UpdateInstalling => "updateInstalling",
+            Key::UpdateManual => "updateManual",
+            Key::UpdateFailed => "updateFailed",
         }
     }
 }
@@ -767,7 +785,13 @@ pub const fn en(key: Key) -> Phrase {
         Key::Saved => Phrase::One("Saved"),
         Key::Star => Phrase::One("Star"),
         Key::StarOnGithubTitle => Phrase::One("Star NPort on GitHub"),
-        Key::UpdateStatusUnknown => Phrase::One("Update checking arrives with the updater"),
+        Key::UpdateStatusUnknown => Phrase::One("This build doesn't update itself"),
+        Key::UpdateUpToDate => Phrase::One("Up to date"),
+        Key::UpdateDownloading => Phrase::One("Downloading {version}…"),
+        Key::UpdateWaiting => Phrase::One("{version} installs when tunnels stop"),
+        Key::UpdateInstalling => Phrase::One("Installing {version}…"),
+        Key::UpdateManual => Phrase::One("Get {version}"),
+        Key::UpdateFailed => Phrase::One("Couldn't check for updates"),
     }
 }
 
@@ -992,7 +1016,13 @@ pub const fn vi(key: Key) -> Phrase {
         Key::Saved => Phrase::One("Đã lưu"),
         Key::Star => Phrase::One("Gắn sao"),
         Key::StarOnGithubTitle => Phrase::One("Gắn sao cho NPort trên GitHub"),
-        Key::UpdateStatusUnknown => Phrase::One("Việc kiểm tra cập nhật sẽ có cùng trình cập nhật"),
+        Key::UpdateStatusUnknown => Phrase::One("Bản này không tự cập nhật"),
+        Key::UpdateUpToDate => Phrase::One("Đã là bản mới nhất"),
+        Key::UpdateDownloading => Phrase::One("Đang tải {version}…"),
+        Key::UpdateWaiting => Phrase::One("Cài {version} khi các tunnel dừng"),
+        Key::UpdateInstalling => Phrase::One("Đang cài {version}…"),
+        Key::UpdateManual => Phrase::One("Tải {version}"),
+        Key::UpdateFailed => Phrase::One("Không kiểm tra được bản cập nhật"),
     }
 }
 
@@ -1221,8 +1251,12 @@ pub const fn es(key: Key) -> Phrase {
         Key::Saved => Phrase::One("Guardado"),
         Key::Star => Phrase::One("Destacar"),
         Key::StarOnGithubTitle => Phrase::One("Dar una estrella a NPort en GitHub"),
-        Key::UpdateStatusUnknown => {
-            Phrase::One("La comprobación de actualizaciones llega con el actualizador")
-        }
+        Key::UpdateStatusUnknown => Phrase::One("Esta versión no se actualiza sola"),
+        Key::UpdateUpToDate => Phrase::One("Actualizado"),
+        Key::UpdateDownloading => Phrase::One("Descargando {version}…"),
+        Key::UpdateWaiting => Phrase::One("{version} se instala cuando paren los túneles"),
+        Key::UpdateInstalling => Phrase::One("Instalando {version}…"),
+        Key::UpdateManual => Phrase::One("Descargar {version}"),
+        Key::UpdateFailed => Phrase::One("No se pudo buscar actualizaciones"),
     }
 }

@@ -52,7 +52,16 @@ const WORKSPACE = join(ROOT, "Cargo.toml")
  *
  * `crates/xtask` is deliberately absent: a build tool, never published, never on a wire.
  */
-const CRATES = ["crates/cli", "crates/core", "crates/protocol", "crates/contract"]
+// `crates/ui` and `apps/desktop` since the desktop updater: the app compares its own version with the
+// published one, so a build that still says `-dev` would see every release as newer, forever.
+const CRATES = [
+  "crates/cli",
+  "crates/core",
+  "crates/protocol",
+  "crates/contract",
+  "crates/ui",
+  "apps/desktop",
+]
 
 /**
  * The internal path dependencies in `[workspace.dependencies]`.
@@ -61,7 +70,7 @@ const CRATES = ["crates/cli", "crates/core", "crates/protocol", "crates/contract
  * a fourth place the number lives — and one `cargo publish` checks against the package version when
  * PKG-3 flips these crates to publishable.
  */
-const INTERNAL = ["nport-contract", "nport-core", "nport-protocol"]
+const INTERNAL = ["nport-contract", "nport-core", "nport-protocol", "nport-ui"]
 
 /**
  * **`NODE_VERSION` in `apps/node/wrangler.jsonc`, which is what a *deployed* node calls itself.**

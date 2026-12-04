@@ -23,6 +23,8 @@ pub struct FakeState {
     pub history: Vec<Session>,
     /// `None` answers nothing, as an unreachable GitHub does.
     pub stars: Option<u64>,
+    /// What `CheckUpdate` answers. `Ready` makes `InstallUpdate` answer `Installing`.
+    pub update: crate::update::Status,
     pub tunnels: Vec<TunnelSummary>,
     /// Ports that fail to start with this code, as a closed local port would.
     pub refuse: Vec<(u16, ErrorCode)>,
@@ -58,6 +60,7 @@ impl Fake {
             settings: Config::default(),
             history: Vec::new(),
             stars: None,
+            update: crate::update::Status::Off,
             tunnels: Vec::new(),
             refuse: Vec::new(),
             sent: Vec::new(),
@@ -229,6 +232,16 @@ impl Backend for Fake {
             Request::Stars => match s.stars {
                 Some(count) => Msg::Stars(count),
                 None => return,
+            },
+            Request::CheckUpdate => Msg::Update(s.update.clone()),
+            // Always answered, as the real backend does, so the window never waits on it.
+            Request::InstallUpdate => match s.update.clone() {
+                crate::update::Status::Ready { version } if s.tunnels.is_empty() => {
+                    s.update = crate::update::Status::Installing { version };
+                    Msg::Update(s.update.clone())
+                }
+                crate::update::Status::Ready { .. } => Msg::Update(s.update.clone()),
+                _ => Msg::Update(crate::update::Status::Failed),
             },
         };
         s.inbox.push(reply);

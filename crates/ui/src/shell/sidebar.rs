@@ -235,8 +235,48 @@ fn version(ui: &mut Ui, cx: &Cx<'_>) {
                 ui_font(11.5, Weight::Medium),
                 t.text,
             ));
-            ui.label(rich("—", ui_font(10.5, Weight::Regular), t.muted))
-                .on_hover_text(cx.shell.t(Key::UpdateStatusUnknown));
+            update_status(ui, cx, t.muted);
         });
     });
+}
+
+/// The line under the version: what the updater is doing (ADR-0082).
+fn update_status(ui: &mut Ui, cx: &Cx<'_>, muted: Color32) {
+    use crate::update::Status;
+    let font = ui_font(10.5, Weight::Regular);
+    let said = |key, version: &str| cx.shell.text(key, &[("version", version.to_owned())]);
+    match &cx.shell.update {
+        Status::Off => {
+            ui.label(rich("—", font, muted))
+                .on_hover_text(cx.shell.t(Key::UpdateStatusUnknown));
+        }
+        Status::Failed => {
+            ui.label(rich("—", font, muted))
+                .on_hover_text(cx.shell.t(Key::UpdateFailed));
+        }
+        Status::UpToDate => {
+            ui.label(rich(cx.shell.t(Key::UpdateUpToDate), font, muted));
+        }
+        Status::Downloading { version } => {
+            ui.label(rich(said(Key::UpdateDownloading, version), font, muted));
+        }
+        Status::Ready { version } => {
+            ui.label(rich(said(Key::UpdateWaiting, version), font, muted));
+        }
+        Status::Installing { version } => {
+            ui.label(rich(said(Key::UpdateInstalling, version), font, muted));
+        }
+        Status::Manual { version, page } => {
+            let link = ui.add(
+                egui::Label::new(rich(said(Key::UpdateManual, version), font, accent::BLUE))
+                    .sense(Sense::click()),
+            );
+            if link
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .clicked()
+            {
+                open(ui, page);
+            }
+        }
+    }
 }

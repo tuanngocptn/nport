@@ -6,6 +6,7 @@
 //! window with `request_repaint`.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::time::Duration;
 
@@ -20,6 +21,7 @@ use tokio::task::JoinHandle;
 use super::history::{self, Counters};
 use super::stars;
 use super::{Backend, ErrorCode, Msg, Request, Session, TunnelEvent};
+use crate::update::{self, Status, install, manifest};
 use registry::{Registry, TunnelId};
 use sink::Sink;
 
@@ -39,6 +41,8 @@ pub struct Options {
     pub config_path: Option<PathBuf>,
     /// The app data dir. `None`: no history, no onboarding marker, no node cache.
     pub data_dir: Option<PathBuf>,
+    /// What to update, and from which channel. `None`: this build never updates itself.
+    pub update: Option<crate::update::Target>,
 }
 
 impl Options {
@@ -51,6 +55,7 @@ impl Options {
         Options {
             config_path: config::path(env),
             data_dir: data_dir(env, os),
+            update: crate::update::Target::from_env(),
         }
     }
 }
@@ -117,7 +122,13 @@ impl Real {
             history: Mutex::new(()),
             pending: Mutex::new(Vec::new()),
             outbox: Outbox { tx, ctx },
+            staged: Mutex::new(None),
+            checking: AtomicBool::new(false),
         });
+        // What the last update left: the app it replaced, and any staging a crash abandoned.
+        if let Some(target) = &shared.options.update {
+            install::clean(&target.installed);
+        }
         let (requests, received) = mpsc::channel::<Request>();
         let worker = Arc::clone(&shared);
         let handle = runtime.handle().clone();
@@ -180,6 +191,11 @@ impl Backend for Real {
                 let _ = stop.await;
             }
         });
+        // Quitting with an update staged installs it, so the next launch is the new build.
+        let staged = self.shared.staged().take();
+        if let (Some(target), Some(staged)) = (&self.shared.options.update, staged) {
+            let _ = install::swap(&target.installed, &staged.new);
+        }
     }
 }
 
@@ -192,6 +208,17 @@ struct Shared {
     /// Starts and stops still running, so quitting can wait for them rather than leak a lease.
     pending: Mutex<Vec<JoinHandle<()>>>,
     outbox: Outbox,
+    /// A verified build unpacked beside the installed app, waiting for no tunnel to be running.
+    staged: Mutex<Option<Staged>>,
+    /// One check at a time: the six-hourly timer must not start a second download.
+    checking: AtomicBool,
+}
+
+/// A build ready to swap in.
+#[derive(Debug, Clone)]
+struct Staged {
+    version: String,
+    new: PathBuf,
 }
 
 impl Shared {
@@ -216,6 +243,53 @@ impl Shared {
                     self.track(rt.spawn(tunnel.shutdown()));
                 }
             },
+            Request::CheckUpdate => match self.options.update.clone() {
+                None => out.send(Msg::Update(Status::Off)),
+                Some(target) => {
+                    if self.checking.swap(true, Ordering::AcqRel) {
+                        return;
+                    }
+                    let shared = Arc::clone(self);
+                    rt.spawn(async move {
+                        let status = shared.check(&target).await;
+                        shared.checking.store(false, Ordering::Release);
+                        shared.outbox.send(Msg::Update(status));
+                    });
+                }
+            },
+            Request::InstallUpdate => {
+                let Some(target) = &self.options.update else {
+                    return;
+                };
+                // Always answered, so the window never waits on "installing" for nothing.
+                let staged = {
+                    let mut slot = self.staged();
+                    match slot.as_ref() {
+                        None => None,
+                        // The window asks only when its own rows are empty; this is the backend's
+                        // own word on it, and a refusal puts the window back to waiting.
+                        Some(waiting) if !self.tunnels.list().is_empty() => {
+                            out.send(Msg::Update(Status::Ready {
+                                version: waiting.version.clone(),
+                            }));
+                            return;
+                        }
+                        Some(_) => slot.take(),
+                    }
+                };
+                let Some(staged) = staged else {
+                    out.send(Msg::Update(Status::Failed));
+                    return;
+                };
+                let installed = install::swap(&target.installed, &staged.new)
+                    .and_then(|()| install::relaunch(&target.installed, install::OS));
+                out.send(Msg::Update(match installed {
+                    Ok(()) => Status::Installing {
+                        version: staged.version,
+                    },
+                    Err(_) => Status::Failed,
+                }));
+            }
             Request::Stars => {
                 let path = data_file(self.data_dir(), "stars.json");
                 let cached = path.as_deref().and_then(stars::read);
@@ -374,6 +448,83 @@ impl Shared {
                 tunnel.shutdown().await;
             }
             return;
+        }
+    }
+
+    fn staged(&self) -> std::sync::MutexGuard<'_, Option<Staged>> {
+        self.staged.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// One look for a newer build: manifest, signature, download, hash, unpack. Answers the status
+    /// to show; `Downloading` is sent on the way, because a download can take a while.
+    async fn check(self: &Arc<Self>, target: &update::Target) -> Status {
+        if let Some(staged) = self.staged().as_ref() {
+            return Status::Ready {
+                version: staged.version.clone(),
+            };
+        }
+        let Ok(body) =
+            nport_core::api::download(&update::manifest_url(&target.channel), update::MAX_MANIFEST)
+                .await
+        else {
+            return Status::Failed;
+        };
+        let Ok(found) = serde_json::from_slice::<manifest::Manifest>(&body) else {
+            return Status::Failed;
+        };
+        if !manifest::is_newer(crate::VERSION, &found.version) {
+            return Status::UpToDate;
+        }
+        let (Some(platform), Some(key)) = (manifest::target(), manifest::public_key()) else {
+            return Status::Failed;
+        };
+        let Ok(artifact) = found.verified(platform, &key) else {
+            return Status::Failed;
+        };
+        let version = found.version.clone();
+        self.outbox.send(Msg::Update(Status::Downloading {
+            version: version.clone(),
+        }));
+        let Ok(build) =
+            nport_core::api::download(&artifact.url, nport_core::api::MAX_DOWNLOAD).await
+        else {
+            return Status::Failed;
+        };
+        if manifest::check_bytes(artifact, &build).is_err() {
+            return Status::Failed;
+        }
+
+        let name = artifact
+            .url
+            .rsplit('/')
+            .next()
+            .filter(|name| !name.is_empty())
+            .unwrap_or("update")
+            .to_owned();
+        let installed = target.installed.clone();
+        let staged = tokio::task::spawn_blocking(move || {
+            let archive = std::env::temp_dir().join(format!("nport-{name}"));
+            std::fs::write(&archive, &build)?;
+            let staged = install::stage(&archive, &installed, install::OS);
+            let _ = std::fs::remove_file(&archive);
+            staged
+        })
+        .await;
+        match staged {
+            Ok(Ok(new)) => {
+                *self.staged() = Some(Staged {
+                    version: version.clone(),
+                    new,
+                });
+                Status::Ready { version }
+            }
+            Ok(Err(error)) if error.kind() == std::io::ErrorKind::PermissionDenied => {
+                Status::Manual {
+                    version,
+                    page: found.page,
+                }
+            }
+            _ => Status::Failed,
         }
     }
 

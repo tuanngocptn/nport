@@ -19,6 +19,7 @@ pub mod screens;
 pub mod shell;
 pub mod state;
 pub mod theme;
+pub mod update;
 pub mod widgets;
 
 use std::collections::VecDeque;
@@ -109,6 +110,8 @@ pub struct Shell {
     pub reopening: Option<Prefill>,
     /// GitHub stars; `None` is unknown and renders `—`.
     pub stars: Option<u64>,
+    /// The updater, as the sidebar's version row shows it (ADR-0082).
+    pub update: update::Status,
 }
 
 impl Default for Shell {
@@ -124,6 +127,7 @@ impl Default for Shell {
             capacity: None,
             reopening: None,
             stars: None,
+            update: update::Status::Off,
         }
     }
 }
@@ -169,6 +173,7 @@ impl Shell {
             Msg::Limits(limits) => self.limits.clone_from(limits),
             Msg::Capacity(capacity) => self.capacity.clone_from(capacity),
             Msg::Stars(count) => self.stars = Some(*count),
+            Msg::Update(status) => self.update = status.clone(),
             Msg::Onboarding(show) => self.onboarding = *show,
             // Language comes from the config only (spec §9 item 17).
             Msg::Settings(Ok(config)) => {
@@ -229,6 +234,10 @@ pub struct App {
     pub shell: Shell,
     screens: screens::States,
     started: bool,
+    /// When the updater last looked; it looks again after [`update::CHECK_EVERY`].
+    checked: Option<std::time::Instant>,
+    /// The backend has started the new build: this window closes.
+    restarting: bool,
 }
 
 impl App {
@@ -240,6 +249,8 @@ impl App {
             shell: Shell::default(),
             screens: screens::States::default(),
             started: false,
+            checked: None,
+            restarting: false,
         }
     }
 
@@ -276,6 +287,9 @@ impl App {
         if messages.is_empty() {
             return;
         }
+        self.restarting |= messages
+            .iter()
+            .any(|msg| matches!(msg, Msg::Update(update::Status::Installing { .. })));
         let mut cx = Cx {
             shell: &mut self.shell,
             backend: self.backend.as_mut(),
@@ -307,6 +321,10 @@ impl App {
             self.start();
         }
         self.pump();
+        self.update();
+        if self.restarting {
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+        }
         let screen = self.screen;
         let next = {
             // `screens` is borrowed beside the shell and backend, not through `Cx`.
@@ -330,6 +348,27 @@ impl App {
         // Countdowns and the lease bar move with the clock (spec §9 item 3).
         ui.ctx()
             .request_repaint_after(std::time::Duration::from_secs(1));
+    }
+
+    /// The updater's turn each frame: look when due, and install a staged build once no tunnel is
+    /// running — never cutting off a URL somebody is using (ADR-0082).
+    fn update(&mut self) {
+        let due = self
+            .checked
+            .is_none_or(|at| at.elapsed() >= update::CHECK_EVERY);
+        if due {
+            self.checked = Some(std::time::Instant::now());
+            self.backend.send(Request::CheckUpdate);
+        }
+        if update::should_install(&self.shell.update, !self.shell.rows.is_empty())
+            && let update::Status::Ready { version } = &self.shell.update
+        {
+            // Shown at once and asked once; the backend answers `Installing` or `Failed`.
+            self.shell.update = update::Status::Installing {
+                version: version.clone(),
+            };
+            self.backend.send(Request::InstallUpdate);
+        }
     }
 
     /// Drains every tunnel before the process ends (spec §2.7).

@@ -4,6 +4,7 @@
  *
  *   node scripts/desktop-package.mjs                                   # production's control plane
  *   node scripts/desktop-package.mjs --backend https://api.nport.online   # a staging build
+ *   … --channel stable                                                   # one that updates itself
  *
  * Builds `nport-desktop` in release, wraps it in `NPort.app` (or `NPort Staging.app`) with an
  * `Info.plist` and an `.icns` made from `apps/desktop/icon.png`, signs it, and zips it with
@@ -12,6 +13,10 @@
  * **`--backend` is compiled in, not configured**: it sets `NPORT_DESKTOP_BACKEND` for the build,
  * which `nport_ui::backend::DEFAULT_BACKEND` reads with `option_env!`. A `backend` in
  * `~/.nport/config.toml` still wins over it, exactly as it does for the CLI.
+ *
+ * **`--channel` makes a build that updates itself** from that channel (ADR-0082), through
+ * `NPORT_DESKTOP_CHANNEL`. Without it the build never updates — right for a local test build, and
+ * `scripts/desktop-release.mjs` always passes one.
  *
  * **Signing follows what this machine has.** A `Developer ID Application` identity in the keychain
  * signs with the hardened runtime; then, if the keychain also holds the `notarytool` profile `nport`
@@ -30,6 +35,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
 const args = process.argv.slice(2)
 const at = args.indexOf("--backend")
 const backend = at === -1 ? undefined : args[at + 1]
+const channelAt = args.indexOf("--channel")
+const channel = channelAt === -1 ? undefined : args[channelAt + 1]
 
 if (process.platform !== "darwin") {
   console.error("desktop:package builds a macOS .app; other platforms are phase 8")
@@ -37,6 +44,11 @@ if (process.platform !== "darwin") {
 }
 if (at !== -1 && !/^https?:\/\/[^/\s]+$/.test(backend ?? "")) {
   console.error("--backend takes a bare origin, e.g. https://api.nport.online")
+  process.exit(1)
+}
+
+if (channelAt !== -1 && !/^[a-z]+$/.test(channel ?? "")) {
+  console.error("--channel takes a lowercase name, e.g. stable")
   process.exit(1)
 }
 
@@ -56,6 +68,8 @@ const arch = process.arch === "arm64" ? "arm64" : "x64"
 const buildEnv = { ...process.env }
 if (backend) buildEnv.NPORT_DESKTOP_BACKEND = backend
 else delete buildEnv.NPORT_DESKTOP_BACKEND
+if (channel) buildEnv.NPORT_DESKTOP_CHANNEL = channel
+else delete buildEnv.NPORT_DESKTOP_CHANNEL
 execFileSync("cargo", ["build", "--release", "-p", "nport-desktop"], {
   cwd: ROOT,
   stdio: "inherit",
@@ -180,5 +194,5 @@ if (!identity) {
 }
 
 console.log(
-  `\n${app}\n${zip}\ncontrol plane: ${backend ?? "production (api.nport.link)"}\nsigned: ${signed}`,
+  `\n${app}\n${zip}\ncontrol plane: ${backend ?? "production (api.nport.link)"}\nupdates: ${channel ? `channel ${channel}` : "off"}\nsigned: ${signed}`,
 )

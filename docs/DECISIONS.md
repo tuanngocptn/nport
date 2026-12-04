@@ -93,6 +93,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0079 | One machine stays at three tunnels: IPv4 only, mapped addresses folded, PoW priced by load | Accepted, **amends 0028 and 0033** · decided by the project owner |
 | 0080 | One public repository: work, CI and deploys all happen in `tuanngocptn/nport` | Accepted, **supersedes 0057, 0058 and 0075**, **amends 0078** · decided by the project owner |
 | 0081 | The site comes back into this tree, built by vinext instead of Next + OpenNext | Accepted, **supersedes 0006**, **refines 0048** · decided by the project owner |
+| 0082 | The desktop app updates itself from GitHub Releases, verified with NPort's own ed25519 key | Accepted · decided by the project owner |
 
 ---
 
@@ -2678,3 +2679,42 @@ starts it.
 vinext's default — a second deploy path and a config `deploy:check` cannot read, for one Worker.
 *Rendering on request with no cache* — every page would cost Worker CPU for bytes that only change on
 deploy, and the OG card would not fit the free plan.
+
+## ADR-0082 — The desktop app updates itself from GitHub Releases, verified with NPort's own ed25519 key
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** The owner wants every installed desktop app on the newest build without anyone acting,
+on macOS, Windows and Linux. A tunnel is somebody's live demo, so an update must not cut one off.
+Off-the-shelf updaters either assume Tauri (gone, ADR-0074) or a hosted service; the repository is
+public (ADR-0080), so GitHub Releases is already free hosting with stable download URLs.
+
+**Decision.**
+
+- **Channel compiled in.** `NPORT_DESKTOP_CHANNEL` (`stable` or `staging`) at build time; a build
+  without it never updates, so a developer's `cargo run` stays put.
+- **Manifest.** Each channel has a fixed prerelease, `desktop-{channel}`, holding only `latest.json`:
+  version, release page, and per target (`macos-aarch64`, `macos-x86_64`, `windows-x86_64`,
+  `linux-x86_64`) an archive URL, its SHA-256 and an ed25519 signature over
+  `nport-desktop-update\n{version}\n{target}\n{sha256}\n`. Builds live in `desktop-v{version}`.
+- **Trust.** The public key is in `crates/ui/src/update/manifest.rs`; the private key is in the
+  release Mac's Keychain (`nport-desktop-update`) and nowhere else. The signature is checked before
+  downloading, the hash after. Not the Apple Team ID: the signer can change without breaking updates.
+- **Install.** At launch and every 6 h, the app downloads a newer build and unpacks it beside the
+  installed copy. It swaps (rename old aside, new in, rolled back on failure) and relaunches **only
+  when no tunnel is running**; quitting with one staged installs it without relaunch. A folder the
+  app cannot write gets a link to the release page instead.
+- **Publishing.** `pnpm desktop:release [--staging]` on the release Mac, at the `v{version}` tag:
+  macOS is packaged and notarised there, `desktop-build.yml` builds Windows and Linux (no secrets),
+  then the script signs everything and replaces `latest.json` last.
+- **`semver`** is added to the workspace to compare versions; it is already in the lockfile.
+
+**Consequences.**
+
+- Lose the Keychain key and no installed copy accepts another update; it must be backed up.
+- Only one macOS architecture is published per release: whatever the release Mac is. An Intel Mac
+  sees no update until an x86_64 build is added.
+- The Windows exe is unsigned, so SmartScreen warns on a first manual download; updates bypass it.
+  The Linux build links ubuntu-latest's glibc.
+- A downgrade is never offered: only a strictly newer semver installs.
+

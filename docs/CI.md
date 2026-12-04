@@ -18,6 +18,7 @@ minutes are free on all three operating systems. Before ADR-0080, CI ran in a se
 | `release.yml` | by hand, with a mode | `GITHUB_TOKEN` (contents write) | computes the version, commits and tags it, then calls `deploy.yml` with the tag |
 | `deploy.yml` | called by `release.yml`, or by hand | `staging` Environment | gate → terraform → node, registry, gateway → verify → `Prove a tunnel` |
 | `nightly-tunnel.yml` | 03:20 UTC, or by hand | none | a real tunnel on each OS against the deployed staging control plane |
+| `desktop-build.yml` | by hand, from `pnpm desktop:release` | none | builds the desktop app for Windows and Linux at a tag and uploads the archives (ADR-0082) |
 
 A push to `main` deploys nothing. Deploying is the `Release` button (ADR-0060); `docs/DEPLOYMENT.md`
 § Releasing has the modes.

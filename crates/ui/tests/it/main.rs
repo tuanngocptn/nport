@@ -10,6 +10,7 @@ mod settings;
 mod shell;
 mod shots;
 mod tunnels;
+mod update;
 
 use egui_kittest::kittest::{By, NodeT, Queryable, by};
 use egui_kittest::{Harness, Node};

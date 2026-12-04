@@ -6,10 +6,11 @@ Two artifacts, two tag namespaces, **one number**. That is not self-evident, so 
 | --- | --- | --- | --- |
 | CLI (`nport`) | `3.x.y` from `crates/cli/Cargo.toml` | `cli-v3.x.y` | tag push |
 | API | `3.x.y` from `crates/cli/Cargo.toml` | `v3.x.y` | the `Release` workflow |
+| Desktop app | `3.x.y` from `apps/desktop/Cargo.toml` | `desktop-v3.x.y` | `pnpm desktop:release` on the release Mac |
 
-**Eight places carry that number and `scripts/next-version.mjs` writes all eight**: the `[package] version` of `crates/cli`, `crates/core`, `crates/protocol` and `crates/contract`; the three internal requirements in the root `Cargo.toml`'s `[workspace.dependencies]`, which pin `version` as well as `path` because `deny.toml` refuses a wildcard; and `NODE_VERSION` in `apps/node/wrangler.jsonc`. `crates/xtask` stays `0.0.0` — a build tool, never published — and so does every `package.json`, all private members.
+**Eleven places carry that number and `scripts/next-version.mjs` writes all eleven**: the `[package] version` of `crates/cli`, `crates/core`, `crates/protocol`, `crates/contract`, `crates/ui` and `apps/desktop`; the four internal requirements in the root `Cargo.toml`'s `[workspace.dependencies]`, which pin `version` as well as `path` because `deny.toml` refuses a wildcard; and `NODE_VERSION` in `apps/node/wrangler.jsonc`. `crates/xtask` stays `0.0.0` — a build tool, never published — and so does every `package.json`, all private members.
 
-**The list has been wrong twice, and the second one mattered.** ADR-0060 named two; defect 156 found a third; defect 163 found that the set is really the whole workspace, and that the one nobody wrote — `crates/core` — is **the number that goes on the wire**. `Api::new` builds the User-Agent from `env!("CARGO_PKG_VERSION")`, and a macro is evaluated in the crate it is written in, so what every server sees is `crates/core`'s version rather than the CLI's. `--selftest` prints all eight and fails when they disagree; `crates/core`'s own tests assert the header carries its version and that the workspace requirements match it.
+**The list has been wrong twice, and the second one mattered.** ADR-0060 named two; defect 156 found a third; defect 163 found that the set is really the whole workspace, and that the one nobody wrote — `crates/core` — is **the number that goes on the wire**. `Api::new` builds the User-Agent from `env!("CARGO_PKG_VERSION")`, and a macro is evaluated in the crate it is written in, so what every server sees is `crates/core`'s version rather than the CLI's. `--selftest` prints all eleven and fails when they disagree; `crates/core`'s own tests assert the header carries its version and that the workspace requirements match it.
 
 The CLI version is the one users mean by "NPort version". npm `nport`, the eight `@nport/cli-*` packages, and the crates.io `nport` crate all carry the same number.
 
@@ -64,6 +65,22 @@ npm packages cannot be unpublished after 72 h — plan on `npm deprecate` plus a
 | Homebrew / Scoop | revert the formula/manifest commit |
 
 Retagging `latest` on npm is the fastest and highest-impact step. Do it first.
+
+## Desktop app
+
+Installed copies update themselves (ADR-0082); publishing is what they update to. On the Mac that
+holds the Developer ID identity and the update key:
+
+1. Once: `node scripts/desktop-release.mjs --keygen`, put the printed key in
+   `crates/ui/src/update/manifest.rs`, and **back up** the Keychain item `nport-desktop-update`.
+2. After the `Release` workflow tagged `v3.x.y`: `git checkout v3.x.y`, then `pnpm desktop:release`
+   (stable) or `pnpm desktop:release --staging` (a staging build, on the staging channel).
+
+It packages and notarises macOS here, has `desktop-build.yml` build Windows and Linux at the tag,
+signs all of them, creates `desktop-v3.x.y`, and replaces `latest.json` on `desktop-stable` or
+`desktop-staging` last. Copies on that channel pick it up within six hours, or at their next launch.
+
+**Rollback** is publishing a higher version: the app never installs an older one.
 
 ## API
 

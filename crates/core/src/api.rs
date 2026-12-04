@@ -358,9 +358,12 @@ impl Api {
     ) -> Result<T, ApiError> {
         let request = self.request_bytes(method, path, body)?;
 
-        let answer = tokio::time::timeout(REQUEST_TIMEOUT, self.round_trip(&request))
-            .await
-            .map_err(|error| ApiError::Unreachable(Box::new(error)))??;
+        let answer = tokio::time::timeout(
+            REQUEST_TIMEOUT,
+            round_trip(&self.backend, &request, MAX_RESPONSE_BODY),
+        )
+        .await
+        .map_err(|error| ApiError::Unreachable(Box::new(error)))??;
 
         let (head, body) = answer;
         if head.status >= 400 {
@@ -411,28 +414,109 @@ impl Api {
         request.extend_from_slice(&payload);
         Ok(request)
     }
+}
 
-    /// Connects, writes the request, reads the whole answer.
-    async fn round_trip(&self, request: &[u8]) -> Result<(ResponseHead, Vec<u8>), ApiError> {
-        let socket = TcpStream::connect((self.backend.host.as_str(), self.backend.port))
+/// Connects, writes the request, reads the whole answer, refusing a body larger than `cap`.
+async fn round_trip(
+    backend: &Backend,
+    request: &[u8],
+    cap: usize,
+) -> Result<(ResponseHead, Vec<u8>), ApiError> {
+    let socket = TcpStream::connect((backend.host.as_str(), backend.port))
+        .await
+        .map_err(|error| ApiError::Unreachable(Box::new(error)))?;
+    // Nagle would hold a small request back waiting for more; there is no more.
+    let _ = socket.set_nodelay(true);
+
+    if backend.tls {
+        let connector = tokio_rustls::TlsConnector::from(Arc::new(tls_config()?));
+        let name = rustls::pki_types::ServerName::try_from(backend.host.clone())
+            .map_err(|error| ApiError::Unreachable(Box::new(error)))?;
+        let stream = connector
+            .connect(name, socket)
             .await
             .map_err(|error| ApiError::Unreachable(Box::new(error)))?;
-        // Nagle would hold a small request back waiting for more; there is no more.
-        let _ = socket.set_nodelay(true);
+        exchange(stream, request, cap).await
+    } else {
+        exchange(socket, request, cap).await
+    }
+}
 
-        if self.backend.tls {
-            let connector = tokio_rustls::TlsConnector::from(Arc::new(tls_config()?));
-            let name = rustls::pki_types::ServerName::try_from(self.backend.host.clone())
-                .map_err(|error| ApiError::Unreachable(Box::new(error)))?;
-            let stream = connector
-                .connect(name, socket)
-                .await
-                .map_err(|error| ApiError::Unreachable(Box::new(error)))?;
-            exchange(stream, request).await
+/// Ceiling on a [`download`]. A desktop build is tens of megabytes.
+pub const MAX_DOWNLOAD: usize = 512 * 1024 * 1024;
+
+/// How long a whole [`download`] may take, redirects included.
+const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(15 * 60);
+
+/// GitHub's release links redirect once, to a signed storage URL. Five is generous.
+const MAX_REDIRECTS: usize = 5;
+
+/// The bytes at `url`, following redirects: for files that are not the control plane's JSON, such
+/// as the desktop app's update manifest and the build it names.
+///
+/// **Authenticates nothing beyond TLS.** A caller that installs what this returns must check it
+/// against a signature it trusts, as `nport-ui`'s updater does.
+///
+/// # Errors
+///
+/// [`ApiError::Backend`] for a URL that cannot be parsed, [`ApiError::Refused`] for a 4xx/5xx,
+/// [`ApiError::Malformed`] for a body over `max_bytes` or too many redirects, and
+/// [`ApiError::Unreachable`] for the network or the timeout.
+pub async fn download(url: &str, max_bytes: usize) -> Result<Vec<u8>, ApiError> {
+    tokio::time::timeout(DOWNLOAD_TIMEOUT, follow(url.to_owned(), max_bytes))
+        .await
+        .map_err(|error| ApiError::Unreachable(Box::new(error)))?
+}
+
+async fn follow(mut url: String, max_bytes: usize) -> Result<Vec<u8>, ApiError> {
+    for _ in 0..=MAX_REDIRECTS {
+        let target = Backend::parse(&url)?;
+        let path = if target.prefix.is_empty() {
+            "/"
         } else {
-            exchange(socket, request).await
+            target.prefix.as_str()
+        };
+        let request = format!(
+            "GET {path} HTTP/1.1\r\n\
+             host: {}\r\n\
+             user-agent: {USER_AGENT_PREFIX}{}\r\n\
+             accept: */*\r\n\
+             connection: close\r\n\r\n",
+            target.host_header(),
+            env!("CARGO_PKG_VERSION"),
+        );
+        let (head, body) = round_trip(&target, request.as_bytes(), max_bytes).await?;
+        match head.status {
+            200 => return Ok(body),
+            301 | 302 | 303 | 307 | 308 => url = redirect(&head, &target)?,
+            _ => return Err(refusal(&head, &body)),
         }
     }
+    Err(ApiError::Malformed("too many redirects".into()))
+}
+
+/// Where a redirect points, made absolute against the URL that answered it.
+fn redirect(head: &ResponseHead, from: &Backend) -> Result<String, ApiError> {
+    let location = head
+        .headers
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case("location"))
+        .map(|(_, value)| value.trim())
+        .ok_or_else(|| ApiError::Malformed("a redirect with no location".into()))?;
+    if location.contains("://") {
+        return Ok(location.to_owned());
+    }
+    let scheme = if from.tls { "https" } else { "http" };
+    let port = match (from.tls, from.port) {
+        (true, 443) | (false, 80) => String::new(),
+        (_, port) => format!(":{port}"),
+    };
+    let path = if location.starts_with('/') {
+        location.to_owned()
+    } else {
+        format!("/{location}")
+    };
+    Ok(format!("{scheme}://{}{port}{path}", from.host_header()))
 }
 
 /// What every request from this client identifies itself as, minus the version.
@@ -462,7 +546,11 @@ impl Api {
 struct Empty;
 
 /// Writes the request and reads the response off one stream.
-async fn exchange<S>(mut stream: S, request: &[u8]) -> Result<(ResponseHead, Vec<u8>), ApiError>
+async fn exchange<S>(
+    mut stream: S,
+    request: &[u8],
+    cap: usize,
+) -> Result<(ResponseHead, Vec<u8>), ApiError>
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
@@ -494,7 +582,7 @@ where
             break;
         }
         raw.extend_from_slice(&scratch[..read]);
-        if raw.len() > MAX_RESPONSE_BODY {
+        if raw.len() > cap {
             return Err(ApiError::Malformed(Box::new(OriginError::HeadTooLarge)));
         }
     }
@@ -1253,5 +1341,93 @@ mod tests {
             .find(|nonce| !satisfies("challenge", nonce, 12))
             .expect("most nonces do not clear 12 bits");
         assert!(!satisfies("challenge", &failing, 12));
+    }
+
+    /// Answers one connection per response, in order, recording each request line.
+    async fn servers(responses: Vec<String>) -> (String, tokio::task::JoinHandle<Vec<String>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        let served = tokio::spawn(async move {
+            let mut lines = Vec::new();
+            for response in responses {
+                let (mut socket, _) = listener.accept().await.expect("accept");
+                let seen = read_request(&mut socket).await;
+                lines.push(seen.lines().next().unwrap_or_default().to_owned());
+                socket
+                    .write_all(response.as_bytes())
+                    .await
+                    .expect("respond");
+                socket.shutdown().await.expect("shutdown");
+            }
+            lines
+        });
+        (format!("http://{addr}"), served)
+    }
+
+    #[tokio::test]
+    async fn a_download_follows_a_relative_redirect_and_returns_the_raw_bytes() {
+        let (base, served) = servers(vec![
+            "HTTP/1.1 302 Found\r\nlocation: /real/file.zip?sig=1\r\nconnection: close\r\n\r\n".into(),
+            "HTTP/1.1 200 OK\r\ncontent-type: application/zip\r\nconnection: close\r\n\r\nPK\x03\x04bytes".into(),
+        ])
+        .await;
+        let body = download(&format!("{base}/releases/latest.json"), 1024)
+            .await
+            .expect("downloads");
+        assert_eq!(body, b"PK\x03\x04bytes");
+        let lines = served.await.expect("served");
+        assert_eq!(lines[0], "GET /releases/latest.json HTTP/1.1");
+        assert_eq!(lines[1], "GET /real/file.zip?sig=1 HTTP/1.1");
+    }
+
+    #[tokio::test]
+    async fn a_download_follows_an_absolute_redirect_to_another_host() {
+        let (other, served_other) = servers(vec![
+            "HTTP/1.1 200 OK\r\nconnection: close\r\n\r\nmoved".into(),
+        ])
+        .await;
+        let (base, _served) = servers(vec![format!(
+            "HTTP/1.1 301 Moved\r\nlocation: {other}/x\r\nconnection: close\r\n\r\n"
+        )])
+        .await;
+        assert_eq!(download(&base, 1024).await.expect("downloads"), b"moved");
+        assert_eq!(served_other.await.expect("served"), ["GET /x HTTP/1.1"]);
+    }
+
+    #[tokio::test]
+    async fn a_download_larger_than_its_cap_is_refused() {
+        let (base, _served) = servers(vec![format!(
+            "HTTP/1.1 200 OK\r\nconnection: close\r\n\r\n{}",
+            "x".repeat(4096)
+        )])
+        .await;
+        assert!(matches!(
+            download(&base, 1024).await,
+            Err(ApiError::Malformed(_))
+        ));
+    }
+
+    #[tokio::test]
+    async fn a_download_that_is_not_found_is_a_refusal_not_a_body() {
+        let (base, _served) = servers(vec![
+            "HTTP/1.1 404 Not Found\r\nconnection: close\r\n\r\nNot Found".into(),
+        ])
+        .await;
+        assert!(matches!(
+            download(&base, 1024).await,
+            Err(ApiError::Refused { status: 404, .. })
+        ));
+    }
+
+    #[tokio::test]
+    async fn a_redirect_loop_stops() {
+        let loops = (0..=MAX_REDIRECTS)
+            .map(|_| "HTTP/1.1 302 Found\r\nlocation: /again\r\nconnection: close\r\n\r\n".into())
+            .collect();
+        let (base, _served) = servers(loops).await;
+        assert!(matches!(
+            download(&base, 1024).await,
+            Err(ApiError::Malformed(_))
+        ));
     }
 }

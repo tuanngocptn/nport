@@ -60,6 +60,7 @@ jobs:
       # `turbo run test`, which means a `*.test.mjs` beside it would run nowhere — the selftest is
       # how that table gets exercised, and it belongs here beside the other two assertions.
       - run: node scripts/next-version.mjs --selftest
+      - run: node scripts/desktop-release.mjs --selftest
 
   # **"Rust CLI" is the name; the scope is the whole workspace.** `cargo clippy --all-targets` and
   # `cargo test` here cover every crate in `crates/*`,

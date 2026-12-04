@@ -93,6 +93,7 @@ fn a_desktop_tunnel_serves_every_request_with_the_inspector_attached() {
         Options {
             config_path: Some(config),
             data_dir: Some(dir.join("data")),
+            update: None,
         },
     )
     .unwrap();
