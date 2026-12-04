@@ -29,6 +29,10 @@ changed what the tool did would be worse than a message.
 The same is true of a malformed file: you get a clear failure rather than a silent fall back to
 defaults. A missing file is not a failure — most people never create one.
 
+**The desktop app reads and writes this same file.** Its **Settings → Control plane** is `backend`,
+**Node directory** is `registry`, and the language switch is `lang` — so a choice made in either one is
+the default in the other.
+
 **It holds no credentials, and it never will.** Tunnel tokens are issued by the control plane, used in
 memory, and never written to disk.
 

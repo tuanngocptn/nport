@@ -429,7 +429,9 @@ export const FAQS: readonly FaqEntry[] = [
       // and production, the API publishes the live value at GET /v1/meta, and the server is the only
       // authority on it (invariant 3). A duration typed into a static page is a client enforcing a
       // limit it does not own, and it goes stale the first time the binding changes.
-      "As long as your client keeps renewing it. The server owns that limit and publishes the current one through its API; nport shows you the expiry it was given rather than deciding one itself.",
+      // **This said "as long as your client keeps renewing it", which was never true**: a heartbeat is
+      // liveness, not renewal, and does not move `expires_at` (`apps/node/src/do/subdomain-lease.ts`).
+      "Until the lifetime the server gave it runs out. The server owns that limit and publishes it through its API; the app and nport show the time left rather than deciding it. Keeping the client running holds the tunnel up until then, not past it — after that, start a new one.",
     ships: "3.0",
   },
   {

@@ -12,8 +12,7 @@ configure — you start a tunnel and get a URL you can send to anyone.
 ## Install it
 
 **The desktop app** is on the [home page](/#download), for macOS (Apple silicon or Intel), Windows
-and Linux (x64 or ARM64). Open it, press **New Tunnel**, type the port your dev server listens on, and
-start it.
+and Linux (x64 or ARM64).
 
 **The CLI** comes from your platform's package manager:
 
@@ -25,35 +24,46 @@ winget install Tuanngocptn.NPort        # Windows
 On Debian and Ubuntu, add NPort's apt repository first. [Install](/docs/install) has those lines,
 and how to update, remove, or download a binary by hand.
 
-## Run it
+## Start a tunnel
 
-Start your dev server, then point NPort at its port:
+Start your dev server, then in the app press **New Tunnel**:
+
+1. Type the port your dev server listens on — `3000`, say.
+2. Type a name under **Public subdomain**, or leave it blank and one is generated for you.
+3. Press **Start tunnel**.
+
+A card appears with the URL, a **Copy** button and the time left. Anything that reaches the URL is
+forwarded to `localhost:3000`, over HTTPS, from Cloudflare's edge network. Press **Stop** when you are
+done; **History** keeps every tunnel you started, one click from reopening with the same settings.
+
+## From the terminal
+
+The CLI does the same in one line:
 
 ```bash
-nport 3000
+nport 3000              # a generated subdomain
+nport 3000 -s myapp     # https://myapp.nport.link
 ```
 
-That prints a URL. Anything that reaches the URL is forwarded to `localhost:3000`, over HTTPS, from
-Cloudflare's edge network.
+The [CLI reference](/docs/cli) lists every flag.
 
-## Pick your own name
+## Names
 
-By default you get a generated subdomain. Ask for a specific one with `-s`:
-
-```bash
-nport 3000 -s myapp
-```
-
-That claims `myapp.nport.link` for as long as your client keeps it. Custom subdomains are free and
-always have been — there is no tier that unlocks them.
+A name you ask for is yours for as long as the tunnel runs. Custom subdomains are free and always have
+been — there is no tier that unlocks them.
 
 If the name is already taken you get a `SUBDOMAIN_IN_USE` error rather than a silent substitution, so
 the URL you were told about is always the URL you asked for.
 
 ## How long it lasts
 
-The server decides, and it tells your client the expiry when the tunnel is created. `nport` shows you
-what it was given; it does not choose. Keep the process running and the lease is renewed for you.
+The server decides, and tells your client when the tunnel is created: the app shows the time left on
+the tunnel's card, and `nport` prints it. Neither chooses it.
+
+**It is a fixed lifetime, not a lease that renews.** While the app or `nport` is running it keeps the
+tunnel alive until then; when the time is up the tunnel ends, and you start a new one — the same name,
+if nobody has claimed it in between. Quit or kill the client early and the tunnel is cleaned up within
+about two minutes.
 
 That split is deliberate: a client that enforced its own limit would be a client you could patch to
 ignore one, so every time limit lives on the server.
@@ -67,11 +77,13 @@ Every failure NPort reports carries a code, and every code has a page:
 
 ## Your own Cloudflare Worker
 
-Deploy the backend into your own Cloudflare account and point `nport` at it. The shared
-infrastructure drops out completely — your tunnels, your zone, your logs:
+Deploy the backend into your own Cloudflare account and point NPort at it. The shared infrastructure
+drops out completely — your tunnels, your zone, your logs.
+
+In the app, put your Worker's URL in **Settings → Control plane**. From the terminal:
 
 ```bash
 nport 3000 --backend https://your-worker.example.com
 ```
 
-The [CLI reference](/docs/cli) lists every flag.
+Both write and read the same setting, in [the config file](/docs/configuration).

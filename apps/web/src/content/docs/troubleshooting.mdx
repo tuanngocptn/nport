@@ -45,19 +45,23 @@ accepted the connection and then refused or reset the request. A server that rej
 
 ## It stopped after a few hours
 
-Leases expire, and the server decides when. `nport` shows you the expiry it was given when the tunnel
-starts, and renews it for as long as the process runs. If the process was killed, the lease is reaped
-shortly after it stops sending heartbeats.
+Every tunnel has a lifetime the server sets when it is created, and the app's card and `nport` both
+show you the time left. Keeping the client running holds the tunnel up until then; it does not extend
+it. When it ends, start a new one — the same name, if nobody has claimed it in between.
+
+If the client was quit or killed before that, the tunnel is cleaned up within about two minutes of its
+last heartbeat.
 
 There is no way to make a tunnel permanent on the public instance. [Run your own
-backend](/docs/configuration) if you need one that outlasts a session.
+backend](/docs) if you need different limits.
 
 ## "This version of NPort is no longer supported"
 
 `CLIENT_TOO_OLD`. NPort owns the connector protocol, so when Cloudflare's edge changes, installed
 clients can break in ways only a new binary fixes — and refusing the old one is the only way to say so.
 
-Upgrade, and it works again. See [`client-too-old`](/errors/client-too-old).
+Update it and it works again — [Install](/docs/install) has the command for each platform. See
+[`client-too-old`](/errors/client-too-old).
 
 ## Too many tunnels, or too many attempts
 
@@ -65,7 +69,18 @@ Upgrade, and it works again. See [`client-too-old`](/errors/client-too-old).
   one; waiting will not help.
 - [`rate-limited`](/errors/rate-limited) — you are creating them faster than the limit. This one *is*
   worth retrying, after a pause.
+- [`create-quota-exceeded`](/errors/create-quota-exceeded) — you have created the most tunnels allowed
+  in an hour. Wait; the error says when the hourly count resets.
 - [`capacity-exhausted`](/errors/capacity-exhausted) — not you. The instance is full; try shortly.
+
+## No node could take the tunnel
+
+NPort runs on several nodes, each its own Cloudflare account, and your client picks one that has room.
+
+- [`no-node-available`](/errors/no-node-available) — no node answered with room to spare. Try again
+  shortly, or point at a node directly with `--backend`.
+- [`node-unreachable`](/errors/node-unreachable) — a node did not answer. The client moves on to the
+  next one by itself, so you only see this when `--node` pinned that one.
 
 ## Anything else
 
