@@ -319,7 +319,7 @@ function trustsForwardedIdentity(relative) {
     // Regex literals rather than string needles: `"${var.zone_name}"` is a template placeholder as far
     // as the linter can tell, and it is right to say so — it just happens to be HCL's syntax here.
     const rendered = (template) =>
-      template.replace(/\$\{var\.zone_name\}/g, ZONE).replace(/\$\{var\.node_id\}/g, ID)
+      template.replace(/\$\{var\.zone_name\}/g, ZONE).replace(/\$\{local\.node_id\}/g, ID)
 
     const wantName = `${label}.${ZONE}`
     const wantValue = `${valuePrefix}${ID}`
@@ -335,36 +335,6 @@ function trustsForwardedIdentity(relative) {
       console.error(
         `  infra/terraform publishes \`${rendered(tfValue)}\`, and nodeProofRecordValue gives` +
           ` \`${wantValue}\` — the registry compares against the contract's value`,
-      )
-      problems += 1
-    }
-  }
-}
-
-// ── The node id Terraform proves is the node id the Worker registers as ────────────────
-//
-// One value, two consumers, and the deploy reads it out of `wrangler.jsonc` for exactly this reason
-// (`scripts/wrangler-var.mjs`). This checks the reading works for every environment rather than
-// discovering at plan time that a var is missing — wrangler's `vars` are `notInheritable`, so a
-// `NODE_ID` at the top level and absent from `env.staging` resolves to nothing.
-{
-  const config = loadWranglerConfig("apps/node/wrangler.jsonc")
-  for (const envName of [null, ...Object.keys(config.env ?? {})]) {
-    const where = envName === null ? "top level" : `env.${envName}`
-    const vars = envName === null ? config.vars : (config.env?.[envName]?.vars ?? {})
-    const id = vars?.NODE_ID
-    if (id === undefined || id === "") {
-      console.error(
-        `  apps/node/wrangler.jsonc ${where}: no NODE_ID — the deploy reads it to tell Terraform` +
-          ` which node the domain proof names`,
-      )
-      problems += 1
-      continue
-    }
-    if (!/^[a-z0-9]([a-z0-9-]{1,30}[a-z0-9])?$/.test(id)) {
-      console.error(
-        `  apps/node/wrangler.jsonc ${where}: NODE_ID \`${id}\` is not a usable node id, and` +
-          ` Terraform's own validation would refuse it at plan time`,
       )
       problems += 1
     }
@@ -562,6 +532,38 @@ function workflowSuppliesSecret(name) {
       console.error(
         `  ${worker}: \`${name}\` is listed as workflow-supplied, but deploy.yml never writes it into` +
           ` the bulk file — the Worker would deploy green and refuse every request`,
+      )
+      problems += 1
+    }
+  }
+}
+
+// ── The gateway's hostname is the operator's choice, and the node must name the same one ──────────
+//
+// It need not be `api.<domain>` (ADR-0095). It is written twice — the gateway's route, and the node's
+// `PUBLIC_URL`, which the node registers, self-checks, and reserves as a subdomain — and wrangler will
+// deploy the two disagreeing without a word.
+{
+  const gateway = loadWranglerConfig("apps/gateway/wrangler.jsonc")
+  const node = loadWranglerConfig("apps/node/wrangler.jsonc")
+  const pairs = [
+    ["top level", gateway, node.vars ?? {}],
+    ...Object.entries(node.env ?? {}).map(([name, env]) => [
+      `env.${name}`,
+      gateway.env?.[name] ?? {},
+      env.vars ?? {},
+    ]),
+  ]
+  for (const [where, gatewayConfig, nodeVars] of pairs) {
+    const route = (gatewayConfig.routes ?? [])[0]?.pattern
+    if (typeof route !== "string" || typeof nodeVars.PUBLIC_URL !== "string") {
+      continue
+    }
+    const host = URL.canParse(nodeVars.PUBLIC_URL) ? new URL(nodeVars.PUBLIC_URL).hostname : ""
+    if (host !== route) {
+      console.error(
+        `  ${where}: the gateway routes ${route} but the node's PUBLIC_URL is ${nodeVars.PUBLIC_URL}.` +
+          " They name one hostname and must agree (ADR-0095)",
       )
       problems += 1
     }

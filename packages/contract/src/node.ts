@@ -118,6 +118,25 @@ export const NODE_REJECTION_REASONS = [
 
 export type NodeRejectionReason = (typeof NODE_REJECTION_REASONS)[number]
 
+/**
+ * A node's id, **derived from its domain** rather than chosen (ADR-0096): the first 8 hex characters
+ * of the SHA-256 of the lowercased domain, like a short commit hash. `nport.link` is `a0635adf`.
+ *
+ * One node per domain is already the rule, and the registry already binds an id to the domain that
+ * proved it, so the id only has to be unique and stable — not invented. 8 hex is 32 bits: a collision
+ * among a few hundred nodes is about one in ten million, and the registry refuses the second as
+ * `id-taken` regardless. `infra/terraform/main.tf` computes the same with `sha256()` for the TXT proof.
+ */
+export async function nodeIdFor(domain: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(domain.toLowerCase()),
+  )
+  return [...new Uint8Array(digest).slice(0, 4)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("")
+}
+
 /** Whether a string is a usable node id. Shape only — the registry decides whether it is free. */
 export function isValidNodeId(id: string): boolean {
   return (

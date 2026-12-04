@@ -7,6 +7,7 @@ import {
   isValidNodeId,
   MAX_NODE_DOMAIN_LENGTH,
   NODE_PROOF_LABEL,
+  nodeIdFor,
   nodeProofRecordName,
   nodeProofRecordValue,
   nodeProofSatisfied,
@@ -294,6 +295,21 @@ describe("the two service documents", () => {
     // Federation is additive to `contract-v1`; nothing existing changes shape.
     for (const route of ROUTES) {
       expect(api.paths[route.path]?.[route.method.toLowerCase()]).toBeDefined()
+    }
+  })
+})
+
+describe("nodeIdFor", () => {
+  it("is the first 8 hex characters of the domain's SHA-256", async () => {
+    // The same values `infra/terraform/main.tf` publishes in the TXT proof; change both together.
+    expect(await nodeIdFor("nport.link")).toBe("a0635adf")
+    expect(await nodeIdFor("nport.online")).toBe("c6075c87")
+  })
+
+  it("ignores case, and is always a valid id", async () => {
+    expect(await nodeIdFor("NPort.Link")).toBe("a0635adf")
+    for (const domain of ["a.io", "my-company-tunnels.example-corp.com"]) {
+      expect(isValidNodeId(await nodeIdFor(domain)), domain).toBe(true)
     }
   })
 })

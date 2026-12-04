@@ -10,7 +10,6 @@
 
 import { zValidator } from "@hono/zod-validator"
 import {
-  checkSubdomain,
   checkSubdomainShape,
   createTunnelRequestSchema,
   deleteTunnelRequestSchema,
@@ -24,7 +23,7 @@ import type { SourceQuota } from "../do/source-quota"
 import type { ClaimResult, SubdomainLease } from "../do/subdomain-lease"
 import { generateSubdomain } from "../domain/generated-name"
 import { hashOwnerToken, mintOwnerToken } from "../domain/owner-token"
-import { zoneSuffix } from "../env"
+import { checkClaim, zoneSuffix } from "../env"
 import type { Env, Variables } from "../types"
 
 /**
@@ -131,7 +130,7 @@ export const tunnelsRoute = new Hono<App>()
       const requested = request.subdomain
       let chosen: string | undefined
       if (requested !== undefined) {
-        const check = checkSubdomain(requested, zoneSuffix(env))
+        const check = checkClaim(requested, env)
         if (!check.ok) {
           if (check.reason === "reserved" || check.reason === "reserved-prefix") {
             throw new ApiError("SUBDOMAIN_RESERVED")

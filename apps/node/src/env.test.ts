@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { missingBindings } from "./env"
+import { gatewayLabel, missingBindings } from "./env"
 
 const COMPLETE = {
   POW_SECRET: "s",
@@ -76,5 +76,22 @@ describe("missingBindings", () => {
   it("lists every missing binding, not just the first", () => {
     // An operator fixing one at a time is a slow way to learn there were eighteen.
     expect(missingBindings({}).length).toBe(16)
+  })
+})
+
+describe("gatewayLabel", () => {
+  const at = (url: string | undefined) => gatewayLabel({ CF_DOMAIN: "abc.com", PUBLIC_URL: url })
+
+  it("is the label directly under the zone", () => {
+    expect(at("https://tunnel.abc.com")).toBe("tunnel")
+    expect(at("https://TUNNEL.abc.com/")).toBe("tunnel")
+  })
+
+  it("is nothing when the gateway is not one label under the zone", () => {
+    expect(at(undefined)).toBeUndefined()
+    expect(at("")).toBeUndefined()
+    expect(at("https://abc.com")).toBeUndefined()
+    expect(at("https://a.b.abc.com")).toBeUndefined()
+    expect(at("https://tunnel.notabc.com")).toBeUndefined()
   })
 })

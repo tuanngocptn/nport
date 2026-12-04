@@ -19,6 +19,8 @@
  * to the log, which is where an operator is looking (`apps/node/CLAUDE.md` rule 8).
  */
 
+import { checkSubdomain, type SubdomainCheck } from "@nport/contract"
+
 import type { Env } from "./types"
 
 /**
@@ -108,4 +110,34 @@ export function missingBindings(env: Partial<Env>): string[] {
  */
 export function zoneSuffix(env: Pick<Env, "CF_DOMAIN">): string {
   return `.${env.CF_DOMAIN}`
+}
+
+/**
+ * Checks a requested name the way the contract does, **plus this node's own gateway label**.
+ *
+ * The gateway's hostname is the operator's choice (`PUBLIC_URL`, e.g. `https://tunnel.abc.com`), not
+ * always `api`, so the contract's fixed reserved list cannot know it. Without this a user could ask
+ * for `tunnel` and get a `DNS_CONFLICT` against the gateway's own record — safe, but the wrong answer.
+ */
+export function checkClaim(
+  input: string,
+  env: Pick<Env, "CF_DOMAIN" | "PUBLIC_URL">,
+): SubdomainCheck {
+  const check = checkSubdomain(input, zoneSuffix(env))
+  return check.ok && check.subdomain === gatewayLabel(env)
+    ? { ok: false, reason: "reserved" }
+    : check
+}
+
+/** The first label of `PUBLIC_URL` when it sits directly under `CF_DOMAIN`, e.g. `tunnel`. */
+export function gatewayLabel(env: Pick<Env, "CF_DOMAIN" | "PUBLIC_URL">): string | undefined {
+  let host: string
+  try {
+    host = new URL(env.PUBLIC_URL ?? "").hostname.toLowerCase()
+  } catch {
+    return undefined
+  }
+  const suffix = zoneSuffix(env).toLowerCase()
+  const label = host.endsWith(suffix) ? host.slice(0, -suffix.length) : ""
+  return label === "" || label.includes(".") ? undefined : label
 }

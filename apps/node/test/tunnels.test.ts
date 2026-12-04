@@ -251,6 +251,22 @@ describe("POST /v1/tunnels", () => {
     expect(cloudflare.dns.size).toBe(1)
   })
 
+  it("reserves this node's own gateway label, whatever the operator named it", async () => {
+    // The gateway need not be `api` (ADR-0095): the node reads its label from `PUBLIC_URL`.
+    const original = env.PUBLIC_URL
+    try {
+      env.PUBLIC_URL = `https://tunnel.${env.CF_DOMAIN}`
+      const response = await createTunnel("tunnel")
+      expect(response.status).toBe(403)
+      expect(((await response.json()) as { error: { code: string } }).error.code).toBe(
+        "SUBDOMAIN_RESERVED",
+      )
+      expect(cloudflare.calls).toEqual([])
+    } finally {
+      env.PUBLIC_URL = original
+    }
+  })
+
   it("rejects a reserved name with 403, not with a generic validation error", async () => {
     // v2 reserved exactly `['api']`, leaving `www`, `admin`, and `_dmarc` claimable — so an anonymous
     // caller could take the name that receives our mail or answers our ACME challenges (defect R10).
