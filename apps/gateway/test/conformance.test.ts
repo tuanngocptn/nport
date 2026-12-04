@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest"
  * The third of these (`apps/node`, `apps/registry`, here), and the one that checks a different thing.
  * The other two ask "does this Worker *implement* its table"; this asks "can a request for that table
  * reach it at all". A perfectly implemented route behind a gateway that does not forward it is
- * unreachable, which is how the v2 shim now sits — see `legacy-gap.test.ts`.
+ * unreachable, which is how the v2 shim now sits — see `v2-retired.test.ts`.
  *
  * **`GET /v1/health` is now `SHARED_ROUTES`**, and it is checked differently from the other two tables:
  * this Worker must answer it *itself* rather than route it anywhere. It was the one public endpoint no

@@ -28,22 +28,20 @@ import type { Env, ServiceBinding, Variables } from "./types"
  *   /v1/nodes*   →  REGISTRY   (absent on a node-only deployment)
  *   /v1/*        →  NODE
  *   /v1/health   →  answered here
- *   /            →  301 to the site
+ *   GET /        →  301 to the site
+ *   POST|DELETE / →  426, v2 is retired (answered here)
  * ```
  *
  * `packages/contract` keeps the two route tables disjoint and each app's `apps/gateway/test/conformance.test.ts` proves
  * its Worker stays inside its own space, so this table is short because the contract made it short.
  * A registry route outside `/v1/nodes` would be one no request could reach.
  *
- * ## What this deployment does not serve
+ * ## v2 clients are told to upgrade, not served
  *
- * **The v2 compatibility shim is not routed.** `apps/node` still carries `POST /` and `DELETE /` from
- * `apps/node/src/routes/legacy.ts`, with its tests still passing, but nothing forwards `/` here — so behind a
- * gateway those routes are unreachable. That is a deliberate, temporary gap: v3 first, backward
- * compatibility later. It is written down in three places rather than left to be discovered, because
- * tested-but-unreachable code is precisely the failure this repository has spent seven defects
- * removing — `docs/ROADMAP.md` § Backend first, `apps/node`'s own module docs, and the skipped test in
- * `test/legacy-gap.test.ts` that turns back on the day `/` is routed.
+ * **v2 is retired the day v3 serves this host** (`docs/RELEASE.md` § v2 sunset), so `POST /` and
+ * `DELETE /` — the only two calls a 2.x client makes — are answered here with an upgrade line and never
+ * forwarded. `apps/node/src/routes/legacy.ts` is therefore unreachable behind a gateway; it goes in Z-3.
+ * `test/v2-retired.test.ts` holds the response shape.
  */
 const app = new Hono<{ Bindings: Env; Variables: Variables }>()
 
@@ -70,6 +68,23 @@ app.get("/v1/health", (context) => context.json({ status: "ok" }))
 
 /** Matches what `api.nport.link` did before the split: people hit an API host by hand. */
 app.get("/", (context) => context.redirect("https://nport.link", 301))
+
+/**
+ * What every 2.x client sees from v3: it prints `data.error` as `Backend Error: <error>`.
+ *
+ * v2's body shape, not the `/v1` envelope — the 2.x CLI calls `.includes` on `error`, so an object there
+ * crashes it with `t.includes is not a function` instead of telling the user anything. 426 is
+ * `CLIENT_TOO_OLD`'s status; the client reads only the body.
+ */
+app.on(["POST", "DELETE"], "/", (context) =>
+  context.json(
+    {
+      success: false,
+      error: "NPort v2 has been retired. Update to v3: npm install -g nport@latest",
+    },
+    426,
+  ),
+)
 
 app.all("/v1/nodes", (context) => forward(context.env.REGISTRY, context, "registry"))
 app.all("/v1/nodes/*", (context) => forward(context.env.REGISTRY, context, "registry"))

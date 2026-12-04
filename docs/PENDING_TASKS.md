@@ -61,13 +61,13 @@ unsigned CLI binaries. Listed here because the revisit is yours, before the v2 s
 
 ---
 
-## Frozen until you re-plan
+## v2 sunset — 2026-12-18
 
-### ☐ Announce the v2 sunset date (OPS-4), then Z-1 … Z-4
+### ☐ Release nport 2.2.0, then Z-1 when 3.0.0 is out
 
-≥3 months out, per `docs/RELEASE.md` § v2 sunset. **Do not raise it** — Track Z is frozen at your
-instruction and announcing a date is what starts it. Listed so the freeze reads as a decision rather
-than a gap.
+The date is set (OPS-4) and the gateway's answer to v2 is in (Z-2). What is left is yours: publish
+2.2.0 from `main-v2`, deploy v3 to production on the day in `v2-notice.json`, and `npm deprecate` once
+v3 is `latest`. `docs/RELEASE.md` § v2 sunset.
 
 ---
 

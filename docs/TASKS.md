@@ -117,9 +117,8 @@ Each blocks real work. None can be unblocked by writing code.
       account (ADR-0031, ADR-0052). The owner has the second account; as of 2026-08-17 he does not have
       a second domain. `docs/SELF_HOSTING.md` carries the runbook.
 
-- [ ] **OPS-4 — Announce the v2 sunset date**, ≥3 months out, per `docs/RELEASE.md` § v2 sunset.
-      Blocks the whole Z track. **Do not raise it: Track Z is frozen pending a re-plan**
-      (2026-08-14), and announcing a date is the step that commits to the sequence being re-planned.
+- [x] **OPS-4 — Announce the v2 sunset date.** 2026-12-18, chosen by the owner on 2026-12-04 and
+      announced by nport 2.2.0; `docs/RELEASE.md` § v2 sunset.
 - [ ] **OPS-6 — Cloudflare dashboard check** for gate G1 criterion 1, `docs/ROADMAP.md` § Phase 1.
 
       **Exactly what to look at, written out because the owner asked and this entry never said**
@@ -225,24 +224,16 @@ ADR-0077; its open tasks went with it. REL-0, the zone-derived cap (ADR-0052), s
 
 ## Track Z — v2 sunset
 
-> **FROZEN — do not touch any of this.** The owner is re-planning the whole track (2026-08-14). Nothing
-> here is to be built, refactored, re-scoped or tidied, and the code it names — `apps/node/src/routes/
-> legacy.ts` and the `legacy` lease column — is not to be removed or altered in passing. **This
-> includes "obvious" cleanups**: the shim looks like dead weight and is the thing keeping installed
-> 2.x clients alive, so deleting it early is a user-visible outage rather than a tidy-up. If a task
-> elsewhere seems to require touching it, that task is wrong — stop and ask.
->
-> The entries below are kept for reference only and their order may change entirely when the re-plan
-> lands. Read them as history, not as a queue.
+Re-planned 2026-12-04: v3 ships and v2 stops on 2026-12-18. Sequence and the two places the date
+lives: `docs/RELEASE.md` § v2 sunset.
 
-Order fixed by `docs/RELEASE.md`. All blocked by OPS-4 — **and now by the freeze above, which
-overrides it.**
-
-- [ ] **Z-1 — `npm deprecate nport@2`** with a pointer to the 3.x migration note. *(frozen)*
-- [ ] **Z-2 — Return `426 CLIENT_TOO_OLD`** after the announced date. *(frozen)*
+- [ ] **Z-1 — `npm deprecate nport@"<3"`** once 3.0.0 is `latest` on npm.
+- [x] **Z-2 — Answer v2 with `426`.** The gateway answers `POST /` and `DELETE /` with an upgrade
+      line the 2.x CLI prints, so v2 stops the day v3 serves `api.nport.link`.
 - [ ] **Z-3 — Remove the legacy shim** — `apps/node/src/routes/legacy.ts` and the `legacy` lease
-      column. It is the cheapest path to a tunnel in the system and has no proof of work. *(frozen)*
-- [ ] **Z-4 — Gate G6 / close the phase.** `docs/ROADMAP.md` § Phase 6. *(frozen)*
+      column. Unreachable since Z-2; it is the cheapest path to a tunnel in the system and has no
+      proof of work, so it should not be routed again.
+- [ ] **Z-4 — Gate G6 / close the phase.** `docs/ROADMAP.md` § Phase 6.
 
 ---
 

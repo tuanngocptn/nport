@@ -1,12 +1,10 @@
 /**
  * The v2 compatibility shim.
  *
- * **DO NOT REMOVE OR ALTER THIS FILE.** Track Z — the sunset that would retire it — is frozen while
- * the owner re-plans it (2026-08-14); `docs/TASKS.md` § Track Z carries the freeze. The section below
- * argues this endpoint is the weakest path in the system, which makes deleting it look like an
- * improvement — it is not, it is an outage for every installed 2.x client, and Z-3 is the task that
- * was going to do it deliberately. If something seems to require touching this, that thing is wrong;
- * stop and ask.
+ * **Unreachable behind a gateway, and removed in Z-3** (`docs/TASKS.md` § Track Z). v2 is retired the day
+ * v3 serves `api.nport.link`, and `apps/gateway` answers `POST /` and `DELETE /` itself with an upgrade
+ * line, so nothing forwards here. Remove this file and the `legacy` lease column together, deliberately,
+ * as Z-3 — not in passing.
  *
  * Every 2.x client in the wild dispatches on HTTP method against `/` with no path routing: `POST /`
  * creates, `DELETE /` deletes, `GET /` redirects. This preserves exactly that, translating to the same
