@@ -19,6 +19,7 @@ pub struct FakeState {
     /// `Err` makes the directory unreachable.
     pub nodes: Result<NodeListResponse, ErrorCode>,
     pub onboarding: bool,
+    pub keep_menu_bar: bool,
     pub settings: Config,
     pub history: Vec<Session>,
     /// `None` answers nothing, as an unreachable GitHub does.
@@ -59,6 +60,7 @@ impl Fake {
             }),
             nodes: Ok(nodes()),
             onboarding: false,
+            keep_menu_bar: true,
             settings: Config::default(),
             history: Vec::new(),
             stars: None,
@@ -224,6 +226,11 @@ impl Backend for Fake {
             Request::NeedsOnboarding => Msg::Onboarding(s.onboarding),
             Request::FinishOnboarding => {
                 s.onboarding = false;
+                return;
+            }
+            Request::ReadKeepMenuBar => Msg::KeepMenuBar(s.keep_menu_bar),
+            Request::KeepMenuBar(on) => {
+                s.keep_menu_bar = on;
                 return;
             }
             Request::ReadSettings => Msg::Settings(Ok(s.settings.clone())),

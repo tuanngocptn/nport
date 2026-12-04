@@ -1,7 +1,10 @@
 //! Tunnel rows (spec §3.1, the old `nport/main:apps/desktop/src/lib/tunnel-state.ts`): the shell's list, driven by command results
 //! and `TunnelEvent`s, which race — so every step is idempotent.
 
+use egui::Color32;
+
 use crate::backend::{TunnelEvent, TunnelSummary};
+use crate::theme::accent;
 
 /// Connections a tunnel holds when healthy.
 pub const CONNECTIONS: u8 = 4;
@@ -108,6 +111,41 @@ pub fn live_count(rows: &[Row]) -> usize {
     rows.iter()
         .filter(|r| matches!(r.status, Status::Live | Status::Degraded))
         .count()
+}
+
+/// How a tunnel is doing, as the menu bar's dots show it. Ordered, so the worst one wins.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Health {
+    /// Every connection up.
+    Serving,
+    /// Coming up, going down, or short of connections.
+    Partial,
+    /// It was up and has lost every connection.
+    Down,
+}
+
+impl Health {
+    pub const fn color(self) -> Color32 {
+        match self {
+            Health::Serving => accent::GREEN,
+            Health::Partial => accent::YELLOW,
+            Health::Down => accent::RED,
+        }
+    }
+}
+
+pub fn health(row: &Row) -> Health {
+    match row.status {
+        Status::Live => Health::Serving,
+        // A colo is only ever set by a connection coming up, so zero now means all were lost.
+        Status::Starting if row.colo.is_some() => Health::Down,
+        _ => Health::Partial,
+    }
+}
+
+/// The worst tunnel's health; `None` when nothing runs, which the icon shows as no dot at all.
+pub fn overall(rows: &[Row]) -> Option<Health> {
+    rows.iter().map(health).max()
 }
 
 #[cfg(test)]

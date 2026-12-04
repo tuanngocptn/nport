@@ -164,6 +164,69 @@ pub fn icon(png: &[u8]) -> Option<egui::IconData> {
     })
 }
 
+/// The logo mark in `ink`, `size` px square and edge to edge, for the macOS menu bar. Each pixel
+/// is the mean coverage of the source pixels under it, so the downscale stays smooth.
+pub fn menu_bar_mark(size: u16, ink: Color32) -> Option<egui::IconData> {
+    let logo =
+        vello_cpu::Pixmap::from_png(std::io::Cursor::new(Picture::LogoLight.bytes())).ok()?;
+    let (w, h, n) = (
+        usize::from(logo.width()),
+        usize::from(logo.height()),
+        usize::from(size).max(1),
+    );
+    let span =
+        |i: usize, total: usize| (i * total / n, ((i + 1) * total / n).max(i * total / n + 1));
+    let data = logo.data();
+    let mut rgba = Vec::with_capacity(n * n * 4);
+    for oy in 0..n {
+        let (y0, y1) = span(oy, h);
+        for ox in 0..n {
+            let (x0, x1) = span(ox, w);
+            let sum: usize = (y0..y1)
+                .flat_map(|y| (x0..x1).map(move |x| y * w + x))
+                .filter_map(|i| data.get(i))
+                .map(|p| usize::from(p.a))
+                .sum();
+            let alpha = sum / ((x1 - x0) * (y1 - y0));
+            rgba.extend([
+                ink.r(),
+                ink.g(),
+                ink.b(),
+                u8::try_from(alpha).unwrap_or(u8::MAX),
+            ]);
+        }
+    }
+    Some(egui::IconData {
+        rgba,
+        width: u32::from(size),
+        height: u32::from(size),
+    })
+}
+
+/// Cuts a status dot into `icon`'s bottom-right corner: a disc 40% of its width in `color`, with
+/// a clear ring around it so it reads apart from the picture beneath.
+pub fn with_dot(icon: &mut egui::IconData, color: Color32) {
+    let width = icon.width as f32;
+    let (radius, ring) = (width * 0.2, (width * 0.07).max(1.5));
+    let center = pos2(width - radius, icon.height as f32 - radius);
+    for (i, px) in icon.rgba.chunks_exact_mut(4).enumerate() {
+        let (x, y) = (
+            (i as u32 % icon.width) as f32,
+            (i as u32 / icon.width) as f32,
+        );
+        let distance = pos2(x + 0.5, y + 0.5).distance(center);
+        // The ring keeps a pixel of falloff on its outer edge; the disc is drawn inside it.
+        let clear = (radius + ring + 0.5 - distance).clamp(0.0, 1.0);
+        let disc = (radius + 0.5 - distance).clamp(0.0, 1.0);
+        let below = f32::from(px[3]) * (1.0 - clear);
+        if disc > 0.0 {
+            px.copy_from_slice(&[color.r(), color.g(), color.b(), (disc * 255.0) as u8]);
+        } else {
+            px[3] = below as u8;
+        }
+    }
+}
+
 fn decode(picture: Picture) -> Option<ColorImage> {
     let pixmap = vello_cpu::Pixmap::from_png(std::io::Cursor::new(picture.bytes())).ok()?;
     Some(to_image(&pixmap))

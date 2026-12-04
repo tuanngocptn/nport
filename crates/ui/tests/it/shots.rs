@@ -215,6 +215,15 @@ fn shots() {
         crate::click(&mut h, "action:start-tunnel");
         save(&mut h, &format!("new-tunnel-error-dark-{}", lang.tag()));
     }
+    // Settings where the binary put a menu bar icon: "Keep the menu bar icon" live and on (ADR-0090).
+    for (theme, name) in [(Theme::Dark, "dark"), (Theme::Light, "light")] {
+        let fake = seeded();
+        let mut h = harness(theme, &fake);
+        h.state_mut().shell.menu_bar = true;
+        open(&mut h, Screen::Settings);
+        save(&mut h, &format!("settings-menu-bar-{name}"));
+    }
+    menu_bar_icons();
     let fake = Fake::new();
     fake.state().onboarding = true;
     let mut h = Harness::builder()
@@ -228,4 +237,61 @@ fn shots() {
         .build_ui_state(|ui, app: &mut App| app.ui(ui), App::new(Box::new(fake)));
     h.run_steps(6);
     save(&mut h, "onboarding-dark");
+}
+
+/// The menu bar icon in each state, on a dark and a light bar, 4× so the dot can be judged.
+fn menu_bar_icons() {
+    use nport_ui::state::tunnels::Health;
+    use nport_ui::widgets::art;
+    const SCALE: usize = 4;
+    let states = [
+        None,
+        Some(Health::Serving),
+        Some(Health::Partial),
+        Some(Health::Down),
+    ];
+    let (cell, pad) = (44 * SCALE, 12 * SCALE);
+    let width = states.len() * (cell + pad) + pad;
+    let height = 2 * (cell + pad) + pad;
+    let mut rgba = vec![0u8; width * height * 4];
+    for (row, (bar, ink)) in [
+        ([38u8, 38, 42], egui::Color32::WHITE),
+        ([236, 236, 240], egui::Color32::BLACK),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for y in row * (cell + pad)..(row + 1) * (cell + pad) + pad {
+            for x in 0..width {
+                rgba[(y * width + x) * 4..][..4].copy_from_slice(&[bar[0], bar[1], bar[2], 255]);
+            }
+        }
+        for (col, state) in states.iter().enumerate() {
+            let mut icon = art::menu_bar_mark(44, ink).unwrap();
+            if let Some(health) = state {
+                art::with_dot(&mut icon, health.color());
+            }
+            let (ox, oy) = (pad + col * (cell + pad), pad + row * (cell + pad));
+            for y in 0..cell {
+                for x in 0..cell {
+                    let src = &icon.rgba[((y / SCALE) * 44 + x / SCALE) * 4..][..4];
+                    let dst = &mut rgba[((oy + y) * width + ox + x) * 4..][..4];
+                    let a = u16::from(src[3]);
+                    for c in 0..3 {
+                        dst[c] =
+                            ((u16::from(src[c]) * a + u16::from(dst[c]) * (255 - a)) / 255) as u8;
+                    }
+                }
+            }
+        }
+    }
+    let file = std::fs::File::create(out_dir().join("menu-bar-icons.png")).unwrap();
+    let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), width as u32, height as u32);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    encoder
+        .write_header()
+        .unwrap()
+        .write_image_data(&rgba)
+        .unwrap();
 }

@@ -217,3 +217,33 @@ fn every_event_variant_in_sequence_ends_with_no_rows() {
     }
     assert!(rows.is_empty());
 }
+
+#[test]
+fn the_menu_bar_shows_no_dot_for_no_tunnels_and_the_worst_one_otherwise() {
+    assert_eq!(overall(&[]), None);
+    let mut rows = started("a");
+    assert_eq!(overall(&rows), Some(Health::Partial), "starting");
+    ups(&mut rows, 4);
+    assert_eq!(overall(&rows), Some(Health::Serving));
+    upsert_summary(&mut rows, &summary("b", 4000));
+    assert_eq!(
+        overall(&rows),
+        Some(Health::Partial),
+        "one serving, one starting"
+    );
+    for _ in 0..4 {
+        apply_event(&mut rows, "b", &up("SIN"));
+    }
+    apply_event(&mut rows, "b", &LOST);
+    assert_eq!(health(&rows[1]), Health::Partial, "three of four");
+    for _ in 0..3 {
+        apply_event(&mut rows, "b", &LOST);
+    }
+    assert_eq!(
+        health(&rows[1]),
+        Health::Down,
+        "was up, lost every connection"
+    );
+    assert_eq!(overall(&rows), Some(Health::Down));
+    assert_eq!(Health::Down.color(), accent::RED);
+}

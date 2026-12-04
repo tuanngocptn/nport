@@ -43,8 +43,8 @@ pub struct Session {
     pub at: u64,
 }
 
-/// What the window asks for. Each has exactly one answering [`Msg`], except `FinishOnboarding`
-/// (fire-and-forget) and `StartTunnel`, which also produces the tunnel's events.
+/// What the window asks for. Each has exactly one answering [`Msg`], except `FinishOnboarding` and
+/// `KeepMenuBar` (fire-and-forget) and `StartTunnel`, which also produces the tunnel's events.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Request {
     ListTunnels,
@@ -60,6 +60,9 @@ pub enum Request {
     ListNodes,
     NeedsOnboarding,
     FinishOnboarding,
+    /// Settings' "Keep the menu bar icon", which lives in the data dir: the CLI has no window.
+    ReadKeepMenuBar,
+    KeepMenuBar(bool),
     ReadSettings,
     WriteSettings(Config),
     ListHistory,
@@ -95,6 +98,7 @@ pub enum Msg {
     Capacity(Option<NetworkCapacity>),
     Nodes(Result<NodeListResponse, ErrorCode>),
     Onboarding(bool),
+    KeepMenuBar(bool),
     Settings(Result<Config, ErrorCode>),
     SettingsWritten(Result<(), ErrorCode>),
     History(Vec<Session>),

@@ -333,6 +333,17 @@ those three are exactly the monetisation surfaces; nothing else depends on the f
 
 ### 2.7 Close / quit, menu bar, tray
 
+**Since ADR-0090** (macOS and Windows): an icon sits in the menu bar / notification area, a dot in
+its bottom-right corner for the worst tunnel (`state::tunnels::overall`: green, yellow, red; none
+when nothing runs). Its menu opens with `☕  coffeeTitle` (opens `COFFEE_URL`) and `⭐  starOnGithub`
+(opens `REPO_URL`) and a separator, then lists each running tunnel as `host  :port` behind its own
+dot (click opens the URL in the browser) with an indented `copy` item under it — clicked, `copied`
+shows beside the icon (macOS) and on the item for 2s — or a disabled `menuBarNone`, then
+`menuBarOpen` and `menuBarQuit`. Settings' "Keep the menu bar icon" is live
+there and **on by default**: the red traffic light hides the window and tunnels keep serving, and
+Quit from the icon drains every tunnel exactly as below. Off (the `quit-on-close` marker in the data
+dir) and on Linux, the old behaviour stands. The sheet and popover below are still unbuilt.
+
 **Old app behaviour (the target):** there is **no tray, no menu-bar popover and no close sheet**.
 Closing the window quits the app. On the final exit event the app **synchronously drains every
 running tunnel** (`shutdown_all`): for each tunnel, write its request count into history, then
@@ -1297,6 +1308,9 @@ Placeholders in `{braces}`. Plural entries show `one:`/`other:`. Order = source 
 | `prefNotifyBody` | Warn before the lease ends. | Nhắc trước khi hết hạn. | Avisa antes de que termine el plazo. |
 | `arrivesWithMenuBar` | Arrives with the menu bar | Sẽ có cùng thanh menu | Llega con la barra de menús |
 | `arrivesWithNotifications` | Arrives with notifications | Sẽ có cùng phần thông báo | Llega con las notificaciones |
+| `menuBarOpen` | Open NPort | Mở NPort | Abrir NPort |
+| `menuBarQuit` | Quit NPort | Thoát NPort | Salir de NPort |
+| `menuBarNone` | No tunnels running | Không có tunnel nào đang chạy | Ningún túnel en marcha |
 | `noAnalytics` | The design also draws an anonymous-analytics switch. There is none, and there will not be: this app sends nothing anywhere (ADR-0015). | Bản thiết kế còn vẽ một công tắc thống kê ẩn danh. Không có và sẽ không có: ứng dụng này không gửi gì đi đâu cả (ADR-0015). | El diseño también dibuja un interruptor de analíticas anónimas. No lo hay, ni lo habrá: esta app no envía nada a ninguna parte (ADR-0015). |
 | `language` | Language | Ngôn ngữ | Idioma |
 | `languageHint` | Three, not two: the {cmd} command already speaks all three, and the window offering fewer would be a step back. This also sets the language {cmd2} uses. | Ba chứ không phải hai: lệnh {cmd} đã nói cả ba thứ tiếng, và cửa sổ mà ít hơn thì là một bước lùi. Đây cũng là ngôn ngữ mà {cmd2} sẽ dùng. | Tres, no dos: el comando {cmd} ya habla los tres, y que la ventana ofreciera menos sería un paso atrás. Esto también fija el idioma que usa {cmd2}. |

@@ -173,3 +173,58 @@ fn the_attribution_names_cloudflare_and_the_author_and_never_a_licence() {
     }
     assert!(!text.contains("MIT licensed"));
 }
+
+fn keep_switch<'a>(h: &'a Harness<'static, App>) -> egui_kittest::Node<'a> {
+    h.get_all_by_label_contains("Keep the menu bar icon")
+        .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Switch)
+        .unwrap()
+}
+
+#[test]
+fn with_a_menu_bar_icon_the_keep_switch_works_and_is_saved() {
+    let fake = Fake::new();
+    let mut h = harness(&fake);
+    h.state_mut().shell.menu_bar = true;
+    click(&mut h, "screen:settings");
+    assert!(!keep_switch(&h).accesskit_node().is_disabled());
+    // On by default: closing the window leaves tunnels serving.
+    assert_eq!(
+        keep_switch(&h).accesskit_node().toggled(),
+        Some(Toggled::True)
+    );
+    keep_switch(&h).scroll_to_me();
+    settle(&mut h);
+    keep_switch(&h).click();
+    settle(&mut h);
+    assert_eq!(
+        keep_switch(&h).accesskit_node().toggled(),
+        Some(Toggled::False)
+    );
+    assert!(!fake.state().keep_menu_bar);
+    assert!(fake.state().sent.contains(&Request::KeepMenuBar(false)));
+    // Notify still has nothing behind it.
+    let notify = h
+        .get_all_by_label_contains("Notify before auto-cleanup")
+        .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Switch);
+    assert!(notify.is_some_and(|n| n.accesskit_node().is_disabled()));
+}
+
+#[test]
+fn closing_goes_to_the_menu_bar_only_when_kept_and_never_after_quit() {
+    let fake = Fake::new();
+    fake.state().keep_menu_bar = false;
+    let mut h = harness(&fake);
+    assert!(!h.state().shell.keep_menu_bar, "read at startup");
+    h.state_mut().shell.keep_menu_bar = true;
+    assert!(
+        !h.state().closes_to_menu_bar(),
+        "no icon, nothing to hide behind"
+    );
+    h.state_mut().shell.menu_bar = true;
+    assert!(h.state().closes_to_menu_bar());
+    h.state_mut().shell.keep_menu_bar = false;
+    assert!(!h.state().closes_to_menu_bar());
+    h.state_mut().shell.keep_menu_bar = true;
+    h.state_mut().quit(&egui::Context::default());
+    assert!(!h.state().closes_to_menu_bar());
+}

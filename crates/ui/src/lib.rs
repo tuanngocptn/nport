@@ -115,6 +115,11 @@ pub struct Shell {
     /// Framed on the site (ADR-0084): no coffee card, star pill or Support section, since the page
     /// around it already asks once (`.claude/DESIGN.md` §9).
     pub embed: bool,
+    /// The binary put an icon in the menu bar (macOS) or notification area (Windows).
+    pub menu_bar: bool,
+    /// Settings' "Keep the menu bar icon": closing the window hides it and tunnels keep serving.
+    /// On unless turned off.
+    pub keep_menu_bar: bool,
 }
 
 impl Default for Shell {
@@ -132,6 +137,8 @@ impl Default for Shell {
             stars: None,
             update: update::Status::Off,
             embed: false,
+            menu_bar: false,
+            keep_menu_bar: true,
         }
     }
 }
@@ -143,6 +150,19 @@ impl Shell {
 
     pub fn text(&self, key: Key, vars: &[i18n::Var<'_>]) -> String {
         i18n::text(self.lang, key, vars)
+    }
+
+    /// The menu bar icon's words, in the window's language.
+    pub fn menu_bar_items(&self) -> MenuBarItems {
+        MenuBarItems {
+            coffee: self.t(Key::CoffeeTitle),
+            star: self.t(Key::StarOnGithub),
+            open: self.t(Key::MenuBarOpen),
+            quit: self.t(Key::MenuBarQuit),
+            none: self.t(Key::MenuBarNone),
+            copy: self.t(Key::Copy),
+            copied: self.t(Key::Copied),
+        }
     }
 
     /// The shell's share of a message. Screens see every message after this.
@@ -179,6 +199,7 @@ impl Shell {
             Msg::Stars(count) => self.stars = Some(*count),
             Msg::Update(status) => self.update = status.clone(),
             Msg::Onboarding(show) => self.onboarding = *show,
+            Msg::KeepMenuBar(on) => self.keep_menu_bar = *on,
             // Language comes from the config only (spec §9 item 17).
             Msg::Settings(Ok(config)) => {
                 self.lang = config
@@ -190,6 +211,19 @@ impl Shell {
             _ => {}
         }
     }
+}
+
+/// The menu bar icon's words (ADR-0090): its fixed items, the row shown when no tunnel runs, and
+/// each tunnel's copy item before and after a click.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MenuBarItems {
+    pub coffee: String,
+    pub star: String,
+    pub open: String,
+    pub quit: String,
+    pub none: String,
+    pub copy: String,
+    pub copied: String,
 }
 
 /// What a screen gets while it draws: the shell, the backend, and a way to navigate.
@@ -242,6 +276,8 @@ pub struct App {
     checked: Option<web_time::Instant>,
     /// The backend has started the new build: this window closes.
     restarting: bool,
+    /// Quit was chosen from the menu bar: the close goes through, never to the menu bar.
+    quitting: bool,
 }
 
 impl App {
@@ -255,6 +291,7 @@ impl App {
             started: false,
             checked: None,
             restarting: false,
+            quitting: false,
         }
     }
 
@@ -269,6 +306,7 @@ impl App {
         for request in [
             Request::ReadSettings,
             Request::NeedsOnboarding,
+            Request::ReadKeepMenuBar,
             Request::ListTunnels,
             Request::ServerLimits,
             Request::NetworkCapacity,
@@ -375,6 +413,28 @@ impl App {
         }
     }
 
+    /// Runs every frame, the window hidden or not: messages keep draining while it sits in the menu
+    /// bar, and closing hides it instead of quitting while the icon is kept.
+    pub fn logic(&mut self, ctx: &egui::Context) {
+        self.pump();
+        if ctx.input(|i| i.viewport().close_requested()) && self.closes_to_menu_bar() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+        }
+    }
+
+    /// Whether closing the window now hides it rather than quitting. An update restart or a Quit
+    /// from the menu bar always closes.
+    pub fn closes_to_menu_bar(&self) -> bool {
+        self.shell.menu_bar && self.shell.keep_menu_bar && !self.quitting && !self.restarting
+    }
+
+    /// Quits for real, from the menu bar: `on_exit` drains every tunnel as any quit does.
+    pub fn quit(&mut self, ctx: &egui::Context) {
+        self.quitting = true;
+        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+    }
+
     /// Drains every tunnel before the process ends (spec §2.7).
     pub fn shutdown(&mut self) {
         self.backend.shutdown();
@@ -382,6 +442,10 @@ impl App {
 }
 
 impl eframe::App for App {
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        App::logic(self, ctx);
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         App::ui(self, ui);
     }

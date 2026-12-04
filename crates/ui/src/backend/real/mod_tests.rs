@@ -159,6 +159,20 @@ fn onboarding_is_needed_until_the_marker_is_written() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+#[test]
+fn the_menu_bar_preference_is_on_until_turned_off() {
+    let dir = scratch("keep-menu-bar");
+    assert!(keeps_menu_bar(Some(&dir)));
+    keep_menu_bar(Some(&dir), false);
+    assert!(dir.join("quit-on-close").exists());
+    assert!(!keeps_menu_bar(Some(&dir)));
+    keep_menu_bar(Some(&dir), true);
+    assert!(keeps_menu_bar(Some(&dir)));
+    // No data dir: on, and turning it off writes nowhere.
+    keep_menu_bar(None, false);
+    assert!(keeps_menu_bar(None));
+}
+
 fn env(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
     let map: HashMap<String, String> = pairs
         .iter()

@@ -308,10 +308,16 @@ fn preferences(ui: &mut Ui, cx: &mut Cx<'_>, t: &Tokens, launch_at_login: Option
         card(ui, Margin::ZERO, false, |ui| {
             ui.set_width(ui.available_width());
             ui.spacing_mut().item_spacing.y = 0.0;
-            for (i, (title, body, reason)) in rows.into_iter().enumerate() {
+            for (i, (title_key, body, reason)) in rows.into_iter().enumerate() {
+                // `Some(on)` for a row with something behind it: launch at login where this build
+                // can, the menu bar where the binary put an icon there. The rest stay inert.
+                let live = match title_key {
+                    Key::PrefLaunchAtLogin => launch_at_login,
+                    Key::PrefKeepMenuBar => cx.shell.menu_bar.then_some(cx.shell.keep_menu_bar),
+                    _ => None,
+                };
                 let (title, body, reason) =
-                    (cx.shell.t(title), cx.shell.t(body), cx.shell.t(reason));
-                let live = launch_at_login.filter(|_| i == 0);
+                    (cx.shell.t(title_key), cx.shell.t(body), cx.shell.t(reason));
                 // A live row shows what it does; an inert one (rule 13) why it cannot yet.
                 let second = if live.is_some() { &body } else { &reason };
                 let mut clicked = false;
@@ -342,7 +348,13 @@ fn preferences(ui: &mut Ui, cx: &mut Cx<'_>, t: &Tokens, launch_at_login: Option
                         });
                 });
                 if clicked {
-                    cx.send(Request::SetLaunchAtLogin(!live.unwrap_or(false)));
+                    let on = !live.unwrap_or(false);
+                    if title_key == Key::PrefKeepMenuBar {
+                        cx.shell.keep_menu_bar = on;
+                        cx.send(Request::KeepMenuBar(on));
+                    } else {
+                        cx.send(Request::SetLaunchAtLogin(on));
+                    }
                 }
                 let rect = if live.is_some() {
                     row.response.rect
