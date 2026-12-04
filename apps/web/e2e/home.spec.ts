@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test"
 import { expect, test } from "@playwright/test"
 
 /**
@@ -93,31 +94,72 @@ test("the FAQ answers are in the HTML whether or not they are open", async ({ pa
 })
 
 /**
- * `#download` is one button for the visitor's own build and a dropdown holding every other choice: six
+ * `#download` is one button for the visitor's own build and a menu holding every other choice: six
  * app builds and four CLIs (owner, 2026-12-04). Walked through every option, so a build whose link or a
  * CLI whose command went missing fails here rather than for the visitors on it.
  */
-test("the download dropdown reaches every build and every CLI", async ({ page }) => {
+test("the download menu reaches every build and every CLI", async ({ page }) => {
   await page.goto("/")
   const download = page.locator("#download")
-  const select = download.getByLabel("Other downloads")
+  const trigger = download.getByRole("button", { name: "Other downloads" })
   const { PLATFORMS, downloadUrl } = await import("../src/content/site")
+  const pick = async (id: string) => {
+    await openMenu(trigger)
+    await download.locator(`[data-choice="${id}"]`).click()
+    await expect(trigger).toHaveAttribute("aria-expanded", "false")
+  }
 
   for (const platform of PLATFORMS) {
     for (const build of platform.builds) {
-      await select.selectOption(build.target)
+      await pick(build.target)
       await expect(
         download.getByRole("link", { name: `Download for ${platform.os}` }),
       ).toHaveAttribute("href", downloadUrl(build.target))
       await expect(download).toContainText(build.label)
     }
     for (const cli of platform.clis) {
-      await select.selectOption(`cli-${platform.os.toLowerCase()}-${cli.manager.toLowerCase()}`)
-      await expect(download.getByRole("button", { name: new RegExp(cli.install) })).toBeVisible()
+      await pick(`cli-${platform.os.toLowerCase()}-${cli.manager.toLowerCase()}`)
+      await expect(
+        download.getByRole("button", { name: `Install with ${cli.manager}` }),
+      ).toBeVisible()
+      await expect(download.locator("pre")).toContainText(cli.install)
     }
   }
   // The page offers no npm path.
   await expect(page.locator("body")).not.toContainText("npx")
+})
+
+/** Opens the download menu. A click before hydration does nothing, so it retries until one lands. */
+async function openMenu(trigger: Locator) {
+  await expect(async () => {
+    if ((await trigger.getAttribute("aria-expanded")) !== "true") await trigger.click()
+    await expect(trigger).toHaveAttribute("aria-expanded", "true", { timeout: 1000 })
+  }).toPass()
+}
+
+/** The menu is drawn rather than native, so the keyboard is this page's job (owner, 2026-12-04). */
+test("the download menu works from the keyboard", async ({ page }) => {
+  await page.goto("/")
+  const download = page.locator("#download")
+  const trigger = download.getByRole("button", { name: "Other downloads" })
+
+  await openMenu(trigger) // hydrated, then closed again so the keyboard is what opens it
+  await page.keyboard.press("Escape")
+  await trigger.focus()
+  await page.keyboard.press("ArrowDown")
+  await expect(trigger).toHaveAttribute("aria-expanded", "true")
+  const current = download.locator('[aria-current="true"]')
+  await expect(current).toBeFocused()
+
+  await page.keyboard.press("ArrowDown")
+  await expect(current).not.toBeFocused()
+  await page.keyboard.press("Escape")
+  await expect(trigger).toHaveAttribute("aria-expanded", "false")
+  await expect(trigger).toBeFocused()
+
+  await trigger.click()
+  await page.mouse.click(5, 5)
+  await expect(download.locator("#download-menu")).toHaveCount(0)
 })
 
 /**
@@ -144,7 +186,7 @@ test("the download CTA is a card, with the supporter block nested inside it", as
 })
 
 /**
- * A CLI choice has nothing to download, so its button copies the command (the design's copy button,
+ * A CLI choice shows its command in a small terminal with a copy icon (owner, 2026-12-04; the design's copy button,
  * defect 90). Asserted by **clicking it and reading the clipboard**, because a button that looks right
  * and copies nothing is the failure worth catching.
  */
@@ -154,12 +196,14 @@ test("a CLI choice copies its command", async ({ page, context }) => {
 
   // The Linux CLI, whatever the runner is, so the command is known.
   const download = page.locator("#download")
-  await download.getByLabel("Other downloads").selectOption("cli-linux-apt")
-  const copy = download.getByRole("button", { name: /apt install nport/ })
-  await expect(copy).toBeVisible()
+  await openMenu(download.getByRole("button", { name: "Other downloads" }))
+  await download.locator('[data-choice="cli-linux-apt"]').click()
+  // The terminal under the button: what it shows, and its copy icon.
+  await expect(download.locator("pre")).toContainText("sudo apt install nport")
+  const copy = download.getByRole("button", { name: "Copy command" })
   await copy.click()
 
-  await expect(copy.getByText("Copied")).toBeVisible()
+  await expect(download.getByRole("button", { name: "Copied" })).toBeVisible()
   const clipboard = await page.evaluate(() => navigator.clipboard.readText())
   // apt's repository setup first, then the install: apt alone knows no package called nport.
   expect(clipboard.startsWith("sudo install -d /etc/apt/keyrings")).toBe(true)
