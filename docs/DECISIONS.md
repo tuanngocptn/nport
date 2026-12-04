@@ -98,6 +98,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0083 | Local dev runs the three backend Workers in one process on one port | Accepted, **refines 0049** · decided by the project owner |
 | 0084 | The site's live demo is the desktop app compiled to WebAssembly | Accepted, **refines 0074** · decided by the project owner |
 | 0085 | The CLI wears v2's look when a person is watching, and stays plain everywhere else | Accepted, **refines 0019** · decided by the project owner |
+| 0086 | The CLI ships through GitHub Releases, a Homebrew tap, winget and an apt repository on R2 | Accepted · decided by the project owner |
 
 ---
 
@@ -2825,3 +2826,36 @@ every language.
 piped it would print the URL twice or not on stdout at all. *A full-screen TUI.* Unreadable in a log,
 and a second renderer to maintain.
 
+## ADR-0086 — The CLI ships through GitHub Releases, a Homebrew tap, winget and an apt repository on R2
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** The owner asked for the CLI on Homebrew, winget and apt, for macOS, Windows and Linux.
+`docs/RELEASE.md` planned a `release-cli.yml` that was never written, with npm, crates.io, a Homebrew
+tap and Scoop as the channels. Three constraints shaped the answer. **homebrew-core accepts only
+open-source licences**, and NPort is Apache-2.0 with the Commons Clause (ADR-0068). **Code signing for
+Windows needs a purchased certificate**; Azure's signing service is not offered to individuals
+outside the US and Canada. **apt needs a signed repository hosted somewhere**, and nothing hosted
+files for the project.
+
+**Decision.** `.github/workflows/release-cli.yml`, on a `cli-v<version>` tag, builds six targets on
+native runners (macOS, Linux glibc and Windows, each on x86_64 and ARM), packages them with
+`scripts/release/package-cli.sh`, and creates a GitHub Release with `SHA256SUMS` and build-provenance
+attestations. For a release that is not a pre-release it then:
+
+- writes `Formula/nport.rb` in **`tuanngocptn/homebrew-tap`** (`brew install tuanngocptn/tap/nport`),
+  not homebrew-core;
+- opens a winget-pkgs pull request for **`Tuanngocptn.NPort`**, a portable zip, **unsigned**. The
+  owner chose not to buy a certificate; SmartScreen may warn on first run;
+- rebuilds the signed apt repository and uploads it to the **`nport-apt` R2 bucket**, served at
+  `apt.nport.link` (`infra/terraform/apt.tf`). Debian packages come from the same glibc binaries,
+  built on Ubuntu 22.04 so they need glibc 2.35 at most.
+
+**Consequences.** Four new credentials, listed in `docs/RELEASE.md` § CLI channels. The CI token
+gains R2 edit. Two targets in the old plan, the musl builds, are not built yet. The first winget
+version is submitted by hand, because the action can only update a package that exists. The apt
+repository lists only the latest version.
+
+**Rejected.** *homebrew-core*: refused for the licence. *Hosting apt on GitHub Pages*: a second
+repository with size limits and a github.io address, where R2 is already in the account. *Scoop in
+place of winget*: winget ships with Windows; Scoop stays open as PKG-4.

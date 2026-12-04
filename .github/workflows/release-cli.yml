@@ -1,0 +1,225 @@
+name: Release CLI
+
+# Builds the `nport` CLI for six targets, publishes a GitHub Release, then updates the Homebrew tap,
+# winget and the apt repository (ADR-0086). Triggered by pushing `cli-v<version>`, where <version> is
+# what `crates/cli/Cargo.toml` already says. `docs/RELEASE.md` § CLI release has the checklist.
+#
+# A pre-release version (`3.1.0-rc.1`) stops at the GitHub Release: the three package managers only
+# ever see a version meant for everyone.
+
+on:
+  push:
+    tags: ["cli-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-cli
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' crates/cli/Cargo.toml | head -1)
+          if [ "cli-v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match crates/cli/Cargo.toml ($version)"
+            exit 1
+          fi
+          case $version in
+            *-dev*) echo "::error::$version is the development version, not a release"; exit 1 ;;
+            *-*) prerelease=true ;;
+            *) prerelease=false ;;
+          esac
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >>"$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ matrix.target }})
+    needs: check
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # Native runners; the ARM ones are free on a public repository. Linux builds on 22.04 so the
+        # binary needs glibc 2.35 at most, which covers Ubuntu 22.04+ and Debian 12+. No musl yet:
+        # aws-lc-rs is where musl linking bites (Cargo.toml), and nothing here has tried it.
+        include:
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-latest, target: x86_64-apple-darwin }
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
+          - { os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { os: windows-11-arm, target: aarch64-pc-windows-msvc }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-capnp
+      - run: rustup target add ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      # No --locked, as in desktop-build.yml: the release commit bumps the members' versions and leaves
+      # Cargo.lock to cargo.
+      - run: cargo build --release -p nport --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          exe=target/$TARGET/release/nport
+          if [ "$RUNNER_OS" = Windows ]; then exe=$exe.exe; fi
+          bash scripts/release/package-cli.sh "$TARGET" "$VERSION" "$exe" out
+          ls -l out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cli-${{ matrix.target }}
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: cli-*
+          path: out
+          merge-multiple: true
+      - name: Checksums
+        working-directory: out
+        run: sha256sum -- * | tee SHA256SUMS
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: out/*
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+          PRERELEASE: ${{ needs.check.outputs.prerelease }}
+        run: |
+          flags=(--verify-tag --generate-notes --title "nport $VERSION")
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" "${flags[@]}"
+
+  homebrew:
+    name: Homebrew tap
+    needs: [check, release]
+    if: needs.check.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Update the formula
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # A deploy key with write access to the tap and nothing else, rather than a personal token.
+          TAP_KEY: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          if [ -z "$TAP_KEY" ]; then
+            echo "::error::HOMEBREW_TAP_DEPLOY_KEY is not set (docs/RELEASE.md § CLI channels)"
+            exit 1
+          fi
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS
+          key=$RUNNER_TEMP/tap-key
+          (umask 077 && printf '%s\n' "$TAP_KEY" >"$key")
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone --depth 1 git@github.com:tuanngocptn/homebrew-tap.git tap
+          mkdir -p tap/Formula
+          bash scripts/release/homebrew-formula.sh "$VERSION" SHA256SUMS >tap/Formula/nport.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/nport.rb
+          git commit -m "nport $VERSION"
+          git push
+
+  winget:
+    name: winget
+    needs: [check, release]
+    if: needs.check.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Token
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if [ -z "$WINGET_TOKEN" ]; then
+            echo "::error::WINGET_TOKEN is not set (docs/RELEASE.md § CLI channels)"
+            exit 1
+          fi
+      # Opens a pull request on microsoft/winget-pkgs from the token owner's fork. It updates an
+      # existing package only; the first version is submitted by hand (docs/RELEASE.md).
+      - uses: vedantmgoyal9/winget-releaser@v2
+        with:
+          identifier: Tuanngocptn.NPort
+          version: ${{ needs.check.outputs.version }}
+          release-tag: ${{ github.ref_name }}
+          installers-regex: 'windows-msvc\.zip$'
+          token: ${{ secrets.WINGET_TOKEN }}
+
+  apt:
+    name: apt repository
+    needs: [check, release]
+    if: needs.check.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    # The bucket lives in the production account, next to nport.link (infra/terraform/apt.tf).
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build and sign
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+        run: |
+          if [ -z "$APT_GPG_PRIVATE_KEY" ]; then
+            echo "::error::APT_GPG_PRIVATE_KEY is not set (docs/RELEASE.md § CLI channels)"
+            exit 1
+          fi
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern '*.deb' --dir debs
+          echo "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
+          key=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')
+          bash scripts/release/apt-repo.sh debs repo "$key"
+      - name: Upload to R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.APT_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.APT_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          # R2 does not take the newer CLI's default checksum headers.
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          ENDPOINT: https://${{ secrets.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          s3() { aws s3 "$@" --endpoint-url "$ENDPOINT" --no-progress; }
+          # Packages before the index that lists them, and the index before the signed Release that
+          # names its hash, so a client mid-update never sees a file that is not there yet.
+          s3 sync repo/pool s3://nport-apt/pool --cache-control "public, max-age=31536000, immutable"
+          s3 sync repo/dists s3://nport-apt/dists --cache-control "no-cache" --exclude "*Release*"
+          s3 sync repo/dists s3://nport-apt/dists --cache-control "no-cache" --exclude "*" --include "*Release*"
+          s3 cp repo/nport.gpg s3://nport-apt/nport.gpg --cache-control "public, max-age=3600"
+          s3 cp repo/nport.asc s3://nport-apt/nport.asc --cache-control "public, max-age=3600"

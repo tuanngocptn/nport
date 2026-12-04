@@ -141,7 +141,9 @@ Each blocks real work. None can be unblocked by writing code.
       reporting rather than retrying** — it would mean the edge accepts our registrations but judges
       the connector unhealthy by some measure our own instrumentation does not see, which is precisely
       the gap this criterion exists to catch and is a protocol finding, not an ops failure.
-- [ ] **OPS-7 — Publishing credentials**: npm org, crates.io token, a Homebrew tap, a Scoop bucket.
+- [ ] **OPS-7 — Publishing credentials**: npm org, a Scoop bucket, and what ADR-0086 still needs:
+      `WINGET_TOKEN` and the R2 token. The tap, its deploy key, the winget-pkgs fork and the apt
+      signing key exist since 2026-12-04. `docs/RELEASE.md` § CLI channels has each one.
       Blocks the PKG track.
 
       **Deliberately last** (owner, 2026-08-17): *"we will check this after we finish everything and
@@ -198,8 +200,11 @@ ADR-0077; its open tasks went with it. REL-0, the zone-derived cap (ADR-0052), s
 
 `docs/ROADMAP.md` § Phase 3, `docs/RELEASE.md`. All blocked by OPS-7.
 
-- [ ] **PKG-1 — Cross-compile matrix on native runners**, `cross` only for the two musl targets, and
-      GitHub Releases with provenance attestation. Blocked by OPS-7.
+- [ ] **PKG-1 — Cross-compile matrix on native runners, and GitHub Releases with provenance
+      attestation.** **Written, never run** (ADR-0086): `release-cli.yml` builds six targets and
+      releases them. The packaging and apt scripts were tested in a Debian container, the formula
+      parsed; the workflow itself runs for the first time on the first `cli-v` tag. The two musl
+      targets are still open.
 - [ ] **PKG-2 — The nine npm packages** (optional platform packages, ADR-0012). Blocked by OPS-7.
 - [ ] **PKG-3 — `cargo publish`.** **Stopped by the relicence rather than by a missing credential**
       (ADR-0068). crates.io requires an OSI-approved licence for a public crate, and NPort is now `LicenseRef-NPort-Proprietary`. This
@@ -207,7 +212,12 @@ ADR-0077; its open tasks went with it. REL-0, the zone-derived cap (ADR-0052), s
       publishing under a permissive licence anyway, or shipping a source-available crate — both
       re-open DEC-6. **Every other channel is unaffected**: npm, Homebrew, Scoop and GitHub Releases
       all distribute binaries, and `UNLICENSED` is npm's own token for this case.
-- [ ] **PKG-4 — Homebrew tap and Scoop manifest.** Blocked by OPS-7.
+- [ ] **PKG-4 — Homebrew tap and Scoop manifest.** The tap is written and set up (ADR-0086): the
+      repository and its deploy key exist, and the first `cli-v` tag fills it. Scoop is not started.
+- [ ] **PKG-8 — winget**, unsigned, portable zip (ADR-0086). Written; the first version is a manual
+      `komac new` after the first release.
+- [ ] **PKG-9 — apt repository on R2** at `apt.nport.link` (ADR-0086). Written; waits on production's
+      `terraform apply`, the R2 token and the signing key. Then: an install page on the site.
 - [ ] **PKG-7 — Gate G3**: seven consecutive green nightly smoke runs across six OS targets before
       `3.0.0` is tagged `latest`. Blocked by PKG-1.
 

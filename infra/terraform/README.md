@@ -20,7 +20,7 @@ starts fighting an apply.
 
 | Owner | Resources | Why not one of the others |
 | --- | --- | --- |
-| **Terraform** (`infra/terraform/`) | zone settings, the edge rate-limit ruleset | Wrangler cannot express them at all |
+| **Terraform** (`infra/terraform/`) | zone settings, the edge rate-limit ruleset, the apt repository's R2 bucket and its `apt.<zone>` domain (ADR-0086) | Wrangler cannot express them at all; no Worker binds the bucket |
 | **Wrangler** (`apps/*/wrangler.jsonc`) | Worker scripts, routes, custom domains, DO migrations, `vars` | `custom_domain: true` creates the DNS record; a Terraform record for the same name would fight every deploy. The repo is the source of truth for both hostnames (`docs/OPERATIONS.md` § Inventory) |
 | **The control plane, at runtime** | one CNAME per live tunnel | There are as many as there are tunnels and none are known at plan time |
 | **Terraform** (`secrets.tf`) | five of the Worker's six runtime secrets | Generated, not typed — and the deploy syncs them with `wrangler secret bulk` (ADR-0040). The sixth, `CF_API_TOKEN`, is made by hand: a configuration that can mint a Cloudflare token needs a CI credential that can mint any of them (ADR-0043) |

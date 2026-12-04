@@ -86,6 +86,7 @@ The token Terraform and `wrangler deploy` act with.
    | Permission group | Why |
    | --- | --- |
    | Workers Scripts | `wrangler deploy` uploads every Worker: the three backend ones and the site |
+   | Workers R2 Storage | Terraform creates the apt repository's bucket and its custom domain (`infra/terraform/apt.tf`, ADR-0086). Added with that file, before its first apply |
 
 3. **+ Add policy**, and change the new policy's resource from Entire Account to the zone —
    `nport.online`. Search for and set to **Edit**:
@@ -146,8 +147,9 @@ four to tear one down (`apps/node/CLAUDE.md`). It never deploys anything and nev
 
 ---
 
-Every permission above is here because something failed without it. Nothing in this project uses KV, R2 or
-Workers AI. If a deploy fails with a 403 naming a permission not in these tables, add it here rather
+Every permission above is here because something failed without it, except R2, which was added
+ahead of its first apply. Nothing in this project uses KV or Workers AI, and R2 holds only the apt
+repository. If a deploy fails with a 403 naming a permission not in these tables, add it here rather
 than widening a token on a guess.
 
 One consequence of account-owned tokens: they cannot enumerate which accounts they belong to, so

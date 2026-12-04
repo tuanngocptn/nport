@@ -33,21 +33,65 @@ The CLI version is the one users mean by "NPort version". npm `nport`, the eight
 
 ### Run
 
-Push `cli-v3.x.y`. `release-cli.yml` (Phase 3, not yet written) then:
+Push `cli-v3.x.y`, where `3.x.y` is what `crates/cli/Cargo.toml` already says. `release-cli.yml`
+(ADR-0086) then:
 
-1. Builds 8 targets — `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc`. Native runners throughout; `cross` only for the two musl targets, because cross-linking `ring`/`quinn` is where this breaks.
-2. Generates SHA-256 checksums and `actions/attest-build-provenance` attestations.
-3. Creates the GitHub Release with binaries, checksums, and attestations.
-4. Generates the nine `package.json` files from the single Cargo version (a `cargo xtask npm-packages` command, written with this workflow).
-5. **Publishes the 8 platform packages first, then `nport`.** Order is load-bearing: if the shim goes first, `npm i -g nport` resolves optional dependencies that do not exist yet and users get a broken install in that window.
-6. `cargo publish` for `nport-protocol`, `nport-core`, `nport` in dependency order.
-7. Bumps the Homebrew formula and the Scoop manifest.
+1. Refuses a tag that disagrees with the manifest, or a `-dev` version.
+2. Builds 6 targets on native runners: `aarch64-apple-darwin`, `x86_64-apple-darwin`,
+   `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`,
+   `aarch64-pc-windows-msvc`. Linux builds on Ubuntu 22.04, so the binary needs glibc 2.35 at most.
+3. Packages each with `scripts/release/package-cli.sh`: a `.tar.gz` (`.zip` on Windows) with the
+   binary at its root, plus a `.deb` for each Linux architecture.
+4. Creates the GitHub Release with the archives, `SHA256SUMS`, and build-provenance attestations. A
+   pre-release version stops here.
+5. In parallel: writes the formula into `tuanngocptn/homebrew-tap`, opens a winget-pkgs pull request,
+   and rebuilds and uploads the apt repository.
+
+Not built yet: the two musl targets (aws-lc-rs is where musl linking bites), the npm packages
+(PKG-2), and `cargo publish` (PKG-3, blocked by the licence).
+
+### CLI channels
+
+What each channel needs before its job can pass. A missing secret fails that job with a message
+naming this section; the GitHub Release is already out by then, so rerun only the failed job.
+
+| Channel | Users run | One-time setup |
+| --- | --- | --- |
+| GitHub Release | download from the release page | none |
+| Homebrew | `brew install tuanngocptn/tap/nport` | **done 2026-12-04**: the public repository `tuanngocptn/homebrew-tap`, a write deploy key on it titled `nport release-cli`, and its private half as the repository secret `HOMEBREW_TAP_DEPLOY_KEY`. To rotate, replace both |
+| winget | `winget install Tuanngocptn.NPort` | the fork `tuanngocptn/winget-pkgs` (**done 2026-12-04**); repository secret `WINGET_TOKEN`, a classic token with `public_repo`. **Submit the first version by hand** with `komac new Tuanngocptn.NPort` after the first release, since the job can only update a package that exists |
+| apt | see below | `terraform apply` for production, which creates the `nport-apt` bucket and `apt.nport.link`; an R2 API token with Object Read & Write on that bucket, stored as `APT_R2_ACCESS_KEY_ID` and `APT_R2_SECRET_ACCESS_KEY` in the `production` Environment, which also needs production's `CLOUDFLARE_ACCOUNT_ID`. The signing key is **done 2026-12-04**, below |
+
+The apt signing key is `NPort apt <apt@nport.link>`, ed25519, no expiry, fingerprint
+`C6B64146B58795558F11A0DED20ACF06A729933B`. It was made on 2026-12-04 in the owner's local GPG
+keyring, which is its backup, and stored as `APT_GPG_PRIVATE_KEY` in the `production` Environment.
+Its revocation certificate is in that keyring's `openpgp-revocs.d`. To replace it:
+
+```bash
+gpg --batch --passphrase '' --quick-gen-key "NPort apt <apt@nport.link>" ed25519 sign never
+gpg --armor --export-secret-keys <fingerprint> | gh secret set APT_GPG_PRIVATE_KEY --env production
+```
+
+Users who added the old key then need the new `nport.gpg`, so replace it only if it leaks.
+
+Installing from it, which is what the site's install page will say once the first release is out:
+
+```bash
+sudo install -d /etc/apt/keyrings
+curl -fsSL https://apt.nport.link/nport.gpg | sudo tee /etc/apt/keyrings/nport.gpg >/dev/null
+echo "deb [signed-by=/etc/apt/keyrings/nport.gpg] https://apt.nport.link stable main" \
+  | sudo tee /etc/apt/sources.list.d/nport.list
+sudo apt update && sudo apt install nport
+```
 
 ### Verify
 
-On a clean machine per platform: `npm i -g nport@3.x.y` then `nport --version`, and one real tunnel. Also `npm i -g nport --ignore-scripts` — it must work, since that was v2's failure mode.
+On a clean machine per platform, install through each channel and run `nport --version`, then one
+real tunnel: `brew install tuanngocptn/tap/nport` on macOS, `winget install Tuanngocptn.NPort` on
+Windows once the pull request is merged, the apt lines above on Ubuntu or Debian.
 
-Confirm the platform package count on npm is 8, and that `nport`'s `optionalDependencies` all resolve.
+When npm ships (PKG-2): `npm i -g nport@3.x.y`, and `npm i -g nport --ignore-scripts`, which must
+work since that was v2's failure mode. Confirm every platform package resolves.
 
 ### First-release-only checks
 
@@ -62,7 +106,9 @@ npm packages cannot be unpublished after 72 h — plan on `npm deprecate` plus a
 | npm | `npm dist-tag add nport@<previous> latest`, then `npm deprecate nport@<bad> "<reason>, use X"` |
 | crates.io | `cargo yank --version <bad>` (does not break existing lockfiles) |
 | GitHub Release | mark as pre-release, edit the notes |
-| Homebrew / Scoop | revert the formula/manifest commit |
+| Homebrew | revert the formula commit in `tuanngocptn/homebrew-tap` |
+| winget | close the pull request if it is open; once merged, ship a fixed version, since winget-pkgs takes removals only through its own review |
+| apt | rerun `release-cli.yml`'s `apt repository` job on the previous `cli-v` tag, which rewrites the index to that version |
 
 Retagging `latest` on npm is the fastest and highest-impact step. Do it first.
 
