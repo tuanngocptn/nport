@@ -597,8 +597,9 @@ async function checkIpv6Cap() {
  * check.
  *
  * So it goes at `POST /v1/tunnels`, where the validator actually lives. The v2 shim's own version of
- * this bound is unreachable until `/` is routed again; `apps/gateway/test/legacy-gap.test.ts` is the
- * tripwire for that, and `apps/node/test/legacy.test.ts` still covers the shape when driven directly.
+ * this bound is unreachable: the gateway answers `/` itself with v2's retirement line
+ * (`apps/gateway/test/v2-retired.test.ts`), and `apps/node/test/legacy.test.ts` still covers the shim
+ * when driven directly, until Z-3 removes it.
  *
  * The interesting assertion is the **timing**: normalization was quadratic in the input length, so a
  * 645 KiB subdomain took 12.5 seconds of CPU on one anonymous request.

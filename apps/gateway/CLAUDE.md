@@ -19,7 +19,7 @@ src/types.ts                          Env, Variables, and the two forwarded head
 src/middleware/                       request-id, client-gate, rate-limit
 test/dispatch.test.ts                 what crosses the binding, and what is overwritten first
 test/conformance.test.ts              every contract path reaches the right service
-test/legacy-gap.test.ts               the v2 shim is unreachable, deliberately, and this says so
+test/v2-retired.test.ts               POST / and DELETE / tell a 2.x client to upgrade, in a shape it can print
 wrangler.jsonc vitest.config.ts tsconfig.json
 ```
 

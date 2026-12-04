@@ -192,7 +192,7 @@ Two v2 behaviours are **deliberately not preserved**, because they were the bugs
 - v2's create would take over a subdomain whose tunnel looked inactive, deleting the incumbent's records. The shim returns `409` instead.
 - v2's delete accepted any `{subdomain, tunnelId}` pair. The shim cannot verify ownership for clients that never received an `ownerToken`, so it deletes only leases created through the shim itself and matching the caller's source hash. That hash is keyed on an IPv6 **prefix** rather than a full address (ADR-0033), so for an IPv6 client the delete is authorized to its /64 rather than to one machine. It is the weakest authorization in the API, it is still strictly stronger than v2's, and it is one of the reasons `docs/RELEASE.md` sunsets the shim.
 
-Sunset schedule in `docs/RELEASE.md`.
+**v2 is retired, so the shim is not routed.** The gateway answers `POST /` and `DELETE /` itself with `426` and `{success: false, error: "NPort v2 has been retired. Update to v3: …"}` — v2's shape, because a 2.x client calls `.includes` on `error` and an object there crashes it. The shim stays in `apps/node` until Z-3 removes it. Sunset schedule in `docs/RELEASE.md`.
 
 ## The registry API
 

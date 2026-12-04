@@ -5653,13 +5653,11 @@ this design will ever have to change shape. Deploying it first would have bought
 
 **Gate G5.** Two nodes on two Cloudflare accounts and two domains, both listed; a client discovers, picks, provisions, and fails over to the second when the first is stopped mid-run.
 
-## Phase 6 — v2 sunset ⬜ **FROZEN**
+## Phase 6 — v2 sunset 🟡
 
-**Do not touch any of this.** The owner is re-planning the track (2026-08-14); `docs/TASKS.md` § Track Z carries the freeze and what it covers. The sequence below is history until that re-plan lands, not a plan to work from.
+Re-planned by the owner on 2026-12-04: v3 ships and v2 stops on the same day, 2026-12-18. nport 2.2.0 announces the date to v2 users, and from the v3 cut-over the gateway answers every v2 call with an upgrade line. Then `npm deprecate nport@"<3"`, and the node's unreachable shim is removed.
 
-Keep the legacy shim alive for installed 2.x clients. Then, in order: `npm deprecate nport@2` with a pointer to the 3.x migration note; announce a date; after that date return `426 CLIENT_TOO_OLD`; eventually remove the shim.
-
-Dates and the exact sequence live in `docs/RELEASE.md`.
+Dates and the exact sequence live in `docs/RELEASE.md` § v2 sunset; the queue is `docs/TASKS.md` § Track Z.
 
 ## Ordering constraints
 

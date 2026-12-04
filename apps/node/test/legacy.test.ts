@@ -293,8 +293,8 @@ describe("the shim is inside the abuse controls", () => {
    *
    * It asserted that `POST /` — which sits outside `/v1/*` and so needed the limiter registered on it
    * explicitly — was not an unlimited hole. The limiter is the gateway's now (ADR-0049), and the
-   * gateway routes only `/v1/*`, so the whole shim is unreachable in a deployed system:
-   * `apps/gateway/test/legacy-gap.test.ts` is the tripwire that says so.
+   * gateway answers `/` itself with v2's retirement line, so the whole shim is unreachable in a
+   * deployed system: `apps/gateway/test/v2-retired.test.ts`.
    *
    * That makes this assertion untestable rather than merely relocated. **When `/` is routed again**,
    * the limiter must be on it before the first v2 client arrives, and this test comes back at the
