@@ -53,7 +53,8 @@ jobs:
         run: |
           # Unset rather than empty, so a production build reads the default backend.
           if [ -n "$BACKEND" ]; then export NPORT_DESKTOP_BACKEND="$BACKEND"; fi
-          cargo build --release --locked -p nport-desktop
+          # No --locked: the release commit bumps the members' versions and leaves Cargo.lock to cargo.
+          cargo build --release -p nport-desktop
       - name: Package
         shell: bash
         env:
