@@ -14,6 +14,7 @@ use crate::backend::{Msg, TunnelEvent};
 use crate::format::{group, local_zone, now_ms};
 use crate::i18n::Key;
 use crate::shell::open;
+use crate::state::new_tunnel::forward_target;
 use crate::state::stats::{
     edge_regions, free_slots, lease_fraction, median_latency, requests_today, shows_slot, time_left,
 };
@@ -253,7 +254,7 @@ fn meta_row(ui: &mut Ui, cx: &Cx<'_>, row: &Row, now: i64, t: &Tokens) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(14.0, 4.0);
         ui.label(rich(
-            format!("localhost:{}", row.local_port),
+            forward_target(row.local_host.as_deref(), row.local_port),
             font.clone(),
             t.muted,
         ));

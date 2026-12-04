@@ -197,7 +197,7 @@ impl Renderer {
     /// promise [`Stream`] documents: `URL=$(nport 3000)` came back with four lines in it. The URL is
     /// data and the banner is chatter, and they belong on different file descriptors.
     #[must_use]
-    pub fn event(&self, event: &TunnelEvent, port: u16) -> Vec<(Stream, String)> {
+    pub fn event(&self, event: &TunnelEvent, origin: &str) -> Vec<(Stream, String)> {
         match event {
             TunnelEvent::Provisioned { url, .. } if self.verbosity == Verbosity::Quiet => {
                 vec![(Stream::Stdout, url.clone())]
@@ -220,7 +220,7 @@ impl Renderer {
                     self.paint(
                         GRAY,
                         &format!(
-                            "↳  {} http://localhost:{port} · {} {}",
+                            "↳  {} http://{origin} · {} {}",
                             text(self.lang, Message::Forwarding),
                             text(self.lang, Message::Expires),
                             local_time(*expires_at)
@@ -246,7 +246,7 @@ impl Renderer {
                 let mut banner = String::new();
                 let _ = write!(
                     banner,
-                    "  {} http://localhost:{port}",
+                    "  {} http://{origin}",
                     text(self.lang, Message::Forwarding)
                 );
                 let _ = write!(
@@ -432,7 +432,7 @@ mod tests {
     /// Everything the renderer would put on one stream, joined as the terminal would show it.
     fn on(renderer: &Renderer, event: &TunnelEvent, stream: Stream) -> String {
         renderer
-            .event(event, 3000)
+            .event(event, "localhost:3000")
             .into_iter()
             .filter(|(where_it_goes, _)| *where_it_goes == stream)
             .map(|(_, line)| line)
@@ -473,7 +473,7 @@ mod tests {
         ];
 
         for event in &events {
-            let rendered = renderer.event(event, 3000);
+            let rendered = renderer.event(event, "localhost:3000");
             assert!(
                 !rendered.is_empty(),
                 "{event:?} rendered nothing — it fell through `_ => Vec::new()`"
@@ -524,7 +524,7 @@ mod tests {
         let renderer = renderer(Verbosity::Quiet);
 
         assert_eq!(
-            renderer.event(&provisioned(), 3000),
+            renderer.event(&provisioned(), "localhost:3000"),
             vec![(Stream::Stdout, "https://myapp.nport.link".to_owned())]
         );
         assert!(
@@ -534,7 +534,7 @@ mod tests {
                         index: 0,
                         colo: "hkg09".to_owned()
                     },
-                    3000
+                    "localhost:3000"
                 )
                 .is_empty()
         );
@@ -596,7 +596,7 @@ mod tests {
                 &TunnelEvent::ShuttingDown {
                     reason: ShutdownReason::LeaseExpired,
                 },
-                3000,
+                "localhost:3000",
             )
             .remove(0)
             .1;
@@ -609,7 +609,7 @@ mod tests {
         // `drained: false` means requests were cut off mid-flight. A shutdown that reported success
         // there would look identical to a clean one, which is what `drained` exists to prevent.
         let line = renderer(Verbosity::Normal)
-            .event(&TunnelEvent::Stopped { drained: false }, 3000)
+            .event(&TunnelEvent::Stopped { drained: false }, "localhost:3000")
             .remove(0)
             .1;
         assert!(line.contains("SHUTDOWN_TIMEOUT"), "{line}");
@@ -654,7 +654,7 @@ mod tests {
             TunnelEvent::Stopped { drained: false },
         ]
         .iter()
-        .flat_map(|event| renderer.event(event, 3000))
+        .flat_map(|event| renderer.event(event, "localhost:3000"))
         .map(|(_, line)| line)
         .chain([renderer.failure("x"), renderer.notice("y")])
         .collect()
@@ -713,7 +713,7 @@ mod tests {
         assert_eq!(
             renderer(Verbosity::Quiet)
                 .pretty(true)
-                .event(&provisioned(), 3000),
+                .event(&provisioned(), "localhost:3000"),
             vec![(Stream::Stdout, "https://myapp.nport.link".to_owned())]
         );
     }
@@ -729,7 +729,7 @@ mod tests {
                     attempt: 3,
                     delay: Duration::from_secs(20),
                 },
-                3000,
+                "localhost:3000",
             )
             .remove(0)
             .1;

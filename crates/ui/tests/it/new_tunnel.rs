@@ -25,6 +25,15 @@ fn type_into(h: &mut Harness<'_, App>, field: &str, text: &str) {
     settle(h);
 }
 
+/// Empties `field`, as a user selecting all and deleting would.
+fn clear(h: &mut Harness<'_, App>, field: &str) {
+    h.get(id(field)).focus();
+    settle(h);
+    h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    h.key_press(Key::Backspace);
+    settle(h);
+}
+
 fn value(h: &Harness<'_, App>, field: &str) -> String {
     h.get(id(field)).value().unwrap_or_default()
 }
@@ -40,13 +49,14 @@ fn start_enabled(h: &Harness<'_, App>) -> bool {
 }
 
 #[test]
-fn the_form_opens_on_port_3000_with_a_generated_name() {
+fn the_form_opens_on_port_3000_with_a_name_already_suggested() {
     let fake = Fake::new();
     let h = open_form(&fake);
     assert_eq!(value(&h, "port"), "3000");
-    assert_eq!(value(&h, "subdomain"), "");
-    h.get_by_label("A name will be generated for you");
-    h.get_by_label("$ nport 3000");
+    // Shown before Start, so the URL is known up front.
+    let name = value(&h, "subdomain");
+    assert_eq!(name.len(), 13, "{name}");
+    h.get_by_label(&format!("$ nport 3000 -s {name} --node hk1"));
     assert!(start_enabled(&h));
 }
 
@@ -68,24 +78,26 @@ fn start_is_enabled_only_while_the_form_is_valid() {
     type_into(&mut h, "subdomain", "MyApp");
     h.get_by_label("myapp.nport.link");
     // The mirror shows the raw request, not the normalized one.
-    h.get_by_label("$ nport 5173 -s MyApp");
+    h.get_by_label("$ nport 5173 -s MyApp --node hk1");
     assert!(start_enabled(&h));
 }
 
 #[test]
-fn a_target_chip_sets_the_port_and_the_inert_ones_do_not() {
+fn a_target_chip_sets_the_host_and_the_port() {
     let fake = Fake::new();
     let mut h = open_form(&fake);
-    h.get_by_label("localhost:5173").click();
-    settle(&mut h);
-    assert_eq!(value(&h, "port"), "5173");
     h.get_by_label("127.0.0.1:8080").click();
     settle(&mut h);
-    assert_eq!(value(&h, "port"), "5173");
-    assert!(
-        h.get_by_label("127.0.0.1:8080")
-            .accesskit_node()
-            .is_disabled()
+    assert_eq!(
+        (value(&h, "host"), value(&h, "port")),
+        ("127.0.0.1".into(), "8080".into())
+    );
+    // A this-machine chip clears the host back to the default.
+    h.get_by_label("localhost:5173").click();
+    settle(&mut h);
+    assert_eq!(
+        (value(&h, "host"), value(&h, "port")),
+        (String::new(), "5173".into())
     );
 }
 
@@ -97,6 +109,8 @@ fn start_sends_the_trimmed_raw_name_and_lands_on_tunnels_with_the_card() {
     click(&mut h, "action:start-tunnel");
     assert!(fake.state().sent.contains(&Request::StartTunnel {
         local_port: 3000,
+        local_host: None,
+        backend: Some("https://api.nport.link".into()),
         subdomain: Some("myapp".into()),
     }));
     assert_eq!(h.state().screen, Screen::Tunnels);
@@ -109,11 +123,38 @@ fn start_sends_the_trimmed_raw_name_and_lands_on_tunnels_with_the_card() {
 fn a_blank_name_asks_the_server_to_generate_one() {
     let fake = Fake::new();
     let mut h = open_form(&fake);
+    clear(&mut h, "subdomain");
+    h.get_by_label("A name will be generated for you");
+    h.get_by_label("$ nport 3000 --node hk1");
     click(&mut h, "action:start-tunnel");
     assert!(fake.state().sent.contains(&Request::StartTunnel {
         local_port: 3000,
+        local_host: None,
+        backend: Some("https://api.nport.link".into()),
         subdomain: None,
     }));
+}
+
+#[test]
+fn another_host_is_typed_or_picked_and_reaches_the_command_the_request_and_the_card() {
+    let fake = Fake::new();
+    let mut h = open_form(&fake);
+    h.get_by_label("192.168.1.42:80").click();
+    settle(&mut h);
+    assert_eq!(value(&h, "host"), "192.168.1.42");
+    let name = value(&h, "subdomain");
+    h.get_by_label(&format!(
+        "$ nport 80 --host 192.168.1.42 -s {name} --node hk1"
+    ));
+    type_into(&mut h, "host", "10.0.0.7");
+    click(&mut h, "action:start-tunnel");
+    assert!(fake.state().sent.contains(&Request::StartTunnel {
+        local_port: 80,
+        local_host: Some("10.0.0.7".into()),
+        backend: Some("https://api.nport.link".into()),
+        subdomain: Some(name),
+    }));
+    h.get_by_label("10.0.0.7:80");
 }
 
 #[test]
@@ -193,6 +234,7 @@ fn a_history_prefill_fills_the_form_once_and_is_cleared() {
     let mut h = harness(&fake);
     h.state_mut().shell.reopening = Some(Prefill {
         port: "8080".into(),
+        host: String::new(),
         subdomain: "ui-lab".into(),
     });
     h.get_by_label("New Tunnel").click();
@@ -200,18 +242,20 @@ fn a_history_prefill_fills_the_form_once_and_is_cleared() {
     assert_eq!(value(&h, "port"), "8080");
     assert_eq!(value(&h, "subdomain"), "ui-lab");
     assert_eq!(h.state().shell.reopening, None);
-    // Leaving by the sidebar and coming back starts blank (spec §9 item 5).
+    // Leaving by the sidebar and coming back starts fresh, with a new suggestion (spec §9 item 5).
     click(&mut h, "screen:tunnels");
     h.get_by_label("New Tunnel").click();
     settle(&mut h);
     assert_eq!(value(&h, "port"), "3000");
-    assert_eq!(value(&h, "subdomain"), "");
+    assert_eq!(value(&h, "subdomain").len(), 13);
 }
 
 #[test]
 fn unknown_domain_shows_a_dash_suffix() {
     let fake = Fake::new();
     fake.state().limits = None;
+    // And no directory either: with one, its first node's domain would be shown instead.
+    fake.state().nodes = Err(ErrorCode::CapacityExhausted);
     let mut h = open_form(&fake);
     assert_eq!(value_label(&h, "subdomain-suffix"), "—");
     type_into(&mut h, "subdomain", "myapp");
@@ -234,4 +278,52 @@ fn the_form_and_mirror_render_real_text() {
     ] {
         assert!(text.contains(needle), "{needle} in {text}");
     }
+}
+
+#[test]
+fn the_domain_dropdown_lists_the_directory_and_picking_a_node_pins_it() {
+    let fake = Fake::new();
+    if let Ok(directory) = fake.state().nodes.as_mut() {
+        for node in &mut directory.nodes {
+            if node.id != "hk1" {
+                node.domain = format!("{}.nport.link", node.id);
+            }
+        }
+    }
+    let mut h = open_form(&fake);
+    clear(&mut h, "subdomain");
+    // Defaults to the node serving the configured backend's domain: where a tunnel always went.
+    h.get_by_label("$ nport 3000 --node hk1");
+    h.get(id("subdomain-suffix")).click();
+    settle(&mut h);
+    // `syd1` is down, so it is not offered.
+    assert!(h.query_by_label(".syd1.nport.link").is_none());
+    h.get_by_label(".fra1.nport.link").click();
+    settle(&mut h);
+    h.get_by_label("$ nport 3000 --node fra1");
+    click(&mut h, "action:start-tunnel");
+    assert!(fake.state().sent.contains(&Request::StartTunnel {
+        local_port: 3000,
+        local_host: None,
+        subdomain: None,
+        backend: Some("https://api.fra.nport.link".into()),
+    }));
+}
+
+#[test]
+fn a_self_hosted_domain_outside_the_directory_stays_the_default_and_pins_nothing() {
+    let fake = Fake::new();
+    if let Some(limits) = fake.state().limits.as_mut() {
+        limits.domain = Some("example.test".into());
+    }
+    let mut h = open_form(&fake);
+    clear(&mut h, "subdomain");
+    h.get_by_label("$ nport 3000");
+    click(&mut h, "action:start-tunnel");
+    assert!(fake.state().sent.contains(&Request::StartTunnel {
+        local_port: 3000,
+        local_host: None,
+        subdomain: None,
+        backend: None,
+    }));
 }

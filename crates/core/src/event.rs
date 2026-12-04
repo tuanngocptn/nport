@@ -113,6 +113,20 @@ pub enum ShutdownReason {
     ConnectionsExhausted,
 }
 
+/// Where [`crate::tunnel::Tunnel::start`] is, before there is a tunnel to send events from.
+///
+/// In the order they happen. The claim is one request, and the node creates the Cloudflare tunnel
+/// and its DNS record inside it, so the client cannot see those apart and does not pretend to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum StartPhase {
+    /// The local port answered; asking a node for the subdomain.
+    Claiming,
+    /// Claimed; resolving the Cloudflare edge to connect to.
+    Locating,
+    /// Waiting for every connection to register (defect 205).
+    Registering,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

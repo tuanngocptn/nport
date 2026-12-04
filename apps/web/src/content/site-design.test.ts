@@ -233,7 +233,7 @@ const NOT_ON_PAGE: ReadonlyArray<{ owner: string; why: string; strings: readonly
   },
   {
     owner: "SITE-8",
-    why: "what the 2026-08-18 re-export adds and the page has not caught up with. **The topology chain came out of this list** — `sections/how-it-works.tsx` draws it now, which was the largest single piece. The download copy came out too, with the hero's per-platform downloads. What is left is the page title and the three reworded step cards. **One of those cannot ship as written**: `Type the host and port…` and `another computer on your LAN` describe a `--host` flag that does not exist — `schema/cli.json`, generated from `Args::command()`, lists only `--port` — and the design's own README flags `-h <host>` as assumed. That one is not waiting on SITE-8 so much as on a CLI that can do it",
+    why: "what the 2026-08-18 re-export adds and the page has not caught up with. **The topology chain came out of this list** — `sections/how-it-works.tsx` draws it now, which was the largest single piece. The download copy came out too, with the hero's per-platform downloads. What is left is the page title and the three reworded step cards. `Type the host and port…` and `another computer on your LAN` were blocked on a CLI that could not forward to another host; `--host` exists now (ADR-0093), so they wait only on SITE-8",
     strings: [
       "NPort — Your tunnels, your Cloudflare, your rules",
       "Pick a target",

@@ -15,12 +15,14 @@ fn start(fake: &Fake, sub: &str, port: u16) {
         subdomain: sub.into(),
         expires_at,
         local_port: port,
+        local_host: None,
     });
     fake.push(Msg::Started(Ok(TunnelSummary {
         url: format!("https://{sub}.nport.link"),
         subdomain: sub.into(),
         expires_at,
         local_port: port,
+        local_host: None,
     })));
 }
 

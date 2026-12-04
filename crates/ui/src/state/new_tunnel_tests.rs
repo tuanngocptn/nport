@@ -93,29 +93,38 @@ fn start_needs_a_valid_port_and_a_name_that_is_not_rejected() {
 
 #[test]
 fn the_equivalent_command_mirrors_the_form() {
-    assert_eq!(equivalent_command("3000", "", None, None), "nport 3000");
     assert_eq!(
-        equivalent_command("3000", "myapp", None, None),
+        equivalent_command("80", " 192.168.1.42 ", "", None, None),
+        "nport 80 --host 192.168.1.42"
+    );
+    assert_eq!(
+        equivalent_command("3000", "localhost", "", None, None),
+        "nport 3000",
+        "localhost is the default and says nothing"
+    );
+    assert_eq!(equivalent_command("3000", "", "", None, None), "nport 3000");
+    assert_eq!(
+        equivalent_command("3000", "", "myapp", None, None),
         "nport 3000 -s myapp"
     );
     assert_eq!(
-        equivalent_command("", "myapp", None, None),
+        equivalent_command("", "", "myapp", None, None),
         "nport <port> -s myapp"
     );
     assert_eq!(
-        equivalent_command("abc", " myapp ", None, None),
+        equivalent_command("abc", "", " myapp ", None, None),
         "nport <port> -s myapp"
     );
     assert_eq!(
-        equivalent_command("3000", "", Some("http://localhost:8787"), None),
+        equivalent_command("3000", "", "", Some("http://localhost:8787"), None),
         "nport 3000 --backend http://localhost:8787"
     );
     assert_eq!(
-        equivalent_command("3000", "myapp", None, Some("https://api.nport.online")),
+        equivalent_command("3000", "", "myapp", None, Some("https://api.nport.online")),
         "nport 3000 -s myapp --registry https://api.nport.online"
     );
     assert_eq!(
-        equivalent_command("3000", "", Some(""), Some("")),
+        equivalent_command("3000", "", "", Some(""), Some("")),
         "nport 3000"
     );
 }
@@ -123,7 +132,26 @@ fn the_equivalent_command_mirrors_the_form() {
 #[test]
 fn the_equivalent_command_keeps_the_raw_name() {
     assert_eq!(
-        equivalent_command("3000", "MyApp", None, None),
+        equivalent_command("3000", "", "MyApp", None, None),
         "nport 3000 -s MyApp"
     );
+}
+
+#[test]
+fn a_suggested_name_passes_the_contract_and_differs_each_time() {
+    let names: std::collections::HashSet<String> =
+        (0..200).filter_map(|_| suggested_subdomain()).collect();
+    assert_eq!(
+        names.len(),
+        200,
+        "64 random bits should not repeat in 200 draws"
+    );
+    for name in &names {
+        assert_eq!(name.len(), 13, "{name}");
+        assert_eq!(
+            check_requested_subdomain(name),
+            SubdomainCheck::Ok(name.clone()),
+            "{name}"
+        );
+    }
 }

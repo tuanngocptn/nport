@@ -77,10 +77,55 @@ pub fn can_start(port: &str, subdomain: &str) -> bool {
         )
 }
 
+/// A name to put in the field before Start, so the URL is known up front rather than on arrival.
+///
+/// Sent as an ordinary requested name. Not `nport-`: that prefix is the server's generated space
+/// and reserved against clients. 64 bits, like the server's, so the URL is no easier to guess.
+/// `None` leaves the field blank, and the server generates one as before.
+pub fn suggested_subdomain() -> Option<String> {
+    const ALPHABET: &[u8; 32] = b"abcdefghijklmnopqrstuvwxyz234567";
+    let value = u64::from_le_bytes(random_bytes()?);
+    // 13 symbols of 5 bits; the first draws from the top 4, so it is always a letter (a..p).
+    let name = (0..13)
+        .rev()
+        .map(|i| char::from(ALPHABET[((value >> (i * 5)) & 0b11111) as usize]))
+        .collect();
+    Some(name)
+}
+
+#[cfg(feature = "native")]
+fn random_bytes() -> Option<[u8; 8]> {
+    let mut bytes = [0; 8];
+    aws_lc_rs::rand::fill(&mut bytes).ok()?;
+    Some(bytes)
+}
+
+// shortcut: the browser demo has no CSPRNG dependency and runs on the Fake backend, so its names
+// only need to differ between opens; give it one if the demo ever reaches a real node.
+#[cfg(not(feature = "native"))]
+fn random_bytes() -> Option<[u8; 8]> {
+    let now = web_time::SystemTime::now()
+        .duration_since(web_time::UNIX_EPOCH)
+        .ok()?;
+    Some((now.as_nanos() as u64).to_le_bytes())
+}
+
+/// The host field as `--host` takes it: `None` for this machine, which is also what empty means.
+pub fn requested_host(host: &str) -> Option<String> {
+    let host = host.trim();
+    (!host.is_empty() && host != "localhost").then(|| host.to_owned())
+}
+
+/// Where a tunnel forwards, as the user would write it: `localhost:3000`, `192.168.1.42:80`.
+pub fn forward_target(host: Option<&str>, port: u16) -> String {
+    format!("{}:{port}", host.unwrap_or("localhost"))
+}
+
 /// The same tunnel as a command to paste. The subdomain is the **raw** request, exactly what is
 /// sent — a normalized one would print a command that differs from the one being run.
 pub fn equivalent_command(
     port: &str,
+    host: &str,
     subdomain: &str,
     backend: Option<&str>,
     registry: Option<&str>,
@@ -90,6 +135,9 @@ pub fn equivalent_command(
         PortCheck::Ok(n) => n.to_string(),
         _ => "<port>".to_owned(),
     });
+    if let Some(host) = requested_host(host) {
+        parts.extend(["--host".to_owned(), host]);
+    }
     let subdomain = subdomain.trim();
     if !subdomain.is_empty() {
         parts.extend(["-s".to_owned(), subdomain.to_owned()]);

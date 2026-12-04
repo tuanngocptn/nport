@@ -19,6 +19,7 @@ fn row(sub: &str, colo: Option<&str>) -> Row {
         url: format!("https://{sub}.nport.link"),
         expires_at: 0,
         local_port: 3000,
+        local_host: None,
         connections_up: 0,
         status: Status::Starting,
         colo: colo.map(Into::into),

@@ -102,7 +102,7 @@ fn the_saved_node_reaches_the_tunnel_config() {
         checking: AtomicBool::new(false),
     };
 
-    let config = shared.tunnel_config(3000, Some("myapp".to_owned()));
+    let config = shared.tunnel_config(3000, None, Some("myapp".to_owned()));
     assert_eq!(config.node.as_deref(), Some("fra1"));
     assert_eq!(config.registry.as_deref(), Some("https://r.example"));
     assert_eq!(config.backend, crate::backend::DEFAULT_BACKEND);

@@ -108,7 +108,9 @@ fn row(
                     .trim_start_matches("https://")
                     .trim_start_matches("http://");
                 cell(ui, url_w, rich(url, mono(12.5, Weight::Regular), t.text));
-                let port = format!(":{}", session.local_port);
+                // `:3000` for this machine as before; a named host is worth the width.
+                let host = session.local_host.as_deref().unwrap_or("");
+                let port = format!("{host}:{}", session.local_port);
                 cell(ui, 70.0, rich(port, mono(11.5, Weight::Regular), t.muted));
                 let reqs = requests_label(session.requests, lang);
                 cell(ui, 92.0, rich(reqs, mono(11.5, Weight::Regular), t.muted));
@@ -127,6 +129,7 @@ fn row(
                 if button.clicked() {
                     cx.shell.reopening = Some(Prefill {
                         port: session.local_port.to_string(),
+                        host: session.local_host.clone().unwrap_or_default(),
                         subdomain: session.subdomain.clone(),
                     });
                     cx.go(Screen::NewTunnel);

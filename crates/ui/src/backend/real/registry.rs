@@ -39,6 +39,7 @@ pub type TunnelId = u64;
 struct Entry<T> {
     inner: T,
     local_port: u16,
+    local_host: Option<String>,
     id: TunnelId,
 }
 
@@ -64,8 +65,13 @@ impl<T: Described> Registry<T> {
 
     /// Adds a tunnel; returns its summary, a fresh id, and whatever it displaced (the caller drains
     /// that — dropping it would leak a live lease).
-    pub fn insert(&self, tunnel: T, local_port: u16) -> (TunnelSummary, TunnelId, Option<T>) {
-        let summary = summarize(&tunnel, local_port);
+    pub fn insert(
+        &self,
+        tunnel: T,
+        local_port: u16,
+        local_host: Option<String>,
+    ) -> (TunnelSummary, TunnelId, Option<T>) {
+        let summary = summarize(&tunnel, local_port, local_host.clone());
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let displaced = self
             .running()
@@ -74,6 +80,7 @@ impl<T: Described> Registry<T> {
                 Entry {
                     inner: tunnel,
                     local_port,
+                    local_host,
                     id,
                 },
             )
@@ -99,7 +106,7 @@ impl<T: Described> Registry<T> {
         let mut summaries: Vec<TunnelSummary> = self
             .running()
             .values()
-            .map(|entry| summarize(&entry.inner, entry.local_port))
+            .map(|entry| summarize(&entry.inner, entry.local_port, entry.local_host.clone()))
             .collect();
         summaries.sort_by(|a, b| a.subdomain.cmp(&b.subdomain));
         summaries
@@ -113,12 +120,17 @@ impl<T: Described> Registry<T> {
     }
 }
 
-fn summarize<T: Described>(tunnel: &T, local_port: u16) -> TunnelSummary {
+fn summarize<T: Described>(
+    tunnel: &T,
+    local_port: u16,
+    local_host: Option<String>,
+) -> TunnelSummary {
     TunnelSummary {
         url: tunnel.url().to_owned(),
         subdomain: tunnel.subdomain().to_owned(),
         expires_at: tunnel.expires_at(),
         local_port,
+        local_host,
     }
 }
 

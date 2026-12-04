@@ -51,6 +51,10 @@ pub(crate) const EVENT_BUFFER: usize = 256;
 pub struct TunnelConfig {
     /// The local port to forward to. Probed before provisioning (`crates/CLAUDE.md` CLI rule 6).
     pub local_port: u16,
+    /// The host to forward to — an IP or a name — or `None` for this machine (`127.0.0.1`).
+    ///
+    /// Not part of the API: the server never learns where a tunnel forwards (ADR-0093).
+    pub local_host: Option<String>,
     /// The requested subdomain, or `None` to have one generated.
     pub subdomain: Option<String>,
     /// The control-plane base URL. Overridable for self-hosting (`docs/SELF_HOSTING.md`).
@@ -84,6 +88,7 @@ impl TunnelConfig {
     pub fn new(local_port: u16, subdomain: Option<String>, backend: String) -> Self {
         Self {
             local_port,
+            local_host: None,
             subdomain,
             backend,
             registry: None,
@@ -486,6 +491,7 @@ mod tests {
     fn config() -> TunnelConfig {
         TunnelConfig {
             local_port: 3000,
+            local_host: None,
             subdomain: Some("test".to_owned()),
             backend: "https://api.nport.link".to_owned(),
             // Discovery off: these exercise a node directly, which is also every self-hosted

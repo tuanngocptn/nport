@@ -153,10 +153,6 @@ fn every_key_is_used_outside_the_catalogue() {
     );
     // Kept so the catalogue stays the old app's, each with the reason nothing draws it.
     let unused_on_purpose = [
-        // The old catalogue had them and the old app drew neither: its chips' tooltips are
-        // `TargetThisMachine` and `ForwardHostFixed` (spec §4.2).
-        Key::TargetLoopback,
-        Key::TargetLan,
         // The old app's fallback for a reason it did not know; `RejectionReason` is a closed enum.
         Key::NotAValidName,
         // Shown when copying fails, and egui's `copy_text` reports nothing.

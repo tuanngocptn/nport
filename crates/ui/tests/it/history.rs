@@ -13,6 +13,7 @@ fn session(sub: &str, port: u16, requests: Option<u64>, ago: u64) -> Session {
         url: format!("https://{sub}.nport.link"),
         subdomain: sub.into(),
         local_port: port,
+        local_host: None,
         requests,
         at: u64::try_from(now_ms()).expect("after 1970") - ago,
     }

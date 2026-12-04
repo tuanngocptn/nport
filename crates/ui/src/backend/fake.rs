@@ -181,7 +181,9 @@ impl Backend for Fake {
             Request::ListTunnels => Msg::Tunnels(Ok(s.tunnels.clone())),
             Request::StartTunnel {
                 local_port,
+                local_host,
                 subdomain,
+                ..
             } => {
                 if let Some((_, code)) = s.refuse.iter().find(|(p, _)| *p == local_port) {
                     Msg::Started(Err(*code))
@@ -195,6 +197,7 @@ impl Backend for Fake {
                         subdomain: subdomain.clone(),
                         expires_at: now_ms() + 14_400_000,
                         local_port,
+                        local_host,
                     };
                     s.tunnels.retain(|t| t.subdomain != subdomain);
                     s.tunnels.push(summary.clone());

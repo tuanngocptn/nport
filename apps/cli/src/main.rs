@@ -172,7 +172,12 @@ async fn run(args: Args) -> ExitCode {
     // here as well because here is the only place that can put the underlying I/O error in the
     // message and the only place that can fail before discovery has asked a directory anything.
     // One implementation, two call sites — the shape that stops the two from disagreeing.
-    if let Err(error) = nport_core::tunnel::probe_local_port(port).await {
+    let host = args.host;
+    let probed = match nport_core::tunnel::resolve_origin(host.as_deref(), port).await {
+        Ok(origin) => nport_core::tunnel::probe_local_port(origin).await,
+        Err(error) => Err(error),
+    };
+    if let Err(error) = probed {
         eprintln!(
             "{}",
             renderer.failure(&format!(
@@ -200,6 +205,7 @@ async fn run(args: Args) -> ExitCode {
 
     let config = TunnelConfig {
         local_port: port,
+        local_host: host.clone(),
         // The **raw** request, not the normalized one. The server normalizes again and owns the value
         // that becomes a lease key; sending our version would put a second authority on the path.
         subdomain,
@@ -228,11 +234,13 @@ async fn run(args: Args) -> ExitCode {
         }
     };
 
-    serve(tunnel, renderer, port).await
+    // What the banner says it forwards to, as the user wrote it.
+    let origin = format!("{}:{port}", host.as_deref().unwrap_or("localhost"));
+    serve(tunnel, renderer, &origin).await
 }
 
 /// Renders events until the tunnel ends or the user stops it.
-async fn serve(tunnel: Tunnel, renderer: Renderer, port: u16) -> ExitCode {
+async fn serve(tunnel: Tunnel, renderer: Renderer, origin: &str) -> ExitCode {
     // The first receiver holds the whole stream: `Provisioned`, then the connections `start` waited
     // for, so the URL banner prints once every connection can serve it (defect 205).
     let mut events = tunnel.events();
@@ -261,7 +269,7 @@ async fn serve(tunnel: Tunnel, renderer: Renderer, port: u16) -> ExitCode {
                         ended = Some(reason);
                     }
                     let last = matches!(event, TunnelEvent::Stopped { .. });
-                    show(&renderer, &event, port);
+                    show(&renderer, &event, origin);
                     if last {
                         // The tunnel ended on its own; there is nothing left to stop.
                         if renderer.is_pretty() {
@@ -336,10 +344,10 @@ fn pretty() -> bool {
         && anstream::AutoStream::choice(&std::io::stderr()) != anstream::ColorChoice::Never
 }
 
-fn show(renderer: &Renderer, event: &TunnelEvent, port: u16) {
+fn show(renderer: &Renderer, event: &TunnelEvent, origin: &str) {
     // One event can produce lines on both streams — `Provisioned` puts the URL on stdout and its
     // banner on stderr, so `URL=$(nport 3000)` captures the URL and nothing else.
-    for (stream, line) in renderer.event(event, port) {
+    for (stream, line) in renderer.event(event, origin) {
         match stream {
             Stream::Stdout => println!("{line}"),
             Stream::Stderr => eprintln!("{line}"),
