@@ -41,7 +41,7 @@
  *
  * ## Ports
  *
- * Its own, so it can run while `pnpm dev` is up — that stack owns 3000, 8787, 8789 and 1420, and a
+ * Its own, so it can run while `pnpm dev` is up — that stack owns 3000, 8787 and 9227, and a
  * smoke test that cannot be run without stopping your dev servers is a smoke test nobody runs.
  *
  * ## Names
@@ -69,8 +69,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
 /**
  * The gateway's, and therefore the client's. Its inspector takes the port above it.
  *
- * **Clear of `pnpm dev`**, which now owns 8787–8789 for the three Workers and 9227–9229 for their
- * inspectors. A smoke test that cannot run without stopping your dev servers is a smoke test nobody
+ * **Clear of `pnpm dev`**, which owns 8787 for all three Workers (one process, ADR-0083) and 9227 for
+ * its inspector. A smoke test that cannot run without stopping your dev servers is a smoke test nobody
  * runs, and the collision does not announce itself: wrangler would bind, this script would talk to
  * the *dev* stack, and it would report that stack's configuration as if it were ours.
  */
@@ -270,7 +270,7 @@ async function startOrigin() {
 }
 
 function startNode() {
-  // `wrangler dev` rather than `pnpm dev:node`, so the port is ours to choose and the output is
+  // `wrangler dev` rather than `pnpm dev`, so the port is ours to choose and the output is
   // this process's to read.
   //
   // **The short grace is what makes the heartbeat observable.** `GET /v1/meta` publishes the beat

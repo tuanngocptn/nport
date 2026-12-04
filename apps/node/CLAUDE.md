@@ -34,8 +34,7 @@ test/                   workerd integration tests + test/fake-cloudflare.ts
 
 ```bash
 pnpm smoke                            # end-to-end against wrangler dev — the only tier that runs dev-fake.ts
-pnpm dev                              # this, plus the other Workers
-pnpm dev:node                         # wrangler dev with local DOs
+pnpm dev                              # this, the gateway and the registry, one process on :8787
 pnpm --filter @nport/node test        # vitest-pool-workers; `typecheck` and `deploy` likewise
 pnpm wrangler secret put <NAME>       # runtime secrets, never via CI
 ```

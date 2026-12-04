@@ -133,7 +133,7 @@ struct Backend {
 impl Backend {
     /// Parses `https://api.nport.link`, `http://localhost:8787` or `http://[::1]:8787`.
     ///
-    /// Plaintext is supported on purpose: `pnpm dev:node` serves over HTTP, and `--backend` points at
+    /// Plaintext is supported on purpose: `pnpm dev` serves over HTTP, and `--backend` points at
     /// it (`docs/SELF_HOSTING.md`). It is opt-in through the URL and never a fallback — a scheme
     /// that silently downgraded would put a tunnel token on the wire in the clear.
     ///
@@ -805,7 +805,7 @@ mod tests {
         assert_eq!(https.port, 443);
         assert_eq!(https.prefix, "");
 
-        // `pnpm dev:node` serves plaintext, and `--backend` points at it.
+        // `pnpm dev` serves plaintext, and `--backend` points at it.
         let local = Backend::parse("http://localhost:8787").expect("parses");
         assert!(!local.tls);
         assert_eq!(local.port, 8787);

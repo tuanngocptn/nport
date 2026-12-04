@@ -1,4 +1,4 @@
-# Local development secrets for `pnpm dev:registry`. Copy to `.dev.vars`, which is gitignored.
+# Local development secrets for this Worker under `pnpm dev`. Copy to `.dev.vars`, which is gitignored.
 #
 #   cp apps/registry/.dev.vars.example apps/registry/.dev.vars
 #

@@ -1,5 +1,5 @@
 /**
- * Runs before `turbo run dev` and does the three things that otherwise cost a confused ten minutes.
+ * Runs before `pnpm dev` starts the backend and does the three things that otherwise cost a confused ten minutes.
  *
  * 1. **Creates each Worker's `.dev.vars`, or reports a stale one.** Without the secrets a Worker
  *    starts and then fails every gated route with `INTERNAL` while `/v1/health` stays green — about
@@ -8,11 +8,11 @@
  *    need one: the node, the gateway and the registry (ADR-0049). This paragraph said two and named
  *    the first two, which is the same omission `NEEDS_DEV_VARS` below already carries a note about.
  * 2. **Says which ports are already in use** rather than letting each dev server fail differently.
- * 3. **Prints what is starting and what to do next.** Three Workers come up at once and none of
- *    them announces the others.
+ * 3. **Prints what is starting and what to do next.** Three Workers come up in one `wrangler dev`
+ *    (ADR-0083) and its own banner names only the first.
  *
  * It never fails the run. A preflight that refuses to start the stack over a warning is a preflight
- * people route around with `turbo run dev` — and then they lose the warnings entirely.
+ * people route around with `pnpm --filter @nport/gateway dev` — and then they lose the warnings entirely.
  */
 
 import { access, copyFile, readFile } from "node:fs/promises"
@@ -23,35 +23,18 @@ import { fileURLToPath } from "node:url"
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
 
 /**
- * Everything `pnpm dev` starts, in the order the banner lists them.
- *
- * **The gateway keeps 8787**, because that is the address every doc and `pnpm dev:cli` already point
- * at and it is the one a client should use — the node and the registry are behind it (ADR-0049).
- * Ports are pinned in each app's `dev` script rather than left to wrangler's default, which is 8787
- * for all three: the second and third to start would fail to bind, and `turbo run dev` starts
- * them concurrently so which two fail is a race.
+ * Everything `pnpm dev` starts. **One surface**: the gateway's `dev` script loads the node's and the
+ * registry's configs too (`wrangler dev -c … -c … -c …`), so all three share :8787 and the service
+ * bindings resolve in-process, the way they do in production (ADR-0083). The node and the registry
+ * have no port of their own, exactly as they have no route of their own when deployed.
  */
 const SURFACES = [
   {
-    name: "gateway",
+    name: "backend",
     port: 8787,
     inspector: 9227,
     url: "http://localhost:8787",
-    note: "wrangler dev · the front door — point clients here",
-  },
-  {
-    name: "node",
-    port: 8788,
-    inspector: 9228,
-    url: "http://localhost:8788",
-    note: "wrangler dev · provisioning",
-  },
-  {
-    name: "registry",
-    port: 8789,
-    inspector: 9229,
-    url: "http://localhost:8789",
-    note: "wrangler dev · the directory",
+    note: "wrangler dev · gateway + node + registry — point clients here",
   },
 ]
 
@@ -163,8 +146,8 @@ for (const app of NEEDS_DEV_VARS) {
 /**
  * **The inspector ports count, and leaving them out cost half an hour.**
  *
- * Each `wrangler dev` binds two: the service port and a devtools inspector, pinned here so three
- * concurrent sessions cannot collide on the 9229 default. A leaked `workerd` holding only an inspector
+ * `wrangler dev` binds two: the service port and a devtools inspector, pinned to 9227 so it stays
+ * clear of `pnpm smoke`'s sessions and of the 9229 default. A leaked `workerd` holding only an inspector
  * port produces the least helpful failure in this whole stack — the preflight reports every port free,
  * and wrangler then dies with `Address already in use (127.0.0.1:9227)` naming a port nothing told you
  * about. `workerd` outlives the `wrangler` wrapper that spawned it, so this happens whenever a dev

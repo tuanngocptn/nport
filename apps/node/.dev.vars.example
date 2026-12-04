@@ -1,4 +1,4 @@
-# Local development secrets for `pnpm dev:node`. Copy to `.dev.vars`, which is gitignored.
+# Local development secrets for this Worker under `pnpm dev`. Copy to `.dev.vars`, which is gitignored.
 #
 #   cp apps/node/.dev.vars.example apps/node/.dev.vars
 #

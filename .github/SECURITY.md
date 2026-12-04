@@ -15,7 +15,7 @@ NPort is maintained by one person in their spare time. Expect acknowledgement wi
 | Version | Status |
 | --- | --- |
 | 3.x | in development; not yet released |
-| 2.x | supported until the sunset date in [docs/RELEASE.md](docs/RELEASE.md) |
+| 2.x | supported until the sunset date in [docs/RELEASE.md](../docs/RELEASE.md) |
 | < 2.0 | unsupported |
 
 ## In scope
@@ -29,7 +29,7 @@ Particularly interested in: bypassing lease ownership to delete or hijack someon
 
 ## Out of scope
 
-- **Creating tunnels without an account.** That is the product (see [ADR-0007](docs/DECISIONS.md)). Rate-limit *bypass* is in scope; the absence of authentication is not.
+- **Creating tunnels without an account.** That is the product (see [ADR-0007](../docs/DECISIONS.md)). Rate-limit *bypass* is in scope; the absence of authentication is not.
 - **Content served through someone's tunnel.** NPort does not proxy or inspect tunnel traffic — it goes from Cloudflare's edge straight to the user's machine. For abuse of a specific `*.nport.link` URL, see below.
 - Vulnerabilities in Cloudflare's platform — report those to [Cloudflare](https://hackerone.com/cloudflare).
 - Missing security headers on the marketing site with no demonstrated impact.
@@ -45,8 +45,8 @@ NPort is **account-free by design**, so the control plane cannot authenticate *w
 - **No secrets in client artifacts.** Nothing shipped to a user contains a key or token.
 - **No tunnel traffic on NPort infrastructure.** There is no request log to leak, by construction.
 
-Full detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) §7.
+Full detail in [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) §7.
 
 ## Reporting abuse of a tunnel
 
-To report a `*.nport.link` URL used for phishing, malware, or other abuse, email **tuanngocptn@gmail.com** with `[ABUSE]` in the subject and the full URL. Tunnels are short-lived and most will have expired before a report arrives, but persistent abuse gets the subdomain blocked. Triage is in [docs/OPERATIONS.md](docs/OPERATIONS.md).
+To report a `*.nport.link` URL used for phishing, malware, or other abuse, email **tuanngocptn@gmail.com** with `[ABUSE]` in the subject and the full URL. Tunnels are short-lived and most will have expired before a report arrives, but persistent abuse gets the subdomain blocked. Triage is in [docs/OPERATIONS.md](../docs/OPERATIONS.md).

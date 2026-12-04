@@ -1,7 +1,8 @@
 # NPort — Feature Backlog
 
-Backend and CLI features, grouped by area. Checkboxes are unbuilt unless noted. The frontend (site and
-desktop app) is being rebuilt outside this tree; its features will be listed with it.
+Backend and CLI features, grouped by area. Checkboxes are unbuilt unless noted. The site (`apps/web`,
+ADR-0081) and the desktop app (`docs/DESKTOP_PORT.md`, `docs/DESKTOP_SPEC.md`) are tracked in their
+own files, not here.
 
 **This is an inventory, not a plan.** `docs/ROADMAP.md` assigns every area below to a phase and says
 which are blocked and why. Nothing here is scheduled by being listed here.

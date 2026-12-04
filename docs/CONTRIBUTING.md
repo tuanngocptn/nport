@@ -70,19 +70,18 @@ It creates a real lease on staging that expires on its own; Ctrl+C releases it i
 
 | Port | Surface | |
 | --- | --- | --- |
-| **8787** | `apps/gateway` | the front door — **point clients here** |
-| 8788 | `apps/node` | provisioning. No route in production; reachable here only because `wrangler dev` gives everything one |
-| 8789 | `apps/registry` | the directory |
+| **8787** | `apps/gateway` + `apps/node` + `apps/registry` | one `wrangler dev`, one port — **point clients here** |
+| 9227 | its inspector | attach devtools here; it covers all three Workers |
 
-**Three Workers, and the gateway is the only door** (ADR-0049). The node and the registry sit behind service bindings, which wrangler resolves between concurrent `wrangler dev` sessions. Pointing a client at 8788 gets `INTERNAL`, correctly: no gateway, no caller identity, and the node fails closed rather than inventing one.
+**One process, three Workers, and the gateway is the only door** (ADR-0049, ADR-0083). The gateway's `dev` script passes all three configs to one `wrangler dev` (`-c gateway -c node -c registry`). The first config is the one that gets the port; the node and the registry get none, the same as in production, where they have no route. Their service bindings resolve in-process, and each Worker still reads its own `wrangler.jsonc`, `.dev.vars`, Durable Objects and local storage.
 
-Each is startable alone — `pnpm dev:gateway`, `dev:node`, `dev:registry`. The gateway alone answers `/v1/health` and nothing else, since its bindings have nothing to resolve to.
+**Production is unchanged: three Workers, deployed one by one.** `.github/workflows/deploy.yml` deploys the node and the registry in parallel, and the gateway only after both (`needs: [node, registry]`). A binding to a script that does not exist yet is rejected, so the gateway has to go last. The one-process setup only applies to local dev.
 
-Ports are pinned in each app's `dev` script rather than left to wrangler, whose default is 8787 for all three; `turbo run dev` starts them at once, so which two failed to bind would otherwise be a race.
+Crons do not fire under `wrangler dev`. `curl localhost:8787/cdn-cgi/local/scheduled` triggers the gateway's handler only, and the gateway has no schedule. To run the node's or the registry's reconciliation, use that app's tests, or start it alone with `pnpm --filter @nport/node exec wrangler dev --port 8788`.
 
-A preflight runs first. It creates `.dev.vars` for all three Workers if any is missing, says which ports are already taken — **including each `wrangler dev`'s inspector port**, because a leaked `workerd` holding only one of those makes wrangler die naming a port nothing else mentions — and prints what is starting. It never refuses to start the stack: a preflight that blocks on a warning is one people route around, and then they lose the warnings too.
+A preflight runs first. It creates `.dev.vars` for all three Workers if any is missing, says whether 8787 or 9227 is already taken (**the inspector counts**, because a leaked `workerd` that holds only 9227 makes wrangler die naming a port nothing else mentions), and prints what is starting. It never refuses to start the stack: a preflight that blocks on a warning is one people route around, and then they lose the warnings too.
 
-**The frontend (site and desktop app) is being rebuilt from scratch and lives outside this tree for now.**
+**The site and the desktop app are not part of `pnpm dev`.** The site (`apps/web`, ADR-0081) would take :3000, the port `pnpm dev:cli` tunnels, so start it with `pnpm dev:web`. Run the desktop app (`apps/desktop` + `crates/ui`) with `cargo run -p nport-desktop`.
 
 ### Provisioning without a Cloudflare account
 
@@ -125,14 +124,12 @@ pnpm codegen && cargo xtask codegen   # must leave the tree clean
 
 In Claude Code sessions, a `Stop` hook (`.claude/hooks/require-tests.sh`) additionally refuses to end a turn that changed source in an area without touching that area's tests, and test authoring is delegated to a Sonnet-pinned subagent (ADR-0023). It does not affect ordinary `git` use.
 
-The repo is also wired for [CodeGraph](https://github.com/colbymchenry/codegraph), which indexes every symbol and call edge into a local SQLite graph so an agent answers "who calls this" from the index instead of grepping. `.mcp.json`, `.claude/CLAUDE.md`, the `UserPromptSubmit` hook, and `codegraph.json` are all committed, so it is set up for you — **it is optional**, and the hook exits silently when the binary is absent. To use it:
+The repo is also wired for [CodeGraph](https://github.com/colbymchenry/codegraph), which indexes every symbol and call edge into a local SQLite graph so an agent answers "who calls this" from the index instead of grepping. `.mcp.json`, `.claude/CLAUDE.md` and the `UserPromptSubmit` hook are committed, so it is set up for you — **it is optional**, and the hook exits silently when the binary is absent. To use it:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/colbymchenry/codegraph/main/install.sh | sh
 codegraph init          # once per clone; the index lives in .codegraph/ and is gitignored
 ```
-
-`codegraph.json` excludes the `server/`, `website/`, and `bin/` directories a v2 checkout leaves behind.
 
 ## Where to work
 
@@ -217,7 +214,7 @@ Adding a new language means updating the language enum, the catalogue, and the l
 
 Use the issue templates. For a tunnel failure, include: the `requestId` from the error, the error code, `nport --version`, your OS and architecture, and whether `--transport http2` changes anything. That last one immediately distinguishes a QUIC/UDP-blocking network from a real bug, and saves a round trip.
 
-Security issues: **do not open an issue.** See `SECURITY.md`.
+Security issues: **do not open an issue.** See `.github/SECURITY.md`.
 
 ## Contact
 

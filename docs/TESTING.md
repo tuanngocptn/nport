@@ -9,7 +9,7 @@ applies_to:
 
 The strategy spans two languages, three runtimes (Node, `workerd`, native), and a live external service. That is why it lives in one document instead of being scattered across five `CLAUDE.md` files.
 
-**Status: implemented for every app and crate.** The site is being rebuilt outside this tree; its test tiers will be written with it. The desktop app is in this tree again (`docs/DESKTOP_PORT.md`) and its tiers are the three `Desktop` rows below.
+**Status: implemented for every app and crate.** The site (`apps/web`, ADR-0081) has unit tests in the `Unit (TS)` row and a Playwright tier, `Site (e2e)` below. The desktop app is in this tree again (`docs/DESKTOP_PORT.md`) and its tiers are the three `Desktop` rows below.
 
 ## Tiers
 
@@ -28,6 +28,7 @@ The strategy spans two languages, three runtimes (Node, `workerd`, native), and 
 | Desktop (e2e) | `crates/ui/tests/e2e.rs`, `scripts/desktop-e2e.mjs` | `pnpm desktop:e2e`: the real app against deployed staging (`scripts/desktop-e2e.mjs` names the default and the override), a visitor through a real tunnel | ~1 min | on demand, claims a lease |
 | Desktop (staging) | `crates/ui/tests/staging.rs` | `cargo test -p nport-ui --test staging -- --ignored`: a real lease on `api.nport.online`, three 20-request bursts polled the instant `Started` arrives; every request must be a 200 and the inspector must count each (a 522 is defect 205 come back) | ~20 s | on demand, claims a lease |
 | Desktop (screenshots) | `crates/ui/tests/it/shots.rs` | `cargo test -p nport-ui --test it shots -- --ignored`, wgpu, PNGs to read and not to compare | ~25 s | on demand, after a layout change |
+| Site (e2e) | `apps/web/e2e` | `pnpm test:e2e`: Playwright against the built site Worker (ADR-0048); visual baselines only with `NPORT_VISUAL` on Linux | ~1 min | on demand, not yet in `ci.yml` |
 | Live edge | `crates/protocol/tests/live` | `cargo test -- --ignored` | ~30 s | nightly, releases |
 | **Smoke (local stack)** | `scripts/smoke.mjs` | `pnpm smoke` | ~40 s | before a push, after any dev-fake or CLI change |
 | Live tunnel (nightly) | `.github/workflows/nightly-tunnel.yml` | real tunnels, 3 OS | minutes | nightly 03:20 UTC |

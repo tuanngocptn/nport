@@ -38,7 +38,7 @@ handle.events() -> broadcast::Receiver<TunnelEvent>
 ```bash
 pnpm smoke                              # the local stack end to end; see docs/TESTING.md
 pnpm cli:output                         # every no-network path × three languages, to READ, not to pass
-cargo run -p nport -- 3000 -s test [--backend http://localhost:8787]   # the flag targets pnpm dev:node
+cargo run -p nport -- 3000 -s test [--backend http://localhost:8787]   # the flag targets pnpm dev
 cargo test                              # hermetic
 cargo test -- --ignored                 # live edge; needs network + token
 cargo clippy --all-targets -- -D warnings

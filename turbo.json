@@ -26,17 +26,6 @@
     "CLOUDFLARE_ACCOUNT_ID"
   ],
   "tasks": {
-    // `pnpm dev` — every long-running surface at once. `persistent` tells Turborepo these never
-    // exit, so it must not wait on them; `cache: false` because a dev server has no output to
-    // cache and a cache hit would mean not starting it.
-    //
-    // No `dependsOn`: the Workers are genuinely independent. Each reads @nport/contract as
-    // TypeScript source rather than a build artifact, so there is nothing to build first — and
-    // making them depend on each other would mean one slow start blocks the others.
-    "dev": {
-      "cache": false,
-      "persistent": true
-    },
     "build": {
       "dependsOn": ["^build"],
       // `apps/web` bakes it in: a staging build sends `noindex` (apps/web/next.config.ts), so a

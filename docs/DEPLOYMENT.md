@@ -85,7 +85,7 @@ The token Terraform and `wrangler deploy` act with.
 
    | Permission group | Why |
    | --- | --- |
-   | Workers Scripts | `wrangler deploy` uploads all three Workers |
+   | Workers Scripts | `wrangler deploy` uploads every Worker: the three backend ones and the site |
 
 3. **+ Add policy**, and change the new policy's resource from Entire Account to the zone —
    `nport.online`. Search for and set to **Edit**:

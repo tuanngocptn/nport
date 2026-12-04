@@ -75,7 +75,7 @@ Never include an upstream Cloudflare error message in a response. Log it, return
 
 ## React
 
-The frontend is being rebuilt outside this tree; its React conventions will come with it.
+React is used only by the site. Its rules (server vs client components, vinext, Tailwind v4 tokens) live in `apps/web/CLAUDE.md`.
 
 ## Tests
 

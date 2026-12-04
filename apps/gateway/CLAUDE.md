@@ -26,7 +26,7 @@ wrangler.jsonc vitest.config.ts tsconfig.json
 ## Commands
 
 ```bash
-pnpm --filter @nport/gateway dev      # wrangler dev; the bindings need the other Workers running
+pnpm dev                              # this Worker plus node and registry, one wrangler process on :8787
 pnpm --filter @nport/gateway test     # real workerd, with the services stubbed
 pnpm --filter @nport/gateway deploy   # normally CI does this
 ```
@@ -49,4 +49,4 @@ pnpm --filter @nport/gateway deploy   # normally CI does this
 - **A service binding still counts against the subrequest budget** (50 on the free plan). It skips DNS and TLS, not accounting.
 - **The stubs in `vitest.config.ts` echo the request back**, which is what lets a test assert on the headers the gateway set rather than on a status code. Binding to the real services would test three Workers and answer a different question.
 - **`service` names the deployed script, not the app directory.** They match today — `apps/node` deploys as `nport-node` — and a binding naming a script no `wrangler.jsonc` deploys is rejected by Cloudflare *after* the other Workers have already gone out. `checkReachability`'s neighbour in `scripts/deploy-check.mjs` catches it first; it exists because the gateway shipped bound to `nport-node` for a day while the script was still `nport-api`.
-- **`pnpm dev` and `pnpm smoke` run this Worker too**, and the service bindings resolve through wrangler's dev registry between concurrent `wrangler dev` sessions. Pointing a client at the node's port directly gets `INTERNAL`, correctly: no gateway, no identity.
+- **`pnpm dev` runs this Worker with the other two in one `wrangler dev`** (`-c` per config, ADR-0083), so the bindings resolve in-process and only :8787 is open. `pnpm smoke` still runs two sessions and resolves them through wrangler's dev registry. Pointing a client at the node's port directly gets `INTERNAL`, correctly: no gateway, no identity.

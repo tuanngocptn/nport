@@ -31,7 +31,6 @@ test/fake-upstream.ts   in-memory DNS; throws on an unknown host
 ```bash
 pnpm --filter @nport/registry test
 pnpm --filter @nport/registry typecheck
-pnpm --filter @nport/registry dev       # wrangler dev with a local DO
 pnpm --filter @nport/registry deploy    # normally CI does this
 ```
 

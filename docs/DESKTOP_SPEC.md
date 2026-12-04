@@ -959,7 +959,7 @@ field ids `port`, `subdomain`, `backend`, `registry`. Run with a temp `NPORT_HOM
   close origins.
 - Environment: whatever `~/.nport/config.toml` points at — the recorded passing run (2026-08-18, 6
   passing) was **staging**. Local stack (`pnpm dev` in the working tree): gateway **:8787** (point
-  `backend`/`registry` here), node :8788, registry :8789, edge :8790, inspector ports 9227–9230;
+  `backend`/`registry` here; node and registry run in the same process, ADR-0083), inspector 9227;
   `apps/node/.dev.vars` (from `.dev.vars.example`) sets `FAKE_CLOUDFLARE="1"` (in-memory Cloudflare,
   provisioning succeeds with no credentials), `CF_DOMAIN="nport.test"`, `MIN_CLIENT_VERSION="3.0.0-dev"`.
   Against the fake, T1–T5 can pass but **T6 cannot**: the real Cloudflare edge refuses the fake token

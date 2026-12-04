@@ -6,7 +6,6 @@
   "description": "NPort node: provisions tunnels. Hono on Cloudflare Workers, behind apps/gateway.",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
-    "dev": "wrangler dev --port 8788 --inspector-port 9228",
     "deploy": "wrangler deploy",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

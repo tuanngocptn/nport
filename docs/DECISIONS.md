@@ -1,8 +1,9 @@
 # Decisions
 
-> **The frontend was removed from this tree on 2026-12-03** — apps/web, apps/desktop,
-> packages/design-tokens and docs/mockup — and is being rebuilt from scratch. Entries about it describe
-> the old frontend, recoverable from nport-link `main` @ `ce13b61`.
+> **The frontend was removed from this tree on 2026-12-03 and has since come back in a new form.** The
+> site is `apps/web` again, built by vinext (ADR-0081), and the desktop app is being ported to pure
+> Rust (`docs/DESKTOP_PORT.md`). Entries that mention Tauri, OpenNext or `next build` describe the old
+> frontend, which is recoverable from nport-link `main` @ `ce13b61`.
 
 Append-only log of architecture decisions. **Read this before proposing a change to anything it covers** — these are settled, and re-litigating them wastes time.
 
@@ -94,6 +95,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0080 | One public repository: work, CI and deploys all happen in `tuanngocptn/nport` | Accepted, **supersedes 0057, 0058 and 0075**, **amends 0078** · decided by the project owner |
 | 0081 | The site comes back into this tree, built by vinext instead of Next + OpenNext | Accepted, **supersedes 0006**, **refines 0048** · decided by the project owner |
 | 0082 | The desktop app updates itself from GitHub Releases, verified with NPort's own ed25519 key | Accepted · decided by the project owner |
+| 0083 | Local dev runs the three backend Workers in one process on one port | Accepted, **refines 0049** · decided by the project owner |
 
 ---
 
@@ -1066,7 +1068,7 @@ The cause was a reasoning error recorded in `open-next.config.ts` itself: it con
 
 ## ADR-0049 — One hostname per deployment: a gateway Worker, service bindings, and heartbeat registration
 
-**Date** 2026-08-07 · **Status** Accepted · **Supersedes** part of ADR-0046 · **Refines** ADR-0031 · **Amended by** ADR-0052
+**Date** 2026-08-07 · **Status** Accepted · **Supersedes** part of ADR-0046 · **Refines** ADR-0031 · **Amended by** ADR-0052 · **Refined by** ADR-0083 (local dev only)
 
 **Context.** Federation gave a deployment two independently-addressed Workers: a node on `api.nport.link` and a registry on `registry.nport.link`. Three things went wrong with that shape before either was deployed.
 
@@ -2721,3 +2723,38 @@ public (ADR-0080), so GitHub Releases is already free hosting with stable downlo
   build the channel points at installs whenever it differs, because snapshots (`3.0.0-test.g<hash>`)
   sort by hash, not by time.
 
+## ADR-0083 — Local dev runs the three backend Workers in one process on one port
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · **Refines** ADR-0049
+
+**Context.** `pnpm dev` used `turbo run dev` to start three `wrangler dev` sessions: the gateway on
+:8787, the node on :8788 and the registry on :8789, plus inspectors on 9227 to 9229. The bindings
+between them went through wrangler's dev registry. That opened two ports that production does not
+have, since the node and the registry have no route there. It also tied six ports to three
+processes, and a leaked `workerd` from any of them blocked the next start. The owner asked for the
+backend to run as one application on one port locally, while still deploying as separate Workers
+joined by service bindings.
+
+**Decision.** The gateway's `dev` script passes all three configs to one `wrangler dev`
+(`-c wrangler.jsonc -c ../node/wrangler.jsonc -c ../registry/wrangler.jsonc --port 8787`). `pnpm dev`
+runs the preflight, then that script. The first config is the primary Worker and the only one
+reachable. The others are bound in-process by their script names (`nport-node`, `nport-registry`),
+and each one keeps its own `.dev.vars`, Durable Objects and local storage. The `dev` scripts for the
+node and the registry, the `dev:gateway`, `dev:node` and `dev:registry` root scripts, and turbo's
+`dev` task are removed.
+
+The app folders, the packages, the tests and the deploy all stay as they are. Production is still
+three Workers: `.github/workflows/deploy.yml` deploys the node and the registry in parallel, then the
+gateway once both exist.
+
+**Consequences.** One port and one inspector. Locally, as in production, the gateway is the only
+way to reach the node and the registry. Crons for the node and the registry can no longer be
+triggered over HTTP from `pnpm dev`, because `/cdn-cgi/local/scheduled` reaches only the primary
+Worker. Their tests cover reconciliation, and either one can still be started alone with
+`wrangler dev`. `pnpm smoke` keeps its two separate sessions, because its fails-closed check
+needs the node's own port, and that leaves it as the only exercise of the dev-registry path.
+
+**Rejected.** *Merging the three into one package or one Worker.* Merging into one Worker would
+undo ADR-0049's isolation: the gateway would hold the node's credentials. Merging into one package
+would move hundreds of path references and the CI and Terraform wiring, and would change nothing at
+runtime.

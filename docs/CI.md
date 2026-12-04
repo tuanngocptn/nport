@@ -16,7 +16,7 @@ minutes are free on all three operating systems. Before ADR-0080, CI ran in a se
 | --- | --- | --- | --- |
 | `ci.yml` | push to `main`, every pull request, by hand | **none** | Biome, `tsc`, Vitest, `deploy:check`, `licence:check`, the version selftest; `cargo fmt`/`clippy`/`test` on Linux, macOS and Windows; `cargo-deny`; codegen drift; `verify-docs` |
 | `release.yml` | by hand, with a mode | `GITHUB_TOKEN` (contents write) | computes the version, commits and tags it, then calls `deploy.yml` with the tag |
-| `deploy.yml` | called by `release.yml`, or by hand | `staging` Environment | gate → terraform → node, registry, gateway → verify → `Prove a tunnel` |
+| `deploy.yml` | called by `release.yml`, or by hand | `staging` Environment | gate → terraform → node ∥ registry ∥ web → gateway (after node and registry) → verify → `Prove a tunnel` |
 | `nightly-tunnel.yml` | 03:20 UTC, or by hand | none | a real tunnel on each OS against the deployed staging control plane |
 | `desktop-build.yml` | by hand, from `pnpm desktop:release` | none | builds the desktop app for Windows and Linux, x86_64 and ARM, at a tag and uploads the archives (ADR-0082) |
 

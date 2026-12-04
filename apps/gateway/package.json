@@ -6,7 +6,7 @@
   "description": "NPort's public front door: cross-cutting middleware, and dispatch to the internal services.",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
-    "dev": "wrangler dev --port 8787 --inspector-port 9227",
+    "dev": "wrangler dev -c wrangler.jsonc -c ../node/wrangler.jsonc -c ../registry/wrangler.jsonc --port 8787 --inspector-port 9227",
     "deploy": "wrangler deploy",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

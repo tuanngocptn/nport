@@ -62,10 +62,9 @@ Dependency direction is one-way: `protocol → core → cli`, and `contract → 
 
 ```bash
 corepack enable && pnpm install    # bootstrap; also installs the git hooks
-pnpm dev                           # gateway :8787 + node + registry, at once
+pnpm dev                           # gateway + node + registry in one wrangler process on :8787 (ADR-0083)
 pnpm dev:cli                       # tunnel localhost:3000 through the local gateway
 pnpm staging:cli                   # …through deployed staging instead — the only way to see a real tunnel in the Cloudflare dashboard
-pnpm dev:gateway  dev:node  dev:registry  # one Worker at a time
 pnpm dev:web  pnpm test:e2e         # the site (not in `pnpm dev`: it would take :3000) · Playwright on its built Worker
 cargo run -p nport -- 3000 -s test # run the CLI
 cargo run -p nport-desktop          # run the desktop app · pnpm desktop:e2e · pnpm desktop:package:staging → target/package/

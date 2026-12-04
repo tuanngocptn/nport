@@ -15,9 +15,9 @@ No account. No config. No paywall.
 
 ---
 
-## ⚠️ This branch is v3: backend, CLI and desktop app
+## ⚠️ This branch is v3: backend, CLI, desktop app and site
 
-This branch holds the **backend** (TypeScript on Cloudflare Workers), the **CLI** (Rust) and the **desktop app** (Rust, egui — being ported, see `docs/DESKTOP_PORT.md`). The website is being rebuilt from scratch and is not in this tree.
+This branch holds the **backend** (TypeScript on Cloudflare Workers), the **CLI** (Rust), the **desktop app** (Rust, egui, being ported, see `docs/DESKTOP_PORT.md`) and the **site** at nport.link (`apps/web`, Next.js App Router source built by vinext). v3 is deployed to staging (`api.nport.online`) and is not released yet.
 
 **For the working version, use v2 on the `main-v2` branch**, which is what `npm i -g nport` installs today.
 
@@ -25,9 +25,9 @@ This branch holds the **backend** (TypeScript on Cloudflare Workers), the **CLI*
 | --- | --- | --- |
 | CLI | Node + TypeScript, wraps the `cloudflared` binary | native Rust, single binary |
 | Data plane | downloads and supervises `cloudflared` | native Rust connector implementation |
-| Backend | one Cloudflare Worker | Hono on Workers + Durable Objects (TypeScript) |
-| Desktop app | — | native Rust (egui), being ported |
-| Website | — | being rebuilt, outside this tree |
+| Backend | one Cloudflare Worker | three Workers (gateway, node, registry) on Hono + Durable Objects, joined by service bindings |
+| Desktop app | — | native Rust (egui), being ported, not released |
+| Website | — | `apps/web`: vinext on Workers, prerendered |
 
 Progress and phases: [`docs/ROADMAP.md`](docs/ROADMAP.md). The v3 CLI will still install with `npm i -g nport`, and additionally via Cargo, Homebrew, Scoop, and GitHub Releases.
 
@@ -38,6 +38,20 @@ Exposes a local port at a public HTTPS URL, routed over Cloudflare's global netw
 Tunnel traffic goes from Cloudflare's edge to your machine. The control plane creates and cleans up tunnels; it is not in the path of a request.
 
 **NPort is for development and demos, not production.** Your URL is served by the Cloudflare account that provisioned it, which from 3.x may be run by someone other than us ([ADR-0031](docs/DECISIONS.md)). Whoever operates it can see and modify traffic through that URL, the same as any hosting provider you do not control. Do not put credentials, personal data, or anything you would mind a stranger reading through a tunnel.
+
+## How the backend runs
+
+Three Workers, one public door ([ADR-0049](docs/DECISIONS.md)):
+
+| Worker | Path | What it does |
+| --- | --- | --- |
+| `nport-gateway` | `apps/gateway` | the only one with a hostname (`api.nport.link`). Rate limit, client gate, caller identity, then dispatch: `/v1/nodes*` → registry, the rest of `/v1/*` → node |
+| `nport-node` | `apps/node` | creates and cleans up tunnels. Holds the Cloudflare credentials. No route |
+| `nport-registry` | `apps/registry` | the directory of nodes. No credentials, no route |
+
+**Locally it is one app on one port.** `pnpm dev` starts all three in a single `wrangler dev` on `:8787`, and the service bindings resolve inside that process ([ADR-0083](docs/DECISIONS.md)).
+
+**In production they are three separate Workers.** The deploy workflow pushes the node and the registry first, then the gateway, whose service bindings call them directly with no public hop in between ([CI](docs/CI.md), [DEPLOYMENT](docs/DEPLOYMENT.md)).
 
 ## Documentation
 
@@ -51,6 +65,8 @@ User documentation lives at [nport.link](https://nport.link). This repository's 
 | [DECISIONS](docs/DECISIONS.md) | why it is built this way |
 | [ROADMAP](docs/ROADMAP.md) · [FEATURES](docs/FEATURES.md) | phases and gates; the feature inventory they schedule |
 | [CONTRIBUTING](docs/CONTRIBUTING.md) · [TESTING](docs/TESTING.md) | prerequisites, **running the whole stack locally**, and how to help |
+| [CI](docs/CI.md) · [DEPLOYMENT](docs/DEPLOYMENT.md) | workflows, runners, and how staging and production are deployed |
+| [DESKTOP_PORT](docs/DESKTOP_PORT.md) · [DESKTOP_SPEC](docs/DESKTOP_SPEC.md) | the egui desktop app: port tracker and behaviour spec |
 | [SELF_HOSTING](docs/SELF_HOSTING.md) | run your own control plane on your own domain |
 | [OPERATIONS](docs/OPERATIONS.md) · [RELEASE](docs/RELEASE.md) | running and shipping it |
 
@@ -60,7 +76,7 @@ Node 24 and [rustup](https://rustup.rs) — full prerequisites and dev loop in [
 
 ```bash
 corepack enable && pnpm install    # dependencies and the git hooks
-pnpm dev                           # gateway :8787 · node :8788 · registry :8789
+pnpm dev                           # gateway + node + registry, one process on :8787
 pnpm dev:cli                       # second terminal: tunnel localhost:3000 through the local gateway
 ```
 
@@ -68,30 +84,26 @@ pnpm dev:cli                       # second terminal: tunnel localhost:3000 thro
 Cloudflare, so everything up to the edge works offline — what that covers and where it stops is in
 [CONTRIBUTING](docs/CONTRIBUTING.md#dev-loop).
 
-Most of these currently run against stubs; the phase in brackets is when each becomes meaningful.
-
 | Command | What it does |
 | --- | --- |
-| `pnpm dev` | **every backend Worker at once** — gateway, node, registry |
+| `pnpm dev` | **the whole backend in one `wrangler dev`**: gateway, node and registry on :8787 |
 | `pnpm dev:cli` | tunnel localhost:3000 through the local gateway |
-| `pnpm lint` | Biome over the whole repo — the linter and the formatter check |
-| `pnpm lint:fix` | the same, applying every safe fix |
-| `pnpm format` | formatting only, no lint rules |
-| `pnpm typecheck` | `tsc` in every package that has TypeScript |
-| `pnpm test` | Vitest, including the API's real-`workerd` tests [2a] |
-| `pnpm codegen` | regenerate the OpenAPI document and everything downstream of it [1.5] |
-| `pnpm dev:gateway` | `wrangler dev` — the front door, where clients connect [5] |
-| `pnpm dev:node` | `wrangler dev` with local Durable Objects [2a] |
-| `pnpm dev:registry` | `wrangler dev` — the node directory [5] |
-| `cargo run -p nport -- 3000 -s test` | the CLI [2b] |
-| `cargo test` | all Rust, hermetic — add `-- --ignored` for the live-edge tests [1] |
-| `cargo clippy --all-targets -- -D warnings` | Rust lint, as CI runs it |
-| `cargo fmt` | Rust formatting |
+| `pnpm staging:cli` | the same, through deployed staging: a real tunnel on a real Cloudflare account |
+| `pnpm dev:web` · `pnpm test:e2e` | the site on :3000 · Playwright against its built Worker |
+| `cargo run -p nport-desktop` | the desktop app |
+| `pnpm lint` · `pnpm lint:fix` · `pnpm format` | Biome: check, fix, format only |
+| `pnpm typecheck` | `tsc` in every package (Biome and Vitest do not type-check) |
+| `pnpm test` | Vitest, including the Workers' real-`workerd` tests |
+| `pnpm smoke` | the local stack end to end with the real `nport` binary |
+| `pnpm deploy:check` | refuses a deploy whose Wrangler environments or service bindings have drifted |
+| `pnpm codegen` · `cargo xtask codegen` | regenerate everything generated; must leave the tree clean |
+| `cargo run -p nport -- 3000 -s test` | the CLI |
+| `cargo test` | all Rust, hermetic; add `-- --ignored` for the live-edge tests |
+| `cargo clippy --all-targets -- -D warnings` · `cargo fmt` | Rust lint as CI runs it · formatting |
 | `cargo deny check all` | licence allowlist and RUSTSEC advisories |
-| `cargo xtask codegen` | the Rust half of codegen; must leave the tree clean [1.5] |
-| `cargo xtask fixtures` | capture golden protocol byte fixtures [1] |
+| `cargo xtask fixtures` | capture golden protocol byte fixtures |
 | `cargo xtask verify-docs` | check repo-map paths, error codes, and markdown links |
-| `cargo xtask npm-packages` | generate the nine npm manifests from the Cargo version [3] |
+| `cargo xtask npm-packages` | generate the nine npm manifests from the Cargo version |
 
 `pnpm install` installs the git hooks, so committing runs Biome and `cargo fmt` on what you staged and checks the commit subject. Full script list: root [`package.json`](package.json).
 
@@ -104,7 +116,7 @@ Two things contributors should know up front:
 - **`cloudflared` is Apache-2.0**, which permits reimplementation and reuse of its Cap'n Proto schema with attribution. The *edge service*, however, is governed by [Cloudflare's terms](https://www.cloudflare.com/terms/), and that licence does not by itself authorize connecting a non-Cloudflare client to Cloudflare's network. This is a knowingly accepted risk, recorded in [ADR-0002](docs/DECISIONS.md).
 - **The protocol is undocumented and can change without notice.** If it does, every installed client breaks at once. Mitigations — a 6-hourly canary, an HTTP/2 fallback transport, and a `cloudflared` escape hatch — are in [ADR-0017](docs/DECISIONS.md).
 
-If either is a dealbreaker for your use case, `main` will keep working for the foreseeable future.
+If either is a dealbreaker for your use case, v2 (`main-v2`, the version on npm today) will keep working for the foreseeable future.
 
 ## Built with
 
@@ -114,7 +126,7 @@ Prior art and reference: [`cloudflare/cloudflared`](https://github.com/cloudflar
 
 ## Security
 
-Please do not open public issues for vulnerabilities — see [SECURITY.md](SECURITY.md).
+Please do not open public issues for vulnerabilities — see [SECURITY.md](.github/SECURITY.md).
 
 ## License
 
