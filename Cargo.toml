@@ -160,17 +160,17 @@ zeroize = { version = "1.9", features = ["derive"] }
 # `deny.toml` refuses under `[bans] wildcards` — and the refusal only surfaced once these were
 # genuinely depended on rather than merely declared. Publishing to crates.io in Phase 3 requires
 # both fields anyway (`docs/RELEASE.md`), so this is the fix that does not weaken a check.
-nport-contract = { path = "crates/contract", version = "3.0.0-dev" }
+nport-contract = { path = "crates/contract", version = "3.0.0-test.g8d50988" }
 # Both off by default here so a member can opt out: a member's `default-features = false` is ignored
 # unless the workspace entry says it too. Native consumers ask for `runtime` / `native` (ADR-0084).
-nport-core = { path = "crates/core", version = "3.0.0-dev", default-features = false }
-nport-protocol = { path = "crates/protocol", version = "3.0.0-dev" }
-nport-ui = { path = "crates/ui", version = "3.0.0-dev", default-features = false }
+nport-core = { path = "crates/core", version = "3.0.0-test.g8d50988", default-features = false }
+nport-protocol = { path = "crates/protocol", version = "3.0.0-test.g8d50988" }
+nport-ui = { path = "crates/ui", version = "3.0.0-test.g8d50988", default-features = false }
 # The CLI's library (ADR-0087), used by its binary in `apps/cli` and by `crates/xtask`, which reads
 # `Args`'s clap definition to generate the flag reference rather than a table someone retypes
 # (defect 38). `xtask` is a build tool, not a consumer: the edge that would be a regression is
 # `core → cli`.
-nport-cli = { path = "crates/cli", version = "3.0.0-dev" }
+nport-cli = { path = "crates/cli", version = "3.0.0-test.g8d50988" }
 
 [profile.release]
 lto = "thin"
