@@ -2534,9 +2534,8 @@ edge deploy job. **A tunnel is a `cfd_tunnel` plus one proxied CNAME, as it was 
 - **No local test carries a visitor any more.** Only Cloudflare's edge carries traffic, and the local
   stack fakes Cloudflare. `pnpm smoke` proves the control plane; `pnpm desktop:e2e` and the live smoke
   test prove traffic against staging.
-- **Deployed staging still holds the edge Worker and the wildcard record** until the gateway is
-  redeployed without its binding, `nport-edge` is deleted, and Terraform is applied. That cleanup is
-  an operator action, done once.
+- **Staging was cleaned up on 2026-12-04**: the gateway redeployed without its binding, Terraform
+  removed the wildcard record, and `nport-edge` was deleted.
 
 ## ADR-0078 — The whole repository is published, under one licence
 

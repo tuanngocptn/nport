@@ -105,11 +105,11 @@ Each blocks real work. None can be unblocked by writing code.
       has no tool to remove one that misbehaves beyond waiting for the sweep.
 - [ ] **PUB-2 — Rewrite `docs/SELF_HOSTING.md` as an invitation** (ADR-0076): how to set `REGISTRY_URL`,
       publish the `_nport-node` TXT record and appear in `GET /v1/nodes`.
-- [ ] **PUB-3 — Give `tuanngocptn/nport` what CI and deploys need** (ADR-0080). A `staging`
-      Environment holding `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `WORKER_CF_API_TOKEN` and
-      `TF_API_TOKEN`, copied from ppap (secrets cannot be read back, so from the source); Actions set to
-      require approval for outside collaborators; then archive `nport-server` and `ppap`. Until the
-      secrets exist, `Release` tags and its deploy job fails at the first credential.
+- [x] **PUB-3 — Give `tuanngocptn/nport` what CI and deploys need** (ADR-0080). Done 2026-12-04:
+      the `staging` Environment already held all four secrets and they work — `Release` → `test`
+      deployed staging end to end, `Prove a tunnel` included. Outside collaborators need approval,
+      `GITHUB_TOKEN` defaults to read, and `nport-server` and `nport-link/ppap` are archived.
+      **Production is not set up here yet**: no `production` Environment, no `deploy-production.yml`.
 - [ ] **OPS-3 — A second Cloudflare account** for node #2. Gate G5. **The code is not what holds
       this up**; the account and a domain on it are, and only the owner can supply them. A node
       provisions one `cfd_tunnel` and one proxied CNAME per tunnel in its own zone, and a CNAME routes
