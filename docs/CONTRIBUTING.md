@@ -105,7 +105,7 @@ Everything there is real except the credential. The edge is the **actual** Cloud
 
 The fake's token is shaped to be *parseable* on purpose: `t` is a UUID and `s` decodes to at least 32 bytes, because `TunnelToken::parse` checks both. Get either wrong and the client fails at parsing while reporting `EDGE_PROTOCOL_ERROR`, so a run appears to have reached the edge when it never left the process.
 
-**`MIN_CLIENT_VERSION="3.0.0-dev"`** lowers the client-version floor to what the workspace builds. `wrangler.jsonc` sets `3.0.0` for production and `crates/cli` is `3.0.0-dev`, which semver orders *below* it — so without this the local CLI is refused by the local control plane with `CLIENT_TOO_OLD`. **Do not "fix" that in `src/middleware/client-gate.ts`.** The ordering is deliberate: it is what stops every `3.0.0-beta.N` client sailing through once the floor moves to `3.0.0`. `3.0.0-dev` rather than `0.0.0`, so the gate still runs and a real 2.x client is still refused.
+**`MIN_CLIENT_VERSION="3.0.0-dev"`** lowers the client-version floor to what the workspace builds. `wrangler.jsonc` sets `3.0.0` for production and `apps/cli` is `3.0.0-dev`, which semver orders *below* it — so without this the local CLI is refused by the local control plane with `CLIENT_TOO_OLD`. **Do not "fix" that in `src/middleware/client-gate.ts`.** The ordering is deliberate: it is what stops every `3.0.0-beta.N` client sailing through once the floor moves to `3.0.0`. `3.0.0-dev` rather than `0.0.0`, so the gate still runs and a real 2.x client is still refused.
 
 For an **actual** tunnel, put a real scoped token in `.dev.vars` — `Cloudflare Tunnel Write` and `DNS Write`, against a zone you own, and never a production one. Account-owned, like every other token here (ADR-0043). The fake stands down on its own when `CF_API_TOKEN` looks real, so there is nothing else to switch off.
 
@@ -136,7 +136,7 @@ codegraph init          # once per clone; the index lives in .codegraph/ and is 
 `CLAUDE.md`'s routing table is the fastest way to find the right file. Two things to know before your first PR:
 
 - **`packages/contract` is the API authority.** Adding or changing an endpoint, field, or error code starts there, then `pnpm codegen`. Editing a generated file directly will fail CI.
-- **`crates/core` is headless.** No printing, no exiting. If you need to tell the user something, add a `TunnelEvent` variant and render it in `crates/cli`.
+- **`crates/core` is headless.** No printing, no exiting. If you need to tell the user something, add a `TunnelEvent` variant and render it in `apps/cli`.
 
 Style rules live in `docs/conventions/typescript.md` and `docs/conventions/rust.md`. Biome and clippy enforce most of them, so lint output is usually the fastest answer.
 
@@ -206,7 +206,7 @@ Protocol changes are CODEOWNER-reviewed and will take longer to merge. That is i
 
 ## Translations
 
-en, vi, and es. Catalogues live in `crates/cli`; add or correct strings there. Keep messages actionable — "port 3000 is not accepting connections; start your server first" beats "connection failed".
+en, vi, and es. Catalogues live in `apps/cli`; add or correct strings there. Keep messages actionable — "port 3000 is not accepting connections; start your server first" beats "connection failed".
 
 Adding a new language means updating the language enum, the catalogue, and the locale-detection tests. Open an issue first so we can check it is a language with enough users to keep current — a stale translation is worse than English.
 

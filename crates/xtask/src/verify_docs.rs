@@ -1241,7 +1241,7 @@ fn cited_defects(body: &str) -> Vec<u32> {
 ///
 /// **The frontmatter is a path claim, and nothing checked it** — `docs/DECISIONS.md` said exactly
 /// that after the first one was found wrong, and then two more went stale unnoticed (defect 164).
-/// Both had the same shape: `crates/cli/src/i18n/**` and `crates/core/src/connector/**`, where the
+/// Both had the same shape: `apps/cli/src/i18n/**` and `crates/core/src/connector/**`, where the
 /// thing named is `i18n.rs` and `connector.rs`, a **file** rather than a directory. A `/**` glob over
 /// a file matches nothing, silently.
 ///

@@ -107,7 +107,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 
 ### 6. i18n — ☑
 - [x] English, Vietnamese, Spanish; same 174 keys as the old app — `crates/ui/src/i18n/catalogue.rs`
-- [x] Language resolution shares `crates/cli/tests/fixtures/lang-tags.json`
+- [x] Language resolution shares `apps/cli/tests/fixtures/lang-tags.json`
 - [x] Every key is used by some screen — `every_key_is_used_outside_the_catalogue`, four exempt with reasons
 
 ### 7. Tests — ☑

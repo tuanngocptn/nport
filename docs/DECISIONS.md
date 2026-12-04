@@ -99,6 +99,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0084 | The site's live demo is the desktop app compiled to WebAssembly | Accepted, **refines 0074** · decided by the project owner |
 | 0085 | The CLI wears v2's look when a person is watching, and stays plain everywhere else | Accepted, **refines 0019** · decided by the project owner |
 | 0086 | The CLI ships through GitHub Releases, a Homebrew tap, winget and an apt repository on R2 | Accepted · decided by the project owner |
+| 0087 | The CLI lives in `apps/cli`, beside the desktop app | Accepted · decided by the project owner |
 
 ---
 
@@ -339,7 +340,7 @@ The general rule: **the authority for a boundary is whichever side owns the inva
 
 **Context.** v2 returned **HTTP 500 for everything** — including "subdomain in use", "subdomain reserved", and malformed JSON — with the taxonomy encoded as prefixes inside the human-readable message. The CLI matched with `String.includes` against `'SUBDOMAIN_PROTECTED:'`, `'currently in use'`, `'already exists and is currently active'`, and `'[1013]'`. Changing any message broke the client, and `api.ts` built chalk-coloured English help text inside `Error.message`, bypassing i18n entirely.
 
-**Decision.** Every error is `{error:{code, message, details?, requestId, docsUrl}}` with a correct HTTP status. Codes are one enum in `packages/contract`, generated into Rust and into `docs/ERRORS.md`. **Clients match the code, never the message.** All presentation and translation happen in `crates/cli`; `crates/core` never formats for humans.
+**Decision.** Every error is `{error:{code, message, details?, requestId, docsUrl}}` with a correct HTTP status. Codes are one enum in `packages/contract`, generated into Rust and into `docs/ERRORS.md`. **Clients match the code, never the message.** All presentation and translation happen in `apps/cli`; `crates/core` never formats for humans.
 
 **Consequences.** Messages become freely editable and translatable. Every error gets a stable documentation anchor the CLI can link to.
 
@@ -466,7 +467,7 @@ Phase 1's `examples/pool.rs` hit this the moment it tried to `tokio::spawn` a pe
 
 **Decision.** `crates/core` confines the non-`Send` region rather than propagating it. The registration RPC (and later the long-lived control stream) runs on a dedicated current-thread runtime, or a `LocalSet` on its own thread, communicating with the rest of `core` over channels. `ConnectionDetails` is `Send`, so what crosses the boundary is plain data.
 
-`TunnelManager` then spawns per-connection tasks with ordinary `tokio::spawn`, and neither `crates/cli` nor `apps/desktop` ever learns that a `!Send` type exists in the dependency tree.
+`TunnelManager` then spawns per-connection tasks with ordinary `tokio::spawn`, and neither `apps/cli` nor `apps/desktop` ever learns that a `!Send` type exists in the dependency tree.
 
 **Consequences.**
 
@@ -485,7 +486,7 @@ Phase 1's `examples/pool.rs` hit this the moment it tried to `tokio::spawn` a pe
 
 `typify` generates Rust types from JSON Schema. Two things went wrong when Phase 1.5 came to use it:
 
-1. **The error registry is not expressible in JSON Schema.** The document can say a response body has a `code` field with 30 allowed string values. It cannot say `SUBDOMAIN_IN_USE` is a 409, or that retrying it cannot succeed. Both facts are exactly what a Rust client needs — `crates/cli` branches on retryability — so `typify` could produce at most half of `crates/contract`, and a second generator would have to produce the rest.
+1. **The error registry is not expressible in JSON Schema.** The document can say a response body has a `code` field with 30 allowed string values. It cannot say `SUBDOMAIN_IN_USE` is a 409, or that retrying it cannot succeed. Both facts are exactly what a Rust client needs — `apps/cli` branches on retryability — so `typify` could produce at most half of `crates/contract`, and a second generator would have to produce the rest.
 2. **zod inlines reused schemas.** `z.toJSONSchema` emits `CreateTunnelRequest.client` as `{type: "string", enum: ["cli", "desktop"]}` rather than a `$ref` to `ClientKind`. A generator that takes JSON Schema at face value emits `String` there, which is the stringly-typed matching ADR-0018 exists to eliminate — arriving through the very pipeline meant to prevent it.
 
 **Decision.** `cargo xtask codegen` reads two files and emits `crates/contract/src/generated.rs`:
@@ -624,7 +625,7 @@ The `quick-xml` ignore rests on reachability, not on severity. `plist` parses th
 - Every entry carries its reason in the file, so the next person deciding whether to remove one has the argument rather than a bare identifier.
 - The `quick-xml` entries are the ones to revisit. Watch `plist` for a `quick-xml 0.41` bump and delete them when it lands.
 - Linux desktop builds inherit an unmaintained GTK3 stack for as long as WebKitGTK does. That is a known cost of shipping a Linux desktop app at all, and `apps/desktop/CLAUDE.md` already treats WebKitGTK as the oldest engine we ship against.
-- None of this touches `crates/cli`. The advisories and licences here are reachable only from `apps/desktop/src-tauri`, and the CLI's graph is unchanged — which is why scoping matters more than the count.
+- None of this touches `apps/cli`. The advisories and licences here are reachable only from `apps/desktop/src-tauri`, and the CLI's graph is unchanged — which is why scoping matters more than the count.
 
 **Rejected.** *Blanket `allow = ["MPL-2.0"]`* — accepts an unbounded future set to fix a bounded present one. *Dropping `cargo deny` for the desktop crate* — the desktop app ships signed installers to end users; it needs supply-chain review more than the CLI does, not less. *Waiting for GTK4* — WebKitGTK has no GTK4 release, so this is waiting for someone else's project to finish a port with no date. *Vendoring or patching `plist`* — a fork to dodge a DoS in a parser reading our own bundle metadata is more risk than it removes.
 
@@ -1067,7 +1068,7 @@ The cause was a reasoning error recorded in `open-next.config.ts` itself: it con
 - **The generated-page count is now load-bearing in two places**, which is the property worth having: the sitemap lists 35 URLs from the contract, and a spec fetches every one. A code added to `packages/contract` that failed to build a page would fail the e2e run rather than 404 for whoever needed it.
 - Visual baselines are **armed, on Linux only**: ADR-0023 pins them there because font rasterisation differs per OS, so `apps/web/e2e/visual.spec.ts` skips on any other platform rather than recording a second baseline that would drift from the first. They were recorded by the `web-e2e` job itself and reviewed by eye before being committed; `docs/TESTING.md` § Frontend e2e has the procedure for replacing them.
 
-**Rejected.** *A KV or R2 incremental cache* — real infrastructure to provision and pay for, for a site with nothing to revalidate; correct only once something genuinely revalidates. *`output: "export"`* — would make the whole app static assets and remove OpenNext, which is ADR-0006 territory and a much larger change than the bug warranted. *Testing `next start` instead* — faster and would not have found this, since the fault is in the Worker's own read path. *Leaving the 404s and asserting them* — a red test in CI is not a fix, and these pages are the entire remedy `crates/cli` offers for seven error codes.
+**Rejected.** *A KV or R2 incremental cache* — real infrastructure to provision and pay for, for a site with nothing to revalidate; correct only once something genuinely revalidates. *`output: "export"`* — would make the whole app static assets and remove OpenNext, which is ADR-0006 territory and a much larger change than the bug warranted. *Testing `next start` instead* — faster and would not have found this, since the fault is in the Worker's own read path. *Leaving the 404s and asserting them* — a red test in CI is not a fix, and these pages are the entire remedy `apps/cli` offers for seven error codes.
 
 ## ADR-0049 — One hostname per deployment: a gateway Worker, service bindings, and heartbeat registration
 
@@ -1201,13 +1202,13 @@ desktop that is wrong the moment they change it, and the mockup's own comments c
 
 **Date** 2026-08-08 · **Status** Accepted
 
-**Context.** `~/.nport/config.toml` was `crates/cli`'s: the struct, the parse, the path resolution and
-the file read all sat in `crates/cli/src/config.rs`. That was right while the CLI was the only thing
+**Context.** `~/.nport/config.toml` was `apps/cli`'s: the struct, the parse, the path resolution and
+the file read all sat in `apps/cli/src/config.rs`. That was right while the CLI was the only thing
 that read it.
 
 `docs/FEATURES.md` §10 puts a Backend field on the desktop app's Settings screen and says it reads and
 writes **that same file** — the CLI's format, "TOML, not JSON", correcting the mockup. And
-`apps/desktop` cannot depend on `crates/cli`: they are siblings under `core` in the layering graph
+`apps/desktop` cannot depend on `apps/cli`: they are siblings under `core` in the layering graph
 (`protocol → core → { cli, desktop }`), and an edge between them is not in it.
 
 So the Settings screen would have had to restate every field. The first time one side gained a key the
@@ -1218,12 +1219,12 @@ start refusing a file the app had just written.
 **Decision.** The **shape** moves to `nport_core::config`; the **I/O** does not.
 
 - `Config`, `parse` and `to_toml` live in `core`. Both consumers agree on the format by construction.
-- Reading and writing bytes stays with whoever owns the environment: `crates/cli` for the terminal,
+- Reading and writing bytes stays with whoever owns the environment: `apps/cli` for the terminal,
   `apps/desktop`'s commands for the window. Neither is in `core`.
 - `path` and `nodes_path` move too, **as functions that take the environment rather than read it**.
 
 That last point is the one that needed deciding, because `crates/CLAUDE.md` rule 9 says `core` never
-reads the environment, and `crates/cli/src/config.rs` carried a note explaining why the resolution
+reads the environment, and `apps/cli/src/config.rs` carried a note explaining why the resolution
 lived there: *"a library reading `HOME` is how a test ends up writing to a developer's real cache,
 which is exactly what the first draft of core's failover tests did."*
 
@@ -1236,7 +1237,7 @@ a disagreement that would present to a user with both installed as settings that
 
 - **`toml` gains the `display` feature and `core` gains the dependency.** Nothing in the workspace
   rendered TOML before; the CLI only ever read it.
-- **`crates/cli::config` keeps its own `ConfigError`**, because it is the type that knows a *path* and
+- **`apps/cli::config` keeps its own `ConfigError`**, because it is the type that knows a *path* and
   a `std::io::Error`, and its variants map to a registry code the CLI renders. `core`'s `ParseError`
   says only what was wrong with the text. The CLI's tests were unchanged by the move, which is the
   evidence that the seam is in the right place.
@@ -1247,7 +1248,7 @@ a disagreement that would present to a user with both installed as settings that
   as the CLI.
 
 **Rejected.** *A shared `nport-config` crate* — a fourth crate for one struct and two functions, and
-`core` is already the thing both depend on. *Leaving the schema in `crates/cli` and having the desktop
+`core` is already the thing both depend on. *Leaving the schema in `apps/cli` and having the desktop
 depend on it* — the edge is not in the layering graph, and `crates/CLAUDE.md` names `core → cli` as
 the most likely architectural regression in the repository; adding `desktop → cli` would make that
 sentence harder to hold rather than easier. *A separate desktop settings file* — two files that mean
@@ -1540,7 +1541,7 @@ years of candidates it is not something to bet a build on either.
 **And it would not stay in `apps/desktop`.** `specta::Type` has to be derived on every type crossing
 the boundary, and this boundary carries `MetaResponse` and `ErrorCode` from `crates/contract` — which
 is **generated** (invariant 6), so `cargo xtask codegen` would have to learn to emit the derive — and
-`Config` from `crates/core`, which `crates/cli` also depends on. A pre-release crate would end up in
+`Config` from `crates/core`, which `apps/cli` also depends on. A pre-release crate would end up in
 the dependency tree of a binary that has no use for it, to type seven commands.
 
 **What the boundary actually carries is smaller than it looks.** The payload types most worth pinning
@@ -1785,7 +1786,7 @@ is the same mechanism `3.0.0-dev` already relies on.
 - **Production promotes a tag.** `docs/DEPLOYMENT.md` § Adding production carries the workflow: it
   takes a `v3.x.y` that has already run on staging and deploys that artifact rather than rebuilding
   one. The release is deployed to staging first, so nothing reaches production untried.
-- **The version reaches two files, and they disagreed until now.** `crates/cli/Cargo.toml` said
+- **The version reaches two files, and they disagreed until now.** `apps/cli/Cargo.toml` said
   `3.0.0-dev` while `apps/desktop/src-tauri/tauri.conf.json` said `0.0.0` — so the desktop app called
   itself version zero while `docs/RELEASE.md` named that file as its source. One computation writes
   both. Every `package.json` stays `0.0.0`: they are private workspace members, never published.
@@ -2471,7 +2472,7 @@ private.
    allowlist read at `HEAD`, refuses on a private path or a known leak pattern, and pushes **one commit
    with no history**, replacing `main` each time, so nothing committed privately can be read back. Its v2 `main` is kept as
    `main-v2`; the repository keeps its stars, which the desktop app displays.
-3. **Private:** `crates/cli`, `apps/registry`, `crates/xtask`, `infra/`, the workflows, operations
+3. **Private:** `apps/cli`, `apps/registry`, `crates/xtask`, `infra/`, the workflows, operations
    scripts and internal docs (`CLAUDE.md` files included).
 4. **The published copy is Apache-2.0 with the Commons Clause** (`scripts/public/LICENSE`): use, change,
    run a node and use the app at work; keep the notices; do not sell it or a service whose value comes
@@ -2484,7 +2485,7 @@ private.
   terminal front end stays private, which the owner accepted.
 - **The public copy builds and tests on its own** — Rust workspace without `cli` and `xtask`, pnpm
   workspace without `registry`, both lockfiles pruned. One fixture crosses the line on purpose:
-  `crates/cli/tests/fixtures/lang-tags.json`, the language table `crates/ui`'s tests share.
+  `apps/cli/tests/fixtures/lang-tags.json`, the language table `crates/ui`'s tests share.
 - **Pull requests to the public copy cannot merge directly**; a change is made here and republished.
 
 **Rejected.** *A real split into two repositories* — codegen, the relay corpus, smoke and the desktop
@@ -2859,3 +2860,22 @@ repository lists only the latest version.
 **Rejected.** *homebrew-core*: refused for the licence. *Hosting apt on GitHub Pages*: a second
 repository with size limits and a github.io address, where R2 is already in the account. *Scoop in
 place of winget*: winget ships with Windows; Scoop stays open as PKG-4.
+
+## ADR-0087 — The CLI lives in `apps/cli`, beside the desktop app
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** The CLI was `crates/cli`, next to the libraries it uses, while the desktop app was
+`apps/desktop`. Both are things a user installs, and both link `crates/core` in-process; neither
+calls the other. Keeping one in `crates/` and the other in `apps/` made the CLI look like a library
+that the desktop app might use.
+
+**Decision.** `crates/cli` moves to `apps/cli` unchanged: same package name `nport`, same lib for
+`crates/xtask`, same tests. `apps/` holds what is shipped (Workers, the site, the CLI, the desktop
+app) and `crates/` holds the libraries under them. The layering does not change:
+`protocol → core → { cli, ui }`. The CLI's rules stay in `crates/CLAUDE.md` with the rest of the
+Rust rules, as the desktop app's do.
+
+**Consequences.** Every path that named `crates/cli` was rewritten, including history in this file
+and `docs/ROADMAP.md`, so a path in the docs always resolves. `apps/cli` has no `package.json`, so
+pnpm and turbo ignore it, as they ignore `apps/desktop`.

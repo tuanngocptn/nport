@@ -17,7 +17,7 @@ Enforced by `.claude/hooks/require-tests.sh`, a `Stop` hook. It blocks once per 
 | --- | --- | --- |
 | `apps/node/src/**` | Vitest in `apps/node/test/`, with `@cloudflare/vitest-pool-workers` for anything touching Durable Object storage, alarms, or bindings | The whole lease design rests on single-threaded DO execution and at-least-once alarms. A mocked DO passes precisely when those assumptions are wrong |
 | `crates/protocol/src/**` | Inline `#[cfg(test)]`, **plus** an `insta` snapshot and a golden fixture for any wire-format change | An encoder that agrees only with itself proves nothing |
-| `crates/core/src/**`, `crates/cli/src/**` | Inline `#[cfg(test)]`, or `tests/` | — |
+| `crates/core/src/**`, `apps/cli/src/**` | Inline `#[cfg(test)]`, or `tests/` | — |
 | `packages/*/src/**` | A colocated `*.test.ts` | — |
 
 Never required: `crates/contract/**` and `schema/*.json` (generated), `crates/xtask/**` (repo automation), `**/examples/**` (the Phase 1 spike is throwaway by design), vendored files (`*.capnp`, `*.pem`), `build.rs`, and anything `docs/TESTING.md` lists as deliberately untested.

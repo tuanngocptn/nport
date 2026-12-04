@@ -281,7 +281,7 @@ impl ErrorCode {
 
     /// Whether retrying the same request can succeed.
     ///
-    /// Not advisory — `crates/cli` branches on it, so a wrong value either hammers a
+    /// Not advisory — `apps/cli` branches on it, so a wrong value either hammers a
     /// permanent failure or gives up on a transient one.
     #[must_use]
     pub const fn is_retryable(self) -> bool {

@@ -8,7 +8,7 @@
  *
  * ## What carries the number
  *
- * The two lists below. `crates/cli` is the version users mean by "NPort version" — the npm
+ * The two lists below. `apps/cli` is the version users mean by "NPort version" — the npm
  * package, the crates.io crate, what `nport --version` prints. Every `package.json` in the workspace stays
  * `0.0.0`: private members, never published, so a number in them would be a number nobody reads and
  * everybody has to keep in step.
@@ -38,7 +38,7 @@ import { fileURLToPath } from "node:url"
 import { CASES, next, SEMVER_2_0_0 } from "./lib/version.mjs"
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
-const CARGO = join(ROOT, "crates/cli/Cargo.toml")
+const CARGO = join(ROOT, "apps/cli/Cargo.toml")
 const WORKSPACE = join(ROOT, "Cargo.toml")
 
 /**
@@ -55,7 +55,7 @@ const WORKSPACE = join(ROOT, "Cargo.toml")
 // `crates/ui` and `apps/desktop` since the desktop updater: the app compares its own version with the
 // published one, so a build that still says `-dev` would see every release as newer, forever.
 const CRATES = [
-  "crates/cli",
+  "apps/cli",
   "crates/core",
   "crates/protocol",
   "crates/contract",
@@ -118,7 +118,7 @@ const cargoVersion = (dir) => read(join(ROOT, dir, "Cargo.toml"), CARGO_VERSION)
 const internalRequirement = (name) =>
   read(WORKSPACE, new RegExp(`${name}\\s*=\\s*\\{[^}]*version\\s*=\\s*"([^"]+)"`))
 
-/** The version the tree is on now. `crates/cli/Cargo.toml` is the single source. */
+/** The version the tree is on now. `apps/cli/Cargo.toml` is the single source. */
 function current() {
   return read(CARGO, CARGO_VERSION)
 }

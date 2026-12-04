@@ -38,7 +38,7 @@ FAKE_CLOUDFLARE="1"
 
 # Lowers the client-version floor to match what the workspace actually builds.
 #
-# `wrangler.jsonc` sets it to 3.0.0 for production, and `crates/cli` is version 3.0.0-dev — which
+# `wrangler.jsonc` sets it to 3.0.0 for production, and `apps/cli` is version 3.0.0-dev — which
 # semver puts *below* 3.0.0, so the local CLI is refused by the local control plane with
 # CLIENT_TOO_OLD. That ordering is deliberate and must not be "fixed" in the gate: it is what stops
 # every 3.0.0-beta.N client sailing through the moment the floor moves to 3.0.0

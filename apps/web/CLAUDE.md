@@ -77,7 +77,7 @@ pnpm --filter @nport/web deploy       # normally CI does this
 
 **The mockup designs neither the error pages nor the docs.** It specifies the marketing site's five sections; both other surfaces follow `packages/design-tokens` and nothing else. Anything the mockup *does* cover is checked against it (`docs/mockup/README.md`).
 
-**Update the CLI flag reference** — you don't. `cargo xtask codegen` writes `schema/cli.json` from `crates/cli`'s clap definition and `/docs/cli` renders it, so a new flag reaches the page with no edit here. An e2e spec asserts the page lists exactly what the binary accepts.
+**Update the CLI flag reference** — you don't. `cargo xtask codegen` writes `schema/cli.json` from `apps/cli`'s clap definition and `/docs/cli` renders it, so a new flag reaches the page with no edit here. An e2e spec asserts the page lists exactly what the binary accepts.
 
 ## Gotchas
 

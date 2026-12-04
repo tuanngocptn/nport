@@ -35,7 +35,7 @@ that disagrees with its section is a bug in this table.
 | ✅ | 1 · Protocol spike | **G1** 🟡 | 3 of 5 criteria met outright. Criterion 1 wants a dashboard check, 5 wants five more golden fixtures — both need access, neither is a protocol risk |
 | ✅ | 1.5 · Contract freeze | — | Written and tagged `contract-v1` |
 | ✅ | 2a · `apps/node` | — | Feature-complete and **deployed to staging**, provisioning real tunnels |
-| ✅ | 2b · `crates/core` + `crates/cli` | — | Code-complete and now live-verified end to end on three operating systems |
+| ✅ | 2b · `crates/core` + `apps/cli` | — | Code-complete and now live-verified end to end on three operating systems |
 | 🚧 | 2c · `apps/web` | **G2c** ⬜ | **Code-complete**, visual baselines included. Error pages, marketing page, SEO surface, MDX docs, and a Playwright tier against the built Worker that now compares two Linux snapshots on every push. What is left is the deploy, which is an ops step |
 | 🟡 | — | **G2** 🟡 | **Five of six met.** A real port is open, on macOS, Linux and Windows, with WebSocket and server-enforced expiry. The gap is graceful Ctrl+C on Windows, which is a limitation of the test harness rather than of the product |
 | 🟡 | 3 · Release pipeline and beta | **G3** ⬜ | `smoke.yml` exists and runs nightly on three OSes. The nine npm packages, `cargo publish`, Homebrew, Scoop, provenance and `protocol-canary.yml` do not |
@@ -277,7 +277,7 @@ Three things worth knowing before this deploys:
 11. **Reconciliation could not reap an orphaned generated name — the commonest kind.** A generated name is `nport-<base32>`, so its tunnel is `nport-nport-<base32>` and the subdomain the sweep extracts starts with `nport-`: a reserved prefix, therefore skipped. Since a generated name is what every `nport 3000` without `-s` gets, the sweep was structurally unable to reap most orphans — **R8's family for the fourth time**. The deny list answers two questions and only one is the sweeper's, so `isProtectedFromCleanup` now refines `isReserved` by excluding the two prefixes only NPort creates (ADR-0036). Found by writing a smoke test, whose own `smoke-` names were refused `403` — which exposed a contradiction in `docs/TESTING.md`: it reserved `smoke-` "so reconciliation can identify them", when reserving a prefix is exactly what makes reconciliation leave it alone.
 12. **`URL=$(nport 3000)` returned four lines.** The `Provisioned` banner was a single stdout string holding the URL *and* `forwarding to`, `expires`, and `press Ctrl+C` — while the doc comment on `Stream` promised "the URL goes to stdout and everything else to stderr". `--quiet` hid it by suppressing the extras, which made the flag the only way to script the CLI rather than the default, and the existing test cemented the behaviour by asserting the stdout line *contained* `localhost:3000`. `event` now returns lines with their own streams, so the URL stands alone on stdout and the banner goes to stderr where the rest of the chatter already was.
 13. **The server could not shorten its own grace period.** `GET /v1/meta` publishes `heartbeatIntervalMs` as a quarter of the grace, for the reason `apps/node/CLAUDE.md` states — "so clients discover rather than hardcode it" — and `core::tunnel` hardcoded 30 s and never called `Api::meta()`, which was dead code in a client that had a method for it. Lower the grace to 60 s and a client still beating every 30 s has one miss of headroom instead of four; lower it to 30 s and every tunnel dies on schedule with nothing saying why. Invariant 3 makes the server authoritative for time limits, and a client picking its own beat rate is a client enforcing one. Now discovered and clamped (ADR-0037).
-14. **A broken config file was always reported in English.** `main` printed `thiserror`'s Display for a config failure and returned, and it did so *before* resolving the language — because resolution consulted the config, which is the thing that had just failed. So `--lang es` and `NPORT_LANG=vi` were both ignored on the one path where a user is already puzzled. That is **defect R20's shape reappearing in `crates/cli` itself**: prose reaching a user outside the i18n path, which the layering rule exists to prevent. The ordering was not necessary — the flag and the environment are exactly the two sources still available when the file is unusable — so the language is now resolved without the config's contribution, and the line follows the shape the port probe already used: translated sentence, registry code, then the specific reason in parentheses. That reason stays English on purpose: "unknown field `porrt`, expected one of …" is what makes it actionable, and it is a technical detail rather than a sentence.
+14. **A broken config file was always reported in English.** `main` printed `thiserror`'s Display for a config failure and returned, and it did so *before* resolving the language — because resolution consulted the config, which is the thing that had just failed. So `--lang es` and `NPORT_LANG=vi` were both ignored on the one path where a user is already puzzled. That is **defect R20's shape reappearing in `apps/cli` itself**: prose reaching a user outside the i18n path, which the layering rule exists to prevent. The ordering was not necessary — the flag and the environment are exactly the two sources still available when the file is unusable — so the language is now resolved without the config's contribution, and the line follows the shape the port probe already used: translated sentence, registry code, then the specific reason in parentheses. That reason stays English on purpose: "unknown field `porrt`, expected one of …" is what makes it actionable, and it is a technical detail rather than a sentence.
 15. **An hourly-quota refusal sent no `Retry-After`, while carrying the exact instant it frees up in the body.** `docs/API.md` says "Every `429` and `503` carries `Retry-After`", and the handler derived it from `details.retryAfter` alone — so `RATE_LIMITED` and `CAPACITY_EXHAUSTED` got one and `CREATE_QUOTA_EXCEEDED`, which counts time as an absolute `resetAt`, got none. The header is the field standard tooling and our own retry ladder read, and the server knew the answer. It is now derived from whichever field a refusal carries, clamped to 1 s–1 h. `CONCURRENCY_LIMIT` still has none, and that stays deliberate: a source at its cap frees a slot by closing a tunnel, not by waiting, so a header there would invite the loop it should discourage — which is the distinction `docs/API.md` now draws instead of overclaiming.
 
     Two contract inaccuracies fell out of the same read. `CAPACITY_EXHAUSTED` has always sent `details.retryAfter` while the registry documented no details at all — and the registry is the authority a client reads, so it now says so. And `CREATE_QUOTA_EXCEEDED`'s action was "Wait; `details.resetAt`", which is a worse instruction than honouring the header it now gets.
@@ -332,7 +332,7 @@ Three things worth knowing before this deploys:
 
 23. **`TunnelEvent` is `#[non_exhaustive]`, so the rule "handle it in all three or it goes nowhere" had nothing but prose behind it.** No variant is unhandled today — this is a guard, not a defect. But the failure it guards is silent by construction: a consumer in another crate must carry a wildcard, the CLI's is `_ => Vec::new()`, and adding a variant in `core` compiles everywhere while rendering as nothing. Demonstrated rather than argued: adding a probe variant left `cargo build -p nport` green.
 
-    Inside the defining crate the attribute does not apply, so `crates/core/src/event.rs` now holds an exhaustive match whose only job is to stop compiling when the enum grows, and `crates/cli` holds the behavioural half that asserts each of the seven variants renders something and that the three `ShutdownReason`s render *differently* — an identical pair is how a `_` arm hides. Both were verified by breaking them. This is the mechanism `i18n.rs` already used for error codes; it simply had not been applied to the other enum crossing the same boundary.
+    Inside the defining crate the attribute does not apply, so `crates/core/src/event.rs` now holds an exhaustive match whose only job is to stop compiling when the enum grows, and `apps/cli` holds the behavioural half that asserts each of the seven variants renders something and that the three `ShutdownReason`s render *differently* — an identical pair is how a `_` arm hides. Both were verified by breaking them. This is the mechanism `i18n.rs` already used for error codes; it simply had not been applied to the other enum crossing the same boundary.
 
 24. **A one-second wall-clock assertion failed while the code was correct.** `building_a_client_config_is_fast` asserted config construction takes under a second. It takes ~0.3s warm and ~0.8s cold — `aws-lc-rs` initialisation — so the bound sat inside the normal range and went red whenever the full suite ran in parallel on a busy machine, which is how it surfaced here. Its own comment says what it is really for: catching work proportional to the `2^60` stream limit, which does not take 1.1 seconds, it never finishes. The bound is now ten seconds and the name says `does_not_wedge`.
 
@@ -391,7 +391,7 @@ Three things worth knowing before this deploys:
 33. **A pass that found nothing, and the reason is the most useful thing in this list.** Four targeted checks, each against an explicitly documented claim, all four correct:
 
     - The mirror of the thirty-second in TypeScript. Every `console.*` in `apps/node/src` passes named fields — `subdomain`, `code`, `status`, `operation`, `String(error)` — never a whole request or response object, so rule 12 holds. The mirror also does not really apply: TypeScript has no auto-derived debug printing, so there is no equivalent of the derive to get wrong.
-    - `crates/cli/src/args.rs` against defect R15. Port accepted positionally and as `-p`, `--help`/`--version` answering before anything else happens, unknown flags refused, adjacent flags not consuming each other's values — seven tests including the exact v2 regression (`nport -s app 3000` silently tunnelling 8080).
+    - `apps/cli/src/args.rs` against defect R15. Port accepted positionally and as `-p`, `--help`/`--version` answering before anything else happens, unknown flags refused, adjacent flags not consuming each other's values — seven tests including the exact v2 regression (`nport -s app 3000` silently tunnelling 8080).
     - The locale precedence in `crates/CLAUDE.md` rule 5. The signature is `Lang::detect(flag, configured, env)`, which *reads* as though the config file outranks `NPORT_LANG`; the body orders them the documented way. Checked precisely because the signature suggested otherwise.
     - The two gotchas `crates/protocol/CLAUDE.md` names with their failure modes: `retryAfter` is nanoseconds (`Duration::from_nanos`, tested at `2_000_000_000` → 2 s, with a second test for a negative value being dropped rather than wrapping into roughly 585 years), and registration errors classify on `shouldRetry` rather than on cause text.
 
@@ -409,7 +409,7 @@ Three things worth knowing before this deploys:
 
     Second, **agreeing to refuse is not agreeing.** Every length check runs before the charset check, so the unit a language counts in decides which reason the user is told. `String.length` counts UTF-16 code units, so `wire_length` does too — `chars().count()` would call two emoji `too-short` where the server calls them `invalid-characters`. A mirror that disagrees about *why* is worse than no mirror, because two error messages for one input read as two different problems.
 
-    Third, **writing the wiring test found a live interaction nobody had written down**: `-s -myapp` never reaches the validator, because clap refuses `-myapp` as an unknown flag first. That is CLI rule 3 working, not a gap — but it means a leading-hyphen name can only arrive through `--subdomain=`, and the test that asserts the reason has to use that form. Pinned in `crates/cli/tests/refuses_early.rs`, which drives the real binary for defect 25's reason: testing `check_subdomain` proves nothing about whether anything calls it, and for two phases nothing did.
+    Third, **writing the wiring test found a live interaction nobody had written down**: `-s -myapp` never reaches the validator, because clap refuses `-myapp` as an unknown flag first. That is CLI rule 3 working, not a gap — but it means a leading-hyphen name can only arrive through `--subdomain=`, and the test that asserts the reason has to use that form. Pinned in `apps/cli/tests/refuses_early.rs`, which drives the real binary for defect 25's reason: testing `check_subdomain` proves nothing about whether anything calls it, and for two phases nothing did.
 
     Two smaller inaccuracies fell out of the same read, both present-tense claims about generated code. `crates/contract/README.md` and `schema/README.md` said the Rust mirror is generated "via `typify`", which **ADR-0025 rejected** in favour of the purpose-built emitter; both also still said "**Not implemented.** Phase 1.5", a phase closed and tagged `contract-v1`. And `ErrorCode::ALL`'s generated doc comment said "in registry order" when `serde_json`'s `Value` is a `BTreeMap` and sorts the keys — harmless, since every caller iterates, and now it says alphabetically.
 
@@ -465,13 +465,13 @@ The thirteenth is the ninth's lesson again, and the cheapest place to keep apply
 
 A third came out of the fourteenth, and it is a tooling trap rather than a lesson about tests: **`mv backup.rs src.rs` preserves the backup's mtime**, so cargo saw a file older than its own artifact, considered the crate fresh, and kept the *reverted* binary. Both directions of the revert-check then looked wrong at once, which is the confusing signature to remember. `touch` the file after restoring it, or the check is measuring the previous build.
 
-**A pass that found nothing is worth recording too, so the next one does not repeat it.** Three claims were checked and hold: `GET /v1/tunnels/:subdomain` returns exactly `subdomain`, `active` and `expiresAt` — the contract's "carries nothing an attacker could use" is true of the hand-built response, not just of the schema; **no `access-control-*` header appears on any route** and `OPTIONS` gets a 400, so R9's browser layer is real rather than assumed; and all thirty `docsUrl` slugs agree between `apps/node` and `crates/cli`, which matters because three places derive them and a mismatch would print a 404 at a user.
+**A pass that found nothing is worth recording too, so the next one does not repeat it.** Three claims were checked and hold: `GET /v1/tunnels/:subdomain` returns exactly `subdomain`, `active` and `expiresAt` — the contract's "carries nothing an attacker could use" is true of the hand-built response, not just of the schema; **no `access-control-*` header appears on any route** and `OPTIONS` gets a 400, so R9's browser layer is real rather than assumed; and all thirty `docsUrl` slugs agree between `apps/node` and `apps/cli`, which matters because three places derive them and a mismatch would print a 404 at a user.
 
 What that pass did produce is a **budget test**. `apps/node/CLAUDE.md` and `docs/ARCHITECTURE.md` §6 both quoted a provisioning subrequest count and nothing asserted it, so the number had drifted to "~5" when a provision actually makes **three** Cloudflare calls and a teardown four. The free plan's ceiling of 50 is hard, and a Durable Object hop counts against it, so a saga that grows a step moves the whole request closer to failing outright. `test/tunnels.test.ts` now asserts both lists exactly — a new step shows up as a failing test rather than as a stale comment — and the four places quoting the old number are corrected.
 
 One flaky test came out of the same work, worth recording for what it was asserting: the "refuses an unsolved challenge" case used a hardcoded `nonce: "0"`, which satisfies the 4-bit difficulty these tests run at one time in sixteen. A 6%-flaky test claiming proof of work is enforced is the worst possible thing to be flaky about. It now searches for a nonce verified *not* to satisfy the difficulty.
 
-### 2b · `crates/core` + `crates/cli` ✅
+### 2b · `crates/core` + `apps/cli` ✅
 
 **Code-complete, never run against a live edge or a live control plane.** Everything below is built and tested; what remains is step 3 of the critical path, which is not code.
 
@@ -505,7 +505,7 @@ That function had **no tests at all** while it lived in the example, despite own
 
 **`core::proxy` took the other half.** `ResponseHead::parse` and `decode_chunked` are what turn the local origin's HTTP/1.1 answer into something the edge can carry, and both are pure — so all sixteen tests run without a socket. They include the regression for the bug a user actually hit: a chunk-size line of `1c8d` read as decimal instead of hex is where that whole class starts.
 
-**Events and reconnect policy came before the supervisor**, because neither the supervisor nor the CLI can be written without them. `core` is headless, so emitting a `TunnelEvent` *is* how it speaks — and every failure variant carries an `ErrorCode` rather than a message, because only `crates/cli` knows the user's language. v2 built chalk-coloured English inside `Error.message` in its transport layer, which bypassed i18n entirely (defect R20); a `message: String` on any variant here would do the same thing again.
+**Events and reconnect policy came before the supervisor**, because neither the supervisor nor the CLI can be written without them. `core` is headless, so emitting a `TunnelEvent` *is* how it speaks — and every failure variant carries an `ErrorCode` rather than a message, because only `apps/cli` knows the user's language. v2 built chalk-coloured English inside `Error.message` in its transport layer, which bypassed i18n entirely (defect R20); a `message: String` on any variant here would do the same thing again.
 
 `core::retry` is pure, so the whole of §12's classification is testable without a network: `EDUPCONN` rotates (retrying the same address loops forever, because the edge is saying *that* address already holds our index), `Unauthorized` retries the same address (a fresh tunnel is still propagating), and an uninterpretable response is fatal and maps to `EDGE_PROTOCOL_ERROR` — the one code whose documented action is "likely a Cloudflare protocol change", and the failure with the largest blast radius in the system.
 
@@ -657,7 +657,7 @@ TCP read is one frame.
 
 Next.js + OpenNext; v2 marketing parity (section order and copy per `apps/web/CLAUDE.md`); MDX user docs; `/errors/[code]` pages generated from the contract; SEO parity including the four JSON-LD blocks; one GA4 property.
 
-**`/errors/[code]` is done, and it went first for a reason worth recording.** It was not really new work: every error envelope `apps/node` returns carries `docsUrl: https://nport.link/errors/<slug>`, `crates/cli` prints that URL as the *whole* remedy for the seven codes it does not translate, and `crates/cli/src/i18n.rs` justifies leaving those untranslated on the grounds that "the page behind that URL is always current in a way a hand-written translation is not". Thirty-three such URLs existed and none of them resolved. The same shape as defects 34 and 35 — a claim about work done somewhere else — and the cheapest slice of 2c to boot, since the content is generated from the registry rather than written.
+**`/errors/[code]` is done, and it went first for a reason worth recording.** It was not really new work: every error envelope `apps/node` returns carries `docsUrl: https://nport.link/errors/<slug>`, `apps/cli` prints that URL as the *whole* remedy for the seven codes it does not translate, and `apps/cli/src/i18n.rs` justifies leaving those untranslated on the grounds that "the page behind that URL is always current in a way a hand-written translation is not". Thirty-three such URLs existed and none of them resolved. The same shape as defects 34 and 35 — a claim about work done somewhere else — and the cheapest slice of 2c to boot, since the content is generated from the registry rather than written.
 
 Two things it settled. The **mockup does not design these pages** (it specifies the five marketing sections), so they follow `packages/design-tokens` and that is now written down rather than inferred. And `apps/web` has its **first test tier**: Vitest unit tests asserting one page per code and that every `docsUrl` round-trips. Playwright and its visual baselines (ADR-0023) are still ahead and are their own task — standing up browsers in CI is not something to bolt onto a page.
 
@@ -700,7 +700,7 @@ Two of the new specs are there because a unit test cannot reach them: **every** 
 
 **This is the fourth instance of one shape**, after defects 34, 35 and 37: *a document asserting work that lives somewhere else in the pipeline*. The pattern is specific enough now to name — a cross-file claim is only as true as the last person who checked it, and none of the four was caught by a test, because in each case the thing asserted was the absence of code rather than the behaviour of code. `verify-docs` catches a path that does not exist; it cannot catch a *capability* that does not exist. That is the gap worth closing next, and it may not be closable mechanically.
 
-**The generated half is done.** Option (a) of the three considered: `crates/cli` gained a `lib.rs`, `crates/xtask` depends on `nport`, and `cargo xtask codegen` walks `Args::command()` into `schema/cli.json` — nine flags, one positional, each with its short, long, value name, help text and whether it takes a value at all. Exact rather than parsed, so it cannot disagree with `--help`; the alternatives were a hand-kept table with a test comparing it to clap (a second place to edit, forever) and parsing `--help` output (ADR-0018's mistake one layer down). `xtask` sits outside the `protocol → core → {cli, desktop}` graph — a build tool reading the tree is not a consumer of it — and `docs/conventions/rust.md` now says so, because the edge looks wrong at a glance.
+**The generated half is done.** Option (a) of the three considered: `apps/cli` gained a `lib.rs`, `crates/xtask` depends on `nport`, and `cargo xtask codegen` walks `Args::command()` into `schema/cli.json` — nine flags, one positional, each with its short, long, value name, help text and whether it takes a value at all. Exact rather than parsed, so it cannot disagree with `--help`; the alternatives were a hand-kept table with a test comparing it to clap (a second place to edit, forever) and parsing `--help` output (ADR-0018's mistake one layer down). `xtask` sits outside the `protocol → core → {cli, desktop}` graph — a build tool reading the tree is not a consumer of it — and `docs/conventions/rust.md` now says so, because the edge looks wrong at a glance.
 
 Two things only reading the built output caught, both now tests: clap has not injected `--help` and `--version` until `Command::build()` runs, so an unbuilt walk silently omits two flags the binary accepts; and before that same call `--quiet` reports itself as taking a value named `QUIET`, which would have published `--quiet QUIET`. Reading a builder mid-construction gives you the shape the author wrote rather than the shape the binary parses.
 
@@ -1886,17 +1886,17 @@ sticks at `top: 0`, and `/errors/subdomain-in-use` now ends at 1157px with its c
 1180. Three specs added and mutation-tested by restoring the old rule, which fails two of them.
 
 **181. Every release tagged eight of its ten version carriers at the old number.**
-`release.yml` staged its commit with `git add crates/cli/Cargo.toml apps/desktop/src-tauri/tauri.conf.json`
+`release.yml` staged its commit with `git add apps/cli/Cargo.toml apps/desktop/src-tauri/tauri.conf.json`
 — two paths, named when there were two carriers. Defects 156 and 163 grew the writer to nine and
 defect 180 to ten, and **that line never moved**. So on every run the writer correctly updated ten
 files and the commit captured two; the other eight were written in the runner and discarded.
 
-**A release would have shipped a workspace that cannot resolve itself.** `crates/cli` at `3.0.0` with
+**A release would have shipped a workspace that cannot resolve itself.** `apps/cli` at `3.0.0` with
 `crates/core`, `crates/protocol`, `crates/contract` and `apps/desktop/src-tauri` still at `3.0.0-dev`,
 against `[workspace.dependencies]` requirements also left at `3.0.0-dev` — a `cargo publish` that fails
 on its own tree, which is PKG-3. Verified by reading the tag rather than the workflow:
 `git show v3.0.0-test.g7f6e838:crates/core/Cargo.toml` said `3.0.0-dev` while the same tag's
-`crates/cli` said `3.0.0-test.g7f6e838`.
+`apps/cli` said `3.0.0-test.g7f6e838`.
 
 Two fixes, because the list is the wrong shape and the absence of a check is why nobody noticed.
 `git add -u` cannot drift — the runner checks out a clean tree and runs exactly one writer, so every
@@ -2326,7 +2326,7 @@ Every `docs/*.md` carries frontmatter listing the code it covers, and the defini
 globs cover"*. Two of them covered nothing:
 
 ```
-docs/ERRORS.md     crates/cli/src/i18n/**        the file is i18n.rs
+docs/ERRORS.md     apps/cli/src/i18n/**        the file is i18n.rs
 docs/PROTOCOL.md   crates/core/src/connector/**  the file is connector.rs
 ```
 
@@ -2339,7 +2339,7 @@ frontmatter named a file that had moved, it recorded: *"frontmatter is a path cl
 not check, because it only reads fenced layout blocks."* The observation was correct, no check
 followed, and the same frontmatter broke again in the very next line of the same block.
 
-`check_applies_to` is that check, sixteenth in the list. `crates/cli/src/i18n.rs` is fixed **in the
+`check_applies_to` is that check, sixteenth in the list. `apps/cli/src/i18n.rs` is fixed **in the
 generator**, since `docs/ERRORS.md` is generated (invariant 6) — the second time that file's
 frontmatter has been fixed there.
 
@@ -2358,7 +2358,7 @@ defect is. It now handles exactly the shapes these documents use and nothing els
 have been refused by production for being too old.**
 `Api::new` builds `user-agent: nport/{version}` from `env!("CARGO_PKG_VERSION")`. A macro is evaluated
 **in the crate it is written in**, so that number is `crates/core`'s, not the CLI's. `next-version.mjs`
-wrote `crates/cli`, `apps/desktop/src-tauri` and `tauri.conf.json`. It did not write `crates/core`.
+wrote `apps/cli`, `apps/desktop/src-tauri` and `tauri.conf.json`. It did not write `crates/core`.
 
 **Demonstrated rather than argued.** Bumping only what the release script writes, then watching the
 bytes against a local listener:
@@ -2596,7 +2596,7 @@ first clause again: four of them fail.
 **156. The sidebar rendered *Version 0.0.0*, and the fix that was supposed to prevent that only runs
 at release time.**
 ADR-0060 built `scripts/next-version.mjs` and recorded, as a consequence, that
-`crates/cli/Cargo.toml` and `apps/desktop/src-tauri/tauri.conf.json` *"disagreed until now — one
+`apps/cli/Cargo.toml` and `apps/desktop/src-tauri/tauri.conf.json` *"disagreed until now — one
 computation writes both"*. Both statements were true about the script and false about the tree: the
 script writes them, and nothing had run it, so the CLI still said `3.0.0-dev` and Tauri still said
 `0.0.0` a day later.
@@ -3202,7 +3202,7 @@ was the thing making a false claim, by passing.
 `LOCAL_PORT_CLOSED`'s action reads *"Start the local server first. Checked **before** provisioning, so
 no tunnel is wasted."* That sentence is in `packages/contract`, which is the shared authority for
 every client, and it renders on the public `/errors/local-port-closed` page. The probe implementing
-it was a private `async fn probe` in `crates/cli/src/main.rs`.
+it was a private `async fn probe` in `apps/cli/src/main.rs`.
 
 `apps/desktop`'s `start_tunnel` called `Tunnel::start` with no probe at all. So starting a tunnel
 from the GUI to a port with nothing behind it did exactly what the text promises cannot happen: it
@@ -3421,7 +3421,7 @@ other.
 
 **126. The 33 error pages had no navbar and no footer.**
 `/errors/<slug>` is the page every error message in the product points at — and for the seven codes
-`crates/cli` does not translate, that URL *is* the entire remedy the user is offered. It rendered a
+`apps/cli` does not translate, that URL *is* the entire remedy the user is offered. It rendered a
 bare `<main>`: one link back to the index, and no way to the docs, the home page or anything else.
 The index was worse, with no way onward at all.
 
@@ -4030,7 +4030,7 @@ tests are asserted against `vi` and `es` for the same reason.
 pinned in the test, because the fix is "ask `Intl` in this language" and the tempting wrong fix is
 "insert the separator ourselves".
 
-**`crates/cli` cannot drift this way and was checked rather than assumed.** It formats a fixed
+**`apps/cli` cannot drift this way and was checked rather than assumed.** It formats a fixed
 `{:02}:{:02} UTC` and has no locale layer at all, so its language selection reaches every word it
 prints by construction. The exposure is specific to a surface with `Intl` under it.
 
@@ -4624,7 +4624,7 @@ have changed and both would have stayed green. Not a live bug: read against each
 
 **Recorded because the near-miss is the finding.** This is defect 73's shape — a cross-surface
 contract with no enforcement — caught one step earlier, while both halves still matched. The fix is
-21 hand-authored cases in `crates/cli/tests/fixtures/lang-tags.json` that both suites read.
+21 hand-authored cases in `apps/cli/tests/fixtures/lang-tags.json` that both suites read.
 
 **The first attempt at the fix was worse than the problem.** UI-23 as filed said "a fixture
 `cargo xtask` emits", which would have taken its expectations from the code under test and certified
@@ -5423,7 +5423,7 @@ lives somewhere else in the pipeline. What is new is that this one was found *me
 time rather than an answer, and the answer turned out to be that `tauri-specta` has no stable Tauri v2
 release — every v2 version is a release candidate, from `2.0.0-rc.20` in 2024 to `2.0.0-rc.25` in May
 2026 — and that its derives would land in `crates/contract`, which is generated, and `crates/core`,
-which `crates/cli` shares. Six references withdrawn, and `src/ipc/commands.test.ts` now fails if Rust
+which `apps/cli` shares. Six references withdrawn, and `src/ipc/commands.test.ts` now fails if Rust
 and TypeScript name different commands, which is the half of a generator that was actually load-bearing
 here.
 

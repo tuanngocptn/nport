@@ -15,7 +15,7 @@ use clap::Parser;
 
 // **No doc comment here, and that is deliberate** (defect 161). Bare `about` below takes
 // `CARGO_PKG_DESCRIPTION`, so what `--help` prints — and what `cargo xtask codegen` copies into
-// `schema/cli.json` — is `crates/cli/Cargo.toml`'s `description`, never this. A doc comment was here
+// `schema/cli.json` — is `apps/cli/Cargo.toml`'s `description`, never this. A doc comment was here
 // saying something *different* from the shipped line, read by nobody and edited by whoever thought
 // they were changing the help text. One description, in the file that publishes it to npm and
 // crates.io as well.

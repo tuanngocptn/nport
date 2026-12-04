@@ -19,7 +19,7 @@ pub enum Phrase {
     },
 }
 
-/// A language NPort speaks. The same three as `crates/cli`, because the Language control writes the
+/// A language NPort speaks. The same three as `apps/cli`, because the Language control writes the
 /// config file the CLI reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Lang {

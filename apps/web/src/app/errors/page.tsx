@@ -38,7 +38,7 @@ export default function ErrorsIndexPage() {
   return (
     <>
       {/* **The site's chrome, which these pages had none of** (defect 126). This is the page every
-          error message in the product links to — for the seven codes `crates/cli` does not translate,
+          error message in the product links to — for the seven codes `apps/cli` does not translate,
           this URL *is* the whole remedy. The index had no way onward at all. `docs/mockup` designs neither this surface nor `/docs`,
           so the authority is what the site already does with an undesigned page: `/docs` composes
           these two, and these routes were simply never given them. */}

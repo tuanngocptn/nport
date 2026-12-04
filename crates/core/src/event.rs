@@ -2,7 +2,7 @@
 //!
 //! Invariant 5: this crate is headless. No `println!`, no `eprintln!`, no progress bars, no
 //! `process::exit`. Everything a user could possibly want to know leaves through this enum, and
-//! `crates/cli` and `apps/desktop` decide what to do with it.
+//! `apps/cli` and `apps/desktop` decide what to do with it.
 //!
 //! The reason is concrete rather than stylistic. A stray `println!` here corrupts the desktop app's
 //! IPC channel, and a `process::exit` from a library makes the GUI vanish with no dialog. v2 built
@@ -12,13 +12,13 @@
 //! ## Events carry codes, never prose
 //!
 //! Every failure variant carries an [`ErrorCode`] from the frozen registry, not a message. Only
-//! `crates/cli` knows the user's language, so only `crates/cli` may turn a code into words
+//! `apps/cli` knows the user's language, so only `apps/cli` may turn a code into words
 //! (`crates/CLAUDE.md` rule 3). A variant that carried a `String` for display would put English in
 //! the wrong crate and be untranslatable by construction.
 //!
 //! ## Adding a variant
 //!
-//! Add it here, render it in `crates/cli`, and forward it in `apps/desktop`. All three, or it goes
+//! Add it here, render it in `apps/cli`, and forward it in `apps/desktop`. All three, or it goes
 //! nowhere — both consumers silently drop what they do not match: the CLI renders nothing, and the
 //! desktop's `UiEvent::from_core` returns `None`.
 
@@ -119,13 +119,13 @@ mod tests {
 
     /// Fails to **compile** when a variant is added, which is the only place that can happen.
     ///
-    /// `TunnelEvent` is `#[non_exhaustive]`, so `crates/cli` and `apps/desktop` must carry a wildcard
+    /// `TunnelEvent` is `#[non_exhaustive]`, so `apps/cli` and `apps/desktop` must carry a wildcard
     /// arm and the compiler cannot tell them a new variant exists — the CLI's is `_ => Vec::new()`, so
     /// an unhandled variant renders as nothing at all. `crates/CLAUDE.md` states the rule ("all three,
     /// or it goes nowhere") and prose is all that enforced it. Inside the defining crate the attribute
     /// does not apply, so this match is exhaustive for real.
     ///
-    /// When this stops compiling: add the variant here, render it in `crates/cli/src/render.rs`, add it
+    /// When this stops compiling: add the variant here, render it in `apps/cli/src/render.rs`, add it
     /// to that file's `renders_something_for_every_variant` list, and forward it in any other consumer
     /// (the old desktop app had one; the rebuilt frontend will too).
     #[test]

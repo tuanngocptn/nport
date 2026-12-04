@@ -36,7 +36,7 @@ use crate::supervisor::{Action, CONNECTIONS, Supervisor};
 ///
 /// **The CLI should pass something shorter**, and §12 says so explicitly: a developer pressing Ctrl+C
 /// expects a prompt exit, not half a minute of apparent hang. This constant matches upstream so the
-/// library default is unsurprising; choosing the user-facing number is `crates/cli`'s job, which is
+/// library default is unsurprising; choosing the user-facing number is `apps/cli`'s job, which is
 /// why §12 also says core must make this a config value rather than a constant.
 pub const DEFAULT_SHUTDOWN_GRACE: Duration = Duration::from_secs(30);
 
@@ -67,7 +67,7 @@ pub struct TunnelConfig {
     ///
     /// **This crate does not resolve a home directory**, deliberately: reading `HOME` from a library
     /// is how a test writes to a developer's real `~/.nport`, which is what the first draft of the
-    /// failover tests did. `crates/cli` owns the environment and passes a path in.
+    /// failover tests did. `apps/cli` owns the environment and passes a path in.
     pub nodes_cache: Option<std::path::PathBuf>,
     /// A node id to pin, from `--node`. Ignored unless [`Self::registry`] is set.
     ///

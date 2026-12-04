@@ -4,7 +4,7 @@
 //! (D18 in `docs/DESKTOP_PORT.md`): a code tells a support thread what happened and tells a user
 //! nothing. So the window says this sentence and keeps the code beneath it, small, for the report.
 //!
-//! **Written for the window, not copied from `crates/cli`.** The CLI's sentences name flags (`omit
+//! **Written for the window, not copied from `apps/cli`.** The CLI's sentences name flags (`omit
 //! -s`) and its files; these name screens and buttons. Every code gets one, server-side ones too —
 //! the desktop has no `UNTRANSLATED` list, because whatever reaches this window reaches a person.
 

@@ -105,7 +105,7 @@ jobs:
 
   # **"Rust CLI" is the name; the scope is the whole workspace.** `cargo clippy --all-targets` and
   # `cargo test` here cover every crate in `crates/*`,
-  # so a failure in this job is not necessarily in `crates/cli`. The name says CLI because that is the
+  # so a failure in this job is not necessarily in `apps/cli`. The name says CLI because that is the
   # artefact these three legs exist to keep portable, and because `Rust (windows-latest)` beside
   # `Desktop app (windows-latest)` reads as though only one of them is about a platform.
   rust-cli:

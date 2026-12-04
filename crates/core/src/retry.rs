@@ -68,7 +68,7 @@ pub fn classify(error: &RpcError) -> Disposition {
 
 /// The error code a user should see when a connection gives up.
 ///
-/// Codes, not prose — only `crates/cli` knows the user's language.
+/// Codes, not prose — only `apps/cli` knows the user's language.
 #[must_use]
 pub fn code_for(error: &RpcError) -> ErrorCode {
     match error {

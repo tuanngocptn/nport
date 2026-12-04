@@ -19,7 +19,7 @@
  *
  * No network, so no tunnel is provisioned and none of `TunnelEvent`'s rendering appears — the
  * connection, retry and shutdown lines live behind a real edge. `pnpm smoke` is where those are
- * exercised, and `crates/cli`'s own `renders_something_for_every_variant` is what stops a variant from
+ * exercised, and `apps/cli`'s own `renders_something_for_every_variant` is what stops a variant from
  * rendering as nothing. What is here is every path a user reaches *before* anything is attempted.
  *
  * ## Reading it

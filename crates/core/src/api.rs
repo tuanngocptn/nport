@@ -77,7 +77,7 @@ pub enum ApiError {
 }
 
 impl ApiError {
-    /// The code a user should see. Codes, never prose — only `crates/cli` knows the language.
+    /// The code a user should see. Codes, never prose — only `apps/cli` knows the language.
     #[must_use]
     pub fn code(&self) -> ErrorCode {
         match self {

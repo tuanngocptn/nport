@@ -101,7 +101,7 @@ pub struct Exchange {
     pub status: Option<u16>,
     pub response_headers: Vec<(String, String)>,
     pub response_body: BodyPreview,
-    /// Set when the exchange did not complete. Never prose — only `crates/cli` and the desktop app
+    /// Set when the exchange did not complete. Never prose — only `apps/cli` and the desktop app
     /// know the user's language.
     pub failure: Option<Failure>,
 }

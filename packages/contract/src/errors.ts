@@ -19,7 +19,7 @@ export type ErrorOrigin = "server" | "client"
 export interface ErrorDefinition {
   /**
    * `server` errors cross the network and carry an HTTP status. `client` errors are raised
-   * locally by `crates/cli` and `crates/core` and never do — they share the registry so that
+   * locally by `apps/cli` and `crates/core` and never do — they share the registry so that
    * every failure a user can see has a stable code, a translation key, and a docs anchor.
    */
   readonly origin: ErrorOrigin
@@ -32,7 +32,7 @@ export interface ErrorDefinition {
    * either hammers a permanent failure or gives up on a transient one.
    */
   readonly retryable: boolean
-  /** Default English message. Translated in `crates/cli`; never assembled from fragments. */
+  /** Default English message. Translated in `apps/cli`; never assembled from fragments. */
   readonly message: string
   /** One line on what went wrong, for the generated docs. */
   readonly cause: string

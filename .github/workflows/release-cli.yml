@@ -2,7 +2,7 @@ name: Release CLI
 
 # Builds the `nport` CLI for six targets, publishes a GitHub Release, then updates the Homebrew tap,
 # winget and the apt repository (ADR-0086). Triggered by pushing `cli-v<version>`, where <version> is
-# what `crates/cli/Cargo.toml` already says. `docs/RELEASE.md` § CLI release has the checklist.
+# what `apps/cli/Cargo.toml` already says. `docs/RELEASE.md` § CLI release has the checklist.
 #
 # A pre-release version (`3.1.0-rc.1`) stops at the GitHub Release: the three package managers only
 # ever see a version meant for everyone.
@@ -34,9 +34,9 @@ jobs:
           persist-credentials: false
       - id: version
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"/\1/p' crates/cli/Cargo.toml | head -1)
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' apps/cli/Cargo.toml | head -1)
           if [ "cli-v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::tag $GITHUB_REF_NAME does not match crates/cli/Cargo.toml ($version)"
+            echo "::error::tag $GITHUB_REF_NAME does not match apps/cli/Cargo.toml ($version)"
             exit 1
           fi
           case $version in

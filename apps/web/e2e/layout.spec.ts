@@ -323,7 +323,7 @@ test("a short page does not scroll past its own content", async ({ page }) => {
  * The 33 error pages and their index carry the site's chrome (defect 126).
  *
  * This is the surface every error message in the product points at — for the seven codes
- * `crates/cli` does not translate, the URL *is* the whole remedy — and it had no navbar and no
+ * `apps/cli` does not translate, the URL *is* the whole remedy — and it had no navbar and no
  * footer, so the only way onward was back to the index. `docs/mockup` designs neither this surface
  * nor `/docs`; the authority is what the site already does with an undesigned page, and `/docs`
  * composes both.

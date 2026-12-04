@@ -151,7 +151,7 @@ jobs:
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           # **`-u`, not a list of paths** (defect 181). This named two files while the writer owns ten,
           # so eight carriers were written in the runner and thrown away on every run — a release
-          # would have tagged `crates/cli` at `3.0.0` and `crates/core` at `3.0.0-dev`, which is a
+          # would have tagged `apps/cli` at `3.0.0` and `crates/core` at `3.0.0-dev`, which is a
           # `cargo publish` that cannot resolve its own workspace. The list was right when it was
           # written and silently wrong from the commit that added the third carrier.
           #

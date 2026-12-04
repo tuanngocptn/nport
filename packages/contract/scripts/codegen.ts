@@ -226,7 +226,7 @@ function errorsMarkdown(): string {
 applies_to:
   - packages/contract/src/errors.ts
   - packages/worker-kit/src/errors.ts
-  - crates/cli/src/i18n.rs
+  - apps/cli/src/i18n.rs
 ---
 
 <!-- ${BANNER} -->
@@ -273,7 +273,7 @@ ${serverRows}
 
 ## Client errors
 
-${client.length} codes. Raised locally by \`crates/cli\` and \`crates/core\`. They never cross the network, but they share the registry so every failure the user can see has a stable code, a translation key, and a docs anchor.
+${client.length} codes. Raised locally by \`apps/cli\` and \`crates/core\`. They never cross the network, but they share the registry so every failure the user can see has a stable code, a translation key, and a docs anchor.
 
 | Code | Retry | \`details\` | Cause | What the user should do |
 | --- | --- | --- | --- | --- |
@@ -285,7 +285,7 @@ ${clientRows}
 
 1. Add it to \`packages/contract/src/errors.ts\` with its origin, status, retryability, default English message, cause, and action.
 2. \`pnpm codegen\` — regenerates this file, \`crates/contract\`, and the website's error pages.
-3. Add translations for \`vi\` and \`es\` in \`crates/cli\`.
+3. Add translations for \`vi\` and \`es\` in \`apps/cli\`.
 4. A test asserting the code round-trips already exists and covers the new entry automatically.
 
 Do not add an error whose only difference from an existing one is wording. A code is a contract clients branch on; a message is not.

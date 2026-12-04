@@ -1,10 +1,10 @@
 //! `~/.nport/config.toml`: what is in it, and where it lives.
 //!
 //! **The format, not the file.** Reading and writing bytes stays with whoever owns the environment —
-//! `crates/cli` for the terminal, `apps/desktop` for the window. What lives here is the shape both
+//! `apps/cli` for the terminal, `apps/desktop` for the window. What lives here is the shape both
 //! agree on, so that a field added for one is a field the other already understands (ADR-0051).
 //!
-//! Before this, the schema was `crates/cli`'s alone. The desktop app cannot depend on the CLI —
+//! Before this, the schema was `apps/cli`'s alone. The desktop app cannot depend on the CLI —
 //! they are siblings under `core` in the layering graph — so a Settings screen that wrote this file
 //! would have had to restate every field, and the first divergence would have been a user's config
 //! silently losing a value depending on which of the two last wrote it.

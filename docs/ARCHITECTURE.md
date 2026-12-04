@@ -110,7 +110,7 @@ a node** — see the trust note in §1 and § Deferred in `docs/ROADMAP.md`.
 | --- | --- | --- |
 | `crates/protocol` | Connector wire protocol: edge discovery, QUIC/HTTP2 transport, capnp registration, per-stream framing | Cloudflare edge |
 | `crates/core` | `TunnelManager`: provision → connect → proxy → teardown. Connection pool, reconnect, local proxy, event stream, optional inspector. **Headless.** | `crates/protocol`, `crates/contract`, a node's public hostname, localhost |
-| `crates/cli` | Argument parsing, terminal rendering, config file, i18n, signal handling | `crates/core` |
+| `apps/cli` | Argument parsing, terminal rendering, config file, i18n, signal handling | `crates/core` |
 | `apps/gateway` | **The front door.** Owns the deployment's one route. Client gate, rate limit, request id, source identity, `/v1/health`, the `/` redirect — then dispatch by path prefix. Holds no Cloudflare credential and no storage | `NODE` and `REGISTRY` service bindings |
 | `apps/node` | **A node.** Control plane: validate, claim, provision, heartbeat, reap. One Cloudflare account, one zone. No route | Cloudflare API, its own Durable Objects, its own `PUBLIC_URL`, the registry |
 | `apps/registry` | **The directory.** Accepts node registrations, ages what it lists, answers `GET /v1/nodes`. Holds no credentials, provisions nothing, and fetches no node (ADR-0031, ADR-0049). No route | a DNS-over-HTTPS resolver |

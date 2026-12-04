@@ -253,7 +253,7 @@ fn emit_error_code(out: &mut String, registry: &Value) -> Result<(), String> {
     writeln!(out, "    ///").unwrap();
     writeln!(
         out,
-        "    /// Not advisory — `crates/cli` branches on it, so a wrong value either hammers a"
+        "    /// Not advisory — `apps/cli` branches on it, so a wrong value either hammers a"
     )
     .unwrap();
     writeln!(

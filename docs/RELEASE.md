@@ -4,11 +4,11 @@ Two artifacts, two tag namespaces, **one number**. That is not self-evident, so 
 
 | Artifact | Version | Tag | Trigger |
 | --- | --- | --- | --- |
-| CLI (`nport`) | `3.x.y` from `crates/cli/Cargo.toml` | `cli-v3.x.y` | tag push |
-| API | `3.x.y` from `crates/cli/Cargo.toml` | `v3.x.y` | the `Release` workflow |
+| CLI (`nport`) | `3.x.y` from `apps/cli/Cargo.toml` | `cli-v3.x.y` | tag push |
+| API | `3.x.y` from `apps/cli/Cargo.toml` | `v3.x.y` | the `Release` workflow |
 | Desktop app | `3.x.y` from `apps/desktop/Cargo.toml` | `desktop-v3.x.y` | `pnpm desktop:release` on the release Mac |
 
-**Eleven places carry that number and `scripts/next-version.mjs` writes all eleven**: the `[package] version` of `crates/cli`, `crates/core`, `crates/protocol`, `crates/contract`, `crates/ui` and `apps/desktop`; the four internal requirements in the root `Cargo.toml`'s `[workspace.dependencies]`, which pin `version` as well as `path` because `deny.toml` refuses a wildcard; and `NODE_VERSION` in `apps/node/wrangler.jsonc`. `crates/xtask` stays `0.0.0` — a build tool, never published — and so does every `package.json`, all private members.
+**Eleven places carry that number and `scripts/next-version.mjs` writes all eleven**: the `[package] version` of `apps/cli`, `crates/core`, `crates/protocol`, `crates/contract`, `crates/ui` and `apps/desktop`; the four internal requirements in the root `Cargo.toml`'s `[workspace.dependencies]`, which pin `version` as well as `path` because `deny.toml` refuses a wildcard; and `NODE_VERSION` in `apps/node/wrangler.jsonc`. `crates/xtask` stays `0.0.0` — a build tool, never published — and so does every `package.json`, all private members.
 
 **The list has been wrong twice, and the second one mattered.** ADR-0060 named two; defect 156 found a third; defect 163 found that the set is really the whole workspace, and that the one nobody wrote — `crates/core` — is **the number that goes on the wire**. `Api::new` builds the User-Agent from `env!("CARGO_PKG_VERSION")`, and a macro is evaluated in the crate it is written in, so what every server sees is `crates/core`'s version rather than the CLI's. `--selftest` prints all eleven and fails when they disagree; `crates/core`'s own tests assert the header carries its version and that the workspace requirements match it.
 
@@ -28,12 +28,12 @@ The CLI version is the one users mean by "NPort version". npm `nport`, the eight
 - [ ] `protocol-canary.yml` green for the last 24 h *(Phase 3; the workflow does not exist yet)*
 - [ ] `CHANGELOG.md` regenerated and read for accuracy
 - [ ] `docs/PROTOCOL.md` "last verified" date refreshed if the protocol changed
-- [ ] version bumped in `crates/cli/Cargo.toml`, `Cargo.lock` updated
+- [ ] version bumped in `apps/cli/Cargo.toml`, `Cargo.lock` updated
 - [ ] `MIN_CLIENT_VERSION` considered — raising it breaks old clients deliberately, so it needs its own note
 
 ### Run
 
-Push `cli-v3.x.y`, where `3.x.y` is what `crates/cli/Cargo.toml` already says. `release-cli.yml`
+Push `cli-v3.x.y`, where `3.x.y` is what `apps/cli/Cargo.toml` already says. `release-cli.yml`
 (ADR-0086) then:
 
 1. Refuses a tag that disagrees with the manifest, or a `-dev` version.

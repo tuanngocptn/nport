@@ -23,7 +23,7 @@ The strategy spans two languages, three runtimes (Node, `workerd`, native), and 
 | Snapshot (Rust) | `crates/protocol/src`, inline | `cargo test` + `insta` | ms | every commit |
 | Property (Rust) | `crates/protocol/src/connect.rs` | `proptest` | ~s | every commit |
 | **Golden fixtures** | `crates/protocol/tests/fixtures` | `cargo test` | ms | every commit |
-| **Shared corpora** | `packages/contract/fixtures`, `crates/cli/tests/fixtures`, `crates/core/tests/fixtures` | `cargo test` + Vitest, both sides | ms | every commit |
+| **Shared corpora** | `packages/contract/fixtures`, `apps/cli/tests/fixtures`, `crates/core/tests/fixtures` | `cargo test` + Vitest, both sides | ms | every commit |
 | Desktop (whole app) | `crates/ui/tests/it` | `cargo test` + `egui_kittest`, driven through the AccessKit tree on the `Fake` backend | ~s | every commit |
 | Desktop (e2e) | `crates/ui/tests/e2e.rs`, `scripts/desktop-e2e.mjs` | `pnpm desktop:e2e`: the real app against deployed staging (`scripts/desktop-e2e.mjs` names the default and the override), a visitor through a real tunnel | ~1 min | on demand, claims a lease |
 | Desktop (staging) | `crates/ui/tests/staging.rs` | `cargo test -p nport-ui --test staging -- --ignored`: a real lease on `api.nport.online`, three 20-request bursts polled the instant `Started` arrives; every request must be a 200 and the inspector must count each (a 522 is defect 205 come back) | ~20 s | on demand, claims a lease |
@@ -167,7 +167,7 @@ not definable and why:
 | Rule | Corpus | Read by |
 | --- | --- | --- |
 | Subdomain normalization | `packages/contract/fixtures/subdomains.json` | `packages/contract/src/subdomain.test.ts`, `crates/contract/src/subdomain.rs` |
-| Language-tag parsing | `crates/cli/tests/fixtures/lang-tags.json` | `crates/cli`'s `Lang::parse` |
+| Language-tag parsing | `apps/cli/tests/fixtures/lang-tags.json` | `apps/cli`'s `Lang::parse` |
 | Backend-address parsing | `crates/core/tests/fixtures/backends.json` | `crates/core`'s `Backend::parse` |
 
 The corpus lives beside whichever side is the authority, and **is hand-authored, never generated from either implementation** — a corpus produced by one of them agrees with it by construction, which is trap 1 in `.claude/skills/testing-policy/SKILL.md`.

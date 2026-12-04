@@ -86,7 +86,7 @@ const SCANNED = [
   "apps/gateway/src",
   "apps/node/src",
   "apps/registry/src",
-  "crates/cli/src",
+  "apps/cli/src",
   "crates/core/src",
   "crates/protocol/src",
   "crates/contract/src",

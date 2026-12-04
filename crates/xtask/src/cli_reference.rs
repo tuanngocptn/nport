@@ -1,7 +1,7 @@
 //! Generates `schema/cli.json` from the CLI's own clap definition.
 //!
 //! ```text
-//! crates/cli/src/args.rs  →  Args::command()  →  schema/cli.json
+//! apps/cli/src/args.rs  →  Args::command()  →  schema/cli.json
 //! ```
 //!
 //! **Read from clap, not from prose.** Three `CLAUDE.md` files claimed this file existed long before it
@@ -16,7 +16,7 @@
 //! costs a second place to edit forever, to avoid a dependency edge that turned out to be cheap.
 //!
 //! What this deliberately does **not** capture: the help text's *wording* per language. `--help` is
-//! English from the derive, and `crates/cli/src/i18n.rs` translates the runtime messages rather than the
+//! English from the derive, and `apps/cli/src/i18n.rs` translates the runtime messages rather than the
 //! flag reference. If the reference is ever localised, the strings belong in `i18n.rs` and this file
 //! stays the structure.
 
@@ -77,14 +77,14 @@ pub fn document() -> Value {
     let mut document = Map::new();
     document.insert(
         "$generated".to_owned(),
-        json!("by `cargo xtask codegen` from crates/cli/src/args.rs — do not edit"),
+        json!("by `cargo xtask codegen` from apps/cli/src/args.rs — do not edit"),
     );
     document.insert("name".to_owned(), json!(command.get_name()));
     document.insert(
         "about".to_owned(),
         json!(command.get_about().map(ToString::to_string)),
     );
-    // Deliberately no version field. `crates/cli/Cargo.toml` owns the version, `apps/web` may not
+    // Deliberately no version field. `apps/cli/Cargo.toml` owns the version, `apps/web` may not
     // hardcode one (its rule 8), and a number baked in here would be a third copy going stale between
     // releases. The reference describes the *shape* of the interface, which is what does not move.
     document.insert("positionals".to_owned(), json!(positionals));

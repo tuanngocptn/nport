@@ -14,7 +14,7 @@ import { pageMetadata } from "../../../lib/seo"
  *
  * **This is the other end of a promise the product has been making since Phase 2a.** Every error
  * envelope the API returns carries `docsUrl: https://nport.link/errors/<slug>`, and for the seven codes
- * `crates/cli` does not translate, that URL *is* the entire remedy the user is offered — `render.rs`
+ * `apps/cli` does not translate, that URL *is* the entire remedy the user is offered — `render.rs`
  * prints `[CODE] — see: <url>` and nothing else. Thirty-three such URLs existed and none of them
  * resolved.
  *
@@ -83,7 +83,7 @@ export default async function ErrorCodePage({ params }: PageProps) {
   return (
     <>
       {/* **The site's chrome, which these pages had none of** (defect 126). This is the page every
-          error message in the product links to — for the seven codes `crates/cli` does not translate,
+          error message in the product links to — for the seven codes `apps/cli` does not translate,
           this URL *is* the whole remedy — and it offered one way onward, back to the index, and no way
           to the docs or the home page at all. `docs/mockup` designs neither this surface nor `/docs`,
           so the authority is what the site already does with an undesigned page: `/docs` composes

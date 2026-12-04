@@ -211,7 +211,7 @@ pub fn may_try_another_node(error: &ApiError) -> bool {
 /// Where the cached node list lives, given a home directory.
 ///
 /// Beside `config.toml` in `~/.nport`. **This crate never resolves the home directory itself** — the
-/// caller passes one, and `crates/cli` is what reads `NPORT_HOME`/`HOME`. A library reaching into the
+/// caller passes one, and `apps/cli` is what reads `NPORT_HOME`/`HOME`. A library reaching into the
 /// environment is how a test ends up writing to a developer's real cache, which is exactly what the
 /// first draft of `tunnel.rs`'s failover tests did.
 #[must_use]

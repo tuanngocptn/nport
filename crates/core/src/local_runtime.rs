@@ -12,7 +12,7 @@
 //!
 //! So the non-`Send` region gets a thread of its own. Jobs arrive over a channel, results leave over
 //! one, and **only `Send` data crosses** — which is why `TunnelManager` can use ordinary
-//! `tokio::spawn` everywhere else, and why neither `crates/cli` nor `apps/desktop` ever learns that a
+//! `tokio::spawn` everywhere else, and why neither `apps/cli` nor `apps/desktop` ever learns that a
 //! `!Send` type exists in the dependency tree.
 //!
 //! ## What this costs

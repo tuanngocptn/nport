@@ -4,7 +4,7 @@ import { CLI, type CliArgument, flagsOursFirst, usage } from "../lib/cli-referen
  * The flag reference, from `schema/cli.json`.
  *
  * A component rather than a table typed into the MDX, because the data is generated (defect 38) and the
- * page's job is to render whatever `crates/cli` currently accepts. Adding a flag to `args.rs` and running
+ * page's job is to render whatever `apps/cli` currently accepts. Adding a flag to `args.rs` and running
  * `cargo xtask codegen` changes this page with no edit here.
  */
 export function CliTable() {

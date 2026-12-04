@@ -62,7 +62,7 @@ pnpm wrangler secret put <NAME>       # runtime secrets, never via CI
 
 **Add an endpoint** — `packages/contract` (schema + route) → `pnpm codegen` → `src/routes/` → test in `test/` → `docs/API.md` if the lifecycle changes.
 
-**Add an error code** — `packages/contract/src/errors.ts` → `pnpm codegen` → translate it in `crates/cli/src/i18n.rs`, or add it to that file's `UNTRANSLATED` test list with the reason a user cannot act on it; a test enforces one or the other. Nothing to change here: the status travels with the code through `@nport/worker-kit`.
+**Add an error code** — `packages/contract/src/errors.ts` → `pnpm codegen` → translate it in `apps/cli/src/i18n.rs`, or add it to that file's `UNTRANSLATED` test list with the reason a user cannot act on it; a test enforces one or the other. Nothing to change here: the status travels with the code through `@nport/worker-kit`.
 
 **Change the provisioning saga** — `docs/ARCHITECTURE.md` §3a first, then `src/do/subdomain-lease.ts`. Every new step needs a journal entry, a compensation, and an integration test that kills the isolate mid-saga.
 

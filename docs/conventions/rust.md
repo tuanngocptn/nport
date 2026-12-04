@@ -48,7 +48,7 @@ partly so the question is never answered by a one-liner again.
 
 ## Errors
 
-`thiserror` in libraries, `anyhow` only in `crates/cli`'s `main`. A library that returns `anyhow::Error` has thrown away its callers' ability to branch.
+`thiserror` in libraries, `anyhow` only in `apps/cli`'s `main`. A library that returns `anyhow::Error` has thrown away its callers' ability to branch.
 
 ```rust
 #[derive(Debug, thiserror::Error)]
@@ -60,7 +60,7 @@ pub enum EdgeError {
 }
 ```
 
-Every error that can reach a user maps to a code in `docs/ERRORS.md`. Do not format messages for humans inside a library — that is `crates/cli`'s job, and it is the only place that knows the user's language.
+Every error that can reach a user maps to a code in `docs/ERRORS.md`. Do not format messages for humans inside a library — that is `apps/cli`'s job, and it is the only place that knows the user's language.
 
 Never `unwrap()` or `expect()` on anything that can fail at runtime. In tests, freely.
 
@@ -95,9 +95,9 @@ protocol → core → cli
 contract → core
 ```
 
-One-directional. **`crates/core` must never depend on `crates/cli`** — this is the most likely architectural regression in the repo.
+One-directional. **`crates/core` must never depend on `apps/cli`** — this is the most likely architectural regression in the repo.
 
-`crates/xtask` sits outside that graph and depends on `nport` on purpose: it generates `schema/cli.json` by walking `Args::command()`, which needs the type, which is why `crates/cli` has a `lib.rs` at all. A build tool reading the tree is not a consumer of it, and the direction that would matter is still `core → cli`. `core` is headless: no `println!`, no `eprintln!`, no `process::exit`, no TTY detection, no `dialoguer`. It emits `TunnelEvent`s; the CLI and the desktop app render them however they like.
+`crates/xtask` sits outside that graph and depends on `nport` on purpose: it generates `schema/cli.json` by walking `Args::command()`, which needs the type, which is why `apps/cli` has a `lib.rs` at all. A build tool reading the tree is not a consumer of it, and the direction that would matter is still `core → cli`. `core` is headless: no `println!`, no `eprintln!`, no `process::exit`, no TTY detection, no `dialoguer`. It emits `TunnelEvent`s; the CLI and the desktop app render them however they like.
 
 If you find yourself wanting to print from `core`, add an event variant instead.
 

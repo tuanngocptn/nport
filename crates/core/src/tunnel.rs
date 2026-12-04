@@ -4,7 +4,7 @@
 //! [`crate::connector`] makes them real; this module is what turns those into *a tunnel* — a lease
 //! claimed from the control plane, kept alive by heartbeats, and released when it ends.
 //!
-//! It is the layer `crates/cli` and `apps/desktop` actually use. Both get the same three things: a
+//! It is the layer `apps/cli` and `apps/desktop` actually use. Both get the same three things: a
 //! URL, an event stream, and a way to stop.
 //!
 //! ## Provisioning is not an event
@@ -115,14 +115,14 @@ const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 /// A TCP connect, not a bind: binding would report "free" for exactly the port that *is* serving,
 /// which is backwards. `crates/CLAUDE.md`, CLI rule 6.
 ///
-/// **This lived in `crates/cli` and the contract described it as the product's** (defect 135).
+/// **This lived in `apps/cli` and the contract described it as the product's** (defect 135).
 /// `LOCAL_PORT_CLOSED`'s action says the check happens "before provisioning, so no tunnel is
 /// wasted" — a sentence on a public error page, shared by every client, and true of exactly one of
 /// them. `apps/desktop` called [`Tunnel::start`] with no probe at all, so starting a tunnel to a
 /// port with nothing behind it claimed a lease, burned one of the user's three slots and a DNS
 /// record for the lease duration, and handed back a URL that answers 502.
 ///
-/// Moving it here makes the promise true for both callers from one implementation. `crates/cli`
+/// Moving it here makes the promise true for both callers from one implementation. `apps/cli`
 /// still calls this itself, before discovery, because it can put the underlying I/O error in the
 /// message — but it is the same function, so the two cannot disagree about what "closed" means.
 ///

@@ -7,7 +7,7 @@ import reference from "../../../../schema/cli.json" with { type: "json" }
 /**
  * The CLI flag reference, typed.
  *
- * **Read from `schema/cli.json`, which `cargo xtask codegen` generates from `crates/cli`'s clap
+ * **Read from `schema/cli.json`, which `cargo xtask codegen` generates from `apps/cli`'s clap
  * definition.** That is the whole point of the file existing: three `CLAUDE.md` files claimed the site
  * carried a generated flag reference for weeks before anything generated one (defect 38), and the fix has
  * to be a data flow rather than a page someone keeps in step with `--help`.
