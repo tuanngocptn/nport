@@ -186,7 +186,7 @@ Checklist:
 
 CI runs Biome, `tsc`, Vitest, `cargo fmt --check`, `clippy -D warnings`, `cargo test`, `cargo deny`, and the codegen drift gate — on **all three** platforms, every push and every pull request.
 
-**It runs in another repository, and a push here starts nothing locally.** Since ADR-0057 the jobs live in the public `ppap`, which has unmetered Actions minutes; a push dispatches it, ppap checks this tree out read-only, and the verdict comes back as commit statuses named `ppap / …`. `ppap / summary` is the aggregate. Watch <the ppap repository's Actions tab>, or read the statuses on your commit — the Actions tab here will look empty, and that is expected rather than a failure. `docs/CI.md` is the map. The trade is that ppap's logs are public: a failing job prints source spans from this tree into a world-readable log, so know that before pushing a debug commit.
+It runs in this repository's Actions tab, on GitHub-hosted runners, for every push to `main` and every pull request — forks included, with no secret in reach (ADR-0080). `docs/CI.md` is the map.
 
 ## Contributing to `crates/protocol`
 

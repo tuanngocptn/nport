@@ -767,41 +767,21 @@ fn backticked_tokens(text: &str) -> Vec<String> {
 /// of an ADR is allowed to mention any other ADR freely, which is what [`check_adr_references`] covers.
 /// Deliberately narrow, for the reason [`check_self_hosting_vars`] gives at length: a claim with one
 /// spelling and one authority can be checked, and prose cannot.
-/// Nothing under `.github/workflows/ppap/` reads a secret outside the allowed set.
+/// No workflow reads a secret outside the allowed set, and none that reads one can run a fork's code.
 ///
-/// **That directory is mirrored into a public repository** (ADR-0057). `trigger-ci.yml` copies it
-/// verbatim into `ppap`, where the files become that repository's `.github/workflows/`
-/// and run on free minutes. So a `secrets.FOO` written there is not a secret in *this* repository at
-/// all — it is an instruction to store `FOO` in a **public** one, and the only credential that
-/// belongs there is the read-only PAT that checks this tree out.
+/// **This repository is public and its workflows hold the Cloudflare account** (ADR-0080). Two
+/// mistakes would hand that to a stranger, and neither produces an error anywhere else:
 ///
-/// The mistake this catches is a specific and easy one: the natural way to move a job into `ppap/`
-/// is to copy it, and every deploy job in this repository carries `CLOUDFLARE_API_TOKEN`,
-/// `WORKER_CF_API_TOKEN` or `TF_API_TOKEN`. Copying one of those across is a single line that reads
-/// exactly like the code around it, produces no error anywhere — the workflow runs, the secret
-/// resolves to the empty string, the step fails for an unrelated-looking reason — and, if somebody
-/// then "fixes" it by adding the secret to ppap, hands a Cloudflare credential to a public
-/// repository. Nothing else in the tree would notice: `deploy:check` reads `deploy.yml` by path, and
-/// `actionlint` has no idea which repository a file is destined for.
+/// - a `pull_request_target` trigger, which runs with this repository's secrets on a fork's event;
+/// - a `pull_request` trigger on a file that reads a secret — harmless for a fork today, because
+///   GitHub withholds secrets there, and one setting change away from not being.
 ///
-/// Both spellings are checked. `secrets.NAME` is the common one; `secrets["NAME"]` is what
-/// `deploy.yml` uses for names built from a Worker's own key, and `scripts/deploy-check.mjs` greps
-/// for that form specifically — so it is a form somebody working in this repository has seen and
-/// might reach for.
+/// And a new `secrets.NAME` is checked against a list, so adding a credential is a decision made in
+/// a diff rather than a line copied from another job. Both spellings are matched, `secrets.NAME` and
+/// `secrets["NAME"]`, inside `${{ … }}` only.
 fn check_public_workflow_secrets(repo: &Path) -> Result<Vec<String>, String> {
-    /// What a public repository is allowed to hold.
-    ///
-    /// **This list was one entry long, and it grew because the owner decided it should** (ADR-0058).
-    /// `PAT_TOKEN` is read-only on this tree and write-only on commit statuses; everything else here
-    /// is a real Cloudflare or Terraform credential, and their being in a public repository is a
-    /// consequence taken deliberately rather than one to fix by editing this list.
-    ///
-    /// The check survives that decision because the failure it catches is a different one: not
-    /// *these* secrets, but the **next** one, added without anyone weighing it. Every name here was
-    /// argued for once. Adding a name is that argument happening again, in a diff, rather than in a
-    /// workflow file nobody re-reads.
-    const ALLOWED: [&str; 7] = [
-        "PAT_TOKEN",
+    /// Every name here was argued for once. Adding one is that argument happening again.
+    const ALLOWED: [&str; 6] = [
         "CLOUDFLARE_API_TOKEN",
         "CLOUDFLARE_ACCOUNT_ID",
         "WORKER_CF_API_TOKEN",
@@ -809,29 +789,47 @@ fn check_public_workflow_secrets(repo: &Path) -> Result<Vec<String>, String> {
         "POW_SECRET",
         "IP_HASH_SECRET",
     ];
-    const MIRRORED: &str = ".github/workflows/ppap/";
+    const WORKFLOWS: &str = ".github/workflows/";
 
     let mut problems = Vec::new();
 
     for relative in tracked_files(repo)? {
-        if !relative.starts_with(MIRRORED) {
+        if !relative.starts_with(WORKFLOWS) {
             continue;
         }
         let Ok(body) = std::fs::read_to_string(repo.join(&relative)) else {
             continue;
         };
 
+        let mut reads_secret = false;
         for (line_number, line) in body.lines().enumerate() {
             for name in secret_names(line) {
+                reads_secret = true;
                 if !ALLOWED.contains(&name.as_str()) {
                     problems.push(format!(
-                        "{relative}:{}: reads `secrets.{name}`, and this directory is mirrored into \
-                         the public repository ppap. Adding a credential there is a \
-                         decision, not a config change — weigh it, then add the name to ALLOWED in \
-                         crates/xtask/src/verify_docs.rs",
+                        "{relative}:{}: reads `secrets.{name}` in a public repository. Adding a \
+                         credential is a decision, not a config change — weigh it, then add the name \
+                         to ALLOWED in crates/xtask/src/verify_docs.rs",
                         line_number + 1
                     ));
                 }
+            }
+        }
+
+        for (line_number, line) in body.lines().enumerate() {
+            let trigger = line.trim_end().trim_end_matches(':');
+            if trigger == "  pull_request_target" {
+                problems.push(format!(
+                    "{relative}:{}: `pull_request_target` runs with this repository's secrets on a \
+                     fork's event (ADR-0080)",
+                    line_number + 1
+                ));
+            } else if reads_secret && trigger == "  pull_request" {
+                problems.push(format!(
+                    "{relative}:{}: a workflow that reads a secret must not run on `pull_request` \
+                     (ADR-0080)",
+                    line_number + 1
+                ));
             }
         }
     }

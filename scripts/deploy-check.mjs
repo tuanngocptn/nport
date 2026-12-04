@@ -502,9 +502,9 @@ function terraformSecretsByWorker() {
 const SUPPLIED_BY_WORKFLOW = { "nport-node": ["CF_API_TOKEN"] }
 
 function workflowSuppliesSecret(name) {
-  // Moved with the pipeline into the ppap staging directory (ADR-0058). The path is hard-coded
+  // The path is hard-coded
   // rather than globbed so that a move breaks here, loudly, instead of silently checking nothing.
-  const source = readFileSync(join(ROOT, ".github/workflows/ppap/deploy.yml"), "utf8")
+  const source = readFileSync(join(ROOT, ".github/workflows/deploy.yml"), "utf8")
   return source.includes(`secrets["${name}"]`)
 }
 
@@ -623,7 +623,7 @@ function workflowSuppliesSecret(name) {
 //   2. A Durable Object binding carrying `script_name` names a Worker whose job is in the binder's
 //      `needs:`. Deploying both but in the wrong order fails identically, and would look like a race.
 {
-  const workflow = readFileSync(join(ROOT, ".github/workflows/ppap/deploy.yml"), "utf8")
+  const workflow = readFileSync(join(ROOT, ".github/workflows/deploy.yml"), "utf8")
 
   /** `{ jobId: { pkg, needs } }` for every job that runs a `wrangler deploy`. */
   const jobs = new Map()

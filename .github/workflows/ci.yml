@@ -1,0 +1,159 @@
+name: CI
+
+# Every push to `main` and every pull request, on GitHub-hosted runners — free, because the
+# repository is public (ADR-0080). No secret is read here: a pull request from a fork runs this file
+# with a read-only token, which is all it needs.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+
+jobs:
+# **Every job carries a timeout, because the default is six hours.** On 2026-08-19 `install-capnp`
+# hung and took `Codegen drift` with it for 45 minutes. Each limit is roughly twice the slowest
+# observed run — a backstop against a hang, not a performance target.
+  typescript:
+    name: TypeScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Nothing here pushes, so no dependency's postinstall script gets a token to read.
+          persist-credentials: false
+          fetch-depth: 1
+      - run: corepack enable
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      # The Worker-shape guard, which for a long time ran only in `deploy.yml`, on a branch that a
+      # `main` push never touched — so a route added to `apps/node` or `apps/registry` stayed green
+      # until somebody deployed.
+      # Its own failure message says why that matters: "a reachable internal Worker lets any caller
+      # set their own x-nport-source-hash (ADR-0049)" — every per-source cap in `docs/ARCHITECTURE.md`
+      # §7 rests on that header being unforgeable. Reads the checked-in wrangler configs and nothing
+      # else, so it needs no credential and no network (defect 80).
+      - run: pnpm deploy:check
+      # DEC-6's inventory of shipped "MIT / open source" claims, checked against the tree in both
+      # directions. That table is the thing somebody works through the day relicensing is decided, so
+      # a claim missing from it outlives the decision — which had already happened once (defect 81).
+      - run: pnpm licence:check
+      # The release version arithmetic. `scripts/` sits outside the pnpm workspace and so outside
+      # `turbo run test`, which means a `*.test.mjs` beside it would run nowhere — the selftest is
+      # how that table gets exercised, and it belongs here beside the other two assertions.
+      - run: node scripts/next-version.mjs --selftest
+
+  # **"Rust CLI" is the name; the scope is the whole workspace.** `cargo clippy --all-targets` and
+  # `cargo test` here cover every crate in `crates/*`,
+  # so a failure in this job is not necessarily in `crates/cli`. The name says CLI because that is the
+  # artefact these three legs exist to keep portable, and because `Rust (windows-latest)` beside
+  # `Desktop app (windows-latest)` reads as though only one of them is about a platform.
+  rust-cli:
+    name: Rust CLI (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # All three, every time: on a public repository macOS and Windows minutes are free.
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      # Resolves against the checkout, so it must come after it.
+      - uses: ./.github/actions/install-capnp
+      # rust-toolchain.toml pins the exact version, and rustup honours it.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets --all-features -- -D warnings
+      # `--all-targets`, matching clippy above. Without it, `cargo test` skips tests that live
+      # inside examples — and `crates/protocol/examples/support/proxy.rs` holds the 11 chunked
+      # transfer-coding tests written for a bug that reached a browser as a page of binary
+      # garbage. Verified: plain `cargo test --all-features` runs none of them.
+      - run: cargo test --all-targets --all-features
+      # `--all-targets` skips doctests, so they need their own run. Nothing has one yet; the step
+      # exists so the first one added is not silently unrun.
+      - run: cargo test --doc --all-features
+      - name: Documentation consistency
+        if: runner.os == 'Linux'
+        run: cargo xtask verify-docs
+
+  deny:
+    name: cargo-deny
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check all
+
+  # ── Generated files still match their sources ─────────────────────────────────────
+  #
+  # **The single mechanism keeping three languages honest**: regenerate everything, then fail if the
+  # tree changed. `packages/contract` is the authority (invariant 7) and is generated outward into
+  # TypeScript, Rust, two OpenAPI documents and the error registry; without this, a hand-edited
+  # generated file or a forgotten `pnpm codegen` desynchronises them silently and nothing notices
+  # until a client and a server disagree at runtime (ADR-0009, invariant 6).
+  #
+  # Its `git --no-pager diff` prints on failure: the diff is the whole diagnostic.
+  drift:
+    name: Codegen drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - run: corepack enable
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # `cargo xtask codegen` builds `nport` now (it reads `Args`'s clap definition to generate
+      # `schema/cli.json`), which pulls in `nport-protocol`, whose `build.rs` shells out to `capnp`.
+      # Before that dependency this job needed no system toolchain at all — the commit that added it
+      # claimed "the drift workflow already pays for" a Rust build, and this is that claim being wrong.
+      - uses: ./.github/actions/install-capnp
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+
+      - run: pnpm codegen
+      - run: cargo xtask codegen
+
+      - name: Fail if generated files are out of date
+        run: |
+          changed=$(git status --porcelain)
+          if [ -n "$changed" ]; then
+            echo "::error::Generated files are out of date. Run 'pnpm codegen && cargo xtask codegen' and commit the result."
+            echo "$changed"
+            git --no-pager diff
+            exit 1
+          fi
+          echo "Tree is clean."

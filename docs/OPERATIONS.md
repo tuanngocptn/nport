@@ -35,8 +35,8 @@ A **separate Cloudflare account** on a separate domain (ADR-0038), so nothing in
 | Worker (registry) | `nport-registry` — no route | `apps/registry/wrangler.jsonc` § `env.staging` |
 | Edge rate limit | ruleset on `api.nport.online` | `infra/terraform` (same config as production) |
 | Terraform state | HCP Terraform workspace `nport-staging` | app.terraform.io, local execution mode (ADR-0042) |
-| Deploy | `ppap`, `deploy.yml` | gate → terraform → workers → verify → smoke (ADR-0058) |
-| CI | `ppap` | a separate public repository; `docs/CI.md` |
+| Deploy | `deploy.yml`, called by `release.yml` | gate → terraform → workers → verify → smoke (ADR-0080) |
+| CI | `ci.yml`, this repository | `docs/CI.md` |
 
 Staging runs a **1-hour lease** and a **16-bit proof-of-work floor** against production's 4 hours and 20 bits: it exists to be exercised, so a forgotten test tunnel expires within the hour and an end-to-end run does not spend seconds per create. `infra/terraform/README.md` § Bootstrap is the one-time setup. The Terraform is one configuration for both environments; only the account, the zone and the state key differ.
 
@@ -68,15 +68,11 @@ Only `CF_API_TOKEN` is typed by a person. `infra/terraform/secrets.tf` generates
 
 `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `NPM_TOKEN`, `CARGO_REGISTRY_TOKEN`, `HOMEBREW_TAP_TOKEN`, `APPLE_ID` + `APPLE_TEAM_ID` + `APPLE_APP_PASSWORD` + `APPLE_CERTIFICATE` (+ password), `WINDOWS_CERTIFICATE` (+ password).
 
-**`PAT_TOKEN` is a fifth, and it is two different tokens** (ADR-0057). One lives here, scoped to `ppap` with contents and workflows read/write, so `trigger-ci.yml` can mirror the workflow directory and dispatch. The other lives in **ppap**, a public repository, scoped to this one with **contents read only** plus commit-statuses write — so the credential exposed in public can read this tree and post a status, and can do nothing else. They cannot be one token: a fine-grained PAT is scoped to a single resource owner, and the two repositories had different owners. **Never a classic PAT for either**, since the private checkout would need full `repo` scope and that token in a public repository could push a workflow here that echoes every secret below into a log. `docs/CI.md` § The two tokens has the permission table; `cargo xtask verify-docs` fails on any other secret named under `.github/workflows/ppap/`.
-
 **Actions holds four values, one of which is a Worker secret** (ADR-0042, ADR-0043): `CLOUDFLARE_API_TOKEN` for Terraform and wrangler to act with, `CLOUDFLARE_ACCOUNT_ID`, `TF_API_TOKEN` for the state backend, and `WORKER_CF_API_TOKEN` — **the node's** own Cloudflare credential, which is made by hand and passes through Actions on its way to `wrangler secret bulk`. It goes to `nport-node` and nowhere else: the gateway terminates every public request and deliberately cannot provision (ADR-0049). Everything else the Workers run on is derived by `terraform apply`.
 
 The consequence, stated rather than buried: a compromised runner can deploy arbitrary Worker code, change zone settings, and read `WORKER_CF_API_TOKEN` — so it can provision tunnels. It cannot *create* a Cloudflare credential, because nothing in the pipeline holds that permission (ADR-0043). Separate accounts (ADR-0038) bound the rest.
 
-**These four now live in a public repository** (ADR-0058). `ppap` holds them, and its `staging` Environment, because the whole deploy pipeline moved there. The consequence is not softened by anything above: **whoever can land a file in ppap can read them**, and reading them is full control of the Cloudflare account plus the Terraform state. Two ppap settings are therefore load-bearing rather than tidy — **no `pull_request` trigger** on any workflow, and **approval required for outside collaborators** — and if either is ever relaxed, rotate all four rather than reasoning about whether anyone used the window. Rotation is in the paragraph below; `CF_API_TOKEN` is the one that must be rolled in the dashboard.
-
-**panda still stays registered to this repository alone.** It runs only `trigger-ci.yml` now, but an organisation-level runner group defaulting to "all repositories" would expose the hardware to ppap, where a fork's pull request becomes code execution on a box holding prior checkouts of this tree.
+**These four live in a public repository** — this one, in its `staging` Environment (ADR-0080). Reading them is full control of the Cloudflare account plus the Terraform state, so two things are load-bearing rather than tidy: **no workflow that reads a secret runs on `pull_request`, and none runs on `pull_request_target`** (`cargo xtask verify-docs` fails on either), and **outside collaborators need approval** to run Actions. If either is ever relaxed, rotate all four rather than reasoning about whether anyone used the window. Rotation is in the paragraph below; `CF_API_TOKEN` is the one that must be rolled in the dashboard.
 
 **Rotation** of a generated secret is `terraform apply -replace=random_password.pow` (or `.ip_hash`) followed by a deploy — no runbook and no value to copy. `CF_API_TOKEN` is the exception: roll it in the dashboard, update `WORKER_CF_API_TOKEN`, and deploy. Rolling it invalidates the old value immediately, so do both steps together or the control plane provisions nothing until the next deploy.
 

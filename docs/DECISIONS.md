@@ -68,8 +68,8 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0054 | Node enrolment is authenticated, because the relay makes the directory load-bearing | Accepted |
 | 0055 | Nodes are ours alone: no third-party node, and no account to connect | Superseded by 0076 |
 | 0056 | The Tauri IPC boundary stays hand-typed, with a test instead of a generator | Accepted, amends 0009 |
-| 0057 | CI runs in a public repository; the private tree keeps only what holds a secret | Accepted, amends 0023 · **amended by 0058** |
-| 0058 | The deploy pipeline moves to the public repository too, credentials and all | Accepted, amends 0057 |
+| 0057 | CI runs in a public repository; the private tree keeps only what holds a secret | Superseded by 0080 |
+| 0058 | The deploy pipeline moves to the public repository too, credentials and all | Superseded by 0080 |
 | 0059 | The self-service node path is deleted, not just uninvited | Superseded by 0076 |
 | 0060 | Deploying is a versioned release, not a consequence of pushing | Accepted, amends 0057 |
 | 0061 | The theme follows the OS, and Windows keeps its own title bar | Accepted, closes DEC-5 |
@@ -86,11 +86,12 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0072 | Desktop browser tier is WebdriverIO; its WebDriver server never ships | Superseded by 0074, found defect 206 |
 | 0073 | Dependencies refreshed for 40 advisories; MSRV 1.88 | Accepted |
 | 0074 | The desktop app is pure Rust: egui + eframe, no WebView | Accepted, supersedes 0004, 0021, 0070, 0072 |
-| 0075 | Two repositories: everything private in `nport-server`, the node and the client app published | Accepted, **amends 0068** · **amended by 0078** |
+| 0075 | Two repositories: everything private in `nport-server`, the node and the client app published | Superseded by 0080 |
 | 0076 | Anyone may run a node and list it, by proving their domain; the registry stays private | Accepted, **supersedes 0055 and 0059** · decided by the project owner |
 | 0077 | The relay is removed; the Cloudflare connector is the only data plane | Accepted, **supersedes 0066 and 0069** · decided by the project owner |
-| 0078 | The whole repository is published, under one licence | Accepted, **amends 0068, 0075 and 0076** · decided by the project owner |
+| 0078 | The whole repository is published, under one licence | Accepted, **amends 0068, 0075 and 0076** · **amended by 0080** · decided by the project owner |
 | 0079 | One machine stays at three tunnels: IPv4 only, mapped addresses folded, a per-network cap, PoW priced by load | Accepted, **amends 0028 and 0033** · decided by the project owner |
+| 0080 | One public repository: work, CI and deploys all happen in `tuanngocptn/nport` | Accepted, **supersedes 0057, 0058 and 0075**, **amends 0078** · decided by the project owner |
 
 ---
 
@@ -1577,7 +1578,7 @@ hard half stays hand-written is the worst of both, and it would still take the p
 
 ## ADR-0057 — CI runs in a public repository; the private tree keeps only what holds a secret
 
-**Date** 2026-08-14 · **Status** Accepted · **Amends** ADR-0023 · **Amended by** ADR-0058, ADR-0060 · Answers OPS-10 in `docs/TASKS.md`
+**Date** 2026-08-14 · **Status** Superseded by ADR-0080 · **Amends** ADR-0023 · **Amended by** ADR-0058, ADR-0060 · Answers OPS-10 in `docs/TASKS.md`
 
 **Context.** GitHub Actions has refused every job in `nport` since 2026-08-13:
 *"recent account payments have failed or your spending limit needs to be increased"* (defect 79).
@@ -1651,7 +1652,7 @@ an organisation, and the classic PAT that could would put full `repo` scope in a
 
 ## ADR-0058 — The deploy pipeline moves to the public repository too, credentials and all
 
-**Date** 2026-08-14 · **Status** Accepted · **Amends** ADR-0057
+**Date** 2026-08-14 · **Status** Superseded by ADR-0080 · **Amends** ADR-0057
 
 **Context.** ADR-0057 split CI into `ppap` and set a criterion for what stayed behind:
 *"a job holding a real secret stays here."* The deploy pipeline held four —
@@ -2446,7 +2447,7 @@ signed for now (`scripts/desktop-package.mjs`); notarised and cross-platform rel
 
 ## ADR-0075 — Two repositories: everything private in `nport-server`, the node and the client app published
 
-**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · **Amends** ADR-0068 ·
+**Date** 2026-12-04 · **Status** Superseded by ADR-0080 · **Decided by the project owner** · **Amends** ADR-0068 ·
 **Amended by** ADR-0078
 
 **Context.** The code lived in one private repository under an organisation that is being retired. The
@@ -2540,7 +2541,7 @@ edge deploy job. **A tunnel is a `cfd_tunnel` plus one proxied CNAME, as it was 
 ## ADR-0078 — The whole repository is published, under one licence
 
 **Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · **Amends** ADR-0068 ·
-**Amends** ADR-0075 · **Amends** ADR-0076
+**Amends** ADR-0075 · **Amends** ADR-0076 · **Amended by** ADR-0080
 
 **Context.** ADR-0075 published only the node and the client app, keeping the CLI and the registry
 private. The reason given was that the CLI could open unlimited tunnels and only the desktop app held
@@ -2601,3 +2602,38 @@ sources paid the floor until the node was full.
 - **IPv6-only clients can no longer reach the API.** They are rare, and NAT64 serves them.
 - **Every challenge is one more Durable Object read**, of the node's singleton `Registry`. Creates
   already hit it; challenges are rate-limited at the gateway.
+
+## ADR-0080 — One public repository: work, CI and deploys all happen in `tuanngocptn/nport`
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · **Supersedes** ADR-0057 ·
+**Supersedes** ADR-0058 · **Supersedes** ADR-0075 · **Amends** ADR-0078
+
+**Context.** Three repositories existed because the code was private: `nport-server` held the work,
+`ppap` ran CI on free public minutes and reported back through a PAT, and `tuanngocptn/nport` got a
+one-commit copy from `pnpm publish:public` (ADR-0078). Once everything is published, the privacy
+they protected is gone and only their cost is left: two PATs, a mirror, dispatches, statuses posted
+across repositories, and a public copy that lags the work.
+
+**Decision.** `tuanngocptn/nport` is the repository. Work is committed and pushed there directly,
+continuing from the one-commit public `main` — the private history is **not** published and stays in
+`nport-server`, which is archived along with `ppap`.
+
+- `ci.yml` runs on every push to `main` and every pull request, GitHub-hosted, Rust on all three OSes.
+  It reads no secret, so a fork's pull request runs it with nothing to steal.
+- `release.yml` tags, then calls `deploy.yml` with the tag (`workflow_call`, `secrets: inherit`).
+  `deploy.yml` and `nightly-tunnel.yml` keep their jobs; they lose the PAT and the cross-repo checkout.
+- The deploy credentials move to this repository's `staging` Environment. **No workflow that reads a
+  secret may run on `pull_request`, and none may use `pull_request_target`**; `cargo xtask
+  verify-docs` fails on either, and on a secret name outside its list.
+- The self-hosted `panda` runners are dropped: a self-hosted runner on a public repository runs a
+  stranger's pull request on our hardware.
+- `scripts/publish-public.mjs` is deleted. The release bot commits as `github-actions[bot]`.
+
+**Consequences.**
+
+- One repository, one Actions tab, statuses on the commit that ran them. No PAT anywhere.
+- The deploy credentials sit in a public repository, as they already did in `ppap` (ADR-0058). Approval
+  for outside collaborators is what keeps a first-time contributor's workflow edit from running.
+- If the account's Actions billing is still in the state OPS-10 recorded, public-repository jobs may
+  be refused too; the first push says.
+- Anything ever committed to `nport-server` stays private — the reason ADR-0078 published without history.

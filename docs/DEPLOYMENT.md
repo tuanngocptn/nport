@@ -1,7 +1,7 @@
 ---
 applies_to:
   - infra/terraform/**
-  - .github/workflows/ppap/deploy*.yml
+  - .github/workflows/deploy*.yml
   - apps/*/wrangler.jsonc
 ---
 
@@ -99,8 +99,8 @@ The token Terraform and `wrangler deploy` act with.
 
 4. **Token expiration:** `No expiration`. An expiring deploy credential fails at the least convenient
    moment, and nothing warns first.
-5. **Client IP address filtering:** leave empty. The deploy jobs run on GitHub-hosted runners in
-   `ppap` (ADR-0058) and GitHub's runner addresses are not fixed.
+5. **Client IP address filtering:** leave empty. The deploy jobs run on GitHub-hosted runners
+   (ADR-0080) and GitHub's runner addresses are not fixed.
 6. **Review token** → confirm it is those five and nothing else → create → copy it. Cloudflare shows
    it once.
 7. Save as the GitHub secret **`CLOUDFLARE_API_TOKEN`** (step 4).
@@ -274,7 +274,7 @@ one rule (§11.4.3 sorts numeric identifiers below alphanumeric ones). `v1.2.3-4
 `git describe` already emits, so it reads as "git commit abc1234" to anyone who has seen one.
 
 **It does not touch `main`.** The version write is still committed, because the tag has to carry it —
-ppap checks out the tag and builds it, so a tag whose `Cargo.toml` said `3.0.0-dev` would produce an
+the deploy checks out the tag and builds it, so a tag whose `Cargo.toml` said `3.0.0-dev` would produce an
 artifact that misreports its own version. But that commit lives on the tag alone and is never pushed
 to the branch. Press it as often as you like: no version churn, no commits on `main`, and `main` keeps
 saying `3.0.0-dev` until somebody presses a real button.
@@ -288,7 +288,7 @@ Three consequences worth knowing before you rely on it:
 - **Snapshots do not sort by time.** Semver compares pre-release identifiers alphanumerically, so
   `test.a1b2c3d` and `test.f9e8d7c` have an order that means nothing. What *is* reliable is that every
   snapshot sorts below its release, so `MIN_CLIENT_VERSION` refuses one exactly as it refuses an `rc`.
-  Never write anything that picks "the newest snapshot"; ask git. `deploy.yml` in `ppap` then runs:
+  Never write anything that picks "the newest snapshot"; ask git. `release.yml` then calls `deploy.yml`, which runs:
 
 1. **gate** — lint, typecheck, tests, `pnpm deploy:check`, and a wrangler dry run. Nothing here
    touches an account, so a failure has changed nothing.
@@ -344,10 +344,10 @@ that reason.
 
 ## Adding production
 
-No new Terraform and no new pipeline. A caller beside `deploy.yml`, in `ppap`:
+No new Terraform and no new pipeline. A caller beside `deploy.yml`:
 
 ```yaml
-# ppap — .github/workflows/deploy-production.yml
+# .github/workflows/deploy-production.yml
 name: Deploy production
 on:
   workflow_dispatch:

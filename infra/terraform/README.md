@@ -49,8 +49,8 @@ your registrar; everything else the pipeline handles.
 
 ## What CI does with this
 
-`.github/workflows/ppap/deploy.yml` holds the whole pipeline — gate → terraform → the Workers →
-verify — and takes two inputs, `environment` and `zone`. A push to `main` dispatches it; a future production caller is a
+`.github/workflows/deploy.yml` holds the whole pipeline — gate → terraform → the Workers →
+verify — and takes two inputs, `environment` and `zone`. The `Release` workflow calls it; a future production caller is a
 nine-line caller; the production caller will be another. A fix to a deploy step therefore reaches
 both by construction, which is the same argument as the single Terraform root.
 

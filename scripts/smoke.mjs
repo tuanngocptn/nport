@@ -24,7 +24,7 @@
  * the release, and it cannot exercise a tunnel that carries traffic. Only a deployed control plane
  * can (`docs/ROADMAP.md` § The critical path, steps 1–3).
  *
- * This is *not* the real-tunnel harness — the `smoke` job in `.github/workflows/ppap/ci.yml` — which is Phase 3: published artifacts, real tunnels,
+ * This is *not* the real-tunnel harness — the `smoke` job in `.github/workflows/deploy.yml` — which is Phase 3: published artifacts, real tunnels,
  * six operating systems, nightly. That one needs a deployment. This one needs nothing.
  *
  * ## Two Workers, and the client talks to the gateway

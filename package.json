@@ -35,8 +35,7 @@
     "prepare": "lefthook install",
     "deploy:check": "node scripts/deploy-check.mjs",
     "licence:check": "node scripts/licence-claims.mjs",
-    "cli:output": "node scripts/cli-output.mjs",
-    "publish:public": "node scripts/publish-public.mjs"
+    "cli:output": "node scripts/cli-output.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.6",

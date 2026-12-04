@@ -1,0 +1,189 @@
+name: Release
+
+# **The only thing that deploys.** A push to `main` runs CI and nothing else; deploying is a button
+# somebody presses here, with a version attached.
+#
+# It was a push trigger for one day. Deploying every commit means staging is whatever landed last and
+# no deploy is a decision — there is nothing to promote to production later, because nothing was ever
+# named. `docs/DEPLOYMENT.md` § Releasing has the flow; ADR-0060 has the reasoning.
+#
+# ## Candidates, then a release
+#
+#   Deploy staging [test]        3.0.0-test.7d1d37c                    … whatever is on main, now
+#   Deploy staging [next-build]  3.0.0-rc.1 → 3.0.0-rc.2 → 3.0.0-rc.3   … until it is right
+#   Deploy staging [release]     3.0.0-rc.3 → 3.0.0                     … the version that ships
+#   Deploy staging [minor]       3.0.0      → 3.1.0-rc.1                … start the next line
+#
+# **Candidates are pre-releases, `3.0.0-rc.1`, not `3.0.0+1`.** Semver ignores build metadata when
+# comparing, so `+1` and `+2` and the release would be one version to everything that sorts them —
+# including this repository's own `MIN_CLIENT_VERSION` floor, which candidates are supposed to fail
+# and the release is supposed to pass. `scripts/lib/version.mjs` carries the rest of that reasoning.
+#
+# The release is deployed to **staging** first. Production is a separate promotion of a tag that has
+# already run somewhere, so what ships is the artifact that was proved rather than a rebuild of it.
+#
+# ## `test` is the odd one, deliberately
+#
+# It answers *"what is on staging right now?"* rather than *"what is next in the line?"*, so it is
+# named after the commit it came from and **does not touch `main`**. The version write is committed
+# only so the tag carries it — the tagged commit is not an ancestor of `main` and is never pushed
+# there. That is what makes this safe to press twenty times a day: no version churn, no commits on the
+# branch, and `main` keeps saying `3.0.0-dev` until somebody presses a real button.
+#
+# A snapshot is not a candidate and cannot be promoted: `--mode release` refuses one by name.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "What to build"
+        required: true
+        default: next-build
+        type: choice
+        options:
+          - test
+          - next-build
+          - patch
+          - minor
+          - major
+          - release
+
+# **`write`, because this job's entire purpose is to push a commit and a tag** (defect 178). It said
+# `read`, so every run got as far as computing the version, writing it, and committing — then died on
+# `remote: Write access to repository not granted`. The workflow had therefore never once completed,
+# and nothing said so: it is `workflow_dispatch`-only, so no push exercised it, and the two runs that
+# existed were both read as "the deploy is blocked on secrets" when the secrets were fine.
+#
+# This is the narrowest grant that works: `contents: write` covers the branch push and the tag push.
+# The `deploy` job below narrows it again to what `deploy.yml` asks for.
+permissions:
+  contents: write
+
+concurrency:
+  # Never two releases at once: each one writes the version, commits and tags, and a second run
+  # racing the first would compute its next version from a tree the first had not pushed yet.
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Tag and deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      # **Full history, and `persist-credentials` left on.** This job is the one thing in the
+      # repository that pushes a commit and a tag back to `main`, so it needs the credential
+      # `actions/checkout` sets up — every other checkout here turns it off precisely because it does
+      # not push. Tags are fetched because the release notes below read them.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ github.token }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # Refuses before anything is written when the mode does not apply — `next-build` on a released
+      # version, or `release` with no candidate in progress. Failing here costs nothing; failing after
+      # the commit would leave the tree carrying a version no tag names.
+      - name: Work out the version
+        id: version
+        run: |
+          set -euo pipefail
+          node scripts/next-version.mjs --selftest
+          sha="$(git rev-parse HEAD)"
+          version="$(node scripts/next-version.mjs --mode '${{ inputs.mode }}' --hash "$sha")"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${version}" >> "$GITHUB_OUTPUT"
+          echo "Next version: ${version}"
+
+          # `test` names itself after the commit, so pressing it twice on an unchanged `main` would
+          # compute a tag that already exists. That is not an error worth failing on — it means
+          # "staging already has this commit" — but the tag step below would fail confusingly, so say
+          # it here instead.
+          if [ '${{ inputs.mode }}' = test ] && git rev-parse -q --verify "refs/tags/v${version}" >/dev/null; then
+            echo "::error::v${version} already exists — staging is already running ${sha}. Push a commit first."
+            exit 1
+          fi
+
+      - name: The tag must not already exist
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "::error::${TAG} already exists. A version is tagged once; pick another mode."
+            exit 1
+          fi
+
+      # **`--selftest` again, after the write.** Before it, it asserts the arithmetic and that the tree
+      # is self-consistent; after it, it asserts that *every* carrier now says the new version. That is
+      # the post-condition that would have caught defect 181 the day it appeared, because a carrier the
+      # writer missed shows up here as a disagreement rather than as a tag nobody inspects.
+      - name: Write the version into the tree
+        run: |
+          set -euo pipefail
+          node scripts/next-version.mjs --mode '${{ inputs.mode }}' --hash "$(git rev-parse HEAD)" --write
+          node scripts/next-version.mjs --selftest
+
+      # The version reaches two files and no generated one — `schema/cli.json` does not embed it, so
+      # there is no codegen to re-run here. If that ever changes, this is where the drift would first
+      # show up, as a red `drift` job on the commit this pushes.
+      # **A snapshot tags without touching `main`; every other mode pushes the branch too.**
+      #
+      # Both commit the version write, because the tag has to carry it — the deploy checks out the tag and
+      # builds it, so a tag whose `Cargo.toml` still said `3.0.0-dev` would produce an artifact that
+      # misreports its own version. The difference is only where that commit ends up: for `test` it
+      # lives on the tag alone, off `main`, which is why a snapshot costs no branch history and can be
+      # pressed as often as you like.
+      - name: Commit and tag
+        env:
+          MODE: ${{ inputs.mode }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          # **`-u`, not a list of paths** (defect 181). This named two files while the writer owns ten,
+          # so eight carriers were written in the runner and thrown away on every run — a release
+          # would have tagged `crates/cli` at `3.0.0` and `crates/core` at `3.0.0-dev`, which is a
+          # `cargo publish` that cannot resolve its own workspace. The list was right when it was
+          # written and silently wrong from the commit that added the third carrier.
+          #
+          # `-u` cannot drift: the runner checks out a clean tree and runs exactly one writer, so
+          # every modified tracked file is a carrier by construction. The selftest above has already
+          # confirmed they all agree, and the guard below still catches a run that changed nothing.
+          git add -u
+          if git diff --cached --quiet; then
+            echo "::error::Nothing changed — the tree already says ${VERSION}, which means a previous run got half-way."
+            exit 1
+          fi
+          if [ "$MODE" = test ]; then
+            git commit -m "chore(staging): ${TAG}"
+            git tag -a "${TAG}" -m "${TAG}"
+            git push origin "${TAG}"
+            echo "Tagged ${TAG}. \`main\` is untouched — a snapshot is not a version line."
+          else
+            git commit -m "chore(release): ${TAG}"
+            git tag -a "${TAG}" -m "${TAG}"
+            git push origin main
+            git push origin "${TAG}"
+            echo "Tagged ${TAG} and pushed."
+          fi
+
+  # The tag, not `main` — by the time the deploy checks out, `main` may already have moved. This is
+  # the whole point of tagging: what deploys is a named thing that can be deployed again.
+  deploy:
+    name: Deploy staging
+    needs: release
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      sha: ${{ needs.release.outputs.tag }}
+    secrets: inherit

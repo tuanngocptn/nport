@@ -23,13 +23,9 @@ rule 3.
    one of them that runs `tsc` — defect 140.
 5. Run `pnpm smoke` after anything touching `apps/node`, `apps/gateway`, `crates/`, or
    `scripts/`. It is the only tier that executes `apps/node/src/cloudflare/dev-fake.ts`.
-6. **Push to `origin`, and watch what it runs — in the other repository.** `origin` is the private
-   repository the closure moved to (ADR-0055, OPS-1 — verified `PRIVATE`), so work belongs there
-   rather than sitting local. A push to `main` **runs no jobs here** and deploys staging *there*: since ADR-0057 it dispatches
-   `ppap`, which runs CI on free public minutes and reports back as commit statuses named
-   `ppap / …`. Watch <the ppap repository's Actions tab>, or read the statuses on the
-   commit. `docs/CI.md` is the map. **A red run is the next task**, ahead of anything else in this
-   queue.
+6. **Push to `origin` — `tuanngocptn/nport`, public, the only repository (ADR-0080).** A push to
+   `main` runs `ci.yml` in this repository's Actions tab and deploys nothing; deploying is the
+   `Release` button. **A red run is the next task**, ahead of anything else in this queue.
 7. If a task turns out to be wrong, mis-scoped, or already done, **say so and fix this file** rather
    than doing something adjacent. A queue nobody corrects is the failure ADR-0016 predicted.
 
@@ -49,7 +45,10 @@ Each blocks real work. None can be unblocked by writing code.
 
 - [x] **OPS-1 — Supply the new private remote.** Done 2026-08-12: `origin` already *is* the new
       private repository. Nothing accumulates behind it any more; rule 6 says push.
-- [ ] **OPS-10 — GitHub Actions is refusing every GitHub-hosted job for billing.** **Skipped by the
+- [ ] **OPS-10 — GitHub Actions is refusing every GitHub-hosted job for billing.** **Probably moot
+      since ADR-0080** — every job now runs on GitHub-hosted runners in a public repository, which
+      bills nothing. Confirm on the first push there: if jobs are refused before starting with the
+      payment annotation below, this is back and blocks all CI. **Skipped by the
       owner, 2026-08-17** — not fixed, not urgent. CI runs on the
       self-hosted `panda` runner today and is green, so the refusal costs nothing until somebody wants
       a GitHub-hosted job. `release.yml` and ppap both already select the runner through
@@ -69,7 +68,8 @@ Each blocks real work. None can be unblocked by writing code.
       hatch back to GitHub-hosted runners does not work until this clears**. It matters less since
       ADR-0058 — only `trigger-ci.yml` runs here now. `docs/CI.md` §
       Self-hosted notes has the probe to re-run.
-- [x] **OPS-27 — Enable the ppap CI split.** Done 2026-08-14. `ppap` has its initial
+- [x] **OPS-27 — Enable the ppap CI split.** Done 2026-08-14; **retired by ADR-0080**, which brought
+      CI back into this repository. `ppap` has its initial
       commit, `PAT_TOKEN` has the grants it needed, and a push to `main` now dispatches both
       `nport-ci` and `nport-deploy`. **Verified end to end rather than assumed**: run 31769536589 in
       ppap is green across TypeScript, Rust on all three platforms,
@@ -104,9 +104,12 @@ Each blocks real work. None can be unblocked by writing code.
 - [ ] **PUB-1 — A way to delist a node** (ADR-0076). Third parties may now list themselves; the owner
       has no tool to remove one that misbehaves beyond waiting for the sweep.
 - [ ] **PUB-2 — Rewrite `docs/SELF_HOSTING.md` as an invitation** (ADR-0076): how to set `REGISTRY_URL`,
-      publish the `_nport-node` TXT record and appear in `GET /v1/nodes`. Then `pnpm publish:public`.
-- [ ] **PUB-3 — CI for `nport-server`.** The workflows dispatch to `<owner>/ppap`, which does not exist
-      under the new owner; CI does not run until it does, or until the jobs move.
+      publish the `_nport-node` TXT record and appear in `GET /v1/nodes`.
+- [ ] **PUB-3 — Give `tuanngocptn/nport` what CI and deploys need** (ADR-0080). A `staging`
+      Environment holding `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `WORKER_CF_API_TOKEN` and
+      `TF_API_TOKEN`, copied from ppap (secrets cannot be read back, so from the source); Actions set to
+      require approval for outside collaborators; then archive `nport-server` and `ppap`. Until the
+      secrets exist, `Release` tags and its deploy job fails at the first credential.
 - [ ] **OPS-3 — A second Cloudflare account** for node #2. Gate G5. **The code is not what holds
       this up**; the account and a domain on it are, and only the owner can supply them. A node
       provisions one `cfd_tunnel` and one proxied CNAME per tunnel in its own zone, and a CNAME routes

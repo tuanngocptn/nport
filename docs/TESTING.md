@@ -30,13 +30,11 @@ The strategy spans two languages, three runtimes (Node, `workerd`, native), and 
 | Desktop (screenshots) | `crates/ui/tests/it/shots.rs` | `cargo test -p nport-ui --test it shots -- --ignored`, wgpu, PNGs to read and not to compare | ~25 s | on demand, after a layout change |
 | Live edge | `crates/protocol/tests/live` | `cargo test -- --ignored` | ~30 s | nightly, releases |
 | **Smoke (local stack)** | `scripts/smoke.mjs` | `pnpm smoke` | ~40 s | before a push, after any dev-fake or CLI change |
-| Live tunnel (nightly) | `ppap/nightly-tunnel.yml` | real tunnels, 3 OS | minutes | nightly 03:20 UTC, in the public repository |
-| Smoke (per deploy) | `ppap/deploy.yml`, `Prove a tunnel` | a real tunnel, Linux | minutes | every staging deploy |
+| Live tunnel (nightly) | `.github/workflows/nightly-tunnel.yml` | real tunnels, 3 OS | minutes | nightly 03:20 UTC |
+| Smoke (per deploy) | `.github/workflows/deploy.yml`, `Prove a tunnel` | a real tunnel, Linux | minutes | every staging deploy |
 | Canary (protocol) | `.github/workflows/protocol-canary.yml` | live handshake | seconds | every 6 h — **Phase 3, not yet written** |
 
 One row still describes what will exist rather than what runs: **`protocol-canary.yml` is not written** (Phase 3). Everything else is real and gated.
-
-**"Runs in" now names two repositories, and which one is not a detail.** Since ADR-0057 the CI tiers execute in the public `ppap` rather than here — the private repository's Actions minutes are metered and exhausted, and public ones are not. So "every commit" above means *every commit, in ppap, reported back as a `ppap / …` commit status*. `docs/CI.md` is the map, and it is worth reading before debugging a tier that appears not to have run.
 
 **The two rows above are not a duplicate, and they are separate workflows so nobody has to work that out from a comment.** `Prove a tunnel` runs immediately after a staging deploy and asks *can the thing just deployed carry traffic* — the last link in gate → terraform → deploy → verify, and without it a broken deploy would sit undetected until the small hours. `Nightly tunnel` asks *does the edge still work for installed clients*, on macOS and Windows, which is Gate G2's cross-platform criterion and the half no self-hosted runner can cover; it also pays for `--expiry`, two and a half minutes and an extra create for a property that does not change between commits.
 

@@ -85,8 +85,8 @@ pnpm codegen       cargo xtask codegen   # regenerate; must leave the tree clean
 | Scaling past one account | ADR-0031 → ADR-0076 → `docs/ARCHITECTURE.md` §1. More nodes, not a second data plane (ADR-0077) |
 | Why it is built this way, or what v2 got wrong | `docs/DECISIONS.md` (ADR-0001), `docs/ARCHITECTURE.md` §8 |
 | Tests | `docs/TESTING.md` |
-| **CI, runners, or "why did my push run nothing?"** | `docs/CI.md` → ADR-0057. **CI runs in another repository** |
-| Releasing or publishing | `docs/RELEASE.md` · the public copy of this repository: ADR-0078 → `pnpm publish:public` |
+| **CI, runners, deploys from Actions** | `docs/CI.md` → ADR-0080. Runs in this repository, on GitHub-hosted runners |
+| Releasing or publishing | `docs/RELEASE.md` · this repository is the public one, worked on directly: ADR-0080 |
 | Production incident, secrets, DNS | `docs/OPERATIONS.md` |
 | What to build next | `docs/TASKS.md` (the ordered queue) → `docs/ROADMAP.md` (why, and the defect log) |
 

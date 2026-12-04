@@ -234,7 +234,7 @@ if (
      * the `smoke` job that runs behind it. A check that fails every single time is a check people learn
      * to scroll past, and this job holds five others worth reading.
      *
-     * The allowance is deliberately awkward: it names a defect number and lives in `.github/workflows/ppap/deploy.yml` where a
+     * The allowance is deliberately awkward: it names a defect number and lives in `.github/workflows/deploy.yml` where a
      * human put it, so removing it is a visible edit rather than a config default nobody sees.
      *
      * **It does not also fail when the node looks healthy**, and that is a correction rather than an
