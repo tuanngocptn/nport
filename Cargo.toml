@@ -140,9 +140,9 @@ zeroize = { version = "1.9", features = ["derive"] }
 # `deny.toml` refuses under `[bans] wildcards` — and the refusal only surfaced once these were
 # genuinely depended on rather than merely declared. Publishing to crates.io in Phase 3 requires
 # both fields anyway (`docs/RELEASE.md`), so this is the fix that does not weaken a check.
-nport-contract = { path = "crates/contract", version = "3.0.0-dev" }
-nport-core = { path = "crates/core", version = "3.0.0-dev" }
-nport-protocol = { path = "crates/protocol", version = "3.0.0-dev" }
+nport-contract = { path = "crates/contract", version = "3.0.0-test.gc1376d3" }
+nport-core = { path = "crates/core", version = "3.0.0-test.gc1376d3" }
+nport-protocol = { path = "crates/protocol", version = "3.0.0-test.gc1376d3" }
 nport-ui = { path = "crates/ui", version = "3.0.0-dev" }
 # The CLI, for `crates/xtask` only. It is here so `cargo xtask codegen` can read `Args`'s clap
 # definition and generate the flag reference from it rather than from a table someone retypes
