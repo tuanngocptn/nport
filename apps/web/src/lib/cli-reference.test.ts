@@ -52,7 +52,8 @@ describe("usage", () => {
   })
 
   it("writes only the long form when there is no short one", () => {
-    expect(usage(flag("backend"))).toBe("--backend <URL>")
+    // `--registry`: `--backend` gained `-b` with the v2 terminal look.
+    expect(usage(flag("registry"))).toBe("--registry <URL>")
   })
 
   it("appends no value to a switch", () => {

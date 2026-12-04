@@ -59,9 +59,11 @@ export interface Platform {
   readonly os: "macOS" | "Windows" | "Linux"
   /** The first build is the default when the browser does not say which architecture it runs on. */
   readonly builds: readonly [Build, Build]
-  /** The CLI from this platform's package manager, and that manager's name. */
+  /** The CLI from this platform's package manager, and that manager's name (`docs/RELEASE.md`). */
   readonly cli: string
   readonly manager: string
+  /** What must run before `cli` on a fresh machine; copied with it. apt needs the repository added. */
+  readonly setup?: string
 }
 
 interface Build {
@@ -83,7 +85,7 @@ export const PLATFORMS: readonly Platform[] = [
       { target: "macos-aarch64", label: "Apple silicon", arm: true },
       { target: "macos-x86_64", label: "Intel", arm: false },
     ],
-    cli: "brew install nport",
+    cli: "brew install tuanngocptn/tap/nport",
     manager: "Homebrew",
   },
   {
@@ -92,7 +94,7 @@ export const PLATFORMS: readonly Platform[] = [
       { target: "windows-x86_64", label: "x64", arm: false },
       { target: "windows-aarch64", label: "ARM64", arm: true },
     ],
-    cli: "winget install nport",
+    cli: "winget install Tuanngocptn.NPort",
     manager: "winget",
   },
   {
@@ -103,6 +105,12 @@ export const PLATFORMS: readonly Platform[] = [
     ],
     cli: "sudo apt install nport",
     manager: "apt",
+    setup: [
+      "sudo install -d /etc/apt/keyrings",
+      "curl -fsSL https://apt.nport.link/nport.gpg | sudo tee /etc/apt/keyrings/nport.gpg >/dev/null",
+      'echo "deb [signed-by=/etc/apt/keyrings/nport.gpg] https://apt.nport.link stable main" | sudo tee /etc/apt/sources.list.d/nport.list',
+      "sudo apt update",
+    ].join("\n"),
   },
 ]
 
@@ -357,7 +365,8 @@ export const FAQS: readonly FaqEntry[] = [
     answer: `Download the desktop app from the top of this page, for ${PLATFORMS.map(
       (p) => `${p.os} (${p.builds.map((b) => b.label).join(" or ")})`,
     ).join(", ")}. For the command line, install the CLI with ${PLATFORMS.map(
-      (p) => `${p.cli} on ${p.os}`,
+      (p) =>
+        `${p.cli} on ${p.os}${p.setup ? " once NPort's apt repository is added (the docs have the lines)" : ""}`,
     ).join(", ")}.`,
     ships: "3.0",
   },

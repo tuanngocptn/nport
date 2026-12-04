@@ -159,7 +159,9 @@ test("a CLI choice copies its command", async ({ page, context }) => {
 
   await expect(copy.getByText("Copied")).toBeVisible()
   const clipboard = await page.evaluate(() => navigator.clipboard.readText())
-  expect(clipboard).toBe("sudo apt install nport")
+  // apt's repository setup first, then the install: apt alone knows no package called nport.
+  expect(clipboard.startsWith("sudo install -d /etc/apt/keyrings")).toBe(true)
+  expect(clipboard.endsWith("sudo apt install nport")).toBe(true)
 })
 
 /**

@@ -18,9 +18,18 @@ start it.
 **The CLI** comes from your platform's package manager:
 
 ```bash
-brew install nport          # macOS
-winget install nport        # Windows
-sudo apt install nport      # Debian, Ubuntu
+brew install tuanngocptn/tap/nport      # macOS
+winget install Tuanngocptn.NPort        # Windows
+```
+
+On Debian and Ubuntu, add NPort's apt repository and its signing key once, then install:
+
+```bash
+sudo install -d /etc/apt/keyrings
+curl -fsSL https://apt.nport.link/nport.gpg | sudo tee /etc/apt/keyrings/nport.gpg >/dev/null
+echo "deb [signed-by=/etc/apt/keyrings/nport.gpg] https://apt.nport.link stable main" \
+  | sudo tee /etc/apt/sources.list.d/nport.list
+sudo apt update && sudo apt install nport
 ```
 
 ## Run it

@@ -31,7 +31,7 @@ export function Downloads() {
     <div id="download" className="flex flex-col items-center gap-3">
       <div className="flex items-stretch rounded-lg shadow-green">
         {choice.command ? (
-          <CopyPrimary command={choice.command} />
+          <CopyPrimary command={choice.command} copy={choice.copy ?? choice.command} />
         ) : (
           <a href={choice.href} className={`${PRIMARY} rounded-l-lg`}>
             Download for {choice.platform.os}
@@ -82,14 +82,14 @@ const PRIMARY =
   "bg-linear-to-b from-green-hi to-green-lo px-6 py-[13px] font-semibold text-[14.5px] text-on-accent tracking-[-0.01em]"
 
 /** Primary-styled, for a CLI choice: there is nothing to download, so the button copies the command. */
-function CopyPrimary({ command }: { command: string }) {
+function CopyPrimary({ command, copy }: { command: string; copy: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <button
       type="button"
       className={`${PRIMARY} flex items-center gap-3 rounded-l-lg`}
       onClick={() => {
-        void navigator.clipboard.writeText(command).then(() => {
+        void navigator.clipboard.writeText(copy).then(() => {
           setCopied(true)
           setTimeout(() => setCopied(false), 1600)
         })
@@ -112,6 +112,8 @@ interface Choice {
   readonly caption: string
   readonly href?: string
   readonly command?: string
+  /** What the button copies, when more than `command`: apt's repository setup comes first. */
+  readonly copy?: string
   readonly arm?: boolean
 }
 
@@ -129,8 +131,11 @@ export const CHOICES: readonly Choice[] = PLATFORMS.flatMap((platform) => [
     id: `cli-${platform.os.toLowerCase()}`,
     platform,
     label: `CLI · ${platform.manager}`,
-    caption: `The command-line tool, from ${platform.manager}`,
+    caption: platform.setup
+      ? `The command-line tool, from ${platform.manager} — copies the repository setup too`
+      : `The command-line tool, from ${platform.manager}`,
     command: platform.cli,
+    copy: platform.setup ? `${platform.setup}\n${platform.cli}` : undefined,
   },
 ])
 
