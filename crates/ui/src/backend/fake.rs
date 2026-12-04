@@ -25,6 +25,8 @@ pub struct FakeState {
     pub stars: Option<u64>,
     /// What `CheckUpdate` answers. `Ready` makes `InstallUpdate` answer `Installing`.
     pub update: crate::update::Status,
+    /// What `LaunchAtLogin` answers; `SetLaunchAtLogin` changes it unless it is `None`.
+    pub launch_at_login: Option<bool>,
     pub tunnels: Vec<TunnelSummary>,
     /// Ports that fail to start with this code, as a closed local port would.
     pub refuse: Vec<(u16, ErrorCode)>,
@@ -61,6 +63,7 @@ impl Fake {
             history: Vec::new(),
             stars: None,
             update: crate::update::Status::Off,
+            launch_at_login: Some(false),
             tunnels: Vec::new(),
             refuse: Vec::new(),
             sent: Vec::new(),
@@ -227,6 +230,11 @@ impl Backend for Fake {
             Request::WriteSettings(config) => {
                 s.settings = config;
                 Msg::SettingsWritten(Ok(()))
+            }
+            Request::LaunchAtLogin => Msg::LaunchAtLogin(s.launch_at_login),
+            Request::SetLaunchAtLogin(on) => {
+                s.launch_at_login = s.launch_at_login.map(|_| on);
+                Msg::LaunchAtLogin(s.launch_at_login)
             }
             Request::ListHistory => Msg::History(s.history.clone()),
             Request::Stars => match s.stars {

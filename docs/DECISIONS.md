@@ -101,6 +101,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0086 | The CLI ships through GitHub Releases, a Homebrew tap, winget and an apt repository on R2 | Accepted · decided by the project owner |
 | 0087 | The CLI is a library in `crates/cli` and a thin binary in `apps/cli`, like the desktop app | Accepted · decided by the project owner |
 | 0088 | The site's download buttons are `/download/<target>`, a redirect read from the desktop updater's manifest | Accepted |
+| 0089 | Launch at login is a per-user OS entry, and Windows writes it through `windows-registry` | Accepted · decided by the project owner |
 
 ---
 
@@ -2912,3 +2913,31 @@ releases page.
 Worker IP, and it would need a token in the site. *Version-free asset names on every release*:
 fixes the names but not `releases/latest`. *A version baked in at build time*: a site deploy per app
 release.
+
+## ADR-0089 — Launch at login is a per-user OS entry, and Windows writes it through `windows-registry`
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** Settings drew "Launch at login" inert, waiting on the menu-bar tray (spec §2.7). The
+owner asked for it now. Without a tray, starting at login opens the window, which is still what the
+switch promises once its copy stops mentioning the menu bar.
+
+**Decision.** `crates/ui/src/backend/real/login.rs` writes one entry per user, no helper app:
+
+- **macOS** — `~/Library/LaunchAgents/link.nport.desktop.plist`, `RunAtLoad`, running
+  `/usr/bin/open <the .app>` so the app starts as if clicked. Not `SMAppService`: that needs
+  Objective-C calls, and `unsafe` is forbidden.
+- **Linux** — `$XDG_CONFIG_HOME/autostart/link.nport.desktop.desktop` (else `~/.config/autostart`).
+- **Windows** — the `NPort` value under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, through
+  **`windows-registry`**, a new direct dependency on Windows only. It is Microsoft's, MIT/Apache, and
+  already in the lock file through hickory's `ipconfig`.
+
+On macOS and Linux "on" means the file holds exactly what this copy would write, so a moved copy or
+the staging build reads as off. The entry is the installed app the updater replaces in place, so an
+update keeps it valid. A build with no installed app (`cargo run` on macOS, the web demo) answers
+`None` and the row stays inert. A failed write is not an error code: the backend answers with what
+is really there and the switch flips back.
+
+**Rejected.** *`reg.exe`*: its output is in the OEM code page, so a path with `ọ` in the user name
+never reads back as on. *The `auto-launch` crate*: three platforms' worth of code we would still
+have to read, for some forty lines. *A Startup-folder shortcut*: `.lnk` is a binary format.

@@ -69,6 +69,10 @@ pub enum Request {
     CheckUpdate,
     /// Swaps the staged build in and starts it. Refused while a tunnel runs.
     InstallUpdate,
+    /// Whether the OS starts this app at login. Answered by `LaunchAtLogin`.
+    LaunchAtLogin,
+    /// Turns it on or off. Answered by `LaunchAtLogin` with what is there afterwards.
+    SetLaunchAtLogin(bool),
 }
 
 /// What comes back. Errors are registry codes, never prose (spec §4.1).
@@ -98,6 +102,8 @@ pub enum Msg {
     Stars(u64),
     /// Where the updater is. `Installing` means the new build has been started: close the window.
     Update(crate::update::Status),
+    /// `None`: this build cannot launch at login — not an installed app, or the web demo.
+    LaunchAtLogin(Option<bool>),
 }
 
 /// The control plane when the config names none. **Chosen at build time**: `NPORT_DESKTOP_BACKEND`

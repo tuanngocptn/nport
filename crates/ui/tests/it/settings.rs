@@ -57,12 +57,8 @@ fn the_fields_show_the_saved_addresses() {
         Some("https://registry.example.test")
     );
     assert!(window_text(&h).len() > 200, "{}", window_text(&h));
-    // Inert, not deleted: the three preference switches are drawn and cannot be used.
-    for title in [
-        "Launch at login",
-        "Keep the menu bar icon",
-        "Notify before auto-cleanup",
-    ] {
+    // Inert, not deleted: the menu-bar and notification switches are drawn and cannot be used.
+    for title in ["Keep the menu bar icon", "Notify before auto-cleanup"] {
         let switch = h
             .get_all_by_label_contains(title)
             .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Switch);
@@ -71,6 +67,37 @@ fn the_fields_show_the_saved_addresses() {
             "{title}"
         );
     }
+}
+
+fn launch_switch(h: &Harness<'static, App>) -> (bool, Option<Toggled>) {
+    let node = h
+        .get_all_by_label_contains("Launch at login")
+        .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Switch)
+        .expect("the launch-at-login switch");
+    let node = node.accesskit_node();
+    (node.is_disabled(), node.toggled())
+}
+
+#[test]
+fn launch_at_login_turns_on_and_off_through_the_backend() {
+    let fake = Fake::new();
+    let mut h = opened(&fake);
+    assert_eq!(launch_switch(&h), (false, Some(Toggled::False)));
+    h.get_all_by_label_contains("Launch at login")
+        .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Switch)
+        .expect("switch")
+        .click();
+    settle(&mut h);
+    assert_eq!(fake.state().launch_at_login, Some(true));
+    assert_eq!(launch_switch(&h), (false, Some(Toggled::True)));
+}
+
+#[test]
+fn launch_at_login_is_inert_where_the_build_cannot_do_it() {
+    let fake = Fake::new();
+    fake.state().launch_at_login = None;
+    let h = opened(&fake);
+    assert!(launch_switch(&h).0);
 }
 
 #[test]

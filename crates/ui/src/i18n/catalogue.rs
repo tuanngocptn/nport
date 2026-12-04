@@ -761,7 +761,7 @@ pub const fn en(key: Key) -> Phrase {
         Key::NotSaved => Phrase::One("not saved"),
         Key::Preferences => Phrase::One("Preferences"),
         Key::PrefLaunchAtLogin => Phrase::One("Launch at login"),
-        Key::PrefLaunchAtLoginBody => Phrase::One("Start NPort in the menu bar when you log in."),
+        Key::PrefLaunchAtLoginBody => Phrase::One("Open NPort when you log in."),
         Key::PrefKeepMenuBar => Phrase::One("Keep the menu bar icon"),
         Key::PrefKeepMenuBarBody => Phrase::One("Close the window without stopping tunnels."),
         Key::PrefNotify => Phrase::One("Notify before auto-cleanup"),
@@ -992,7 +992,7 @@ pub const fn vi(key: Key) -> Phrase {
         Key::NotSaved => Phrase::One("chưa lưu"),
         Key::Preferences => Phrase::One("Tuỳ chọn"),
         Key::PrefLaunchAtLogin => Phrase::One("Khởi động cùng máy"),
-        Key::PrefLaunchAtLoginBody => Phrase::One("Chạy NPort trên thanh menu khi bạn đăng nhập."),
+        Key::PrefLaunchAtLoginBody => Phrase::One("Mở NPort khi bạn đăng nhập."),
         Key::PrefKeepMenuBar => Phrase::One("Giữ biểu tượng trên thanh menu"),
         Key::PrefKeepMenuBarBody => Phrase::One("Đóng cửa sổ mà không dừng tunnel."),
         Key::PrefNotify => Phrase::One("Báo trước khi tự động dọn"),
@@ -1225,9 +1225,7 @@ pub const fn es(key: Key) -> Phrase {
         Key::NotSaved => Phrase::One("no guardado"),
         Key::Preferences => Phrase::One("Preferencias"),
         Key::PrefLaunchAtLogin => Phrase::One("Abrir al iniciar sesión"),
-        Key::PrefLaunchAtLoginBody => {
-            Phrase::One("Arranca NPort en la barra de menús al iniciar sesión.")
-        }
+        Key::PrefLaunchAtLoginBody => Phrase::One("Abre NPort al iniciar sesión."),
         Key::PrefKeepMenuBar => Phrase::One("Mantener el icono en la barra de menús"),
         Key::PrefKeepMenuBarBody => Phrase::One("Cierra la ventana sin detener los túneles."),
         Key::PrefNotify => Phrase::One("Avisar antes del cierre automático"),
