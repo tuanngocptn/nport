@@ -157,8 +157,11 @@ body {
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  /* `overflow: hidden` cuts the glow off in a hard line at 1180px, which shows on any page whose
-     content does not cover it (the docs). Fade the last stretch into the page instead. */
+}
+
+/* On the docs nothing covers the backdrop's bottom edge, so its 1180px clip shows as a hard line.
+   Fade it out there only: the home page's edge is the design's and stays as it is. */
+.np-page:has(nav[aria-label="Documentation"]) .np-backdrop {
   mask-image: linear-gradient(to bottom, #000 55%, transparent);
 }
 
