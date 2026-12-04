@@ -1,8 +1,8 @@
-//! The menu bar icon (ADR-0090): an icon in the macOS menu bar or the Windows notification area,
-//! with a dot in its corner for the worst tunnel's health and none when nothing runs. Its menu has
-//! Buy me a coffee and Star on GitHub on top, then the running tunnels, each behind its own dot
-//! (click one to open it in the browser) with a Copy item under it, then "Open NPort" and "Quit
-//! NPort". While Settings' "Keep the menu bar icon" is on — the default — closing the window only
+//! The menu bar icon (ADR-0090): an icon in the macOS menu bar, the Windows notification area or a
+//! Linux panel that hosts StatusNotifierItems, with a dot in its corner for the worst tunnel's
+//! health and none when nothing runs. Its menu has Buy me a coffee and Star on GitHub on top, then
+//! the running tunnels, each behind its own dot (click one to open it in the browser) with a Copy
+//! item under it, then "Open NPort" and "Quit NPort". While Settings' "Keep the menu bar icon" is on — the default — closing the window only
 //! hides it and tunnels keep serving; Quit here is the way out.
 
 use std::sync::mpsc;
@@ -17,6 +17,29 @@ use tray_icon::menu::{
     PredefinedMenuItem,
 };
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
+
+/// Whether anything shows the icon. Always on macOS and Windows; on Linux only while a panel has
+/// registered as a StatusNotifier host — GNOME without the AppIndicator extension has none, and
+/// hiding the window there would leave no way back to it.
+#[cfg(target_os = "linux")]
+fn tray_shows() -> bool {
+    let host = || -> zbus::Result<bool> {
+        let bus = zbus::blocking::Connection::session()?;
+        zbus::blocking::Proxy::new(
+            &bus,
+            "org.kde.StatusNotifierWatcher",
+            "/StatusNotifierWatcher",
+            "org.kde.StatusNotifierWatcher",
+        )?
+        .get_property("IsStatusNotifierHostRegistered")
+    };
+    host().unwrap_or(false)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn tray_shows() -> bool {
+    true
+}
 
 /// The language, each tunnel's (url, port, status) and the URL just copied, as the rows were last
 /// built from.
@@ -100,7 +123,7 @@ impl Desktop {
             let _ = tx.send(event.id);
             waker.request_repaint();
         })));
-        app.shell.menu_bar = true;
+        app.shell.menu_bar = tray_shows();
         Box::new(Desktop {
             app,
             tray,
@@ -305,6 +328,10 @@ impl eframe::App for Desktop {
         {
             self.copied = None;
             self.tray.set_title(None::<&str>);
+        }
+        // A Linux panel can come or go while the app runs: ask again before closing hides the window.
+        if ctx.input(|i| i.viewport().close_requested()) {
+            self.app.shell.menu_bar = tray_shows();
         }
         self.app.logic(ctx);
         self.sync_rows();

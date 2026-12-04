@@ -19,9 +19,15 @@ workspace = true
 eframe = { workspace = true, features = ["wayland", "wgpu", "x11"] }
 nport-ui = { workspace = true, features = ["native"] }
 
-# The menu bar icon (ADR-0090). Linux would need GTK; it keeps the old app's close-quits.
+# The menu bar icon (ADR-0090).
 [target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
 tray-icon = { workspace = true }
+
+# Linux (ADR-0092): the StatusNotifierItem tray through `ksni`, not GTK, and zbus to ask whether a
+# panel shows it. GNOME without the AppIndicator extension has none, and closing then still quits.
+[target.'cfg(target_os = "linux")'.dependencies]
+tray-icon = { workspace = true, features = ["ksni"] }
+zbus = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 eframe = { workspace = true, features = ["glow"] }

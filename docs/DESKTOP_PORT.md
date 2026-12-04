@@ -18,7 +18,7 @@ fold what is still true into `docs/ARCHITECTURE.md` and `docs/TESTING.md` and de
 | D5 | Links `crates/core` in-process; the app renders `TunnelEvent`s, core stays headless | Invariant 5 |
 | D6 | egui's bundled fonts are off; Geist / Geist Mono / Cookie are embedded, SF Pro read from `/System/Library/Fonts` on macOS | egui's defaults are OFL + Ubuntu-font, which `deny.toml` rejects; variable fonts give the exact 510/590 weights |
 | D7 | Tests always use the bundled fonts | Deterministic layout on every OS |
-| D8 | Keep the old app's shell: no close sheet; quitting drains every tunnel. **A menu bar icon** (ADR-0090), macOS and Windows: closing hides the window and tunnels keep serving unless Settings' "Keep the menu bar icon" is turned off | Match the old app (spec §2); the tray was the owner's call on 2026-12-04 |
+| D8 | Keep the old app's shell: no close sheet; quitting drains every tunnel. **A menu bar icon** (ADR-0090, ADR-0092), macOS, Windows and Linux with a tray host: closing hides the window and tunnels keep serving unless Settings' "Keep the menu bar icon" is turned off | Match the old app (spec §2); the tray was the owner's call on 2026-12-04 |
 | D9 | Known old-app defects are fixed, not copied: the countdown repaints every second; error codes are always shown; the reopen prefill clears on navigation; the preferred node is passed through; self-ended tunnels settle their request count; only validated settings are written; the language highlight compares through `Lang::parse` | Spec §9 |
 | D11 | Every symbol is drawn, never typeset: nav glyphs, `★`, `❤️`, the plus, the brand marks | Defect 211; kittest panics on a missing glyph, so a test catches a regression |
 | D12 | Marks are rasterized with `vello_cpu` + `kurbo`, PNGs decoded with `vello_cpu` | Already linked by epaint; egui's own fill is convex-only, so the octocat needs a real rasterizer |
@@ -86,7 +86,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 - [x] Toolbar (title, subtitle, star pill, live pill) — `shell/toolbar.rs`
 - [x] First-run onboarding overlay — `shell/onboarding.rs`
 - [x] Quit drains every tunnel (`on_exit` → `Backend::shutdown`); no close sheet (D8)
-- [x] Menu bar icon, macOS and Windows: running tunnels with status dots, Open / Quit, close-to-menu-bar on by default — `apps/desktop/src/menu_bar.rs`, ADR-0090
+- [x] Menu bar icon, macOS, Windows and Linux (ADR-0092): running tunnels with status dots, Open / Quit, close-to-menu-bar on by default — `apps/desktop/src/menu_bar.rs`, ADR-0090
 - [x] Window: 1200×756, min 720×480, opaque, macOS overlay title bar — `nport_ui::viewport`
 - [x] GitHub stars: `Request::Stars`, cached six hours in `<data dir>/stars.json`, through `Api::get` (D16)
 

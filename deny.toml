@@ -50,6 +50,9 @@ allow = [
   "Zlib",
 ]
 confidence-threshold = 0.93
+# `ksni` is Unlicense, a public-domain dedication like CC0, and only it may use it: the Linux tray
+# for the desktop app (ADR-0092).
+exceptions = [{ name = "ksni", allow = ["Unlicense"] }]
 # The TLS stack is the known exception: `ring` and `aws-lc-rs` carry compound licences
 # that need a [[licenses.clarify]] block. Add it when Phase 1 picks the provider
 # (see the rustls comment in Cargo.toml).

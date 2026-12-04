@@ -333,7 +333,7 @@ those three are exactly the monetisation surfaces; nothing else depends on the f
 
 ### 2.7 Close / quit, menu bar, tray
 
-**Since ADR-0090** (macOS and Windows): an icon sits in the menu bar / notification area, a dot in
+**Since ADR-0090** (macOS and Windows; Linux since ADR-0092, while a panel hosts StatusNotifierItems): an icon sits in the menu bar / notification area / panel, a dot in
 its bottom-right corner for the worst tunnel (`state::tunnels::overall`: green, yellow, red; none
 when nothing runs). Its menu opens with `☕  coffeeTitle` (opens `COFFEE_URL`) and `⭐  starOnGithub`
 (opens `REPO_URL`) and a separator, then lists each running tunnel as `host  :port` behind its own
@@ -342,7 +342,7 @@ shows beside the icon (macOS) and on the item for 2s — or a disabled `menuBarN
 `menuBarOpen` and `menuBarQuit`. Settings' "Keep the menu bar icon" is live
 there and **on by default**: the red traffic light hides the window and tunnels keep serving, and
 Quit from the icon drains every tunnel exactly as below. Off (the `quit-on-close` marker in the data
-dir) and on Linux, the old behaviour stands. The sheet and popover below are still unbuilt.
+dir), or on a Linux desktop with no tray host, the old behaviour stands. The sheet and popover below are still unbuilt.
 
 **Old app behaviour (the target):** there is **no tray, no menu-bar popover and no close sheet**.
 Closing the window quits the app. On the final exit event the app **synchronously drains every
