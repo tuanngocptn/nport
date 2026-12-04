@@ -97,6 +97,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0082 | The desktop app updates itself from GitHub Releases, verified with NPort's own ed25519 key | Accepted · decided by the project owner |
 | 0083 | Local dev runs the three backend Workers in one process on one port | Accepted, **refines 0049** · decided by the project owner |
 | 0084 | The site's live demo is the desktop app compiled to WebAssembly | Accepted, **refines 0074** · decided by the project owner |
+| 0085 | The CLI wears v2's look when a person is watching, and stays plain everywhere else | Accepted, **refines 0019** · decided by the project owner |
 
 ---
 
@@ -345,7 +346,7 @@ The general rule: **the authority for a boundary is whichever side owns the inva
 
 ## ADR-0019 — Locale auto-detection; never prompt
 
-**Date** 2026-08-03 · **Status** Accepted
+**Date** 2026-08-03 · **Status** Accepted · **Refined by** ADR-0085
 
 **Context.** v2 blocked first run on an interactive `readline` language prompt with **no TTY check**, so it hung in CI, Docker, and any non-interactive pipeline. Worse, it ran *before* the `--version` check, so `nport -v` hung on a fresh install.
 
@@ -2791,3 +2792,36 @@ the site without it. The owner wants it back: it is the part of the page that se
 caches it). The page loads about 2 MB of compressed WebAssembly, eagerly, below the hero. The demo
 shows what the app at that commit shows, including its copy, so the app's strings are now on the
 marketing page too.
+
+## ADR-0085 — The CLI wears v2's look when a person is watching, and stays plain everywhere else
+
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · **Refines** ADR-0019
+
+**Context.** The v3 CLI printed bare, unindented lines with no colour, on the reasoning that output
+must be identical in a terminal, in CI, in Docker and through a pipe. That keeps logs clean, but the
+owner found it ugly and asked for v2's interface back (`main-v2:src/ui.ts`): a boxed header, a
+spinner while the tunnel is created, the URL between pointers, the time left, a star and coffee
+footer, and a farewell on Ctrl+C — and for v2's flag spellings.
+
+**Decision.** `main` sets `Renderer::pretty` when stdout **and** stderr are terminals and colour is
+allowed — `anstream` decides the second half from `NO_COLOR`, `CLICOLOR`, `CLICOLOR_FORCE` and
+`TERM`. Pretty output is v2's layout, with v2's strings in all three languages carried into
+`i18n.rs`, minus the "open source" claim ADR-0068 withdrew. Everything else gets the plain lines
+unchanged: `--quiet`, a piped stdout (`URL=$(nport 3000)`), a piped stderr, CI. Printing goes
+through `anstream`, which is already in the tree through clap and turns on ANSI in a Windows console
+without `unsafe`. The spinner is the one thing that redraws, only its own line, only while
+`Tunnel::start` runs. `-l`/`--language`, `-b` and `-v` parse again as aliases of `--lang`,
+`--backend` and `-V`.
+
+Not carried over, on purpose: v2's language prompt (ADR-0019 forbids prompting), the update check on
+`--version` (a network call there is the hang `crates/CLAUDE.md` CLI rule 2 exists for), and
+`--set-backend` (`backend` in `~/.nport/config.toml` does the same job).
+
+**Consequences.** One direct dependency, already compiled. Tests pin that plain output contains no
+escape code, that the pretty banner keeps the URL off stdout, and that the header box closes in
+every language.
+
+**Rejected.** *Colour by stderr alone.* The pretty banner carries the URL on stderr, so with stdout
+piped it would print the URL twice or not on stdout at all. *A full-screen TUI.* Unreadable in a log,
+and a second renderer to maintain.
+

@@ -2527,6 +2527,7 @@ dependencies = [
 name = "nport"
 version = "3.0.0-dev"
 dependencies = [
+ "anstream",
  "clap",
  "nport-contract",
  "nport-core",

@@ -65,7 +65,7 @@ The v2 CLI got several basics wrong; these are the corrections, and they are all
 1. **`clap` for parsing.** Port accepted both positionally and as `-p/--port`. v2 had positional only, so `nport -s app 3000` silently tunnelled port 8080.
 2. **`--help` and `--version` always work**, immediately, before any config read, any locale resolution, or any network call. v2's `nport -v` hung on a fresh install behind an interactive prompt.
 3. **Unknown flags are an error**, not silently ignored.
-4. **Never prompt. Ever.** No TTY assumption anywhere — the CLI must work identically in CI, Docker, and pipes (ADR-0019).
+4. **Never prompt. Ever.** No TTY assumption anywhere — the CLI must work identically in CI, Docker, and pipes (ADR-0019). A terminal changes only how lines look, never what happens (ADR-0085).
 5. **Locale is detected**: `--lang` → `NPORT_LANG` → config → `$LC_ALL`/`$LC_MESSAGES`/`$LANG` / `GetUserDefaultLocaleName` → `en`.
 6. **The local port is probed before provisioning, and the probe is `core`'s** — `nport_core::tunnel::probe_local_port`, called by `Tunnel::start` before it claims anything. It lives in `core` because `LOCAL_PORT_CLOSED`'s published action promises the check to every client, not only this one (defect 135). What stays CLI-specific is the *second* call, above discovery, which is the only one that can put the I/O error in the message.
 7. **Shutdown is structured and re-entrant.** A second Ctrl+C must not fire a second delete. v2's signal handler called an async cleanup and never awaited it.

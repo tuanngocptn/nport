@@ -24,6 +24,8 @@ use clap::Parser;
     name = "nport",
     version,
     about,
+    // `-v` as well as `-V`, as v2 had: the field below replaces clap's own flag.
+    disable_version_flag = true,
     // Unknown flags and missing values are errors, not guesses.
     disable_help_subcommand = true
 )]
@@ -56,7 +58,7 @@ pub struct Args {
     //
     // Setting this **skips node discovery entirely** (ADR-0031), which is what keeps every
     // self-hosted deployment and `pnpm dev:cli` working exactly as they did before federation.
-    #[arg(long, value_name = "URL")]
+    #[arg(short, long, value_name = "URL")]
     pub backend: Option<String>,
 
     /// The node directory to discover through. Ignored when `--backend` is given.
@@ -70,12 +72,17 @@ pub struct Args {
     pub node: Option<String>,
 
     /// Interface language: `en`, `vi`, or `es`. Detected from the environment when omitted.
-    #[arg(long, value_name = "LANG")]
+    // `-l` and `--language` are v2's spellings, kept so muscle memory still works.
+    #[arg(short, long, visible_alias = "language", value_name = "LANG")]
     pub lang: Option<String>,
 
     /// Print the tunnel's URL and nothing else. For scripts.
     #[arg(short, long)]
     pub quiet: bool,
+
+    /// Print version
+    #[arg(short = 'v', short_alias = 'V', long, action = clap::ArgAction::Version)]
+    pub version: Option<bool>,
 }
 
 impl Args {
@@ -133,6 +140,20 @@ mod tests {
         let args = parse(&["-s", "app", "--lang", "vi", "3000"]).expect("parses");
         assert_eq!(args.subdomain.as_deref(), Some("app"));
         assert_eq!(args.lang.as_deref(), Some("vi"));
+    }
+
+    #[test]
+    fn v2_spellings_still_parse() {
+        // `-l`, `--language` and `-b` were v2's; people who used it still type them.
+        for argv in [
+            &["3000", "-l", "vi"][..],
+            &["3000", "--language", "vi"],
+            &["3000", "--lang", "vi"],
+        ] {
+            assert_eq!(parse(argv).expect("parses").lang.as_deref(), Some("vi"));
+        }
+        let args = parse(&["3000", "-b", "http://localhost:8787"]).expect("parses");
+        assert_eq!(args.backend.as_deref(), Some("http://localhost:8787"));
     }
 
     #[test]
@@ -197,7 +218,7 @@ mod tests {
     fn help_and_version_answer_without_anything_else_happening() {
         // Asserted at the parser level because that is where the guarantee lives: clap returns these
         // as errors that `main` prints and exits on, before a config file or a socket is touched.
-        for flag in ["--help", "-h", "--version", "-V"] {
+        for flag in ["--help", "-h", "--version", "-V", "-v"] {
             let error = parse(&[flag]).expect_err("clap reports these as errors");
             assert!(
                 matches!(

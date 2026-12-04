@@ -14,7 +14,8 @@
 //!    solve and a round trip spent to be told what `nport_contract::subdomain` already knows.
 //!    Failing with `LOCAL_PORT_CLOSED` beats creating a tunnel to nothing and printing a URL that
 //!    answers 502.
-//! 3. **Never prompt** (ADR-0019). There is no TTY detection anywhere in this crate.
+//! 3. **Never prompt** (ADR-0019). The one TTY check in this crate decides colour, never behaviour
+//!    (ADR-0085): [`pretty`] picks how lines look, and nothing waits for a person to answer.
 //! 4. **Shutdown is structured and re-entrant.** A second Ctrl+C exits immediately rather than
 //!    firing a second delete — v2's signal handler called an async cleanup it never awaited.
 
@@ -24,9 +25,11 @@
 // flag reference from it — see the crate docs there. This file holds `main` and the helpers only it uses.
 use nport::config;
 
+use std::io::IsTerminal as _;
 use std::process::ExitCode;
 use std::time::Duration;
 
+use anstream::{eprint, eprintln, println};
 use clap::Parser as _;
 use nport_contract::subdomain::{RejectionReason, check_subdomain};
 use nport_contract::{ClientKind, ErrorCode};
@@ -101,7 +104,10 @@ async fn run(args: Args) -> ExitCode {
             // below uses. The reason comes from `toml` and stays English, which is the right trade:
             // "unknown field `porrt`, expected one of …" is what makes this actionable, and it is a
             // technical detail rather than a sentence.
-            eprintln!("nport: {} ({error})", renderer.error(error.code()));
+            eprintln!(
+                "{}",
+                renderer.failure(&format!("{} ({error})", renderer.error(error.code())))
+            );
             return ExitCode::FAILURE;
         }
     };
@@ -114,18 +120,25 @@ async fn run(args: Args) -> ExitCode {
         } else {
             Verbosity::Normal
         },
-    );
+    )
+    .pretty(pretty());
+    if renderer.is_pretty() {
+        eprintln!("{}", renderer.header());
+    }
 
     let Some(port) = args.resolved_port().or(configured.port) else {
         // Not a clap requirement, because the config file may supply it. Usage rather than a code:
         // nothing has been attempted yet — **and that is not a reason to leave it in English**, which
         // it was until defect 130. Carrying no `ErrorCode` and carrying no translation are two
         // different decisions, and only the first one was ever argued.
-        eprintln!("nport: {}", renderer.say(Message::PortRequired));
+        eprintln!("{}", renderer.failure(renderer.say(Message::PortRequired)));
         return ExitCode::FAILURE;
     };
     if port == 0 {
-        eprintln!("nport: {}", renderer.error(ErrorCode::LocalPortInvalid));
+        eprintln!(
+            "{}",
+            renderer.failure(&renderer.error(ErrorCode::LocalPortInvalid))
+        );
         return ExitCode::FAILURE;
     }
 
@@ -142,8 +155,11 @@ async fn run(args: Args) -> ExitCode {
         // failures already use. The reason is the contract's own spelling, so this line reads the
         // same whether the refusal came from here or from the server's `details.reason`.
         eprintln!(
-            "nport: {} ({reason})",
-            renderer.error(ErrorCode::InvalidSubdomain)
+            "{}",
+            renderer.failure(&format!(
+                "{} ({reason})",
+                renderer.error(ErrorCode::InvalidSubdomain)
+            ))
         );
         return ExitCode::FAILURE;
     }
@@ -158,8 +174,11 @@ async fn run(args: Args) -> ExitCode {
     // One implementation, two call sites — the shape that stops the two from disagreeing.
     if let Err(error) = nport_core::tunnel::probe_local_port(port).await {
         eprintln!(
-            "nport: {} ({error})",
-            renderer.error(ErrorCode::LocalPortClosed)
+            "{}",
+            renderer.failure(&format!(
+                "{} ({error})",
+                renderer.error(ErrorCode::LocalPortClosed)
+            ))
         );
         return ExitCode::FAILURE;
     }
@@ -195,10 +214,16 @@ async fn run(args: Args) -> ExitCode {
 
     // The CLI attaches no inspector: it has nothing to show, and one nobody reads is overhead on
     // every request (`nport_core::inspector`).
-    let tunnel = match Tunnel::start(config, ClientKind::Cli, None).await {
+    let starting = Tunnel::start(config, ClientKind::Cli, None);
+    let started = if renderer.is_pretty() {
+        spin(&renderer.creating(port), starting).await
+    } else {
+        starting.await
+    };
+    let tunnel = match started {
         Ok(tunnel) => tunnel,
         Err(error) => {
-            eprintln!("nport: {}", renderer.error(error.code()));
+            eprintln!("{}", renderer.failure(&renderer.error(error.code())));
             return ExitCode::FAILURE;
         }
     };
@@ -222,8 +247,12 @@ async fn serve(tunnel: Tunnel, renderer: Renderer, port: u16) -> ExitCode {
                     // but keep serving; the lease still expires on its own.
                     continue;
                 }
-                eprintln!("nport: {}", renderer.say(Message::ShuttingDown));
-                eprintln!("nport: {}", renderer.say(Message::PressAgainToForce));
+                if renderer.is_pretty() {
+                    eprint!("{}", renderer.shutdown_start());
+                } else {
+                    eprintln!("{}", renderer.notice(renderer.say(Message::ShuttingDown)));
+                    eprintln!("{}", renderer.notice(renderer.say(Message::PressAgainToForce)));
+                }
                 break;
             }
             event = events.recv() => match event {
@@ -235,6 +264,9 @@ async fn serve(tunnel: Tunnel, renderer: Renderer, port: u16) -> ExitCode {
                     show(&renderer, &event, port);
                     if last {
                         // The tunnel ended on its own; there is nothing left to stop.
+                        if renderer.is_pretty() {
+                            eprintln!("{}", renderer.goodbye());
+                        }
                         return match ended {
                             // Every connection gave up. Exiting non-zero is what lets a supervisor
                             // notice — a CLI that vanishes quietly is defect R1 all over again.
@@ -262,8 +294,46 @@ async fn serve(tunnel: Tunnel, renderer: Renderer, port: u16) -> ExitCode {
 
     tunnel.shutdown().await;
     forced.abort();
-    eprintln!("nport: {}", renderer.say(Message::Stopped));
+    if renderer.is_pretty() {
+        eprintln!("{}", renderer.shutdown_done());
+        eprintln!("{}", renderer.goodbye());
+    } else {
+        eprintln!("{}", renderer.notice(renderer.say(Message::Stopped)));
+    }
     ExitCode::SUCCESS
+}
+
+/// Runs `work` with a spinner on stderr, then erases the spinner's line. Pretty mode only.
+///
+/// Overwrites with spaces rather than an erase-line escape: `anstream`'s fallback for an old Windows
+/// console translates colours and nothing else.
+async fn spin<T>(message: &str, work: impl std::future::Future<Output = T>) -> T {
+    const FRAMES: [char; 10] = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+    let blank = " ".repeat(message.chars().count() + 6);
+    let mut tick = tokio::time::interval(Duration::from_millis(80));
+    let mut frames = FRAMES.iter().cycle();
+    tokio::pin!(work);
+    loop {
+        tokio::select! {
+            out = &mut work => {
+                eprint!("\r{blank}\r");
+                return out;
+            }
+            _ = tick.tick() => {
+                let frame = frames.next().unwrap_or(&FRAMES[0]);
+                eprint!("\r   \x1b[36m{frame}\x1b[0m {message}");
+            }
+        }
+    }
+}
+
+/// Whether a person is watching both streams, with colour allowed.
+///
+/// `anstream` reads `NO_COLOR`, `CLICOLOR`, `CLICOLOR_FORCE` and `TERM=dumb` for stderr. Stdout must be
+/// a terminal too: the pretty banner moves the URL to stderr, which `URL=$(nport 3000)` would lose.
+fn pretty() -> bool {
+    std::io::stdout().is_terminal()
+        && anstream::AutoStream::choice(&std::io::stderr()) != anstream::ColorChoice::Never
 }
 
 fn show(renderer: &Renderer, event: &TunnelEvent, port: u16) {

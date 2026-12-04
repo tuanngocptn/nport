@@ -28,7 +28,7 @@
       "id": "backend",
       "long": "backend",
       "required": false,
-      "short": null,
+      "short": "b",
       "takesValue": true,
       "valueName": "URL"
     },
@@ -58,7 +58,7 @@
       "id": "lang",
       "long": "lang",
       "required": false,
-      "short": null,
+      "short": "l",
       "takesValue": true,
       "valueName": "LANG"
     },
@@ -74,21 +74,21 @@
     },
     {
       "builtin": true,
-      "help": "Print help",
-      "id": "help",
-      "long": "help",
+      "help": "Print version",
+      "id": "version",
+      "long": "version",
       "required": false,
-      "short": "h",
+      "short": "v",
       "takesValue": false,
       "valueName": null
     },
     {
       "builtin": true,
-      "help": "Print version",
-      "id": "version",
-      "long": "version",
+      "help": "Print help",
+      "id": "help",
+      "long": "help",
       "required": false,
-      "short": "V",
+      "short": "h",
       "takesValue": false,
       "valueName": null
     }

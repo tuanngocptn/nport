@@ -4,9 +4,11 @@
 //! and facts; this file is where they become words, and it is the only place that knows the
 //! difference between a terminal and a WebView.
 //!
-//! **No colour, no spinner, no cursor games.** The output has to be identical in a terminal, in CI,
-//! in Docker, and through a pipe (ADR-0019), and anything that redraws a line is unreadable in the
-//! last three. A tunnel that logs cleanly into a file is worth more than one that animates.
+//! **Colour and layout only when a person is watching** (ADR-0085). [`Renderer::pretty`] is set by
+//! `main` when stdout and stderr are both terminals and `NO_COLOR` is unset; everywhere else — CI,
+//! Docker, a pipe, `--quiet` — the output is the plain lines it always was. The pretty layout is v2's
+//! (`main-v2:src/ui.ts`): a boxed header, a spinner while provisioning, the URL between pointers, a
+//! footer, and a farewell. Only the spinner redraws, and only its own line.
 
 use std::fmt::Write as _;
 
@@ -29,7 +31,21 @@ pub enum Verbosity {
 pub struct Renderer {
     lang: Lang,
     verbosity: Verbosity,
+    pretty: bool,
 }
+
+const RESET: &str = "\x1b[0m";
+const BOLD: &str = "\x1b[1m";
+const RED: &str = "\x1b[31m";
+const GREEN: &str = "\x1b[32m";
+const YELLOW: &str = "\x1b[33m";
+const CYAN: &str = "\x1b[36m";
+const GRAY: &str = "\x1b[90m";
+
+const GITHUB_URL: &str = env!("CARGO_PKG_REPOSITORY");
+const WEBSITE_URL: &str = env!("CARGO_PKG_HOMEPAGE");
+const COFFEE_URL: &str = "https://buymeacoffee.com/tuanngocptn";
+const AUTHOR: &str = "Nick Pham (https://github.com/tuanngocptn)";
 
 /// Where a rendered line belongs.
 ///
@@ -44,7 +60,131 @@ pub enum Stream {
 impl Renderer {
     #[must_use]
     pub fn new(lang: Lang, verbosity: Verbosity) -> Self {
-        Self { lang, verbosity }
+        Self {
+            lang,
+            verbosity,
+            pretty: false,
+        }
+    }
+
+    /// Colour and an indented layout, for a terminal. **Only when both streams are terminals**: the
+    /// pretty banner carries the URL on stderr, so a stdout that is a pipe must get the plain form.
+    #[must_use]
+    pub fn pretty(mut self, pretty: bool) -> Self {
+        self.pretty = pretty;
+        self
+    }
+
+    fn paint(&self, style: &str, text: &str) -> String {
+        if self.pretty {
+            format!("{style}{text}{RESET}")
+        } else {
+            text.to_owned()
+        }
+    }
+
+    #[must_use]
+    pub fn is_pretty(&self) -> bool {
+        self.pretty
+    }
+
+    /// One status line: a coloured icon when pretty, the bare text otherwise.
+    fn status(&self, colour: &str, icon: &str, text: String) -> String {
+        if self.pretty {
+            format!("   {} {text}", self.paint(colour, icon))
+        } else {
+            text
+        }
+    }
+
+    /// A failure the CLI reports itself, outside the event stream.
+    #[must_use]
+    pub fn failure(&self, text: &str) -> String {
+        if self.pretty {
+            self.status(RED, "✖", self.paint(RED, text))
+        } else {
+            format!("nport: {text}")
+        }
+    }
+
+    /// A progress note the CLI reports itself — shutting down, stopped.
+    #[must_use]
+    pub fn notice(&self, text: &str) -> String {
+        if self.pretty {
+            format!("      {}", self.paint(GRAY, text))
+        } else {
+            format!("nport: {text}")
+        }
+    }
+
+    /// The boxed header, printed once before provisioning. Pretty only.
+    #[must_use]
+    pub fn header(&self) -> String {
+        let title = format!("N P O R T  ⚡️  {}", text(self.lang, Message::Tagline));
+        // Characters, not bytes. `⚡️` and `❤️` are two characters each (base + VS16) and draw two
+        // columns, so the count matches the width for every tagline in the catalogue.
+        let len = title.chars().count();
+        let width = 56.max(len + 4);
+        let line = "─".repeat(width);
+        format!(
+            "\n {}\n {}{}{}\n {}\n",
+            self.paint(GRAY, &format!("╭{line}╮")),
+            self.paint(GRAY, "│"),
+            self.paint(
+                &format!("{BOLD}{CYAN}"),
+                &format!("  {title}{}", " ".repeat(width - 2 - len))
+            ),
+            self.paint(GRAY, "│"),
+            self.paint(GRAY, &format!("╰{line}╯")),
+        )
+    }
+
+    /// The spinner's message while provisioning.
+    #[must_use]
+    pub fn creating(&self, port: u16) -> String {
+        text(self.lang, Message::CreatingTunnel).replace("{port}", &port.to_string())
+    }
+
+    /// What Ctrl+C prints before the drain. Ends mid-line: [`Self::shutdown_done`] finishes it.
+    #[must_use]
+    pub fn shutdown_start(&self) -> String {
+        format!(
+            "\n\n   {}\n\n      {}\n      {}",
+            self.paint(
+                &format!("{BOLD}{RED}"),
+                text(self.lang, Message::TunnelShutdown)
+            ),
+            self.paint(GRAY, text(self.lang, Message::PressAgainToForce)),
+            self.paint(GRAY, text(self.lang, Message::CleaningUp)),
+        )
+    }
+
+    #[must_use]
+    pub fn shutdown_done(&self) -> String {
+        format!(
+            "{}\n      {}",
+            self.paint(GREEN, text(self.lang, Message::CleanupDone)),
+            self.paint(GRAY, text(self.lang, Message::SubdomainReleased)),
+        )
+    }
+
+    /// The farewell block, printed however the tunnel ended. Pretty only.
+    #[must_use]
+    pub fn goodbye(&self) -> String {
+        let label = |message| self.paint(CYAN, text(self.lang, message));
+        format!(
+            "\n   {}\n\n   {}\n\n      {}\n\n      {}{WEBSITE_URL}\n      {}{AUTHOR}\n      {}{}\n",
+            self.paint(GRAY, &"─".repeat(54)),
+            self.paint(
+                &format!("{BOLD}{CYAN}"),
+                text(self.lang, Message::GoodbyeTitle)
+            ),
+            self.paint(GRAY, text(self.lang, Message::GoodbyeMessage)),
+            label(Message::Website),
+            label(Message::Author),
+            label(Message::Language),
+            self.paint(YELLOW, "nport --lang <en|vi|es>"),
+        )
     }
 
     /// The lines for an event, each with the stream it belongs on. Empty when nothing is shown.
@@ -61,6 +201,41 @@ impl Renderer {
         match event {
             TunnelEvent::Provisioned { url, .. } if self.verbosity == Verbosity::Quiet => {
                 vec![(Stream::Stdout, url.clone())]
+            }
+            TunnelEvent::Provisioned {
+                url, expires_at, ..
+            } if self.pretty => {
+                // Both streams are terminals, so nothing is capturing stdout and the URL can sit in
+                // the banner where the eye goes first.
+                let rule = self.paint(GRAY, &"─".repeat(54));
+                let banner = format!(
+                    "   {}\n\n   {}\n\n   {rule}\n\n   {}\n   {}\n\n   {rule}\n\n   {}\n\n      {}\n\n   {}{GITHUB_URL}\n   {}{COFFEE_URL}\n\n   {}\n",
+                    self.paint(GREEN, text(self.lang, Message::TunnelLive)),
+                    self.paint(&format!("{BOLD}{CYAN}"), &format!("👉  {url}  👈")),
+                    self.paint(
+                        GRAY,
+                        &text(self.lang, Message::TimeRemaining)
+                            .replace("{time}", &remaining(*expires_at, now_ms()))
+                    ),
+                    self.paint(
+                        GRAY,
+                        &format!(
+                            "↳  {} http://localhost:{port} · {} {}",
+                            text(self.lang, Message::Forwarding),
+                            text(self.lang, Message::Expires),
+                            local_time(*expires_at)
+                        )
+                    ),
+                    self.paint(
+                        &format!("{BOLD}{YELLOW}"),
+                        text(self.lang, Message::FooterTitle)
+                    ),
+                    self.paint(GRAY, text(self.lang, Message::FooterSubtitle)),
+                    self.paint(CYAN, text(self.lang, Message::DropStar)),
+                    self.paint(YELLOW, text(self.lang, Message::BuyCoffee)),
+                    self.paint(GRAY, text(self.lang, Message::StopHint)),
+                );
+                vec![(Stream::Stderr, banner)]
             }
             TunnelEvent::Provisioned {
                 url, expires_at, ..
@@ -88,14 +263,23 @@ impl Renderer {
 
             TunnelEvent::ConnectionUp { index, colo } => vec![(
                 Stream::Stderr,
-                format!(
-                    "{} {index} ({colo})",
-                    text(self.lang, Message::ConnectionUp)
+                self.status(
+                    GREEN,
+                    "✔",
+                    format!(
+                        "{} {index} {}",
+                        text(self.lang, Message::ConnectionUp),
+                        self.paint(GRAY, &format!("({colo})"))
+                    ),
                 ),
             )],
             TunnelEvent::ConnectionLost { index } => vec![(
                 Stream::Stderr,
-                format!("{} {index}", text(self.lang, Message::ConnectionLost)),
+                self.status(
+                    YELLOW,
+                    "⚠",
+                    format!("{} {index}", text(self.lang, Message::ConnectionLost)),
+                ),
             )],
             TunnelEvent::ConnectionRetrying {
                 index,
@@ -103,40 +287,65 @@ impl Renderer {
                 delay,
             } => vec![(
                 Stream::Stderr,
-                format!(
-                    "{} {index} ({attempt}) — {}s",
-                    text(self.lang, Message::Retrying),
-                    delay.as_secs()
+                self.status(
+                    YELLOW,
+                    "↻",
+                    format!(
+                        "{} {index} ({attempt}) — {}s",
+                        text(self.lang, Message::Retrying),
+                        delay.as_secs()
+                    ),
                 ),
             )],
-            TunnelEvent::ConnectionGaveUp { index, code } => {
-                vec![(Stream::Stderr, format!("{index}: {}", self.error(*code)))]
-            }
+            TunnelEvent::ConnectionGaveUp { index, code } => vec![(
+                Stream::Stderr,
+                self.status(RED, "✖", format!("{index}: {}", self.error(*code))),
+            )],
             TunnelEvent::ShuttingDown { reason } => vec![(
                 Stream::Stderr,
-                match reason {
-                    // Not a failure: the four hours are up, and saying "error" would be wrong
-                    // (defect R6).
-                    ShutdownReason::LeaseExpired => text(self.lang, Message::LeaseEnded).to_owned(),
-                    ShutdownReason::ConnectionsExhausted => self.error(ErrorCode::TunnelLost),
-                    ShutdownReason::Requested => text(self.lang, Message::ShuttingDown).to_owned(),
-                    // `ShutdownReason` is `#[non_exhaustive]` so `apps/desktop` can lag a release.
-                    // A reason this build has never heard of still gets a line rather than silence:
-                    // a tunnel that stops with no explanation is the worst possible ending.
-                    _ => text(self.lang, Message::ShuttingDown).to_owned(),
-                },
+                self.status(
+                    if matches!(reason, ShutdownReason::ConnectionsExhausted) {
+                        RED
+                    } else {
+                        YELLOW
+                    },
+                    match reason {
+                        ShutdownReason::LeaseExpired => "⏰",
+                        ShutdownReason::ConnectionsExhausted => "✖",
+                        _ => "■",
+                    },
+                    match reason {
+                        // Not a failure: the four hours are up, and saying "error" would be wrong
+                        // (defect R6).
+                        ShutdownReason::LeaseExpired => {
+                            text(self.lang, Message::LeaseEnded).to_owned()
+                        }
+                        ShutdownReason::ConnectionsExhausted => self.error(ErrorCode::TunnelLost),
+                        ShutdownReason::Requested => {
+                            text(self.lang, Message::ShuttingDown).to_owned()
+                        }
+                        // `ShutdownReason` is `#[non_exhaustive]` so `apps/desktop` can lag a release.
+                        // A reason this build has never heard of still gets a line rather than silence:
+                        // a tunnel that stops with no explanation is the worst possible ending.
+                        _ => text(self.lang, Message::ShuttingDown).to_owned(),
+                    },
+                ),
             )],
             TunnelEvent::Stopped { drained } => vec![(
                 Stream::Stderr,
                 if *drained {
-                    text(self.lang, Message::Stopped).to_owned()
+                    self.status(GRAY, "■", text(self.lang, Message::Stopped).to_owned())
                 } else {
                     // The grace period ran out with requests still in flight. Saying so is the whole
                     // reason `drained` is on the event.
-                    format!(
-                        "{} — {}",
-                        text(self.lang, Message::Stopped),
-                        self.error(ErrorCode::ShutdownTimeout)
+                    self.status(
+                        YELLOW,
+                        "■",
+                        format!(
+                            "{} — {}",
+                            text(self.lang, Message::Stopped),
+                            self.error(ErrorCode::ShutdownTimeout)
+                        ),
                     )
                 },
             )],
@@ -184,6 +393,22 @@ fn local_time(expires_at: i64) -> String {
     let seconds = expires_at / 1000;
     let minutes = seconds / 60;
     format!("{:02}:{:02} UTC", (minutes / 60) % 24, minutes % 60)
+}
+
+/// How long until `expires_at`, as `3h 59m`. Advisory, like [`local_time`] — the server ends the lease.
+fn remaining(expires_at: i64, now: i64) -> String {
+    let minutes = (expires_at - now).max(0) / 60_000;
+    match (minutes / 60, minutes % 60) {
+        (0, m) => format!("{m}m"),
+        (h, 0) => format!("{h}h"),
+        (h, m) => format!("{h}h {m}m"),
+    }
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
 #[cfg(test)]
@@ -415,6 +640,82 @@ mod tests {
         // code's translation status.
         let line = Renderer::new(Lang::Vi, Verbosity::Normal).error(ErrorCode::Internal);
         assert!(line.contains("nport.link/errors/internal"), "{line}");
+    }
+
+    /// Every line the renderer can produce for the standard events, on either stream.
+    fn every_line(renderer: &Renderer) -> Vec<String> {
+        [
+            provisioned(),
+            TunnelEvent::ConnectionUp {
+                index: 0,
+                colo: "hkg09".to_owned(),
+            },
+            TunnelEvent::ConnectionLost { index: 1 },
+            TunnelEvent::Stopped { drained: false },
+        ]
+        .iter()
+        .flat_map(|event| renderer.event(event, 3000))
+        .map(|(_, line)| line)
+        .chain([renderer.failure("x"), renderer.notice("y")])
+        .collect()
+    }
+
+    #[test]
+    fn plain_output_carries_no_escape_codes() {
+        // ADR-0085: a pipe, CI or a log file gets exactly the text, never `\x1b[`.
+        for line in every_line(&renderer(Verbosity::Normal)) {
+            assert!(!line.contains('\x1b'), "{line:?}");
+        }
+    }
+
+    #[test]
+    fn pretty_output_is_coloured_and_keeps_the_url_off_stdout() {
+        // Pretty is only chosen when stdout is a terminal too, so the URL moves into the banner
+        // rather than appearing twice.
+        let pretty = renderer(Verbosity::Normal).pretty(true);
+        assert!(every_line(&pretty).iter().all(|line| line.contains('\x1b')));
+        assert_eq!(on(&pretty, &provisioned(), Stream::Stdout), "");
+        let banner = on(&pretty, &provisioned(), Stream::Stderr);
+        assert!(banner.contains("https://myapp.nport.link"), "{banner}");
+        assert!(banner.contains("localhost:3000"), "{banner}");
+    }
+
+    #[test]
+    fn remaining_time_reads_like_a_person_wrote_it() {
+        let hour = 3_600_000;
+        assert_eq!(remaining(4 * hour, 0), "4h");
+        assert_eq!(remaining(4 * hour - 60_000, 0), "3h 59m");
+        assert_eq!(remaining(30 * 60_000, 0), "30m");
+        assert_eq!(
+            remaining(0, hour),
+            "0m",
+            "an expired lease never goes negative"
+        );
+    }
+
+    #[test]
+    fn the_header_box_closes_in_every_language() {
+        // Both edges at the same column, so the right `│` lines up under `╮`.
+        for lang in [Lang::En, Lang::Vi, Lang::Es] {
+            let header = Renderer::new(lang, Verbosity::Normal).header();
+            let widths: Vec<usize> = header
+                .lines()
+                .filter(|line| !line.is_empty())
+                .map(|line| line.chars().count())
+                .collect();
+            assert!(widths.windows(2).all(|w| w[0] == w[1]), "{lang}: {header}");
+        }
+    }
+
+    #[test]
+    fn quiet_ignores_pretty() {
+        // `--quiet` is for scripts; a terminal on both ends does not change what it prints.
+        assert_eq!(
+            renderer(Verbosity::Quiet)
+                .pretty(true)
+                .event(&provisioned(), 3000),
+            vec![(Stream::Stdout, "https://myapp.nport.link".to_owned())]
+        );
     }
 
     #[test]

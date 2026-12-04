@@ -68,6 +68,9 @@ capnp-futures = "0.27"
 capnp-rpc = "0.27"
 capnpc = "0.27"
 clap = { version = "4.6", features = ["derive", "env", "wrap_help"] }
+# The CLI's colour (ADR-0085): already in the tree through clap. Honours NO_COLOR and enables ANSI on
+# Windows consoles, which std cannot do without `unsafe`.
+anstream = "1"
 futures = "0.3"
 h2 = "0.4"
 # DoT feature selection depends on the crypto provider chosen below — Phase 1.

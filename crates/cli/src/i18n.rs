@@ -112,6 +112,27 @@ pub enum Message {
     /// which is what it was (defect 130) — the most common thing a new user types, printed the same
     /// way in all three languages by a CLI that translates everything else.
     PortRequired,
+    // The terminal-only banner and farewell (ADR-0085), carried over from v2's language table on the
+    // `main-v2` branch. Shown only when a person is watching; logs and pipes never see them.
+    Tagline,
+    /// Contains `{port}`.
+    CreatingTunnel,
+    TunnelLive,
+    /// Contains `{time}`.
+    TimeRemaining,
+    FooterTitle,
+    FooterSubtitle,
+    DropStar,
+    BuyCoffee,
+    TunnelShutdown,
+    CleaningUp,
+    CleanupDone,
+    SubdomainReleased,
+    GoodbyeTitle,
+    GoodbyeMessage,
+    Website,
+    Author,
+    Language,
 }
 
 /// The word for `message` in `lang`.
@@ -131,6 +152,23 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         (Lang::En, M::PressAgainToForce) => "press Ctrl+C again to exit immediately",
         (Lang::En, M::SeeMore) => "more",
         (Lang::En, M::PortRequired) => "a port is required — try `nport 3000`, or `nport --help`",
+        (Lang::En, M::Tagline) => "Free, no signup · from Vietnam ❤️",
+        (Lang::En, M::CreatingTunnel) => "Creating tunnel for port {port}...",
+        (Lang::En, M::TunnelLive) => "🚀 WE LIVE BABY!",
+        (Lang::En, M::TimeRemaining) => "⏱️  Time:     {time} remaining",
+        (Lang::En, M::FooterTitle) => "🔥 KEEP THE VIBE ALIVE?",
+        (Lang::En, M::FooterSubtitle) => "(Made with ❤️  in Vietnam)",
+        (Lang::En, M::DropStar) => "⭐️  Drop a Star:   ",
+        (Lang::En, M::BuyCoffee) => "☕️  Buy Coffee:    ",
+        (Lang::En, M::TunnelShutdown) => "🛑 TUNNEL SHUTDOWN.",
+        (Lang::En, M::CleaningUp) => "Cleaning up... ",
+        (Lang::En, M::CleanupDone) => "Done.",
+        (Lang::En, M::SubdomainReleased) => "Subdomain...   Released. 🗑️",
+        (Lang::En, M::GoodbyeTitle) => "👋 BEFORE YOU GO...",
+        (Lang::En, M::GoodbyeMessage) => "Thanks for using NPort!",
+        (Lang::En, M::Website) => "🌐 Website:     ",
+        (Lang::En, M::Author) => "👤 Author:      ",
+        (Lang::En, M::Language) => "🌍 Language:    ",
 
         (Lang::Vi, M::Forwarding) => "chuyển tiếp tới",
         (Lang::Vi, M::Expires) => "hết hạn",
@@ -144,6 +182,23 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         (Lang::Vi, M::PressAgainToForce) => "nhấn Ctrl+C lần nữa để thoát ngay",
         (Lang::Vi, M::SeeMore) => "chi tiết",
         (Lang::Vi, M::PortRequired) => "cần một cổng — thử `nport 3000`, hoặc `nport --help`",
+        (Lang::Vi, M::Tagline) => "Việt Nam Mãi Đỉnh ❤️",
+        (Lang::Vi, M::CreatingTunnel) => "🛠️ Đang khởi động cổng {port}... Chuẩn bị bay nào!",
+        (Lang::Vi, M::TunnelLive) => "🚀 BẬT MODE TỐC HÀNH! ĐANG BAY RỒI NÈ!",
+        (Lang::Vi, M::TimeRemaining) => "⏱️  Tăng tốc thần sầu: Còn {time} để quẩy!",
+        (Lang::Vi, M::FooterTitle) => "🔥 LƯU DANH SỬ SÁCH! ĐỪNG QUÊN STAR ⭐️",
+        (Lang::Vi, M::FooterSubtitle) => "(Made in Việt Nam, chuẩn không cần chỉnh! ❤️)",
+        (Lang::Vi, M::DropStar) => "⭐️  Thả Star:      ",
+        (Lang::Vi, M::BuyCoffee) => "☕️  Tặng Coffee:   ",
+        (Lang::Vi, M::TunnelShutdown) => "🛑 Đã tới giờ 'chốt' deal rồi cả nhà ơi...",
+        (Lang::Vi, M::CleaningUp) => "Đang dọn dẹp chiến trường... 🧹 ",
+        (Lang::Vi, M::CleanupDone) => "Xịn xò! Đã dọn xong rồi nè.",
+        (Lang::Vi, M::SubdomainReleased) => "Subdomain...   Xí xoá! Tạm biệt nhé 🗑️✨",
+        (Lang::Vi, M::GoodbyeTitle) => "👋 GẶP LẠI BẠN Ở ĐƯỜNG BĂNG KHÁC...",
+        (Lang::Vi, M::GoodbyeMessage) => "Cảm ơn đã quẩy NPort! Lần sau chơi tiếp nha 😘",
+        (Lang::Vi, M::Website) => "🌐 Sân chơi chính: ",
+        (Lang::Vi, M::Author) => "👤 Nhà tài trợ:    ",
+        (Lang::Vi, M::Language) => "🌍 Đổi ngôn ngữ:   ",
 
         (Lang::Es, M::Forwarding) => "reenviando a",
         (Lang::Es, M::Expires) => "caduca",
@@ -159,6 +214,23 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         (Lang::Es, M::PortRequired) => {
             "hace falta un puerto — prueba `nport 3000`, o `nport --help`"
         }
+        (Lang::Es, M::Tagline) => "Gratis y sin registro · desde Vietnam ❤️",
+        (Lang::Es, M::CreatingTunnel) => "Creando túnel para el puerto {port}...",
+        (Lang::Es, M::TunnelLive) => "🚀 ¡ESTAMOS EN VIVO!",
+        (Lang::Es, M::TimeRemaining) => "⏱️  Tiempo:     {time} restantes",
+        (Lang::Es, M::FooterTitle) => "🔥 ¿MANTENER LA VIBRA VIVA?",
+        (Lang::Es, M::FooterSubtitle) => "(Hecho con ❤️  en Vietnam)",
+        (Lang::Es, M::DropStar) => "⭐️  Déjanos una Estrella:   ",
+        (Lang::Es, M::BuyCoffee) => "☕️  Invítanos un Café:      ",
+        (Lang::Es, M::TunnelShutdown) => "🛑 TÚNEL APAGADO.",
+        (Lang::Es, M::CleaningUp) => "Limpiando... ",
+        (Lang::Es, M::CleanupDone) => "Listo.",
+        (Lang::Es, M::SubdomainReleased) => "Subdominio...   Liberado. 🗑️",
+        (Lang::Es, M::GoodbyeTitle) => "👋 ANTES DE IRTE...",
+        (Lang::Es, M::GoodbyeMessage) => "¡Gracias por usar NPort!",
+        (Lang::Es, M::Website) => "🌐 Sitio web:     ",
+        (Lang::Es, M::Author) => "👤 Autor:         ",
+        (Lang::Es, M::Language) => "🌍 Idioma:        ",
     }
 }
 
@@ -351,6 +423,23 @@ mod tests {
             M::PressAgainToForce,
             M::SeeMore,
             M::PortRequired,
+            M::Tagline,
+            M::CreatingTunnel,
+            M::TunnelLive,
+            M::TimeRemaining,
+            M::FooterTitle,
+            M::FooterSubtitle,
+            M::DropStar,
+            M::BuyCoffee,
+            M::TunnelShutdown,
+            M::CleaningUp,
+            M::CleanupDone,
+            M::SubdomainReleased,
+            M::GoodbyeTitle,
+            M::GoodbyeMessage,
+            M::Website,
+            M::Author,
+            M::Language,
         ];
         for message in messages {
             let langs = [Lang::En, Lang::Vi, Lang::Es];
