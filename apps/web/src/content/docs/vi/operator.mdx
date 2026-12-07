@@ -82,13 +82,20 @@ pnpm operator
 - Mỗi lần sửa `operator.toml` thì chạy lại `pnpm operator`.
 - `pnpm operator --dry-run` build hết mà không upload gì.
 
-## 4. Kiểm tra
+## 4. Dùng thử
+
+Thử bằng CLI trước:
 
 ```bash
 nport 3000 --backend https://api.example.com
 ```
 
-Với `public = true`, server sẽ có trong danh sách server, với id tạo từ domain của bạn:
+Sau đó làm theo trường hợp đúng với giá trị `public` của bạn.
+
+### Nếu `public = true`
+
+Server của bạn sẽ lên danh sách server. `pnpm operator` in ra id của server, tạo từ domain của bạn.
+Kiểm tra xem server đã có trong danh sách chưa:
 
 ```bash
 curl https://api.nport.online/v1/nodes
@@ -97,8 +104,33 @@ curl https://api.nport.online/v1/nodes
 `api.nport.online` là danh sách server thử nghiệm của NPort. Danh sách công khai trên `nport.link` mở ở
 release tiếp theo: cùng file này, chỉ đổi `registry`.
 
-Chờ khoảng 5 đến 15 phút, rồi mở lại app desktop: domain của bạn sẽ hiện trong mục **Server**. Trong
-lúc còn ở danh sách thử nghiệm, đặt **Cài đặt → Danh sách server** thành `https://api.nport.online` trước.
+**App desktop:** trong lúc còn ở danh sách thử nghiệm, đặt **Cài đặt → Danh sách server** thành
+`https://api.nport.online`. Chờ khoảng 5 đến 15 phút rồi mở lại app: domain của bạn sẽ hiện trong mục
+**Server**. Muốn mở tunnel qua server này thì vào **Tunnel mới** và chọn `.example.com` ở menu domain
+cạnh ô subdomain.
+
+**CLI:** dùng `--backend` như trên, hoặc chọn server trong danh sách theo id:
+
+```bash
+nport 3000 --registry https://api.nport.online --node <id>
+```
+
+### Nếu `public = false`
+
+Server không nằm trong danh sách nào, nên không hiện trong mục **Server** của app desktop. Chỉ người
+được bạn đưa URL mới dùng được.
+
+**App desktop:** đặt **Cài đặt → Control plane** thành `https://api.example.com`. Domain của bạn sẽ
+đứng đầu menu domain trong **Tunnel mới**.
+
+**CLI:** thêm `--backend https://api.example.com` mỗi lần chạy, hoặc lưu một lần trong
+`~/.nport/config.toml`:
+
+```toml
+backend = "https://api.example.com"
+```
+
+CLI và app desktop dùng chung file này, nên đổi ở bên nào thì bên kia cũng đổi theo.
 
 ## Cách hoạt động
 

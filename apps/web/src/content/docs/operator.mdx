@@ -81,13 +81,20 @@ pnpm operator
 - Run `pnpm operator` again after every change to `operator.toml`.
 - `pnpm operator --dry-run` builds everything and uploads nothing.
 
-## 4. Check it
+## 4. Use it
+
+Try it from the CLI first:
 
 ```bash
 nport 3000 --backend https://api.example.com
 ```
 
-With `public = true`, your server joins the server list under an id made from your domain:
+Then follow the case that matches your `public` setting.
+
+### If `public = true`
+
+Your server joins the server list. `pnpm operator` prints its id, which is made from your domain.
+Check that it's on the list:
 
 ```bash
 curl https://api.nport.online/v1/nodes
@@ -96,8 +103,33 @@ curl https://api.nport.online/v1/nodes
 `api.nport.online` is NPort's test server list. The public one on `nport.link` opens with the next
 release: same file, different `registry`.
 
-Give it 5 to 15 minutes, then reopen the desktop app: your domain shows up under **Servers**. While
-you're on the test list, set **Settings → Server list** to `https://api.nport.online` first.
+**Desktop app:** while you're on the test list, set **Settings → Server list** to
+`https://api.nport.online`. Give it 5 to 15 minutes, then reopen the app: your domain shows up under
+**Servers**. To tunnel through it, open **New tunnel** and pick `.example.com` in the domain menu
+next to the subdomain field.
+
+**CLI:** use `--backend` as above, or pick your server from the list by its id:
+
+```bash
+nport 3000 --registry https://api.nport.online --node <id>
+```
+
+### If `public = false`
+
+Your server isn't on any list, so it doesn't show up under **Servers** in the desktop app. Only
+people you give its URL to can use it.
+
+**Desktop app:** set **Settings → Control plane** to `https://api.example.com`. Your domain then
+comes first in the domain menu under **New tunnel**.
+
+**CLI:** add `--backend https://api.example.com` every time, or save it once in
+`~/.nport/config.toml`:
+
+```toml
+backend = "https://api.example.com"
+```
+
+The CLI and the desktop app share this file, so changing it in one changes the other too.
 
 ## How it fits together
 

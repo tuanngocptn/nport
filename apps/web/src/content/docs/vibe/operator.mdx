@@ -82,13 +82,20 @@ pnpm operator
 - Sửa `operator.toml` lúc nào thì chạy lại `pnpm operator` lúc đó.
 - `pnpm operator --dry-run` build hết mà không upload gì.
 
-## 4. Check thử
+## 4. Xài thử
+
+Thử bằng CLI trước đã:
 
 ```bash
 nport 3000 --backend https://api.example.com
 ```
 
-Có `public = true` thì server sẽ lên danh sách server, với id lấy từ domain của bạn:
+Rồi làm theo trường hợp khớp với `public` của bạn.
+
+### Nếu `public = true`
+
+Server của bạn lên danh sách server. `pnpm operator` in ra id của server, lấy từ domain của bạn.
+Check xem lên danh sách chưa:
 
 ```bash
 curl https://api.nport.online/v1/nodes
@@ -97,8 +104,33 @@ curl https://api.nport.online/v1/nodes
 `api.nport.online` là danh sách server test của NPort. Danh sách công khai trên `nport.link` mở ở release
 tới: cùng file, đổi `registry` là xong.
 
-Đợi tầm 5 tới 15 phút rồi mở lại app desktop: domain của bạn sẽ nằm trong mục **Server**. Còn ở danh
-sách test thì nhớ đặt **Chỉnh chọt → Danh sách server** thành `https://api.nport.online` trước nha.
+**App desktop:** còn ở danh sách test thì đặt **Chỉnh chọt → Danh sách server** thành
+`https://api.nport.online`. Đợi tầm 5 tới 15 phút rồi mở lại app: domain của bạn sẽ nằm trong mục
+**Server**. Muốn mở tunnel qua nó thì vô **Mở tunnel mới**, chọn `.example.com` ở menu domain kế ô
+subdomain.
+
+**CLI:** xài `--backend` như trên, hoặc chọn server trong danh sách theo id:
+
+```bash
+nport 3000 --registry https://api.nport.online --node <id>
+```
+
+### Nếu `public = false`
+
+Server không nằm trong danh sách nào hết, nên app desktop không hiện nó trong mục **Server**. Ai được
+bạn đưa URL thì mới xài được.
+
+**App desktop:** đặt **Chỉnh chọt → Control plane** thành `https://api.example.com`. Domain của bạn sẽ
+đứng đầu menu domain trong **Mở tunnel mới**.
+
+**CLI:** mỗi lần chạy thêm `--backend https://api.example.com`, hoặc lưu một lần cho xong trong
+`~/.nport/config.toml`:
+
+```toml
+backend = "https://api.example.com"
+```
+
+CLI với app desktop xài chung file này, đổi bên này là bên kia đổi theo.
 
 ## Nó chạy ra sao
 

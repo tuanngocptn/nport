@@ -82,13 +82,20 @@ pnpm operator
 - Vuelve a ejecutar `pnpm operator` cada vez que cambies `operator.toml`.
 - `pnpm operator --dry-run` lo compila todo y no sube nada.
 
-## 4. Compruébalo
+## 4. Úsalo
+
+Pruébalo primero desde el CLI:
 
 ```bash
 nport 3000 --backend https://api.example.com
 ```
 
-Con `public = true`, tu server entra en la lista de servers, con un id sacado de tu domain:
+Después sigue el caso que corresponde a tu valor de `public`.
+
+### Si `public = true`
+
+Tu server entra en la lista de servers. `pnpm operator` muestra su id, que sale de tu domain.
+Comprueba que ya está en la lista:
 
 ```bash
 curl https://api.nport.online/v1/nodes
@@ -97,8 +104,34 @@ curl https://api.nport.online/v1/nodes
 `api.nport.online` es la lista de servers de pruebas de NPort. La pública, en `nport.link`, se abre
 con la próxima release: el mismo archivo, con otro `registry`.
 
-Espera entre 5 y 15 minutos y vuelve a abrir la app de escritorio: tu domain aparece en **Servers**.
-Mientras estés en la lista de pruebas, pon antes **Ajustes → Lista de servers** en `https://api.nport.online`.
+**App de escritorio:** mientras estés en la lista de pruebas, pon **Ajustes → Lista de servers** en
+`https://api.nport.online`. Espera entre 5 y 15 minutos y vuelve a abrir la app: tu domain aparece en
+**Servers**. Para abrir un tunnel a través de él, entra en **Nuevo tunnel** y elige `.example.com` en el
+menú de domain junto al campo del subdomain.
+
+**CLI:** usa `--backend` como arriba, o elige tu server de la lista por su id:
+
+```bash
+nport 3000 --registry https://api.nport.online --node <id>
+```
+
+### Si `public = false`
+
+Tu server no está en ninguna lista, así que no aparece en **Servers** en la app de escritorio. Solo
+puede usarlo quien tenga su URL.
+
+**App de escritorio:** pon **Ajustes → Control plane** en `https://api.example.com`. Tu domain pasa a
+ser el primero del menú de domain en **Nuevo tunnel**.
+
+**CLI:** añade `--backend https://api.example.com` cada vez, o guárdalo una sola vez en
+`~/.nport/config.toml`:
+
+```toml
+backend = "https://api.example.com"
+```
+
+El CLI y la app de escritorio comparten este archivo, así que si lo cambias en uno cambia también en el
+otro.
 
 ## Cómo encaja todo
 
