@@ -17,3 +17,4 @@ pub mod args;
 pub mod config;
 pub mod i18n;
 pub mod render;
+pub mod update;

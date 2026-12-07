@@ -1,28 +1,12 @@
-//! Putting a verified build where the installed one is.
-//!
-//! The build is unpacked into a hidden folder **beside** the installed app, so installing is two
-//! renames on one filesystem rather than a copy that can be interrupted half-way: the old app moves
-//! aside, the new one moves in, and a failure on the second rename moves the old one back. The app
-//! moved aside is deleted on the next launch — Windows will not delete a running executable.
+//! The desktop's half of installing a build: which thing on disk is the app, what in an archive is
+//! the new one, and starting it again. Unpacking and swapping are `nport_core::update::install`'s,
+//! shared with the CLI.
 
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Os {
-    Mac,
-    Windows,
-    Linux,
-}
-
-pub const OS: Os = if cfg!(target_os = "macos") {
-    Os::Mac
-} else if cfg!(target_os = "windows") {
-    Os::Windows
-} else {
-    Os::Linux
-};
+pub use nport_core::update::install::{OS, Os, clean, retired, staging, swap};
 
 /// The app at the root of an unpacked archive: the one `.app` on macOS (a staging build is
 /// `NPort Staging.app`), the executable by name elsewhere.
@@ -50,92 +34,13 @@ pub fn installed(exe: &Path, os: Os) -> Option<PathBuf> {
     }
 }
 
-fn sibling(installed: &Path, suffix: &str) -> PathBuf {
-    let name = installed.file_name().map_or_else(
-        || "nport".into(),
-        |name| name.to_string_lossy().into_owned(),
-    );
-    installed.with_file_name(format!(".{name}.{suffix}"))
-}
-
-/// Where a build is unpacked before it is swapped in.
-pub fn staging(installed: &Path) -> PathBuf {
-    sibling(installed, "update")
-}
-
-/// Where the replaced app waits to be deleted.
-pub fn retired(installed: &Path) -> PathBuf {
-    sibling(installed, "old")
-}
-
-fn remove(path: &Path) -> io::Result<()> {
-    match std::fs::symlink_metadata(path) {
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(error),
-        Ok(meta) if meta.is_dir() => std::fs::remove_dir_all(path),
-        Ok(_) => std::fs::remove_file(path),
-    }
-}
-
-/// Deletes what an earlier update left: the app it replaced, and any half-finished staging.
-pub fn clean(installed: &Path) {
-    let _ = remove(&retired(installed));
-    let _ = remove(&staging(installed));
-}
-
 /// Unpacks `archive` beside `installed` and returns the new app inside the staging folder.
 ///
 /// # Errors
 ///
-/// `PermissionDenied` when the installed app's folder cannot be written — the caller tells the user
-/// to install by hand — and any other I/O or unpacking failure.
+/// As [`nport_core::update::install::stage`].
 pub fn stage(archive: &Path, installed: &Path, os: Os) -> io::Result<PathBuf> {
-    let dir = staging(installed);
-    remove(&dir)?;
-    std::fs::create_dir(&dir)?;
-    let mut command = match os {
-        // `ditto` rather than `unzip`: it keeps the bundle's signature and symlinks intact.
-        Os::Mac => {
-            let mut command = Command::new("ditto");
-            command.arg("-x").arg("-k").arg(archive).arg(&dir);
-            command
-        }
-        // Windows 10 and later ship bsdtar, which reads zip.
-        Os::Windows => {
-            let mut command = Command::new("tar");
-            command.arg("-xf").arg(archive).arg("-C").arg(&dir);
-            command
-        }
-        Os::Linux => {
-            let mut command = Command::new("tar");
-            command.arg("-xzf").arg(archive).arg("-C").arg(&dir);
-            command
-        }
-    };
-    let status = command.status()?;
-    if !status.success() {
-        return Err(io::Error::other(format!("unpacking failed: {status}")));
-    }
-    payload(&dir, os)
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "the archive does not hold the app"))
-}
-
-/// Moves `new` into `installed`'s place. The old app is left at [`retired`]; on failure it is put
-/// back where it was.
-///
-/// # Errors
-///
-/// When either rename fails.
-pub fn swap(installed: &Path, new: &Path) -> io::Result<()> {
-    let old = retired(installed);
-    remove(&old)?;
-    std::fs::rename(installed, &old)?;
-    if let Err(error) = std::fs::rename(new, installed) {
-        let _ = std::fs::rename(&old, installed);
-        return Err(error);
-    }
-    let _ = remove(&staging(installed));
-    Ok(())
+    nport_core::update::install::stage(archive, installed, os, |dir| payload(dir, os))
 }
 
 /// Starts the freshly installed app. The caller then closes this one.

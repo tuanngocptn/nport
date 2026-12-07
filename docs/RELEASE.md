@@ -48,6 +48,12 @@ Push `cli-v3.x.y`, where `3.x.y` is what `apps/cli/Cargo.toml` already says. `re
 5. In parallel: writes the formula into `tuanngocptn/homebrew-tap`, opens a winget-pkgs pull request,
    and rebuilds and uploads the apt repository.
 
+Then, on the Mac holding the update key, at any checkout: `pnpm cli:release` (ADR-0101). It downloads
+the six archives from `cli-v3.x.y`, signs each, and replaces `latest.json` on `cli-stable`. **Until it
+runs, no installed `nport` hears about the release**, and a downloaded copy's `nport --update` keeps
+answering that it is up to date. Run it once the winget pull request is merged, if you want winget
+users told only when `winget upgrade` can deliver.
+
 Not built yet: the two musl targets (aws-lc-rs is where musl linking bites), the npm packages
 (PKG-2), and `cargo publish` (PKG-3, blocked by the licence).
 
@@ -110,6 +116,7 @@ npm packages cannot be unpublished after 72 h — plan on `npm deprecate` plus a
 | Homebrew | revert the formula commit in `tuanngocptn/homebrew-tap` |
 | winget | close the pull request if it is open; once merged, ship a fixed version, since winget-pkgs takes removals only through its own review |
 | apt | rerun `release-cli.yml`'s `apt repository` job on the previous `cli-v` tag, which rewrites the index to that version |
+| self-update | publish a higher version: `nport --update` never installs an older one. Until then, leave `cli-stable` alone |
 
 Retagging `latest` on npm is the fastest and highest-impact step. Do it first.
 
@@ -123,7 +130,7 @@ Release, and they never update themselves.
 To publish a production version, on the Mac that holds the Developer ID identity and the update key:
 
 1. Once: `node scripts/desktop-release.mjs --keygen`, put the printed key in
-   `crates/ui/src/update/manifest.rs`, and **back up** the Keychain item `nport-update-signing`.
+   `crates/core/src/update/mod.rs`, and **back up** the Keychain item `nport-update-signing`.
 2. After the `Release` workflow tagged a released `v3.x.y` (no pre-release suffix — the script refuses
    one): `git checkout v3.x.y`, then `pnpm desktop:release`.
 

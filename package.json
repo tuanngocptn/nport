@@ -30,6 +30,7 @@
     "desktop:package": "node scripts/desktop-package.mjs",
     "desktop:package:staging": "node scripts/desktop-package.mjs --backend https://api.nport.online",
     "desktop:release": "node scripts/desktop-release.mjs",
+    "cli:release": "node scripts/cli-release.mjs",
     "node:release": "node scripts/node-release.mjs",
     "smoke:live": "node scripts/smoke-live.mjs",
     "prepare": "lefthook install",

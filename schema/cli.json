@@ -83,6 +83,16 @@
       "valueName": null
     },
     {
+      "builtin": false,
+      "help": "Update nport to the newest release. A Homebrew, apt or winget install is told its own command",
+      "id": "update",
+      "long": "update",
+      "required": false,
+      "short": null,
+      "takesValue": false,
+      "valueName": null
+    },
+    {
       "builtin": true,
       "help": "Print version",
       "id": "version",

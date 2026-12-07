@@ -112,6 +112,9 @@ pub enum ErrorCode {
     /// No tunnel exists for that subdomain.
     #[serde(rename = "TUNNEL_NOT_FOUND")]
     TunnelNotFound,
+    /// The nport CLI could not update itself.
+    #[serde(rename = "UPDATE_FAILED")]
+    UpdateFailed,
     /// An upstream provider request failed.
     #[serde(rename = "UPSTREAM_CLOUDFLARE_ERROR")]
     UpstreamCloudflareError,
@@ -119,7 +122,7 @@ pub enum ErrorCode {
 
 impl ErrorCode {
     /// Every code, alphabetically.
-    pub const ALL: [Self; 34] = [
+    pub const ALL: [Self; 35] = [
         Self::BackendInvalid,
         Self::CapacityExhausted,
         Self::ChallengeExpired,
@@ -153,6 +156,7 @@ impl ErrorCode {
         Self::SubdomainReserved,
         Self::TunnelLost,
         Self::TunnelNotFound,
+        Self::UpdateFailed,
         Self::UpstreamCloudflareError,
     ];
 
@@ -193,6 +197,7 @@ impl ErrorCode {
             Self::SubdomainReserved => "SUBDOMAIN_RESERVED",
             Self::TunnelLost => "TUNNEL_LOST",
             Self::TunnelNotFound => "TUNNEL_NOT_FOUND",
+            Self::UpdateFailed => "UPDATE_FAILED",
             Self::UpstreamCloudflareError => "UPSTREAM_CLOUDFLARE_ERROR",
         }
     }
@@ -234,6 +239,7 @@ impl ErrorCode {
             Self::SubdomainReserved => "subdomain-reserved",
             Self::TunnelLost => "tunnel-lost",
             Self::TunnelNotFound => "tunnel-not-found",
+            Self::UpdateFailed => "update-failed",
             Self::UpstreamCloudflareError => "upstream-cloudflare-error",
         }
     }
@@ -275,6 +281,7 @@ impl ErrorCode {
             Self::SubdomainReserved => Some(403),
             Self::TunnelLost => None,
             Self::TunnelNotFound => Some(404),
+            Self::UpdateFailed => None,
             Self::UpstreamCloudflareError => Some(502),
         }
     }
@@ -319,6 +326,7 @@ impl ErrorCode {
             Self::SubdomainReserved => false,
             Self::TunnelLost => false,
             Self::TunnelNotFound => false,
+            Self::UpdateFailed => true,
             Self::UpstreamCloudflareError => true,
         }
     }
@@ -360,6 +368,7 @@ impl ErrorCode {
             "SUBDOMAIN_RESERVED" => Some(Self::SubdomainReserved),
             "TUNNEL_LOST" => Some(Self::TunnelLost),
             "TUNNEL_NOT_FOUND" => Some(Self::TunnelNotFound),
+            "UPDATE_FAILED" => Some(Self::UpdateFailed),
             "UPSTREAM_CLOUDFLARE_ERROR" => Some(Self::UpstreamCloudflareError),
             _ => None,
         }

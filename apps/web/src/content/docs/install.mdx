@@ -78,6 +78,11 @@ tagged `cli-v<version>`. Pick the file for your machine:
 An archive holds `nport` (`nport.exe` on Windows) and the licence: copy the binary somewhere on your
 `PATH`. A `.deb` installs with `sudo apt install ./nport_<version>_amd64.deb`.
 
+A binary installed this way updates itself with `nport --update`, which checks the new build's
+signature before replacing anything. Every released `nport` also says when a newer version is out —
+once a day at most, after your tunnel is up, never with `--quiet` — and names the command for however
+you installed it.
+
 Releases with `-rc` in the version are release candidates. They are on GitHub only, never in a
 package manager.
 

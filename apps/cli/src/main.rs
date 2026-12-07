@@ -37,10 +37,12 @@ use nport_core::event::{ShutdownReason, TunnelEvent};
 use nport_core::manager::TunnelConfig;
 use nport_core::tunnel::Tunnel;
 use tokio::sync::broadcast::error::RecvError;
+use tokio::task::JoinHandle;
 
 use nport_cli::args::Args;
 use nport_cli::i18n::{Lang, Message};
 use nport_cli::render::{Renderer, Stream, Verbosity};
+use nport_cli::update::{self, Outcome};
 
 /// How long the connections get to drain on Ctrl+C.
 ///
@@ -124,6 +126,10 @@ async fn run(args: Args) -> ExitCode {
     .pretty(pretty());
     if renderer.is_pretty() {
         eprintln!("{}", renderer.header());
+    }
+
+    if args.update {
+        return self_update(&renderer).await;
     }
 
     let Some(port) = args.resolved_port().or(configured.port) else {
@@ -234,18 +240,73 @@ async fn run(args: Args) -> ExitCode {
         }
     };
 
+    // Once the tunnel is up, so it never delays the URL; never under `--quiet`, whose output is
+    // for a script (ADR-0101).
+    let notice = if args.quiet {
+        tokio::spawn(async { None })
+    } else {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |since| since.as_secs());
+        tokio::spawn(update::newer(config::update_path(env), now))
+    };
+
     // What the banner says it forwards to, as the user wrote it.
     let origin = format!("{}:{port}", host.as_deref().unwrap_or("localhost"));
-    serve(tunnel, renderer, &origin).await
+    serve(tunnel, renderer, &origin, notice).await
+}
+
+/// `nport --update`: replaces a downloaded binary, or names the package manager's command.
+async fn self_update(renderer: &Renderer) -> ExitCode {
+    let outcome = update::self_update(std::env::temp_dir()).await;
+    let (message, version, ok) = match outcome {
+        Ok(Outcome::Unreleased) => (Message::UpdateUnreleased, String::new(), false),
+        Ok(Outcome::Managed(install)) => {
+            eprintln!(
+                "{}",
+                renderer.notice(
+                    &renderer
+                        .say(Message::UpdateManaged)
+                        .replace("{command}", install.command())
+                )
+            );
+            return ExitCode::FAILURE;
+        }
+        Ok(Outcome::UpToDate(version)) => (Message::UpToDate, version, true),
+        Ok(Outcome::Updated(version)) => (Message::Updated, version, true),
+        Err(failed) => {
+            eprintln!(
+                "{}",
+                renderer.failure(&format!("{} ({failed})", renderer.error(failed.code())))
+            );
+            return ExitCode::FAILURE;
+        }
+    };
+    let line = renderer.say(message).replace("{version}", &version);
+    if ok {
+        eprintln!("{}", renderer.notice(&line));
+        ExitCode::SUCCESS
+    } else {
+        eprintln!("{}", renderer.failure(&line));
+        ExitCode::FAILURE
+    }
 }
 
 /// Renders events until the tunnel ends or the user stops it.
-async fn serve(tunnel: Tunnel, renderer: Renderer, origin: &str) -> ExitCode {
+async fn serve(
+    tunnel: Tunnel,
+    renderer: Renderer,
+    origin: &str,
+    mut notice: JoinHandle<Option<(String, update::Install)>>,
+) -> ExitCode {
     // The first receiver holds the whole stream: `Provisioned`, then the connections `start` waited
     // for, so the URL banner prints once every connection can serve it (defect 205).
     let mut events = tunnel.events();
 
     let mut ended = None;
+    // The update notice waits for the banner, so it never lands above the URL.
+    let mut live = false;
+    let mut noticed = false;
 
     loop {
         tokio::select! {
@@ -270,7 +331,9 @@ async fn serve(tunnel: Tunnel, renderer: Renderer, origin: &str) -> ExitCode {
                     }
                     let last = matches!(event, TunnelEvent::Stopped { .. });
                     show(&renderer, &event, origin);
+                    live = true;
                     if last {
+                        notice.abort();
                         // The tunnel ended on its own; there is nothing left to stop.
                         if renderer.is_pretty() {
                             eprintln!("{}", renderer.goodbye());
@@ -287,8 +350,19 @@ async fn serve(tunnel: Tunnel, renderer: Renderer, origin: &str) -> ExitCode {
                 Err(RecvError::Closed) => break,
                 Err(RecvError::Lagged(_)) => {}
             },
+            found = &mut notice, if live && !noticed => {
+                noticed = true;
+                if let Ok(Some((version, install))) = found {
+                    let line = renderer
+                        .say(Message::UpdateAvailable)
+                        .replace("{version}", &version)
+                        .replace("{command}", install.command());
+                    eprintln!("{}", renderer.notice(&line));
+                }
+            }
         }
     }
+    notice.abort();
 
     // A second Ctrl+C during the drain exits immediately. The lease is left to expire on its own,
     // which `docs/API.md` guarantees is safe — and waiting is precisely what someone pressing it

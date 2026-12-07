@@ -23,9 +23,11 @@ runtime = [
   "dep:nport-protocol",
   "dep:quinn",
   "dep:aws-lc-rs",
+  "dep:base64",
   "dep:rustls",
   "dep:rustls-native-certs",
   "dep:tokio",
+  "dep:semver",
   "dep:tokio-rustls",
   "dep:uuid",
 ]
@@ -42,6 +44,10 @@ quinn = { workspace = true, optional = true }
 # for the connector, so this is a client built from what the binary carries rather than a new stack.
 aws-lc-rs = { workspace = true, optional = true }
 rustls = { workspace = true, optional = true }
+# Signed self-updates for the desktop app and the CLI (`update`, ADR-0101): the signature is base64
+# in the manifest, and versions compare by semver. Both were already linked through `nport-ui`.
+base64 = { workspace = true, optional = true }
+semver = { workspace = true, optional = true }
 rustls-native-certs = { workspace = true, optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

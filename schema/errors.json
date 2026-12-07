@@ -223,6 +223,14 @@
         "path"
       ]
     },
+    "UPDATE_FAILED": {
+      "origin": "client",
+      "status": null,
+      "retryable": true,
+      "slug": "update-failed",
+      "message": "The nport CLI could not update itself.",
+      "details": []
+    },
     "NO_NODE_AVAILABLE": {
       "origin": "client",
       "status": null,

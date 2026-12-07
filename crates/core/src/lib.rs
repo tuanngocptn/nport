@@ -39,3 +39,5 @@ pub mod retry;
 pub mod supervisor;
 #[cfg(feature = "runtime")]
 pub mod tunnel;
+#[cfg(feature = "runtime")]
+pub mod update;

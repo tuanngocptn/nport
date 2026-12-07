@@ -148,7 +148,7 @@ mod tests {
         // than at whatever call site happens to need the new variant first. It did exactly that
         // for `BACKEND_INVALID` (defect 161) — which is the only reason this number is worth
         // maintaining by hand.
-        assert_eq!(ErrorCode::ALL.len(), 34);
+        assert_eq!(ErrorCode::ALL.len(), 35);
     }
 
     #[test]

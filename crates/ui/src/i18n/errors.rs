@@ -45,6 +45,8 @@ fn en(code: ErrorCode) -> &'static str {
         E::ConfigUnwritable => {
             "Settings could not be saved to ~/.nport/config.toml. Check the folder's permissions."
         }
+        // The CLI's `--update` (ADR-0101); the desktop app never raises it, but every code has a sentence.
+        E::UpdateFailed => "NPort could not update itself. The installed copy is unchanged.",
         E::CreateQuotaExceeded => {
             "You have created too many tunnels this hour. Wait a while, then try again."
         }
@@ -116,6 +118,7 @@ fn vi(code: ErrorCode) -> &'static str {
         E::ConfigUnwritable => {
             "Không lưu được cài đặt vào ~/.nport/config.toml. Hãy kiểm tra quyền ghi của thư mục."
         }
+        E::UpdateFailed => "NPort không tự cập nhật được. Bản đang cài vẫn giữ nguyên.",
         E::CreateQuotaExceeded => {
             "Bạn đã tạo quá nhiều tunnel trong giờ này. Hãy đợi một lúc rồi thử lại."
         }
@@ -193,6 +196,7 @@ fn es(code: ErrorCode) -> &'static str {
         E::ConfigUnwritable => {
             "No se pudieron guardar los ajustes en ~/.nport/config.toml. Comprueba los permisos de la carpeta."
         }
+        E::UpdateFailed => "NPort no pudo actualizarse. La copia instalada no cambió.",
         E::CreateQuotaExceeded => {
             "Has creado demasiados túneles en esta hora. Espera un poco y vuelve a intentarlo."
         }
