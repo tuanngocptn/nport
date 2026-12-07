@@ -382,6 +382,33 @@ Plus steps 1–4 against the production account, and an `env.production` block i
 `wrangler.jsonc` files. `pnpm deploy:check` refuses a block whose `vars` do not match the top level
 in shape, which is the mistake worth catching there.
 
+### The checklist, in order
+
+Written on 2026-12-07, when `nport-production` held only the CLI's release credentials and the
+**[P] - Nport** account had no account token at all.
+
+1. **Not while v2 serves `nport.link`** (until its sunset, 2026-12-18). Setting `account_id` in
+   `nport-production` is what makes Terraform manage the zone: IPv6 off, the TLS floor, the
+   rate-limit rule, the `_nport-node` TXT record, the `nport-apt` bucket and `apt.nport.link`. Under
+   v2 every one of those changes live traffic.
+2. **Retire v2's credentials first.** `main-v2` deploys with the repository secrets
+   `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `NPM_TOKEN`, and that token is not an account
+   token of [P] (there are none), so look under **User API tokens**. Delete the token and the three
+   secrets; `cargo xtask verify-docs` allows only `TF_API_TOKEN` in v3's workflows anyway.
+3. **Step 2 in [P], account tokens only:** `nport-ci` and `nport-worker`, with exactly the
+   permissions listed there. Never a user token.
+4. **Step 4 in `nport-production`:** `account_id`, `CLOUDFLARE_API_TOKEN`, `WORKER_CF_API_TOKEN`.
+   `zone_name` (`nport.link`), the release credentials and the HMAC keys are already there. Start a
+   run and read the plan: Cloudflare objects created, nothing destroyed. On the Free plan it fails
+   on the rate-limit period, see § When it fails.
+5. **apt:** once that run has made the bucket, an R2 token with Object Read & Write on `nport-apt`,
+   stored as `APT_R2_ACCESS_KEY_ID` and `APT_R2_SECRET_ACCESS_KEY` (`docs/RELEASE.md` § CLI channels),
+   then another run.
+6. **The repository side:** `env.production` in every `wrangler.jsonc`, the caller above, and
+   required reviewers on the `production` GitHub Environment (step 4).
+7. **Prove it:** run the caller on a tag staging already ran, then check `https://api.nport.link`,
+   a real tunnel, and `/v1/nodes` listing the production node.
+
 ## Adding a node
 
 **None of this page.** A node is a different shape — gateway and node, no registry — and it
