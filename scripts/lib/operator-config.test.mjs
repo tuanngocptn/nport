@@ -89,8 +89,9 @@ test("what the operator says about the node reaches the node's vars", () => {
   assert.equal(node.vars.ABUSE_CONTACT, "abuse@example.com")
   assert.equal(node.vars.RESERVED_SUBDOMAINS, "shop,mail2")
   const bare = wranglerConfigs(validate(GOOD)).node.vars
-  assert.equal(bare.NODE_NAME, undefined, "unset sends nothing")
-  assert.equal(bare.RESERVED_SUBDOMAINS, undefined)
+  // Empty is unset to the node (src/register.ts), and overwrites whatever our committed file says.
+  assert.equal(bare.NODE_NAME, "")
+  assert.equal(bare.RESERVED_SUBDOMAINS, "")
 })
 
 test("refuses a reserved name that is not a label, and a name too long to register", () => {
