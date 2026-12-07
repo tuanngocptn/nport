@@ -76,6 +76,8 @@ Check (Test-Path $exe) 'reinstalling over a running copy succeeds'
 Start-Process $exe
 Start-Sleep -Seconds 8
 Check (Running) 'the app starts again after the upgrade'
+# As login.rs does it: a fresh profile may have no Run key yet, and the app creates it.
+if (-not (Test-Path $runKey)) { New-Item $runKey | Out-Null }  # not -Force: on a key it erases the values
 Set-ItemProperty $runKey -Name 'NPort' -Value "`"$exe`""
 
 $uninstaller = Join-Path $app 'unins000.exe'
