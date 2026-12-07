@@ -28,10 +28,13 @@
  * the page's job is getting people into the app.
  */
 
+import type { Locale } from "../../content/i18n"
+import { t } from "../../content/i18n"
 import { HERO } from "../../content/site"
+import { downloadLabels } from "../download-labels"
 import { Downloads } from "../downloads"
 
-export function Hero() {
+export function Hero({ locale }: { readonly locale: Locale }) {
   return (
     <section
       id="top"
@@ -51,7 +54,7 @@ export function Hero() {
           const last = index === HERO.headline.length - 1
           return (
             <span key={line} className={last ? "text-headline-echo" : undefined}>
-              {line}
+              {t(locale, line)}
               {last ? null : <br />}
             </span>
           )
@@ -61,14 +64,14 @@ export function Hero() {
       {/* 17px at 1.6 in a 600px measure, per the design — not 18px at 1.75 in 672px. A supporting
           line is meant to be read in two or three lines under the headline, not to become a paragraph. */}
       <p className="max-w-[600px] text-pretty text-[17px] leading-[1.6] text-muted">
-        {HERO.supporting}
+        {t(locale, HERO.supporting)}
       </p>
 
       {/* `#download` is here, in the hero, since SITE-8: the nav's Download pill and the closing CTA
           both point at it, as the 2026-08-18 re-export does. */}
-      <Downloads />
+      <Downloads labels={downloadLabels(locale)} />
       {/* The same line the OpenGraph card shows where the page has buttons. */}
-      <p className="text-[12.5px] leading-none text-muted">{HERO.platforms}</p>
+      <p className="text-[12.5px] leading-none text-muted">{t(locale, HERO.platforms)}</p>
     </section>
   )
 }

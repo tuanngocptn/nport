@@ -2,6 +2,7 @@ import { ERROR_CODES } from "@nport/contract"
 import { describe, expect, it } from "vitest"
 
 import { DOC_PAGES, docHref } from "../content/docs"
+import { homePath, LOCALES } from "../content/i18n"
 import { everySlug } from "../lib/error-codes"
 import { SITE_URL } from "../lib/seo"
 import robots from "./robots"
@@ -18,14 +19,14 @@ import sitemap from "./sitemap"
  */
 
 describe("the sitemap", () => {
-  it("lists the home page, the docs, the error index, and every error code", () => {
+  it("lists the home page in every language, the docs, the error index, and every error code", () => {
     const urls = sitemap().map((entry) => entry.url)
 
-    expect(urls).toContain(`${SITE_URL}/`)
+    for (const locale of LOCALES) expect(urls).toContain(`${SITE_URL}${homePath(locale)}`)
     expect(urls).toContain(`${SITE_URL}/errors`)
-    // Home, the error index, every code, every doc page. Counted rather than only spot-checked so an
+    // Home in each language, the error index, every code, every doc page. Counted rather than only spot-checked so an
     // entry added twice — the easy mistake when two registries feed one list — fails here.
-    expect(urls).toHaveLength(2 + ERROR_CODES.length + DOC_PAGES.length)
+    expect(urls).toHaveLength(LOCALES.length + 1 + ERROR_CODES.length + DOC_PAGES.length)
 
     for (const slug of everySlug()) {
       expect(urls, slug).toContain(`${SITE_URL}/errors/${slug}`)
@@ -52,10 +53,10 @@ describe("the sitemap", () => {
     }
   })
 
-  it("ranks the home page above the reference pages", () => {
-    const [home] = sitemap()
-    expect(home?.priority).toBe(1)
-    for (const entry of sitemap().slice(1)) {
+  it("ranks the home page, in every language, above the reference pages", () => {
+    const homes = sitemap().slice(0, LOCALES.length)
+    for (const home of homes) expect(home.priority).toBe(1)
+    for (const entry of sitemap().slice(LOCALES.length)) {
       expect(entry.priority ?? 0).toBeLessThan(1)
     }
   })

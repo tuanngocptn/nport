@@ -116,6 +116,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0101 | The CLI updates from a signed manifest, and replaces itself only where no package manager owns it | Accepted · decided by the project owner |
 | 0102 | npm as built: six platform packages, a shim that forwards no Ctrl+C, no download fallback | Accepted, **amends 0012, 0101** |
 | 0103 | Two Vietnamese voices, and the OS locale for whoever has not chosen | Accepted · decided by the project owner |
+| 0104 | The site's home page in all four languages, one URL each | Accepted · decided by the project owner |
 
 ---
 
@@ -3418,9 +3419,50 @@ not set and a macOS terminal often sets to `C.UTF-8`, and the desktop app read t
 **Consequences.**
 
 - Anyone with `vi` already set gets the plain voice, including people who chose it for v2's banner.
-- The site's embedded demo still starts in English: it runs in a browser and does not ask.
+- The site's embedded demo started in English: it runs in a browser and does not ask. ADR-0104
+  passes it the page's language.
 
 **Rejected.** *`vi` as the playful voice and a new tag for the plain one*: the plain one is the
 exception, so it gets to be the deliberate choice. *Writing the detected language into the config on
 first run*: it would turn a guess into a choice the user never made. *Platform calls by hand*:
 `unsafe` is forbidden in every crate, and `sys-locale` is the smallest crate that already does it.
+
+## ADR-0104 — The site's home page in all four languages, one URL each
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** The CLI and the desktop app speak English, VN Viber, plain Vietnamese and Spanish
+(ADR-0103); the site spoke English only, with no way to switch. Its readers include search engines and
+AI answer engines (`apps/web/CLAUDE.md` rule 3), which only see a translation that has its own URL and
+is prerendered HTML.
+
+**Decision.**
+
+- **The home page only**, at `/` (English), `/vibe`, `/vi` and `/es`: one `app/[lang]` route,
+  prerendered per language. Docs and error pages stay English.
+- **Phrases keyed by the English sentence**, in `src/content/translations.ts`, through `t(locale, …)`.
+  `i18n.test.ts` collects every key the page uses, from the source and from `site.ts`, and fails on a
+  missing, unused or placeholder-dropping translation. `site.ts` stays the authority on which claims
+  ship, so a held-back claim cannot reach a translation either.
+- **`hreflang`**: `en` → `/`, `vi` → `/vibe`, `es` → `/es`, `x-default` → `/`. Plain `/vi` is a real,
+  self-canonical page outside the set, because one tag gets one URL and Vietnamese defaults to the
+  launch voice.
+- **A switcher in the navbar**, a `<details>` of plain links with no client JS. On `/` only, an inline
+  script sends a visitor to the language they picked before, or else to their browser's first
+  language. Crawlers and English browsers stay on `/`.
+- **The embedded demo is told the language** with `?lang=` on its iframe, so it matches the page.
+- **The download button stays a client component without the table**: the server translates its few
+  labels and passes them as a prop.
+
+**Consequences.**
+
+- An English sentence on the home page cannot change without its three translations; the test says
+  which.
+- `<html lang>` in the shared layout is `en`; a wrapper carries the page's `lang`, and the script fixes
+  the root for browsers that run it.
+- The OpenGraph card and `/llms.txt` stay English.
+
+**Rejected.** *An i18n library*: four languages and one page are a lookup table. *Translating by
+`Accept-Language` on the server*: one URL serving several languages cannot be prerendered or indexed per
+language. *Ids instead of English keys*: they hide what a component says, and the test already catches
+drift.

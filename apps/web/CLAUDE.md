@@ -69,7 +69,7 @@ pnpm --filter @nport/web deploy       # normally CI does this
 
 **Add a docs page** — two edits, and `docs.test.ts` fails if you make only one: write `src/content/docs/<slug>.mdx` exporting `meta` (`{ title, description }` — an MDX export, not front-matter, because it is typed and needs no plugin), then add the slug to `DOC_PAGES` and `loadDoc` in `src/content/docs.ts`. The nav and `sitemap.ts` both read that registry, so neither needs touching.
 
-**Change marketing copy** — `src/content/site.ts`, not the component; the sections render it. The JSON-LD follows automatically, which is the point of the derivation: this entry used to say "update `SoftwareApplication` and `FAQPage` to match, or structured data starts lying", and an instruction is a worse guarantee than a data flow.
+**Change marketing copy** — `src/content/site.ts`, not the component; the sections render it. **Then translate it** in `src/content/translations.ts`, which `src/content/i18n.ts` serves at `/vibe`, `/vi` and `/es` through `src/app/[lang]` and `components/home.tsx`: `i18n.test.ts` names each sentence a language is missing (ADR-0104). The JSON-LD follows automatically, which is the point of the derivation: this entry used to say "update `SoftwareApplication` and `FAQPage` to match, or structured data starts lying", and an instruction is a worse guarantee than a data flow.
 
 **Add a design token** — `packages/design-tokens/tokens.css` `@theme` block. It becomes a Tailwind utility automatically. `apps/desktop` is egui now and keeps its own theme module.
 

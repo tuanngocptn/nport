@@ -1,4 +1,7 @@
+import type { Locale } from "../../content/i18n"
+import { t } from "../../content/i18n"
 import { LINKS } from "../../content/site"
+import { downloadLabels } from "../download-labels"
 import { Downloads } from "../downloads"
 
 /**
@@ -27,7 +30,7 @@ import { Downloads } from "../downloads"
  * rather than downloading: the hero is where both architectures and the CLI are, and a second copy
  * of them here would be one more place for them to drift.
  */
-export function ClosingCta() {
+export function ClosingCta({ locale }: { readonly locale: Locale }) {
   return (
     <section
       id="cta"
@@ -56,26 +59,28 @@ export function ClosingCta() {
           className="np-logo-light"
         />
         <h2 className="font-display text-2xl font-title tracking-tight text-text sm:text-3xl">
-          Free forever. No account. One command.
+          {t(locale, "Free forever. No account. One command.")}
         </h2>
         {/* **The design writes "Worker", and this said "account"** (defect 158). There is nothing to
             point NPort at called an account: `--backend` takes the URL of a node you deployed, and
             DEC-2 answered that connecting a Cloudflare account does not make one. Same substitution
             defect 57 found in the desktop sidebar, on the surface that was not swept with it. */}
         <p className="mx-auto mt-4 max-w-xl text-muted">
-          Point NPort at your own Cloudflare Worker and every tunnel runs on infrastructure you
-          control.
+          {t(
+            locale,
+            "Point NPort at your own Cloudflare Worker and every tunnel runs on infrastructure you control.",
+          )}
         </p>
 
         <div className="mt-2 flex flex-wrap items-center justify-center gap-3 text-sm">
-          <Downloads inRow />
+          <Downloads labels={downloadLabels(locale)} inRow />
           <a
             href={LINKS.github}
             target="_blank"
             rel="noopener noreferrer"
             className="rounded-pill border border-hair bg-card px-4 py-2 text-text hover:bg-chip"
           >
-            Star on GitHub
+            {t(locale, "Star on GitHub")}
           </a>
           {/* The mockup's CTA is not a pill: radius 14, a 27px Cookie label and a larger cup than the
             nav's, sitting further off the page (`docs/mockup/site/index.html` line 174). Rendering it as a
@@ -98,10 +103,14 @@ export function ClosingCta() {
             brand yellow. It rendered as one more grey card, so the one place on the page that asks
             for money looked like the places that do not. */}
         <div className="flex w-full flex-col items-center gap-3.5 rounded-sheet border border-coffee/42 bg-linear-to-b from-coffee/20 to-coffee/10 px-[26px] py-7 text-center shadow-card">
-          <h3 className="font-semibold text-text">NPort has no paid tier. It runs on coffee.</h3>
+          <h3 className="font-semibold text-text">
+            {t(locale, "NPort has no paid tier. It runs on coffee.")}
+          </h3>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            One developer maintains it and pays the server bills out of pocket. If NPort replaced a
-            subscription for you, sending a few back keeps it free for everyone else.
+            {t(
+              locale,
+              "One developer maintains it and pays the server bills out of pocket. If NPort replaced a subscription for you, sending a few back keeps it free for everyone else.",
+            )}
           </p>
         </div>
       </div>

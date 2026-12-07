@@ -1,3 +1,5 @@
+import type { Locale } from "../../content/i18n"
+import { t } from "../../content/i18n"
 import { shippingFaqs } from "../../content/site"
 
 /**
@@ -38,7 +40,7 @@ import { shippingFaqs } from "../../content/site"
  * design gives* an eyebrow — a fourth entry there would quietly promote a choice of ours into a
  * claim about the mockup.
  */
-export function Faq() {
+export function Faq({ locale }: { readonly locale: Locale }) {
   return (
     <section
       id="faq"
@@ -46,10 +48,10 @@ export function Faq() {
     >
       <div className="flex flex-col gap-3">
         <span className="text-[11px] font-semibold uppercase tracking-[0.09em] text-green">
-          Questions
+          {t(locale, "Questions")}
         </span>
         <h2 className="font-display text-2xl font-title tracking-tight text-text sm:text-3xl">
-          Questions people actually ask.
+          {t(locale, "Questions people actually ask.")}
         </h2>
       </div>
 
@@ -65,7 +67,9 @@ export function Faq() {
             <summary className="flex cursor-pointer items-center justify-between gap-4 marker:content-none [&::-webkit-details-marker]:hidden">
               {/* The compare table's row label, which is the same thing in the same place: 450 at
                   13.5px. `font-semibold` here was heavier than any row label on the page. */}
-              <h3 className="font-link text-[13.5px] leading-[1.4] text-text">{entry.question}</h3>
+              <h3 className="font-link text-[13.5px] leading-[1.4] text-text">
+                {t(locale, entry.question)}
+              </h3>
               <span
                 aria-hidden="true"
                 className="font-mono text-[13px] leading-[1.4] text-muted transition-transform duration-220 ease-np group-open:rotate-45"
@@ -73,7 +77,7 @@ export function Faq() {
                 +
               </span>
             </summary>
-            <p className="mt-2.5 text-[13px] leading-[1.6] text-muted">{entry.answer}</p>
+            <p className="mt-2.5 text-[13px] leading-[1.6] text-muted">{t(locale, entry.answer)}</p>
           </details>
         ))}
       </div>

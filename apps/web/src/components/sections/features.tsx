@@ -1,3 +1,5 @@
+import type { Locale } from "../../content/i18n"
+import { t } from "../../content/i18n"
 import type { FeatureIcon } from "../../content/site"
 import { shippingFeatures } from "../../content/site"
 
@@ -22,7 +24,7 @@ import { shippingFeatures } from "../../content/site"
  * two across below ~930px, one on a phone. Each card leads with a glyph the design does not draw,
  * for the same reason: six text boxes read as a wall.
  */
-export function Features() {
+export function Features({ locale }: { readonly locale: Locale }) {
   return (
     <section
       id="features"
@@ -33,26 +35,28 @@ export function Features() {
           mockup's own: a column with a 12px gap, 36px clear of what follows. */}
       <div className="flex flex-col gap-3">
         <span className="text-[11px] font-semibold uppercase tracking-[0.09em] text-green">
-          Features
+          {t(locale, "Features")}
         </span>
         <h2 className="font-display text-2xl font-title tracking-tight text-text sm:text-3xl">
-          Everything a tunnel should do, and nothing you have to sign up for.
+          {t(locale, "Everything a tunnel should do, and nothing you have to sign up for.")}
         </h2>
       </div>
 
       <ul className="mt-9 grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-[14px]">
         {shippingFeatures().map((feature) => (
           <li
-            key={feature.title}
+            key={t(locale, feature.title)}
             className="flex flex-col gap-[9px] rounded-panel border border-hair bg-card p-5 shadow-card transition-[transform,box-shadow,background-color] duration-220 ease-np hover:-translate-y-[3px] hover:bg-rim hover:shadow-card-hover"
           >
             <span className="mb-1.5 flex size-9 items-center justify-center rounded-md border border-green/25 bg-green/10 text-green">
               <Glyph icon={feature.icon} />
             </span>
             <h3 className="font-semibold text-[14.5px] leading-[1.3] tracking-[-0.015em] text-text">
-              {feature.title}
+              {t(locale, feature.title)}
             </h3>
-            <p className="text-[13px] leading-[1.55] text-muted">{feature.description}</p>
+            <p className="text-[13px] leading-[1.55] text-muted">
+              {t(locale, feature.description)}
+            </p>
           </li>
         ))}
       </ul>

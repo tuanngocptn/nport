@@ -51,6 +51,31 @@ const THEME_SCRIPT = `try{
   document.documentElement.setAttribute("data-theme", t);
 }catch(e){}`
 
+/**
+ * The home page's language, before first paint (ADR-0104).
+ *
+ * On `/` only: a language picked in the switcher (`data-lang`, remembered here) wins, then the
+ * browser's first language, so a Vietnamese browser lands on `/vibe` and a Spanish one on `/es`.
+ * Everyone else, and every crawler, stays on the English page they asked for. It also corrects
+ * `<html lang>` on a translated page, which this shared layout cannot know.
+ */
+const LANG_SCRIPT = `try{
+  var p = location.pathname, m = p.match(/^\\/(vibe|vi|es)(\\/|$)/);
+  if (m) document.documentElement.lang = m[1] === "es" ? "es" : "vi";
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest && e.target.closest("a[data-lang]");
+    if (a) localStorage.setItem("nport-lang", a.getAttribute("data-lang"));
+  });
+  if (p === "/") {
+    var s = localStorage.getItem("nport-lang");
+    if (!s) {
+      var n = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+      s = /^vi(-|$)/i.test(n) ? "vibe" : /^es(-|$)/i.test(n) ? "es" : "en";
+    }
+    if (s === "vibe" || s === "vi" || s === "es") location.replace("/" + s + location.hash);
+  }
+}catch(e){}`
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
@@ -59,6 +84,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             which rules out every deferred option. The content is the string constant above — no
             user input reaches it, so there is nothing here to inject. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* Same reasoning: a redirect after paint would flash the wrong language. */}
+        <script dangerouslySetInnerHTML={{ __html: LANG_SCRIPT }} />
       </head>
       <body>
         {/* **The design's own wrapper**, and it is load-bearing rather than decorative (defect 182).

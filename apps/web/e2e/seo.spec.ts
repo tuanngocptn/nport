@@ -85,8 +85,8 @@ test("sitemap.xml lists every real page and no fragment", async ({ request }) =>
   const xml = await response.text()
 
   const locations = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1] ?? "")
-  // Home, the error index, one per code, and one per doc page.
-  expect(locations).toHaveLength(2 + ERROR_CODES.length + DOC_PAGES.length)
+  // Home in four languages (ADR-0104), the error index, one per code, and one per doc page.
+  expect(locations).toHaveLength(4 + 1 + ERROR_CODES.length + DOC_PAGES.length)
   expect(locations).toContain("https://nport.link/")
   // v2 listed four `#fragment` URLs as separate documents; Google collapses them into one page.
   expect(locations.filter((location) => location.includes("#"))).toEqual([])
@@ -184,4 +184,45 @@ test("the card says what the page says", async ({ page, request }) => {
 
   const response = await request.get("/opengraph-image")
   expect(response.status()).toBe(200)
+})
+
+/**
+ * The home page in each language (ADR-0104): its own canonical, the shared `hreflang` set, its words,
+ * and the demo told which language to draw. Plain `vi` is a real page but not an `hreflang` target.
+ */
+for (const [path, lang, heading] of [
+  ["/vibe", "vi", "Ba bước thôi, còn lại Cloudflare lo."],
+  ["/vi", "vi", "Ba bước, phần còn lại do Cloudflare đảm nhận."],
+  ["/es", "es", "Tres pasos y Cloudflare hace el resto."],
+] as const) {
+  test(`${path} is the home page in its language`, async ({ page }) => {
+    await page.goto(path)
+    await expect(page.locator("html")).toHaveAttribute("lang", lang)
+    await expect(page.getByRole("heading", { name: heading })).toBeVisible()
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `https://nport.link${path}`,
+    )
+    await expect(page.locator('link[rel="alternate"][hreflang="vi"]')).toHaveAttribute(
+      "href",
+      "https://nport.link/vibe",
+    )
+    await expect(page.locator("iframe")).toHaveAttribute(
+      "src",
+      `/embed/index.html?lang=${path.slice(1)}`,
+    )
+  })
+}
+
+test("a language picked in the switcher is remembered on the next visit to /", async ({
+  browser,
+}) => {
+  const page = await (await browser.newContext({ locale: "vi-VN" })).newPage()
+  await page.goto("/")
+  await expect(page).toHaveURL(/\/vibe$/)
+  await page.locator("summary", { hasText: "VIBE" }).click()
+  await page.getByRole("link", { name: "English" }).click()
+  await expect(page).toHaveURL(/\/$/)
+  await page.goto("/")
+  await expect(page).toHaveURL(/\/$/)
 })
