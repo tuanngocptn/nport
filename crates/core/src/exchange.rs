@@ -215,6 +215,49 @@ fn body_plan(request: &ConnectRequest) -> Body {
     }
 }
 
+/// Answers a visitor with NPort's own page when nothing listens on the local port.
+///
+/// Without it the stream is dropped unanswered and the edge shows Cloudflare's 502. The page is a
+/// frame onto the site's `/offline`, so its copy changes with a site deploy rather than a release.
+/// An ordinary response, not [`connect::write_error_response`]: an error response is exactly what
+/// makes the edge substitute its own page. Best effort — the exchange has already failed, and this
+/// only decides what the visitor sees.
+async fn origin_down_page<S: AsyncWrite + Unpin + Send>(send: &mut S, request: &ConnectRequest) {
+    let html = origin_down_html(request.host().unwrap_or_default());
+    let headers = [
+        (
+            "content-type".to_owned(),
+            "text/html; charset=utf-8".to_owned(),
+        ),
+        ("cache-control".to_owned(), "no-store".to_owned()),
+        ("content-length".to_owned(), html.len().to_string()),
+    ];
+    if connect::write_connect_response(send, 502, &headers)
+        .await
+        .is_ok()
+        && send.write_all(html.as_bytes()).await.is_ok()
+    {
+        let _ = send.shutdown().await;
+    }
+}
+
+/// Staging tunnels frame staging's site; every other tunnel, a self-hosted node's included, frames
+/// production's.
+fn origin_down_html(host: &str) -> String {
+    let site = if host.ends_with(".nport.online") {
+        "https://nport.online"
+    } else {
+        "https://nport.link"
+    };
+    format!(
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
+<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
+<meta name=\"robots\" content=\"noindex\"><title>Nothing is answering here</title>\
+<style>html,body{{margin:0;height:100%}}iframe{{display:block;border:0;width:100%;height:100%}}</style>\
+</head><body><iframe src=\"{site}/offline\" title=\"Nothing is answering here\"></iframe></body></html>"
+    )
+}
+
 /// An ordinary HTTP request.
 ///
 /// The body — if [`body_plan`] says there is one — streams rather than being buffered, which is what
@@ -230,13 +273,16 @@ where
     S: AsyncWrite + Unpin + Send,
     R: AsyncRead + Unpin + Send,
 {
-    let mut upstream =
-        TcpStream::connect(origin)
-            .await
-            .map_err(|source| ExchangeError::OriginUnreachable {
+    let mut upstream = match TcpStream::connect(origin).await {
+        Ok(upstream) => upstream,
+        Err(source) => {
+            origin_down_page(&mut send, request).await;
+            return Err(ExchangeError::OriginUnreachable {
                 addr: origin,
                 source,
-            })?;
+            });
+        }
+    };
 
     let body = body_plan(request);
     let extra: &[(&str, &str)] = match body {
@@ -1458,6 +1504,43 @@ mod tests {
             .expect("task")
             .expect_err("nothing is listening");
         assert!(matches!(error, ExchangeError::OriginUnreachable { .. }));
+    }
+
+    #[tokio::test]
+    async fn a_visitor_gets_nports_page_when_nothing_is_listening() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        drop(listener);
+
+        let request = edge_request(
+            "https://x.nport.online/",
+            WireType::Http,
+            &[(HTTP_METHOD, "GET"), (HTTP_HOST, "x.nport.online")],
+            b"",
+        );
+        let (edge, connector) = duplex(64 * 1024);
+        let (connector_recv, connector_send) = tokio::io::split(connector);
+        let served = tokio::spawn(handle(connector_send, connector_recv, addr, None));
+        let answered = tokio::spawn(feed(edge, request));
+        // Still a failed exchange: the page is for the visitor, the error is for the inspector.
+        assert!(matches!(
+            within(served).await.expect("task"),
+            Err(ExchangeError::OriginUnreachable { .. })
+        ));
+        let (metadata, body) = decode_response(&within(answered).await.expect("task"));
+
+        // A plain response, not an error one: an error is what makes the edge show its own page.
+        assert_eq!(status(&metadata), "502");
+        assert_eq!(
+            header(&metadata, "content-type"),
+            Some("text/html; charset=utf-8")
+        );
+        let page = String::from_utf8(body).expect("utf-8");
+        assert!(
+            page.contains("src=\"https://nport.online/offline\""),
+            "{page}"
+        );
+        assert!(origin_down_html("x.nport.link").contains("https://nport.link/offline"));
     }
 
     /// Only a stream that carried a request is an exchange: the edge's per-connection RPC stream
