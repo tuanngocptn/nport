@@ -99,7 +99,7 @@ async fn run(args: Args) -> ExitCode {
             // flag and the environment are exactly the two sources a user can still set while their
             // config is broken.
             let renderer = Renderer::new(
-                Lang::detect(args.lang.as_deref(), None, env),
+                Lang::detect(args.lang.as_deref(), None, env, system_locale().as_deref()),
                 Verbosity::Normal,
             );
             // Sentence, code, then the specific reason in parentheses — the same shape the port probe
@@ -114,7 +114,12 @@ async fn run(args: Args) -> ExitCode {
         }
     };
 
-    let lang = Lang::detect(args.lang.as_deref(), configured.lang.as_deref(), env);
+    let lang = Lang::detect(
+        args.lang.as_deref(),
+        configured.lang.as_deref(),
+        env,
+        system_locale().as_deref(),
+    );
     let renderer = Renderer::new(
         lang,
         if args.quiet {
@@ -474,6 +479,11 @@ fn env(key: &str) -> Option<String> {
     std::env::var(key).ok()
 }
 
+/// The OS's language, for a first run with nothing chosen (ADR-0103).
+fn system_locale() -> Option<String> {
+    sys_locale::get_locale()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -490,7 +500,10 @@ mod tests {
 
         for (flag, expected) in [("vi", "không đọc được"), ("es", "no se pudo leer")] {
             // `None` for the config's contribution, which is what `main` passes on this path.
-            let renderer = Renderer::new(Lang::detect(Some(flag), None, no_env), Verbosity::Normal);
+            let renderer = Renderer::new(
+                Lang::detect(Some(flag), None, no_env, None),
+                Verbosity::Normal,
+            );
             let line = renderer.error(nport_contract::ErrorCode::ConfigUnreadable);
             assert!(
                 line.contains(expected),

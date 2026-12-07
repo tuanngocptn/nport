@@ -42,7 +42,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
-const LANGS = ["en", "vi", "es"]
+const LANGS = ["en", "vi", "es", "vibe"]
 
 /**
  * A home with a broken config in it, so the config-error path has something to fail on.

@@ -30,7 +30,8 @@ const SAVED_FOR: Duration = Duration::from_millis(1400);
 const CONFIG_PATH: &str = "~/.nport/config.toml";
 const PLACEHOLDER: &str = crate::backend::DEFAULT_BACKEND;
 /// Each language in its own words, never translated.
-const LANGUAGES: [&str; 3] = ["English", "Tiếng Việt", "Español"];
+/// Labels for [`Lang::ALL`], in its order.
+const LANGUAGES: [&str; 4] = ["English", "VN Viber", "Tiếng Việt", "Español"];
 
 #[derive(Debug, Default)]
 enum Status {
@@ -205,7 +206,7 @@ impl State {
             .lang
             .as_deref()
             .and_then(Lang::parse)
-            .unwrap_or_default();
+            .unwrap_or(cx.shell.lang);
         let selected = Lang::ALL.iter().position(|l| *l == current).unwrap_or(0);
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 8.0;

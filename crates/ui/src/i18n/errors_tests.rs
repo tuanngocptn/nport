@@ -39,5 +39,15 @@ fn a_translation_is_not_the_english_left_in_place() {
         let en = describe(Lang::En, code);
         assert_ne!(describe(Lang::Vi, code), en, "{code:?} untranslated in vi");
         assert_ne!(describe(Lang::Es, code), en, "{code:?} untranslated in es");
+        assert_ne!(
+            describe(Lang::Vibe, code),
+            en,
+            "{code:?} untranslated in vibe"
+        );
+        assert_ne!(
+            describe(Lang::Vibe, code),
+            describe(Lang::Vi, code),
+            "{code:?} in vibe is plain vi copied"
+        );
     }
 }

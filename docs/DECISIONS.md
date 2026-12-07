@@ -115,6 +115,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0100 | The updater is a Worker of its own, and never updates itself | Accepted, **amends 0097, 0098** · decided by the project owner |
 | 0101 | The CLI updates from a signed manifest, and replaces itself only where no package manager owns it | Accepted · decided by the project owner |
 | 0102 | npm as built: six platform packages, a shim that forwards no Ctrl+C, no download fallback | Accepted, **amends 0012, 0101** |
+| 0103 | Two Vietnamese voices, and the OS locale for whoever has not chosen | Accepted · decided by the project owner |
 
 ---
 
@@ -3389,3 +3390,37 @@ copy is never replaced had no npm case.
 **Rejected.** *Forwarding every signal*, as most shims do: the double Ctrl+C above. *`spawnSync`*:
 Node dies of the Ctrl+C itself and the prompt returns while nport is still draining.
 
+## ADR-0103 — Two Vietnamese voices, and the OS locale for whoever has not chosen
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** The playful Vietnamese of v2's banner ("BẬT MODE TỐC HÀNH! ĐANG BAY RỒI NÈ!") is what
+made NPort spread at launch, but in v3 it covered only the banner: status lines and errors were
+plain. The owner wants that voice everywhere for Vietnamese users, with the plain one kept for
+whoever wants it. Separately, ADR-0019's chain reads only `LANG` and its siblings, which Windows does
+not set and a macOS terminal often sets to `C.UTF-8`, and the desktop app read the config file only
+(`docs/DESKTOP_SPEC.md` §9 item 17) — so a first run was English on most Vietnamese machines.
+
+**Decision.**
+
+- **A fourth language, `vibe`** (`viber` also parses), in the CLI and the desktop app: Vietnamese in
+  the launch voice on every line, errors included, with the same facts and actions as `vi`.
+- **A Vietnamese locale resolves to `vibe`**; `vi` is plain Vietnamese and is only ever chosen by
+  name (`--lang`, `NPORT_LANG`, the config file, or the desktop's Language control).
+- **The OS locale is the last source before English**, read with `sys-locale` (MIT OR Apache-2.0,
+  no dependencies on the three desktop platforms) in the two binaries, `apps/cli` and
+  `apps/desktop`, and passed down — the libraries still read nothing from the machine. The CLI asks
+  it only after `LC_ALL`/`LC_MESSAGES`/`LANG`; the desktop app starts in it and switches only when the
+  config names a language.
+- **A language once chosen is kept.** Nothing writes the detected language to the config, so an
+  update never changes what a user picked, and a user who never picked follows their machine.
+
+**Consequences.**
+
+- Anyone with `vi` already set gets the plain voice, including people who chose it for v2's banner.
+- The site's embedded demo still starts in English: it runs in a browser and does not ask.
+
+**Rejected.** *`vi` as the playful voice and a new tag for the plain one*: the plain one is the
+exception, so it gets to be the deliberate choice. *Writing the detected language into the config on
+first run*: it would turn a guess into a choice the user never made. *Platform calls by hand*:
+`unsafe` is forbidden in every crate, and `sys-locale` is the smallest crate that already does it.

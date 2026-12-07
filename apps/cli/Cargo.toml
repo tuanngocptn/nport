@@ -27,4 +27,5 @@ clap = { workspace = true }
 nport-cli = { workspace = true }
 nport-contract = { workspace = true }
 nport-core = { workspace = true, features = ["runtime"] }
+sys-locale = { workspace = true }
 tokio = { workspace = true }

@@ -183,7 +183,7 @@ impl Renderer {
             label(Message::Website),
             label(Message::Author),
             label(Message::Language),
-            self.paint(YELLOW, "nport --lang <en|vi|es>"),
+            self.paint(YELLOW, "nport --lang <en|vi|es|vibe>"),
         )
     }
 
@@ -696,7 +696,7 @@ mod tests {
     #[test]
     fn the_header_box_closes_in_every_language() {
         // Both edges at the same column, so the right `│` lines up under `╮`.
-        for lang in [Lang::En, Lang::Vi, Lang::Es] {
+        for lang in [Lang::En, Lang::Vi, Lang::Es, Lang::Vibe] {
             let header = Renderer::new(lang, Verbosity::Normal).header();
             let widths: Vec<usize> = header
                 .lines()

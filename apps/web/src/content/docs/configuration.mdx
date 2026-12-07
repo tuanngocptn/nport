@@ -56,11 +56,17 @@ Language resolves through a longer chain, because a terminal usually already kno
 read:
 
 ```
---lang  →  NPORT_LANG  →  config file  →  LC_ALL / LC_MESSAGES / LANG  →  English
+--lang  →  NPORT_LANG  →  config file  →  LC_ALL / LC_MESSAGES / LANG  →  your OS language  →  English
 ```
 
-English, Vietnamese and Spanish are the three that exist. An unrecognised value falls through to the
-next source rather than failing, so `--lang klingon` gets you your ambient locale, not an error.
+Four exist: `en`, `es`, and two Vietnamese. **`vibe`** is the playful voice NPort launched with, on
+every line including errors, and it is what a Vietnamese locale gets. **`vi`** is plain, serious
+Vietnamese, and you only get it by asking: `--lang vi`, `NPORT_LANG=vi`, or `lang = "vi"` in the file.
+The desktop app offers the same four under Settings and writes the same file; until you pick one there, it
+follows your OS language too. Once you have chosen, an update never changes it.
+
+An unrecognised value falls through to the next source rather than failing, so `--lang klingon` gets
+you your ambient locale, not an error.
 
 ## The node cache
 

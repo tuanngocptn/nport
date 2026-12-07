@@ -92,7 +92,18 @@ fn no_language_is_left_as_a_copy_of_the_english() {
         Key::TargetLoopback,
         Key::Reqs,
     ];
-    for (lang, allowed) in [(Lang::Vi, &same_vi[..]), (Lang::Es, &same_es[..])] {
+    let same_vibe = [
+        Key::FilterApi,
+        Key::TargetLoopback,
+        Key::Copy,
+        Key::TabRequest,
+        Key::TabResponse,
+    ];
+    for (lang, allowed) in [
+        (Lang::Vi, &same_vi[..]),
+        (Lang::Es, &same_es[..]),
+        (Lang::Vibe, &same_vibe[..]),
+    ] {
         let copied: Vec<_> = Key::ALL
             .iter()
             .filter(|k| t(lang, **k) == t(Lang::En, **k) && !allowed.contains(k))
@@ -102,12 +113,28 @@ fn no_language_is_left_as_a_copy_of_the_english() {
     }
 }
 
+/// The playful Vietnamese is its own voice, not the plain one with a new name.
+#[test]
+fn vibe_is_not_plain_vietnamese_renamed() {
+    let copied = Key::ALL
+        .iter()
+        .filter(|k| t(Lang::Vibe, **k) == t(Lang::Vi, **k))
+        .count();
+    // Some words are the same either way (`Hôm nay`, `Khu vực`); most should not be.
+    assert!(
+        copied * 5 < Key::ALL.len(),
+        "{copied} of {} keys read the same in vibe and vi",
+        Key::ALL.len()
+    );
+}
+
 /// The meter counts what is *used*; a label promising availability contradicts the number (UI-18).
 #[test]
 fn the_capacity_label_never_claims_availability() {
-    let words: [(Lang, &[&str]); 3] = [
+    let words: [(Lang, &[&str]); 4] = [
         (Lang::En, &["available", "remaining", "free", "left"]),
         (Lang::Vi, &["còn", "trống", "khả dụng"]),
+        (Lang::Vibe, &["còn", "trống", "khả dụng", "rảnh"]),
         (Lang::Es, &["disponible", "restante", "libre"]),
     ];
     for (lang, banned) in words {
@@ -176,4 +203,12 @@ fn every_key_is_used_outside_the_catalogue() {
     for key in &unused_on_purpose {
         assert!(!used(key), "{key:?} is used now: drop it from the list");
     }
+}
+
+#[test]
+fn an_os_locale_maps_to_a_language_and_vietnamese_to_the_vibe() {
+    assert_eq!(Lang::from_locale("vi-VN"), Some(Lang::Vibe));
+    assert_eq!(Lang::from_locale("es-ES"), Some(Lang::Es));
+    assert_eq!(Lang::from_locale("en-VN"), Some(Lang::En));
+    assert_eq!(Lang::from_locale("de-DE"), None);
 }

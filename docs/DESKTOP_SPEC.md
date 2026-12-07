@@ -1148,7 +1148,7 @@ External links (open in the default browser): `https://buymeacoffee.com/tuanngoc
 15. **Inspector "empty" checks all exchanges**, not the filtered list (filtered-empty has its own message).
 16. **E2E comment says Start is gated on a port probe**; it is not — the probe happens inside
     `Tunnel::start` and surfaces as `LOCAL_PORT_CLOSED`.
-17. **Language resolution**: config only (no `NPORT_LANG`/OS locale) vs CLI chain.
+17. **Language resolution**: the config, else the OS locale, else English (ADR-0103). No `NPORT_LANG`.
 18. **Locale formatting**: reproduce `Intl` output for en/vi/es (dates "Aug 1"/"1 thg 8"/"1 ago";
     grouping incl. es min-grouping) — needs CLDR-backed formatting or hand tables.
 19. **Stars cache location**: was WebView localStorage; must move to a file (app data dir) — the old
