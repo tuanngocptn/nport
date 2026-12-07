@@ -387,14 +387,26 @@ in shape, which is the mistake worth catching there.
 Written on 2026-12-07, when `nport-production` held only the CLI's release credentials and the
 **[P] - Nport** account had no account token at all.
 
-1. **Not while v2 serves `nport.link`** (until its sunset, 2026-12-18). Setting `account_id` in
-   `nport-production` is what makes Terraform manage the zone: IPv6 off, the TLS floor, the
-   rate-limit rule, the `_nport-node` TXT record, the `nport-apt` bucket and `apt.nport.link`. Under
-   v2 every one of those changes live traffic.
+1. **v2's server first.** v3 production runs beside v2 until the sunset (ADR-0108): v3 on
+   `gw.nport.link`, v2 on `api.nport.link`, one account, one zone, tunnels from both under
+   `*.nport.link`. v2's server is not safe beside it as it stands. Its 30-minute cron deletes every
+   tunnel in the account that is down, inactive or degraded, and every healthy one older than four
+   hours, with no name filter, so v3's `nport-*` tunnels too. Its create path deletes whatever record
+   already holds the requested name, so a v2 user can take a live v3 subdomain. Patch
+   `server/src/index.ts` on `main-v2` (the cron skips `nport-*` tunnels, create refuses a name whose
+   record points at a live tunnel, v2 refuses names that start `nport-`) and deploy it with a token
+   of its own (Workers Scripts: Edit) **before the first v3 production tunnel exists**.
+
+   After that, setting `account_id` in `nport-production` before the sunset is fine. The zone
+   settings Terraform applies were checked against live v2 on 2026-12-07: IPv6 goes off (v2 and its
+   visitors already reach it over IPv4), the TLS floor goes from 1.0 to 1.2 (v2's client is Node,
+   TLS 1.2+), always-HTTPS goes on (v2 prints `https://` URLs), TLS 1.3 was already on. The
+   rate-limit rule matches `gw.nport.link` only; the `_nport-node` TXT record, the `nport-apt` bucket
+   and `apt.nport.link` are new names.
 2. **v2's credentials.** Its GitHub secrets and its CI token (`nport-github-actions`, a user token)
    went on 2026-12-07 (`docs/RELEASE.md` § v2 sunset). **One user token stays until the cut-over:**
    `[PRO] Nport Link` (DNS + Cloudflare Tunnel) is the running v2 backend's own credential, in use
-   every minute. Delete it the day v3 takes over `gw.nport.link`, not before.
+   every minute. Delete it on the cut-over (step 10), not before.
 3. **Step 2 in [P], account tokens only:** `nport-ci` and `nport-worker`, with exactly the
    permissions listed there. Never a user token.
 4. **Step 4 in `nport-production`:** `account_id`, `CLOUDFLARE_API_TOKEN`, `WORKER_CF_API_TOKEN`.
@@ -406,6 +418,8 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    then another run.
 6. **The repository side:** `env.production` in every `wrangler.jsonc`, the caller above, and
    required reviewers on the `production` GitHub Environment (step 4).
+   `deploy.yml` also deploys `apps/web` to `nport.link` and `www`, which replaces the site v2 users
+   see today. Decide before the first run whether that happens now or at the cut-over.
 7. **The canary stays in staging.** `nport-updater-canary` over `nport-node-canary` and
    `nport-gateway-canary` lives only in the staging account, and `CANARY_CF_API_TOKEN` only in
    `nport-staging`. Production gets no updater, no canary and no such token (ADR-0098, ADR-0100);
@@ -413,12 +427,13 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    take from it: the canary is set up (`docs/RELEASE.md` § Operators' nodes) and the tag you promote
    has passed `node-canary.yml` `mode=verify`, so our own production node never runs code that
    operators' nodes have not already installed by themselves.
-8. **The first CLI release, on the sunset day, just before the cut-over.** The `rc` comes days
-   earlier (`docs/RELEASE.md` § npm: the first release, steps 1–3). On the day, run `Release` with
-   `mode=release` (it writes `3.0.0` everywhere; § CLI release → Pre-flight), push `cli-v3.0.0` on its commit
-   and wait for `release-cli.yml` to finish, npm included (`npm view nport dist-tags` says
-   `latest: 3.0.0`), then go straight to step 9. v3 serves `gw.nport.link` and v2 keeps
-   `api.nport.link` (ADR-0108), so the two run side by side and neither cut-over waits on the other.
+8. **The first CLI release, once production answers on `gw.nport.link`.** The `rc` comes first
+   (`docs/RELEASE.md` § npm: the first release, steps 1–3). Run `Release` with `mode=release` (it
+   writes `3.0.0` everywhere; § CLI release → Pre-flight), push `cli-v3.0.0` on its commit and wait
+   for `release-cli.yml` to finish, npm included (`npm view nport dist-tags` says `latest: 3.0.0`).
+   It need not wait for the sunset: a v3 client talks to `gw.nport.link` and v2 keeps
+   `api.nport.link`, so both work from that moment. It must come before step 10, because from then on
+   every v2 client prints `npm install -g nport@latest`.
 9. **Prove it:** run the caller on that tag, then check `https://gw.nport.link`, a real tunnel, and
    `/v1/nodes` listing the production node. Then `pnpm cli:release` on the release Mac
    (`docs/RELEASE.md` § CLI release), which creates `cli-stable`; until it exists, released copies
@@ -427,7 +442,12 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    job only updates a package that exists, so it failed on this release. Then install through every
    channel on a clean machine (§ Verify). Last, `npm deprecate` v2 and the README (§ npm: the first
    release, steps 6–7).
-10. **Prove self-update on the second CLI release**, which is the first one there is something to
+10. **The cut-over, on the sunset day** (the date in `v2-notice.json`, `docs/RELEASE.md` § v2 sunset).
+    Add `{ "pattern": "api.nport.link", "custom_domain": true }` to the gateway's routes, **after**
+    `gw.nport.link` (`pnpm deploy:check` compares the first route with the node's `PUBLIC_URL`), and
+    run the caller. The name moves from v2's Worker to the gateway, which answers every 2.x client
+    with `426` and the upgrade line. Then delete v2's Worker and the `[PRO] Nport Link` token (step 2).
+11. **Prove self-update on the second CLI release**, which is the first one there is something to
     update *to*. Untested so far beyond unit tests:
     - a downloaded binary of the previous version runs `nport --update` and comes back as the new
       one, on macOS, Linux and Windows (Windows renames a running `.exe`; nothing else does);

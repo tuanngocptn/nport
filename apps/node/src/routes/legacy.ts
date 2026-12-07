@@ -1,9 +1,9 @@
 /**
  * The v2 compatibility shim.
  *
- * **Unreachable behind a gateway, and removed in Z-3** (`docs/TASKS.md` § Track Z). `apps/gateway` answers
- * `POST /` and `DELETE /` itself with an upgrade line, so nothing forwards here; and since ADR-0108 v3
- * serves `gw.nport.link` while v2 keeps `api.nport.link`, so no 2.x client reaches a v3 gateway at all. Remove this file and the `legacy` lease column together, deliberately,
+ * **Unreachable behind a gateway, and removed in Z-3** (`docs/TASKS.md` § Track Z). v2 is retired the day
+ * v3 serves `api.nport.link`, and `apps/gateway` answers `POST /` and `DELETE /` itself with an upgrade
+ * line, so nothing forwards here. Remove this file and the `legacy` lease column together, deliberately,
  * as Z-3 — not in passing.
  *
  * Every 2.x client in the wild dispatches on HTTP method against `/` with no path routing: `POST /`

@@ -119,7 +119,7 @@ fails the deploy.
 `tunnel.example.com` works the same, which matters when `gw` is already taken on your zone. It must
 be one label directly under the zone, and it is written in two places that must agree: the gateway's
 `routes` and the node's `PUBLIC_URL` (`pnpm deploy:check` fails if they do not), plus
-`gateway_subdomain` if you use the Terraform in `infra/`. The node reserves that label, so no user can
+`gateway_subdomain` (default `gw`, NPort's own) if you use the Terraform in `infra/`. The node reserves that label, so no user can
 claim it as a tunnel. Tunnels themselves are always `*.<your zone>`. The examples below use `gw`.
 
 **Deploy the node first.** The gateway's `services` binding must resolve at deploy time.

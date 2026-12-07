@@ -20,7 +20,7 @@ Runbook for the production service. v2 ran for years with no runbook; this is th
 | Homebrew tap | `tuanngocptn/homebrew-tap` | `release-cli.yml` |
 | Scoop bucket | _TBD_ | `release-cli.yml` |
 
-**Only one Worker has a hostname**, and which one owns `api.` matters during an incident: it is the **gateway**, not the node. A node with no route cannot be curled, so a symptom reported as "the API is down" is always the gateway or a binding behind it — `GET /v1/health` is answered by the gateway alone and `GET /v1/meta` is the first request that crosses a service binding, which is how you tell those two apart in one command each (ADR-0049).
+**Only one Worker has a hostname**, and which one owns `gw.` matters during an incident: it is the **gateway**, not the node. A node with no route cannot be curled, so a symptom reported as "the API is down" is always the gateway or a binding behind it — `GET /v1/health` is answered by the gateway alone and `GET /v1/meta` is the first request that crosses a service binding, which is how you tell those two apart in one command each (ADR-0049).
 
 Unlike v2, every custom domain is declared in `wrangler.jsonc` `routes` with `custom_domain: true` — not configured by hand in the dashboard. The repo is the source of truth.
 
@@ -118,7 +118,7 @@ For a fresh deployment (also the basis of `docs/SELF_HOSTING.md`):
    orphans that the surviving one cleans up, which is the outcome, not a leak.
 8. Zone rate-limiting rule on `gw.<domain>` — `infra/terraform` applies it: 600 requests / 60 s per IP per colo, blocked for 10 minutes. Deliberately well above the **gateway's** own 60/min per-source limiter, which it sits outside rather than replaces. The node and the registry have no limiter of their own; applying one twice would charge a caller against two counters for one request.
 9. Zone IPv6 is **off** — `infra/terraform` applies `cloudflare_zone_setting.ipv6` (ADR-0079), so no AAAA is published and a client cannot hop /64s to look like many sources.
-10. Verify `api` and the rest of the reserved list cannot be claimed.
+10. Verify `gw` (the gateway's own label), `api` and the rest of the reserved list cannot be claimed.
 
 ## Verifying the Cloudflare API surface
 
