@@ -57,7 +57,16 @@ api = "api"                 # your node answers at https://api.tunnels.example.c
 public = true               # false keeps it private
 registry = "https://api.nport.online"
 updater = true
+
+# optional
+name = "My node"            # what the directory shows instead of the id
+region = "apac"
+abuse_contact = "abuse@example.com"
+reserved = "shop, status2"  # names nobody may claim, on top of www, mail, admin, login, …
 ```
+
+A name that already has a DNS record on your zone is refused too, so tunnels never take over a record
+you made.
 
 Then log in once and deploy:
 

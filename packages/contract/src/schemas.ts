@@ -15,7 +15,9 @@ import { z } from "zod"
 
 import { ERROR_CODES } from "./errors"
 import {
+  MAX_ABUSE_CONTACT_LENGTH,
   MAX_NODE_DOMAIN_LENGTH,
+  MAX_NODE_NAME_LENGTH,
   MAX_NODE_REGION_LENGTH,
   MAX_NODE_URL_LENGTH,
   MAX_NODE_VERSION_LENGTH,
@@ -304,6 +306,14 @@ export const nodeSchema = z
       .describe(
         "The domain this node issues tunnels on. One domain per node — a zone cannot span accounts.",
       ),
+    name: z
+      .string()
+      .optional()
+      .describe("The operator's display name for this node. Never verified; display only."),
+    abuseContact: z
+      .string()
+      .optional()
+      .describe("Where to report abuse on this node: an email or URL, as the operator gave it."),
     region: z
       .string()
       .optional()
@@ -330,6 +340,14 @@ export const nodeSchema = z
       .optional()
       .describe(
         "How many tunnels one source may hold at once on this node. As the node reported it.",
+      ),
+    maxCreatesPerHourPerSource: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .describe(
+        "How many tunnels one source may create per hour on this node. As the node reported it.",
       ),
     lastSeenAt: timestampSchema.describe(
       "When this node last registered. The only liveness signal there is — a node that stops calling is presumed gone.",
@@ -403,7 +421,9 @@ export const registerNodeRequestSchema = z
     id: z.string().min(1).max(NODE_ID_MAX_LENGTH),
     url: z.string().url().max(MAX_NODE_URL_LENGTH),
     domain: z.string().min(1).max(MAX_NODE_DOMAIN_LENGTH),
-    region: z.string().max(MAX_NODE_REGION_LENGTH).optional(),
+    region: z.string().min(1).max(MAX_NODE_REGION_LENGTH).optional(),
+    name: z.string().min(1).max(MAX_NODE_NAME_LENGTH).optional(),
+    abuseContact: z.string().min(1).max(MAX_ABUSE_CONTACT_LENGTH).optional(),
     version: z.string().min(1).max(MAX_NODE_VERSION_LENGTH),
     // Same gate as a tunnel create, reusing the same solver and the same ledger. Bounded here for
     // ADR-0034's reason: both are hashed before anything about them is trusted.
@@ -418,9 +438,10 @@ export const registerNodeRequestSchema = z
      */
     activeTunnels: z.number().int().nonnegative().optional(),
     maxActiveTunnels: z.number().int().positive().optional(),
-    /** The node's own limits, the same two `GET /v1/meta` publishes. Optional for the same reason. */
+    /** The node's own limits, as `GET /v1/meta` publishes them. Optional for the same reason. */
     tunnelDurationMs: z.number().int().positive().optional(),
     maxConcurrentPerSource: z.number().int().positive().optional(),
+    maxCreatesPerHourPerSource: z.number().int().positive().optional(),
   })
   .describe(
     "Register or refresh a node. Doubles as the liveness heartbeat, and carries the node's capacity claim.",

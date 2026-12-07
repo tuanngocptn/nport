@@ -175,6 +175,19 @@ describe("registerWithRegistry", () => {
     expect(calls).toEqual(["/v1/health", "/registry/v1/nodes/challenge", "/registry/v1/nodes"])
   })
 
+  it("sends what the operator says about the node, trimmed", async () => {
+    const registry = fakeRegistry()
+    await registerWithRegistry(
+      federated({ NODE_NAME: " Ngoc's VPS ", NODE_REGION: "apac", ABUSE_CONTACT: "abuse@abc.com" }),
+      registry.fetch,
+    )
+    expect(registry.posts[0]).toMatchObject({
+      name: "Ngoc's VPS",
+      region: "apac",
+      abuseContact: "abuse@abc.com",
+    })
+  })
+
   it("solves a real challenge and posts the registration", async () => {
     const registry = fakeRegistry()
     await registerWithRegistry(federated(), registry.fetch)
@@ -190,6 +203,10 @@ describe("registerWithRegistry", () => {
     // The node's own limits travel with it, so the directory can show them per domain.
     expect(posted.tunnelDurationMs).toBe(Number(baseEnv.LEASE_TTL_SECONDS) * 1000)
     expect(posted.maxConcurrentPerSource).toBe(Number(baseEnv.MAX_CONCURRENT_PER_SOURCE))
+    expect(posted.maxCreatesPerHourPerSource).toBe(Number(baseEnv.MAX_CREATES_PER_HOUR_PER_SOURCE))
+    // Nothing the operator left unset is sent: the contract rejects an empty string.
+    expect(posted).not.toHaveProperty("name")
+    expect(posted).not.toHaveProperty("abuseContact")
 
     // **The nonce actually satisfies the challenge.** Asserting a nonce was merely *present* would
     // pass with a solver that returned "0" — and the registry would then refuse every registration

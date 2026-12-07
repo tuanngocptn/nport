@@ -116,6 +116,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0101 | The CLI updates from a signed manifest, and replaces itself only where no package manager owns it | Accepted · decided by the project owner |
 | 0102 | npm as built: six platform packages, a shim that forwards no Ctrl+C, no download fallback | Accepted, **amends 0012, 0101** |
 | 0103 | Two Vietnamese voices, and the OS locale for whoever has not chosen | Accepted · decided by the project owner |
+| 0104 | A node describes itself and reserves its own names | Accepted · decided by the project owner |
 
 ---
 
@@ -3424,3 +3425,31 @@ not set and a macOS terminal often sets to `C.UTF-8`, and the desktop app read t
 exception, so it gets to be the deliberate choice. *Writing the detected language into the config on
 first run*: it would turn a guess into a choice the user never made. *Platform calls by hand*:
 `unsafe` is forbidden in every crate, and `sys-locale` is the smallest crate that already does it.
+
+## ADR-0104 — A node describes itself and reserves its own names
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** Once anyone can run a node (`pnpm operator`), the directory listed each one by an
+8-character id and nothing else. Nobody could tell whose node it was or where to report abuse. Every
+node also shared one reserved list, the contract's, so an operator could not keep a label such as
+`shop` that they had not yet given a DNS record.
+
+**Decision.**
+
+- **The registration also carries `name`, `region` and `abuseContact`**, read from `NODE_NAME`,
+  `NODE_REGION` and `ABUSE_CONTACT`. It also carries `maxCreatesPerHourPerSource`, so the directory
+  shows all three per-source limits that `GET /v1/meta` has. All four are optional, display-only and
+  never verified, and they are bounded in `packages/contract/src/node.ts`. The desktop app shows
+  `name` in place of the id when a node gives one.
+- **`RESERVED_SUBDOMAINS`, comma-separated, is refused on top of the contract's list** as
+  `SUBDOMAIN_RESERVED`, through `checkClaim` together with the gateway label. It is per node and not
+  added to the contract, because the names are the operator's. A label that already has a record
+  needs no entry: the claim already ends in `DNS_CONFLICT` and the record is left alone (invariant 8).
+
+**Consequences.**
+
+- A name is a claim, not an identity. Two nodes can both call themselves "NPort", and the id stays
+  what `--node` takes.
+- The registry's `node` table gains three columns, added by `ALTER TABLE` like the last two.
+

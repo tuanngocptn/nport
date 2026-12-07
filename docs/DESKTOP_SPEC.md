@@ -677,7 +677,7 @@ Vertical gap 16, padding 24. Exposes `directory-state` = loading|unreachable|emp
        (radius 5, green @18% fill, padding 3×6, 9/590 uppercase .07em green); URL mono 11 muted ellipsis;
      - column (basis 92, gap 5) `region`: label 10 muted, value mono 12/510 `region ?? —`;
      - column `latency`: value `—`;
-     - capacity column (basis 130, gap 6): row label `tunnels` 10 muted + mono `slotsCount{used,cap}`
+     - capacity column (basis 130, gap 6): row label `capacity` 10 muted + mono `slotsCount{used,cap}`
        or `—`; 5px meter (same as sidebar; known iff both present and cap > 0);
      - button (radius 9, hairline, `chip`, padding 8×15, 12/510 `text`, hover fill+spec; disabled 50%):
        down → `nodeOffline` disabled; preferred → `unpreferNode` "Preferred" (click un-prefers);
@@ -1191,7 +1191,7 @@ Placeholders in `{braces}`. Plural entries show `one:`/`other:`. Order = source 
 | `nodesUnreachable` | The node directory did not answer. Check its address in Settings — tunnels still work either way. | Danh bạ node không phản hồi. Hãy kiểm tra địa chỉ trong Cài đặt — tunnel vẫn hoạt động bình thường. | El directorio de nodos no respondió. Comprueba su dirección en Ajustes — los túneles siguen funcionando. |
 | `region` | Region | Khu vực | Región |
 | `latency` | Latency | Độ trễ | Latencia |
-| `tunnels` | Tunnels | Tunnel | Túneles |
+| `capacity` | Capacity | Sức chứa | Capacidad |
 | `onboardHeadline` | Free forever. No account. | Miễn phí mãi mãi. Không cần tài khoản. | Gratis para siempre. Sin cuenta. |
 | `onboardBody` | NPort runs on Cloudflare's edge. Nothing to sign up for, nothing to pay for — start a tunnel and share the URL. | NPort chạy trên hạ tầng biên của Cloudflare. Không phải đăng ký, không phải trả phí — tạo một tunnel và chia sẻ đường dẫn. | NPort funciona sobre la red de Cloudflare. Nada que registrar, nada que pagar — crea un túnel y comparte la URL. |
 | `onboardCard` | Start a tunnel | Tạo tunnel | Crear un túnel |

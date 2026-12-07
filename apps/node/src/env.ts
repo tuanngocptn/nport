@@ -113,7 +113,8 @@ export function zoneSuffix(env: Pick<Env, "CF_DOMAIN">): string {
 }
 
 /**
- * Checks a requested name the way the contract does, **plus this node's own gateway label**.
+ * Checks a requested name the way the contract does, **plus this node's own reserved names**: the
+ * gateway's label and the operator's `RESERVED_SUBDOMAINS`.
  *
  * The gateway's hostname is the operator's choice (`PUBLIC_URL`, e.g. `https://tunnel.abc.com`), not
  * always `api`, so the contract's fixed reserved list cannot know it. Without this a user could ask
@@ -121,10 +122,14 @@ export function zoneSuffix(env: Pick<Env, "CF_DOMAIN">): string {
  */
 export function checkClaim(
   input: string,
-  env: Pick<Env, "CF_DOMAIN" | "PUBLIC_URL">,
+  env: Pick<Env, "CF_DOMAIN" | "PUBLIC_URL" | "RESERVED_SUBDOMAINS">,
 ): SubdomainCheck {
   const check = checkSubdomain(input, zoneSuffix(env))
-  return check.ok && check.subdomain === gatewayLabel(env)
+  if (!check.ok) return check
+  const reserved = (env.RESERVED_SUBDOMAINS ?? "")
+    .split(",")
+    .map((name) => name.trim().toLowerCase())
+  return check.subdomain === gatewayLabel(env) || reserved.includes(check.subdomain)
     ? { ok: false, reason: "reserved" }
     : check
 }

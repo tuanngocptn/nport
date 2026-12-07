@@ -70,7 +70,7 @@ pnpm wrangler secret put <NAME>       # runtime secrets, never via CI
 
 **Normalize a user-supplied name** — always through `zoneSuffix(env)`, never the contract's default. A node builds URLs from `CF_DOMAIN` and must accept those hostnames back; normalizing against `.nport.link` meant every deployment but the public one refused its own URLs (`docs/ROADMAP.md`, defect 36). The sweeper is the one exception, and deliberately: its input is a bare name from a tunnel name, never a hostname.
 
-**Add a reserved subdomain** — `packages/contract/src/subdomain.ts` plus a fixture case. A reserved *name* is also protected from cleanup; a reserved *prefix* may not be, because `nport-` and `smoke-` are ours to reap (`isProtectedFromCleanup`, ADR-0036).
+**Add a reserved subdomain** — `packages/contract/src/subdomain.ts` plus a fixture case; for one node only, its `RESERVED_SUBDOMAINS` var (ADR-0104). A reserved *name* is also protected from cleanup; a reserved *prefix* may not be, because `nport-` and `smoke-` are ours to reap (`isProtectedFromCleanup`, ADR-0036).
 
 ## Gotchas
 
