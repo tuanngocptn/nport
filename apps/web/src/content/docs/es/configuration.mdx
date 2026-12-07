@@ -31,7 +31,7 @@ Un archivo mal formado también falla con un mensaje claro. NPort no vuelve a lo
 sin decirte nada. Si el archivo no existe, no pasa nada, y la mayoría de la gente nunca lo crea.
 
 **La app de escritorio lee y escribe el mismo archivo.** **Ajustes → Control plane** es `backend`,
-**Node directory** es `registry` y el selector de idioma es `lang`. Lo que elijas en uno queda como
+**Lista de servers** es `registry` y el selector de idioma es `lang`. Lo que elijas en uno queda como
 valor por defecto en el otro.
 
 **El archivo nunca guarda credenciales.** Los tokens de tunnel los emite el control plane, se quedan
@@ -70,10 +70,10 @@ sistema operativo. Cuando ya has elegido, ninguna actualización lo cambia.
 Si un valor no se reconoce, NPort pasa a la siguiente fuente en lugar de fallar. Por eso
 `--lang klingon` te deja con el locale de tu sistema y sin ningún error.
 
-## La caché de nodes
+## La caché de servers
 
 `~/.nport/nodes.json`, al lado del archivo de config. `NPORT_HOME` la mueve igual que a él. Guarda los
-nodes que NPort encontró para que la próxima ejecución arranque más rápido. La puedes borrar cuando
+servers de NPort que encontró para que la próxima ejecución arranque más rápido. La puedes borrar cuando
 quieras sin problema: la siguiente ejecución los vuelve a encontrar.
 
 `--backend` se salta el descubrimiento por completo, así que una instalación self-hosted nunca lee

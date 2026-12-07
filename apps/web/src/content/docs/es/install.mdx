@@ -18,9 +18,9 @@ CLI.
 Apple silicon o Intel. Homebrew instala el build que corresponde.
 
 ```bash
-brew install tuanngocptn/tap/nport    # install
-brew upgrade nport                    # update
-brew uninstall nport                  # remove
+brew install tuanngocptn/tap/nport    # instalar
+brew upgrade nport                    # actualizar
+brew uninstall nport                  # desinstalar
 ```
 
 ## Windows
@@ -28,9 +28,9 @@ brew uninstall nport                  # remove
 Windows 10 u 11, x64 o ARM64.
 
 ```powershell
-winget install Tuanngocptn.NPort      # install
-winget upgrade Tuanngocptn.NPort      # update
-winget uninstall Tuanngocptn.NPort    # remove
+winget install Tuanngocptn.NPort      # instalar
+winget upgrade Tuanngocptn.NPort      # actualizar
+winget uninstall Tuanngocptn.NPort    # desinstalar
 ```
 
 Después de instalar, abre una terminal **nueva** para que cargue el `PATH` actualizado. El binary
@@ -53,8 +53,8 @@ sudo apt update && sudo apt install nport
 ```
 
 ```bash
-sudo apt update && sudo apt upgrade nport    # update
-sudo apt remove nport                        # remove
+sudo apt update && sudo apt upgrade nport    # actualizar
+sudo apt remove nport                        # desinstalar
 ```
 
 La huella de la clave es `30F4 B95A 905A CEAC 7497 2275 95B7 F898 B05F 5588`. La versión en texto
@@ -68,9 +68,9 @@ Si ya tienes Node.js, esto sirve en todos los sistemas de arriba. npm instala el
 máquina y no ejecuta ningún script de instalación.
 
 ```bash
-npm install -g nport            # install
-npm install -g nport@latest     # update
-npm uninstall -g nport          # remove
+npm install -g nport            # instalar
+npm install -g nport@latest     # actualizar
+npm uninstall -g nport          # desinstalar
 ```
 
 ## Bajar un binary a mano
@@ -119,7 +119,7 @@ gh attestation verify nport-<version>-<target>.tar.gz --repo tuanngocptn/nport
 
 ```bash
 nport --version
-nport 3000                 # a random subdomain
+nport 3000                 # un subdomain aleatorio
 nport 3000 -s myapp        # https://myapp.nport.link
 ```
 

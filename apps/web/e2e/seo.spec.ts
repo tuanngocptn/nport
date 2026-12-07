@@ -229,7 +229,7 @@ test("a language picked in the switcher is remembered on the next visit to /", a
 
 for (const [path, heading] of [
   ["/docs", "Primeros pasos"],
-  ["/docs/operator", "Monta un node"],
+  ["/docs/operator", "Monta tu propio server"],
   ["/errors", "Error codes"],
   ["/errors/subdomain-in-use", "Qué pasó"],
 ] as const) {

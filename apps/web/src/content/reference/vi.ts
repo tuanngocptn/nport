@@ -25,11 +25,11 @@ export const REFERENCE: Readonly<Record<string, string>> = {
     "Request không có owner token của tunnel này, hoặc gửi sai token",
   "Only the client that created a tunnel can change or close it. Use that client, or wait for the tunnel to expire":
     "Chỉ client đã tạo tunnel mới sửa hoặc đóng được nó. Hãy dùng client đó, hoặc chờ tunnel hết hạn",
-  "The registry refused to register this node.": "Registry từ chối đăng ký node này.",
-  "The node's domain proof is missing or wrong, or the registry could not reach the node's `/v1/meta`":
-    "Node thiếu hoặc sai bằng chứng sở hữu domain, hoặc registry không gọi được `/v1/meta` của node",
-  "Publish the `_nport-node` TXT record that proves you control the node's domain. `docs/SELF_HOSTING.md` in the NPort repository shows how. `details.reason` says which check failed":
-    "Tạo TXT record `_nport-node` để chứng minh bạn quản lý domain của node. Cách làm có trong `docs/SELF_HOSTING.md` ở repo NPort. `details.reason` cho biết bước kiểm tra nào không qua",
+  "The server list refused to add your server.": "Danh sách server từ chối thêm server của bạn.",
+  "Your server's domain proof is missing or wrong, or the server list could not reach your server's `/v1/meta`":
+    "Server của bạn thiếu hoặc sai bằng chứng sở hữu domain, hoặc danh sách server không gọi được `/v1/meta` của server bạn",
+  "Publish the `_nport-node` TXT record that proves you control your server's domain. `docs/SELF_HOSTING.md` in the NPort repository shows how. `details.reason` says which check failed":
+    "Tạo TXT record `_nport-node` để chứng minh bạn quản lý domain của server. Cách làm có trong `docs/SELF_HOSTING.md` ở repo NPort. `details.reason` cho biết bước kiểm tra nào không qua",
   "No tunnel exists for that subdomain.": "Không có tunnel nào dùng subdomain này.",
   "No tunnel with that name exists": "Không có tunnel nào mang tên này",
   "Nothing to do. It may have expired already":
@@ -42,8 +42,8 @@ export const REFERENCE: Readonly<Record<string, string>> = {
     "Đã có một DNS record khác dùng subdomain này.",
   "The name already has a DNS record that NPort did not create. NPort never overwrites a record it cannot prove is its own":
     "Tên này đã có DNS record không phải do NPort tạo. NPort không bao giờ ghi đè một record mà nó không chứng minh được là của mình",
-  "Choose another name. If you run this node, remove the conflicting record":
-    "Chọn tên khác. Nếu bạn vận hành node này, hãy xoá record bị trùng",
+  "Choose another name. If you run this NPort server, remove the conflicting record":
+    "Chọn tên khác. Nếu bạn tự chạy server NPort này, hãy xoá record bị trùng",
   "That tunnel's lease has expired.": "Lease của tunnel này đã hết hạn.",
   "The tunnel existed, but its lease ran out": "Tunnel từng tồn tại, nhưng lease của nó đã hết",
   "Start a new tunnel": "Mở một tunnel mới",
@@ -121,16 +121,16 @@ export const REFERENCE: Readonly<Record<string, string>> = {
     "Không tải được release mới nhất, release không khớp chữ ký, hoặc không thay được binary đang cài",
   "Try again later, or download the newest release yourself. The binary you have was not changed":
     "Thử lại sau, hoặc tự tải release mới nhất. Binary bạn đang có vẫn giữ nguyên",
-  "No NPort node is available right now.": "Hiện không có node NPort nào sẵn sàng.",
-  "Discovery found no listed node that answered and had capacity":
-    "Khi dò tìm, không có node nào trong danh sách vừa phản hồi vừa còn capacity",
-  "Try again shortly, or pass `--backend <url>` to use a node directly":
-    "Thử lại sau một lát, hoặc truyền `--backend <url>` để dùng thẳng một node",
-  "That NPort node did not answer.": "Node NPort đó không phản hồi.",
-  "The client's check of the node's `GET /v1/meta` failed or timed out":
-    "Client gọi `GET /v1/meta` của node để kiểm tra, nhưng bị lỗi hoặc timeout",
-  "Usually temporary: nport moves on to the next node. It only fails when `--node` pinned this node":
-    "Thường chỉ là tạm thời: nport sẽ chuyển sang node kế tiếp. Chỉ báo lỗi khi `--node` đã chỉ định đúng node này",
+  "No NPort server is available right now.": "Hiện không có server NPort nào sẵn sàng.",
+  "Discovery found no listed server that answered and had capacity":
+    "Khi dò tìm, không có server nào trong danh sách vừa phản hồi vừa còn capacity",
+  "Try again shortly, or pass `--backend <url>` to use an NPort server directly":
+    "Thử lại sau một lát, hoặc truyền `--backend <url>` để dùng thẳng một server NPort",
+  "That NPort server did not answer.": "Server NPort đó không phản hồi.",
+  "The client's check of the server's `GET /v1/meta` failed or timed out":
+    "Client gọi `GET /v1/meta` của server để kiểm tra, nhưng bị lỗi hoặc timeout",
+  "Usually temporary: nport moves on to the next server. It only fails when `--node` pinned this server":
+    "Thường chỉ là tạm thời: nport sẽ chuyển sang server kế tiếp. Chỉ báo lỗi khi `--node` đã chỉ định đúng server này",
   "Could not find a Cloudflare edge address.": "Không tìm được địa chỉ edge của Cloudflare.",
   "No edge address resolved": "Không resolve được địa chỉ edge nào",
   "Check that DNS works on this machine. The DNS-over-TLS fallback needs outbound TCP to 1.1.1.1:853. The edge's own port is not used until this step succeeds":
@@ -174,10 +174,10 @@ export const REFERENCE: Readonly<Record<string, string>> = {
     "Subdomain bạn muốn dùng. Bỏ trống thì nport tự chọn",
   "Use a self-hosted control plane instead of the public one":
     "Dùng control plane self-hosted thay cho bản công khai",
-  "The node directory nport finds a node through. Ignored when `--backend` is set":
-    "Node directory mà nport dùng để tìm node. Bị bỏ qua khi có `--backend`",
-  "Use the node with this id instead of letting nport pick one":
-    "Dùng node có id này thay vì để nport tự chọn",
+  "The server list nport picks a server from. Ignored when `--backend` is set":
+    "Danh sách server mà nport dùng để chọn server. Bị bỏ qua khi có `--backend`",
+  "Use the NPort server with this id instead of letting nport pick one":
+    "Dùng server NPort có id này thay vì để nport tự chọn",
   "The language nport speaks: `en`, `es`, `vibe` (casual Vietnamese, used by default on a Vietnamese system) or `vi` (plain Vietnamese). Without it, nport goes by your environment":
     "Ngôn ngữ nport dùng: `en`, `es`, `vibe` (tiếng Việt kiểu thoải mái, mặc định trên máy cài tiếng Việt) hoặc `vi` (tiếng Việt thông thường). Không đặt thì nport theo môi trường của bạn",
   "Print only the tunnel's URL, for use in scripts": "Chỉ in URL của tunnel, để dùng trong script",

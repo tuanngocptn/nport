@@ -16,9 +16,9 @@ dropdown kế bên có mấy build còn lại và đủ bản CLI.
 Chip Apple hay Intel đều được, Homebrew tự lấy đúng build.
 
 ```bash
-brew install tuanngocptn/tap/nport    # install
-brew upgrade nport                    # update
-brew uninstall nport                  # remove
+brew install tuanngocptn/tap/nport    # cài
+brew upgrade nport                    # lên đời
+brew uninstall nport                  # gỡ
 ```
 
 ## Windows
@@ -26,9 +26,9 @@ brew uninstall nport                  # remove
 Windows 10 hoặc 11, x64 hoặc ARM64.
 
 ```powershell
-winget install Tuanngocptn.NPort      # install
-winget upgrade Tuanngocptn.NPort      # update
-winget uninstall Tuanngocptn.NPort    # remove
+winget install Tuanngocptn.NPort      # cài
+winget upgrade Tuanngocptn.NPort      # lên đời
+winget uninstall Tuanngocptn.NPort    # gỡ
 ```
 
 Cài xong nhớ mở terminal **mới** để nó ăn `PATH` mới. Binary chưa được code-sign, nên lần đầu chạy
@@ -50,8 +50,8 @@ sudo apt update && sudo apt install nport
 ```
 
 ```bash
-sudo apt update && sudo apt upgrade nport    # update
-sudo apt remove nport                        # remove
+sudo apt update && sudo apt upgrade nport    # lên đời
+sudo apt remove nport                        # gỡ
 ```
 
 Fingerprint của key là `30F4 B95A 905A CEAC 7497 2275 95B7 F898 B05F 5588`. Bản text nằm ở
@@ -65,9 +65,9 @@ Có sẵn Node.js thì cách này chạy được trên hết mấy nền tảng
 máy, và không có install script nào chạy hết.
 
 ```bash
-npm install -g nport            # install
-npm install -g nport@latest     # update
-npm uninstall -g nport          # remove
+npm install -g nport            # cài
+npm install -g nport@latest     # lên đời
+npm uninstall -g nport          # gỡ
 ```
 
 ## Tự tải binary
@@ -113,7 +113,7 @@ gh attestation verify nport-<version>-<target>.tar.gz --repo tuanngocptn/nport
 
 ```bash
 nport --version
-nport 3000                 # a random subdomain
+nport 3000                 # subdomain random
 nport 3000 -s myapp        # https://myapp.nport.link
 ```
 

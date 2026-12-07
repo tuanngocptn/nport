@@ -76,15 +76,15 @@ plataforma. Mira [`client-too-old`](/es/errors/client-too-old).
 - [`capacity-exhausted`](/es/errors/capacity-exhausted): esto no tiene que ver contigo. La instancia
   está llena, así que vuelve a intentarlo en un rato.
 
-## Ningún node pudo aceptar el tunnel
+## Ningún server de NPort pudo aceptar el tunnel
 
-NPort corre en varios nodes, cada uno en su propia Cloudflare account, y tu client elige uno que
+NPort corre en varios servers, cada uno en su propia Cloudflare account, y tu client elige uno que
 tenga sitio.
 
-- [`no-node-available`](/es/errors/no-node-available): ningún node respondió con sitio libre. Vuelve a
-  intentarlo en un rato, o apunta directamente a un node con `--backend`.
-- [`node-unreachable`](/es/errors/node-unreachable): un node no respondió. El client pasa solo al
-  siguiente, así que esto solo lo ves cuando fijaste ese node con `--node`.
+- [`no-node-available`](/es/errors/no-node-available): ningún server de NPort respondió con sitio libre.
+  Vuelve a intentarlo en un rato, o apunta directamente a un server con `--backend`.
+- [`node-unreachable`](/es/errors/node-unreachable): un server de NPort no respondió. El client pasa
+  solo al siguiente, así que esto solo lo ves cuando fijaste ese server con `--node`.
 
 ## Cualquier otra cosa
 

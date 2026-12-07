@@ -1,40 +1,24 @@
 export const meta = {
-  title: "Run a node",
+  title: "Run your own server",
   description:
-    "Deploy an NPort node to your own Cloudflare account and domain with one config file and one command, and let nport users tunnel through it.",
+    "Deploy an NPort server to your own Cloudflare account and domain with one config file and one command, and let nport users tunnel through it.",
 }
 
-# Run a node
+# Run your own server
 
-A **node** hands out tunnels. It creates the Cloudflare tunnel and the DNS record for each one and
-removes them when the tunnel ends. NPort's own nodes run on `nport.link`. Yours would run on your
-domain, in your Cloudflare account, and give out URLs like `myapp.tunnels.example.com`.
-
-You can keep it private for yourself and your team, or list it so that anyone running `nport` can be
-given a URL on your domain.
-
-## How it fits together
-
-- **Your node announces itself.** Every five minutes it checks that it can reach itself, then tells
-  the directory it's alive. The directory never contacts your node.
-- **Clients talk to your node directly.** They read the directory, measure a few nodes and send
-  their tunnel requests to the one they pick. The directory only keeps the list.
-- **Visitors never touch your node.** Their traffic goes from Cloudflare's edge to the user's own
-  machine. Your node only sets tunnels up and cleans them up afterwards.
+An NPort server hands out tunnels on your domain, with URLs like `myapp.example.com`. Keep it
+private, or put it on the server list for everyone.
 
 ## What you need
 
-- A domain on Cloudflare. A subdomain of a zone you already have works, such as `tunnels.example.com`.
-- A Cloudflare account **that doesn't run another NPort node**. It's one node per account, because a
-  node treats every NPort tunnel in its account as its own and cleans up the ones it doesn't know.
-- The free plan is enough. You also need Node 24, pnpm 10 and git.
-- Two **account API tokens** (Manage Account → Account API Tokens), with every permission set to **Edit**:
-  - **Node**: Cloudflare Tunnel on the account, and DNS on your zone.
-  - **Updater**: Workers Scripts on the account, and nothing else.
-
-The updater installs each signed NPort release over your node, so you never redeploy by hand. It also
-means whoever holds NPort's release key can run code in that account. If you'd rather upgrade
-yourself, set `updater = false` and skip its token.
+- A domain on Cloudflare, bought there or moved there from another provider. Use the domain itself
+  (`example.com`), not a subdomain, so Cloudflare's free certificate covers every tunnel URL.
+- A Cloudflare account with no other NPort server in it. A server deletes any NPort tunnel in its account that it doesn't know.
+- Node.js 24, pnpm 10 and git. Cloudflare's free plan is enough.
+- Two account API tokens (Manage Account → Account API Tokens), every permission set to **Edit**:
+  - **Server** (`NPORT_NODE_TOKEN`): Cloudflare Tunnel on the account, DNS on your zone.
+  - **Updater** (`NPORT_UPDATER_TOKEN`): Workers Scripts on the account.
+- The updater installs each signed NPort release, so NPort's release key can run code in that account. To opt out, set `updater = false` and skip its token.
 
 ## Deploy
 
@@ -44,50 +28,52 @@ cd nport && corepack enable && pnpm install
 cp operator.example.toml operator.toml
 ```
 
-Fill in `operator.toml`. It's the only file you edit:
+Fill in `operator.toml`, the only file you edit:
 
 ```toml
-domain = "tunnels.example.com"
+domain = "example.com"
 account_id = "…"            # both on the zone's Overview page
 zone_id = "…"
-api = "api"                 # your node answers at https://api.tunnels.example.com
+api = "api"                 # your server answers at https://api.example.com
 public = true               # false keeps it private
 registry = "https://api.nport.online"
 updater = true
 ```
 
-Then log in once and deploy:
+Log in once, then deploy:
 
 ```bash
 pnpm --dir apps/node exec wrangler login
 NPORT_NODE_TOKEN=… NPORT_UPDATER_TOKEN=… pnpm operator
 ```
 
-That command deploys three Workers to your account, generates their secrets, publishes the
-`_nport-node` TXT record that proves you own the domain, and waits until your node answers. Run it
-again whenever you change `operator.toml`. `pnpm operator --dry-run` builds everything and uploads
-nothing.
+- It deploys three Workers, generates their secrets and publishes the `_nport-node` TXT record that proves you own the domain.
+- It waits until your server answers.
+- Run it again after every change to `operator.toml`.
+- `pnpm operator --dry-run` builds everything and uploads nothing.
 
 ## Check it
 
 ```bash
-nport 3000 --backend https://api.tunnels.example.com
+nport 3000 --backend https://api.example.com
 ```
 
-With `public = true`, your node shows up in the directory within five minutes, under an id made from
+With `public = true`, your server joins the server list under an id made from
 your domain:
 
 ```bash
 curl https://api.nport.online/v1/nodes
 ```
 
-**`api.nport.online` is NPort's test directory.** The public directory on `nport.link` opens with the
-next release. You'll join it with the same file and a different `registry`.
+`api.nport.online` is NPort's test server list. The public one on `nport.link` opens with the next
+release: same file, different `registry`.
 
-## What you are taking on
+Give it 5 to 15 minutes, then reopen the desktop app: your domain shows up under **Servers**. While
+you're on the test list, set **Settings → Server list** to `https://api.nport.online` first.
 
-- Other people's tunnels run in your zone and on your Cloudflare bill, within the caps your node sets.
-- As an operator, you can see the traffic that goes through the tunnels you hand out. Listing your
-  node means asking people to trust you not to look.
-- To leave, delete the Workers. A node that stops announcing itself is shown as down and then drops
-  off the list. There's nothing to unregister.
+## How it fits together
+
+- **Your server announces itself** to the server list every five minutes. The list never contacts it.
+- **Clients talk to your server directly.** They measure a few servers from the list and pick one.
+- **Visitors never touch your server.** Their traffic goes from Cloudflare's edge to the user's
+  machine. Your server only sets tunnels up and cleans them up.

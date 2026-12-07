@@ -25,11 +25,11 @@ export const REFERENCE: Readonly<Record<string, string>> = {
     "El request no llevaba el owner token de este tunnel, o llevaba otro",
   "Only the client that created a tunnel can change or close it. Use that client, or wait for the tunnel to expire":
     "Solo el client que creó un tunnel puede cambiarlo o cerrarlo. Usa ese client, o espera a que el tunnel caduque",
-  "The registry refused to register this node.": "El registry se negó a registrar este node.",
-  "The node's domain proof is missing or wrong, or the registry could not reach the node's `/v1/meta`":
-    "Falta la prueba de domain del node o es incorrecta, o el registry no pudo llegar a `/v1/meta` del node",
-  "Publish the `_nport-node` TXT record that proves you control the node's domain. `docs/SELF_HOSTING.md` in the NPort repository shows how. `details.reason` says which check failed":
-    "Publica el TXT record `_nport-node` que demuestra que controlas el domain del node. `docs/SELF_HOSTING.md` en el repositorio de NPort explica cómo. `details.reason` indica qué comprobación falló",
+  "The server list refused to add your server.": "La lista de servers se negó a añadir tu server.",
+  "Your server's domain proof is missing or wrong, or the server list could not reach your server's `/v1/meta`":
+    "Falta la prueba de domain de tu server o es incorrecta, o la lista de servers no pudo llegar a `/v1/meta` de tu server",
+  "Publish the `_nport-node` TXT record that proves you control your server's domain. `docs/SELF_HOSTING.md` in the NPort repository shows how. `details.reason` says which check failed":
+    "Publica el TXT record `_nport-node` que demuestra que controlas el domain de tu server. `docs/SELF_HOSTING.md` en el repositorio de NPort explica cómo. `details.reason` indica qué comprobación falló",
   "No tunnel exists for that subdomain.": "No existe ningún tunnel para ese subdomain.",
   "No tunnel with that name exists": "No existe ningún tunnel con ese nombre",
   "Nothing to do. It may have expired already":
@@ -42,8 +42,8 @@ export const REFERENCE: Readonly<Record<string, string>> = {
   "Another DNS record already uses that subdomain.": "Otro DNS record ya usa ese subdomain.",
   "The name already has a DNS record that NPort did not create. NPort never overwrites a record it cannot prove is its own":
     "El nombre ya tiene un DNS record que NPort no creó. NPort nunca sobrescribe un record si no puede demostrar que es suyo",
-  "Choose another name. If you run this node, remove the conflicting record":
-    "Elige otro nombre. Si administras este node, borra el record en conflicto",
+  "Choose another name. If you run this NPort server, remove the conflicting record":
+    "Elige otro nombre. Si administras este server de NPort, borra el record en conflicto",
   "That tunnel's lease has expired.": "El lease de ese tunnel caducó.",
   "The tunnel existed, but its lease ran out": "El tunnel existía, pero su lease se terminó",
   "Start a new tunnel": "Abre un tunnel nuevo",
@@ -123,16 +123,17 @@ export const REFERENCE: Readonly<Record<string, string>> = {
     "No se pudo descargar la release más reciente, no coincidía con su firma o no pudo reemplazar el binary instalado",
   "Try again later, or download the newest release yourself. The binary you have was not changed":
     "Inténtalo más tarde, o descarga tú mismo la release más reciente. El binary que tienes no cambió",
-  "No NPort node is available right now.": "No hay ningún node de NPort disponible ahora mismo.",
-  "Discovery found no listed node that answered and had capacity":
-    "La búsqueda no encontró ningún node de la lista que respondiera y tuviera capacity",
-  "Try again shortly, or pass `--backend <url>` to use a node directly":
-    "Inténtalo de nuevo en un rato, o pasa `--backend <url>` para usar un node directamente",
-  "That NPort node did not answer.": "Ese node de NPort no respondió.",
-  "The client's check of the node's `GET /v1/meta` failed or timed out":
-    "La comprobación que hizo el client de `GET /v1/meta` en el node falló o dio timeout",
-  "Usually temporary: nport moves on to the next node. It only fails when `--node` pinned this node":
-    "Suele ser temporal: nport pasa al siguiente node. Solo falla cuando `--node` fijó este node",
+  "No NPort server is available right now.":
+    "No hay ningún server de NPort disponible ahora mismo.",
+  "Discovery found no listed server that answered and had capacity":
+    "La búsqueda no encontró ningún server de la lista que respondiera y tuviera capacity",
+  "Try again shortly, or pass `--backend <url>` to use an NPort server directly":
+    "Inténtalo de nuevo en un rato, o pasa `--backend <url>` para usar un server de NPort directamente",
+  "That NPort server did not answer.": "Ese server de NPort no respondió.",
+  "The client's check of the server's `GET /v1/meta` failed or timed out":
+    "La comprobación que hizo el client de `GET /v1/meta` en el server falló o dio timeout",
+  "Usually temporary: nport moves on to the next server. It only fails when `--node` pinned this server":
+    "Suele ser temporal: nport pasa al siguiente server. Solo falla cuando `--node` fijó este server",
   "Could not find a Cloudflare edge address.":
     "No se encontró ninguna dirección del edge de Cloudflare.",
   "No edge address resolved": "No se resolvió ninguna dirección del edge",
@@ -177,10 +178,10 @@ export const REFERENCE: Readonly<Record<string, string>> = {
     "El subdomain que quieres. Si lo omites, nport elige uno",
   "Use a self-hosted control plane instead of the public one":
     "Usa un control plane self-hosted en lugar del público",
-  "The node directory nport finds a node through. Ignored when `--backend` is set":
-    "El node directory donde nport busca un node. Se ignora si usas `--backend`",
-  "Use the node with this id instead of letting nport pick one":
-    "Usa el node con este id en lugar de dejar que nport elija uno",
+  "The server list nport picks a server from. Ignored when `--backend` is set":
+    "La lista de servers de la que nport elige un server. Se ignora si usas `--backend`",
+  "Use the NPort server with this id instead of letting nport pick one":
+    "Usa el server de NPort con este id en lugar de dejar que nport elija uno",
   "The language nport speaks: `en`, `es`, `vibe` (casual Vietnamese, used by default on a Vietnamese system) or `vi` (plain Vietnamese). Without it, nport goes by your environment":
     "El idioma de nport: `en`, `es`, `vibe` (vietnamita informal, el predeterminado en un sistema en vietnamita) o `vi` (vietnamita neutro). Sin este flag, nport se guía por tu entorno",
   "Print only the tunnel's URL, for use in scripts":

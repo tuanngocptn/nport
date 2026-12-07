@@ -112,6 +112,37 @@ describe("the site's translations", () => {
     expect(found).toEqual([])
   })
 
+  it("never shows a user the word node: they read server (ADR-0105)", () => {
+    // Code, backtick spans and link targets are names a user types (`--node`, `/errors/node-unreachable`),
+    // not prose. `Node.js` is the runtime, not ours.
+    const prose = (text: string) =>
+      text
+        .replace(/```[\s\S]*?```/g, "")
+        .replace(/`[^`]*`/g, "")
+        .replace(/\]\([^)]*\)/g, "]")
+    const word = /\b(nodes?|nodos?)\b(?!\.js)/i
+    const docs = LOCALES.flatMap((locale) => {
+      const dir = locale === "en" ? "" : locale
+      return readdirSync(join(SRC, "content", "docs", dir))
+        .filter((file) => file.endsWith(".mdx"))
+        .map((file) => ({
+          where: `docs/${dir}${dir && "/"}${file}`,
+          text: readFileSync(join(SRC, "content", "docs", dir, file), "utf8"),
+        }))
+    })
+    const tables = LOCALES.filter((l) => l !== "en").flatMap((locale) =>
+      Object.entries(TRANSLATIONS[locale]).flatMap(([english, text]) => [
+        { where: `en key: ${english}`, text: english },
+        { where: `${locale}: ${english}`, text },
+      ]),
+    )
+    expect(docs.length).toBe(24)
+    const found = [...docs, ...tables]
+      .map(({ where, text }) => ({ where, hit: prose(text).match(word)?.[0] }))
+      .filter(({ hit }) => hit)
+    expect([...new Set(found.map(({ where, hit }) => `${where} → ${hit}`))]).toEqual([])
+  })
+
   it("puts English at / and every other language under its own tag", () => {
     expect(LOCALES.map(homePath)).toEqual(["/", "/vibe", "/vi", "/es"])
   })

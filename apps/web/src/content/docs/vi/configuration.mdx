@@ -30,7 +30,7 @@ File sai cú pháp cũng báo lỗi rõ ràng. NPort không lặng lẽ quay v�
 không sao, phần lớn mọi người chẳng bao giờ tạo nó.
 
 **Ứng dụng desktop đọc và ghi đúng file này.** **Cài đặt → Control plane** là `backend`,
-**Node directory** là `registry`, còn phần chọn ngôn ngữ là `lang`. Chọn ở bên này thì bên kia cũng
+**Danh sách server** là `registry`, còn phần chọn ngôn ngữ là `lang`. Chọn ở bên này thì bên kia cũng
 lấy làm mặc định.
 
 **File không bao giờ chứa thông tin xác thực.** Token của tunnel do control plane cấp, chỉ nằm trong
@@ -68,9 +68,9 @@ Khi bạn chưa chọn, ứng dụng cũng theo ngôn ngữ của hệ điều h
 Gặp giá trị không nhận ra, NPort chuyển sang nguồn kế tiếp chứ không báo lỗi. Vì vậy
 `--lang klingon` cho bạn ngôn ngữ theo locale của máy, không có lỗi nào.
 
-## Cache node
+## Cache server
 
-`~/.nport/nodes.json`, nằm cạnh file config và cũng đi theo `NPORT_HOME`. File này lưu các node NPort
+`~/.nport/nodes.json`, nằm cạnh file config và cũng đi theo `NPORT_HOME`. File này lưu các server NPort
 đã tìm thấy để lần chạy sau khởi động nhanh hơn. Xóa nó lúc nào cũng được, lần chạy sau sẽ tìm lại.
 
-`--backend` bỏ qua hoàn toàn bước tìm node, nên bản self-hosted không bao giờ đọc hay ghi file này.
+`--backend` bỏ qua hoàn toàn bước tìm server, nên bản self-hosted không bao giờ đọc hay ghi file này.

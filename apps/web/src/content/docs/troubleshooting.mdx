@@ -76,15 +76,15 @@ Update and it works again. [Install](/docs/install) has the command for each pla
 - [`capacity-exhausted`](/errors/capacity-exhausted): this one isn't about you. The instance is
   full, so try again shortly.
 
-## No node could take the tunnel
+## No NPort server could take the tunnel
 
-NPort runs on several nodes, each in its own Cloudflare account, and your client picks one that has
+NPort runs on several servers, each in its own Cloudflare account, and your client picks one that has
 room.
 
-- [`no-node-available`](/errors/no-node-available): no node answered with room to spare. Try again
-  shortly, or point at a node directly with `--backend`.
-- [`node-unreachable`](/errors/node-unreachable): a node didn't answer. The client moves on to the
-  next one by itself, so you only see this when `--node` pinned that node.
+- [`no-node-available`](/errors/no-node-available): no NPort server answered with room to spare. Try
+  again shortly, or point at a server directly with `--backend`.
+- [`node-unreachable`](/errors/node-unreachable): an NPort server didn't answer. The client moves on
+  to the next one by itself, so you only see this when `--node` pinned that server.
 
 ## Anything else
 

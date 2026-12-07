@@ -1,40 +1,25 @@
 export const meta = {
-  title: "Chạy một node",
+  title: "Tự chạy server",
   description:
-    "Deploy một node NPort lên Cloudflare account và domain của bạn bằng một file config và một lệnh, để người dùng nport mở tunnel qua đó.",
+    "Deploy một server NPort lên Cloudflare account và domain của bạn bằng một file config và một lệnh, để người dùng nport mở tunnel qua đó.",
 }
 
-# Chạy một node
+# Tự chạy server
 
-**Node** là nơi cấp tunnel. Với mỗi tunnel, node tạo Cloudflare tunnel và DNS record, rồi xóa chúng khi
-tunnel kết thúc. Các node của NPort chạy trên `nport.link`. Node của bạn thì chạy trên domain và
-Cloudflare account của bạn, và cấp URL dạng `myapp.tunnels.example.com`.
-
-Bạn có thể để node riêng cho mình và team dùng, hoặc đưa nó lên danh sách để ai chạy `nport` cũng có
-thể nhận URL trên domain của bạn.
-
-## Cách hoạt động
-
-- **Node tự báo danh.** Cứ năm phút, node kiểm tra xem có gọi được chính nó không, rồi báo với
-  directory là nó còn sống. Directory không bao giờ gọi tới node của bạn.
-- **Client nói chuyện thẳng với node.** Client đọc directory, đo thử vài node rồi gửi request tạo
-  tunnel tới node nó chọn. Directory chỉ giữ danh sách.
-- **Người truy cập không đi qua node.** Traffic của họ đi từ edge của Cloudflare tới thẳng máy của
-  người dùng. Node chỉ lo tạo tunnel và dọn dẹp khi xong.
+Server NPort cấp tunnel trên domain của bạn, với URL dạng `myapp.example.com`. Bạn có thể để
+riêng, hoặc đưa lên danh sách server cho mọi người dùng.
 
 ## Cần chuẩn bị gì
 
-- Một domain trên Cloudflare. Subdomain của một zone bạn đang có cũng được, ví dụ `tunnels.example.com`.
-- Một Cloudflare account **chưa chạy node NPort nào khác**. Mỗi account chỉ một node, vì node coi mọi
-  NPort tunnel trong account là của nó và dọn những tunnel nó không biết.
-- Gói free của Cloudflare là đủ. Ngoài ra cần Node 24, pnpm 10 và git.
-- Hai **account API token** (Manage Account → Account API Tokens), mọi quyền đều để **Edit**:
-  - **Node**: Cloudflare Tunnel trên account, và DNS trên zone của bạn.
-  - **Updater**: Workers Scripts trên account, ngoài ra không cần gì.
-
-Updater cài từng bản release có chữ ký của NPort lên node, nên bạn không phải tự deploy lại. Nhưng như
-vậy cũng có nghĩa là ai giữ release key của NPort đều chạy được code trong account đó. Nếu muốn tự nâng
-cấp, đặt `updater = false` và bỏ qua token của nó.
+- Một domain trên Cloudflare: mua ở Cloudflare hoặc mua chỗ khác rồi chuyển DNS về Cloudflare đều được.
+  Dùng chính domain đó (`example.com`), không dùng subdomain, để certificate miễn phí của Cloudflare
+  phủ được mọi URL tunnel.
+- Một Cloudflare account chưa có server NPort nào khác. Server sẽ xóa mọi NPort tunnel trong account mà nó không biết.
+- Node.js 24, pnpm 10 và git. Gói free của Cloudflare là đủ.
+- Hai account API token (Manage Account → Account API Tokens), mọi quyền đều để **Edit**:
+  - **Server** (`NPORT_NODE_TOKEN`): Cloudflare Tunnel trên account, DNS trên zone của bạn.
+  - **Updater** (`NPORT_UPDATER_TOKEN`): Workers Scripts trên account.
+- Updater cài từng bản release có chữ ký của NPort, nên release key của NPort chạy được code trong account đó. Không muốn vậy thì đặt `updater = false` và bỏ qua token của nó.
 
 ## Deploy
 
@@ -44,50 +29,52 @@ cd nport && corepack enable && pnpm install
 cp operator.example.toml operator.toml
 ```
 
-Điền `operator.toml`. Đây là file duy nhất bạn phải sửa:
+Điền `operator.toml`, file duy nhất bạn phải sửa:
 
 ```toml
-domain = "tunnels.example.com"
-account_id = "…"            # both on the zone's Overview page
+domain = "example.com"
+account_id = "…"            # cả hai đều nằm ở trang Overview của zone
 zone_id = "…"
-api = "api"                 # your node answers at https://api.tunnels.example.com
-public = true               # false keeps it private
+api = "api"                 # server của bạn trả lời ở https://api.example.com
+public = true               # false thì giữ riêng tư
 registry = "https://api.nport.online"
 updater = true
 ```
 
-Sau đó đăng nhập một lần rồi deploy:
+Đăng nhập một lần, rồi deploy:
 
 ```bash
 pnpm --dir apps/node exec wrangler login
 NPORT_NODE_TOKEN=… NPORT_UPDATER_TOKEN=… pnpm operator
 ```
 
-Lệnh này deploy ba Worker lên account của bạn, tạo secret cho chúng, đăng TXT record `_nport-node` để
-chứng minh bạn sở hữu domain, rồi chờ tới khi node trả lời. Mỗi lần sửa `operator.toml` thì chạy lại
-lệnh này. `pnpm operator --dry-run` build hết mà không upload gì.
+- Lệnh này deploy ba Worker, tạo secret cho chúng và đăng TXT record `_nport-node` để chứng minh bạn sở hữu domain.
+- Nó chờ tới khi server của bạn trả lời.
+- Mỗi lần sửa `operator.toml` thì chạy lại.
+- `pnpm operator --dry-run` build hết mà không upload gì.
 
 ## Kiểm tra
 
 ```bash
-nport 3000 --backend https://api.tunnels.example.com
+nport 3000 --backend https://api.example.com
 ```
 
-Với `public = true`, node sẽ xuất hiện trong directory trong vòng năm phút, với id tạo từ domain của
+Với `public = true`, server sẽ có trong danh sách server, với id tạo từ domain của
 bạn:
 
 ```bash
 curl https://api.nport.online/v1/nodes
 ```
 
-**`api.nport.online` là directory thử nghiệm của NPort.** Directory công khai trên `nport.link` sẽ mở ở
-release tiếp theo. Lúc đó bạn tham gia bằng đúng file này, chỉ đổi `registry`.
+`api.nport.online` là danh sách server thử nghiệm của NPort. Danh sách công khai trên `nport.link` mở ở
+release tiếp theo: cùng file này, chỉ đổi `registry`.
 
-## Những gì bạn phải chịu
+Chờ khoảng 5 đến 15 phút, rồi mở lại app desktop: domain của bạn sẽ hiện trong mục **Server**. Trong
+lúc còn ở danh sách thử nghiệm, đặt **Cài đặt → Danh sách server** thành `https://api.nport.online` trước.
 
-- Tunnel của người khác chạy trong zone của bạn và tính vào hóa đơn Cloudflare của bạn, trong giới hạn
-  cap mà node đặt ra.
-- Là operator, bạn thấy được traffic đi qua các tunnel mình cấp. Đưa node lên danh sách nghĩa là nhờ
-  mọi người tin rằng bạn sẽ không xem.
-- Muốn ngừng thì xóa các Worker. Node không báo danh nữa sẽ bị đánh dấu là down, rồi bị gỡ khỏi danh
-  sách. Không cần hủy đăng ký gì cả.
+## Cách hoạt động
+
+- **Server tự báo danh** với danh sách server mỗi năm phút. Danh sách không bao giờ gọi tới server.
+- **Client nói chuyện thẳng với server.** Client đo thử vài server trong danh sách rồi chọn một.
+- **Người truy cập không đi qua server.** Traffic của họ đi từ edge của Cloudflare tới thẳng máy người
+  dùng. Server chỉ lo tạo tunnel và dọn dẹp.

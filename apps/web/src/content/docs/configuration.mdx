@@ -31,7 +31,7 @@ A malformed file also fails with a clear message. NPort doesn't silently fall ba
 missing file is fine, and most people never create one.
 
 **The desktop app reads and writes the same file.** **Settings → Control plane** is `backend`,
-**Node directory** is `registry` and the language switch is `lang`, so a choice you make in one is the
+**Server list** is `registry` and the language switch is `lang`, so a choice you make in one is the
 default in the other.
 
 **The file never holds credentials.** Tunnel tokens are issued by the control plane, kept in memory
@@ -71,10 +71,10 @@ changes it.
 If a value isn't recognised, NPort moves on to the next source instead of failing, so
 `--lang klingon` gets you your system's locale and no error.
 
-## The node cache
+## The server cache
 
 `~/.nport/nodes.json`, next to the config file and moved by the same `NPORT_HOME`. It caches the
-nodes NPort found so the next run can start faster. You can always delete it safely, and the next run
+NPort servers it found so the next run can start faster. You can always delete it safely, and the next run
 finds them again.
 
 `--backend` skips discovery entirely, so a self-hosted setup never reads or writes this file.

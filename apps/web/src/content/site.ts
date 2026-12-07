@@ -254,7 +254,7 @@ export const FEATURES: readonly Feature[] = [
   {
     title: "Pooled relay capacity",
     description:
-      "Tunnels run on a pool of independent relay nodes. NPort picks the fastest one that has room.",
+      "Tunnels run on a pool of independent NPort servers. NPort picks the fastest one that has room.",
     ships: "phase-5",
     because:
       "The directory, discovery and failover are built and deployed to staging (ADR-0049), and a real client has tunnelled through a node it discovered. But there is exactly one node: OPS-3 is blocked on a second Cloudflare account, and docs/TASKS.md records that a second node is retired. `a pool` and `picks the fastest one` both describe a choice that cannot currently be made.",

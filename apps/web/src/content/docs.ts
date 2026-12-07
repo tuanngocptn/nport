@@ -31,7 +31,7 @@ export const DOC_PAGES: readonly DocPage[] = [
   { slug: "install", label: "Install" },
   { slug: "configuration", label: "Configuration" },
   { slug: "troubleshooting", label: "Troubleshooting" },
-  { slug: "operator", label: "Run a node" },
+  { slug: "operator", label: "Run your own server" },
   { slug: "cli", label: "CLI reference" },
 ]
 
