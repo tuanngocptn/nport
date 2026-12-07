@@ -14,14 +14,34 @@ riêng, hoặc đưa lên danh sách server cho mọi người dùng.
 - Một domain trên Cloudflare: mua ở Cloudflare hoặc mua chỗ khác rồi chuyển DNS về Cloudflare đều được.
   Dùng chính domain đó (`example.com`), không dùng subdomain, để certificate miễn phí của Cloudflare
   phủ được mọi URL tunnel.
-- Một Cloudflare account chưa có server NPort nào khác. Server sẽ xóa mọi NPort tunnel trong account mà nó không biết.
-- Node.js 24, pnpm 10 và git. Gói free của Cloudflare là đủ.
-- Hai account API token (Manage Account → Account API Tokens), mọi quyền đều để **Edit**:
-  - **Server** (`NPORT_NODE_TOKEN`): Cloudflare Tunnel trên account, DNS trên zone của bạn.
-  - **Updater** (`NPORT_UPDATER_TOKEN`): Workers Scripts trên account.
-- Updater cài từng bản release có chữ ký của NPort, nên release key của NPort chạy được code trong account đó. Không muốn vậy thì đặt `updater = false` và bỏ qua token của nó.
+- Node.js 24, pnpm 10 và git, trên macOS hoặc Linux. Trên Windows thì dùng WSL.
+- Gói free của Cloudflare là đủ.
 
-## Deploy
+## 1. Lấy account ID và zone ID
+
+1. Trong Cloudflare dashboard, mở **Domains** rồi chọn domain của bạn.
+2. Ở trang **Overview** của domain, kéo xuống mục **API** gần cuối trang.
+3. Bấm nút copy cạnh **Account ID** và **Zone ID**. Bước 3 cần cả hai.
+
+## 2. Tạo hai API token
+
+Cả hai đều tạo ở **Manage account → Account API tokens**:
+
+1. Bấm **Create token** rồi đặt tên cho token.
+2. Ở **Permission policies**, chọn **Start from scratch**.
+3. Thêm các quyền liệt kê bên dưới. Token nào cần scope thứ hai thì bấm **Add policy**.
+4. Bấm **Review token**, rồi **Create token**.
+5. Copy token ngay. Cloudflare chỉ hiện token đúng một lần.
+
+Hai token cần tạo:
+
+- **`NPort server`**
+  - Scope **Entire Account**, quyền **Cloudflare Tunnel: Edit**
+  - Scope **Specified Domains** chọn domain của bạn, quyền **DNS: Edit**
+- **`NPort updater`**
+  - Scope **Entire Account**, quyền **Workers Scripts: Edit**
+
+## 3. Deploy
 
 ```bash
 git clone https://github.com/tuanngocptn/nport.git
@@ -33,34 +53,40 @@ cp operator.example.toml operator.toml
 
 ```toml
 domain = "example.com"
-account_id = "…"            # cả hai đều nằm ở trang Overview của zone
-zone_id = "…"
+account_id = "…"            # lấy ở bước 1
+zone_id = "…"               # lấy ở bước 1
 api = "api"                 # server của bạn trả lời ở https://api.example.com
 public = true               # false thì giữ riêng tư
 registry = "https://api.nport.online"
 updater = true
 ```
 
-Đăng nhập một lần, rồi deploy:
+Đăng nhập Cloudflare một lần:
 
 ```bash
 pnpm --dir apps/node exec wrangler login
-NPORT_NODE_TOKEN=… NPORT_UPDATER_TOKEN=… pnpm operator
+```
+
+Rồi đưa hai token ở bước 2 vào và deploy:
+
+```bash
+export NPORT_NODE_TOKEN="…"      # token NPort server
+export NPORT_UPDATER_TOKEN="…"   # token NPort updater
+pnpm operator
 ```
 
 - Lệnh này deploy ba Worker, tạo secret cho chúng và đăng TXT record `_nport-node` để chứng minh bạn sở hữu domain.
 - Nó chờ tới khi server của bạn trả lời.
-- Mỗi lần sửa `operator.toml` thì chạy lại.
+- Mỗi lần sửa `operator.toml` thì chạy lại `pnpm operator`.
 - `pnpm operator --dry-run` build hết mà không upload gì.
 
-## Kiểm tra
+## 4. Kiểm tra
 
 ```bash
 nport 3000 --backend https://api.example.com
 ```
 
-Với `public = true`, server sẽ có trong danh sách server, với id tạo từ domain của
-bạn:
+Với `public = true`, server sẽ có trong danh sách server, với id tạo từ domain của bạn:
 
 ```bash
 curl https://api.nport.online/v1/nodes

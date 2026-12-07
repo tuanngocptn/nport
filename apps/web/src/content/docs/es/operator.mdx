@@ -14,14 +14,34 @@ dejarlo privado o ponerlo en la lista de servers para todo el mundo.
 - Un domain en Cloudflare, comprado allí o traído desde otro proveedor. Usa el domain en sí
   (`example.com`), no un subdomain, para que el certificado gratuito de Cloudflare cubra todas las URLs
   de tunnel.
-- Una Cloudflare account sin otro server de NPort. Un server borra cualquier tunnel de NPort de su account que no conozca.
-- Node.js 24, pnpm 10 y git. Con el plan gratuito de Cloudflare basta.
-- Dos account API tokens (Manage Account → Account API Tokens), con todos los permisos en **Edit**:
-  - **Server** (`NPORT_NODE_TOKEN`): Cloudflare Tunnel en la account y DNS en tu zone.
-  - **Updater** (`NPORT_UPDATER_TOKEN`): Workers Scripts en la account.
-- El updater instala cada release firmada de NPort, así que la clave de release de NPort puede ejecutar código en esa account. Para evitarlo, pon `updater = false` y olvídate de su token.
+- Node.js 24, pnpm 10 y git, en macOS o Linux. En Windows, usa WSL.
+- Con el plan gratuito de Cloudflare basta.
 
-## Deploy
+## 1. Busca tu account ID y tu zone ID
+
+1. En el dashboard de Cloudflare, abre **Domains** y selecciona tu domain.
+2. En su página **Overview**, baja hasta la sección **API**, casi al final.
+3. Copia **Account ID** y **Zone ID** con el botón de copiar que tiene cada uno. Los necesitas en el paso 3.
+
+## 2. Crea dos API tokens
+
+Los dos se crean en **Manage account → Account API tokens**:
+
+1. Pulsa **Create token** y ponle un nombre.
+2. En **Permission policies**, elige **Start from scratch**.
+3. Añade los permisos de la lista de abajo. Usa **Add policy** cuando un token necesite un segundo scope.
+4. Pulsa **Review token** y luego **Create token**.
+5. Copia el token en ese momento. Cloudflare solo lo muestra una vez.
+
+Los dos tokens:
+
+- **`NPort server`**
+  - Scope **Entire Account**, permiso **Cloudflare Tunnel: Edit**
+  - Scope **Specified Domains** con tu domain, permiso **DNS: Edit**
+- **`NPort updater`**
+  - Scope **Entire Account**, permiso **Workers Scripts: Edit**
+
+## 3. Deploy
 
 ```bash
 git clone https://github.com/tuanngocptn/nport.git
@@ -33,34 +53,40 @@ Rellena `operator.toml`, el único archivo que editas:
 
 ```toml
 domain = "example.com"
-account_id = "…"            # los dos están en la página Overview de la zone
-zone_id = "…"
+account_id = "…"            # del paso 1
+zone_id = "…"               # del paso 1
 api = "api"                 # tu server responde en https://api.example.com
 public = true               # false lo deja privado
 registry = "https://api.nport.online"
 updater = true
 ```
 
-Inicia sesión una vez y haz deploy:
+Inicia sesión en Cloudflare una vez:
 
 ```bash
 pnpm --dir apps/node exec wrangler login
-NPORT_NODE_TOKEN=… NPORT_UPDATER_TOKEN=… pnpm operator
+```
+
+Después pásale los dos tokens del paso 2 y haz deploy:
+
+```bash
+export NPORT_NODE_TOKEN="…"      # el token NPort server
+export NPORT_UPDATER_TOKEN="…"   # el token NPort updater
+pnpm operator
 ```
 
 - Hace deploy de tres Workers, genera sus secrets y publica el TXT record `_nport-node` que demuestra que el domain es tuyo.
 - Espera hasta que tu server responde.
-- Vuelve a ejecutarlo cada vez que cambies `operator.toml`.
+- Vuelve a ejecutar `pnpm operator` cada vez que cambies `operator.toml`.
 - `pnpm operator --dry-run` lo compila todo y no sube nada.
 
-## Compruébalo
+## 4. Compruébalo
 
 ```bash
 nport 3000 --backend https://api.example.com
 ```
 
-Con `public = true`, tu server entra en la lista de servers, con un id sacado
-de tu domain:
+Con `public = true`, tu server entra en la lista de servers, con un id sacado de tu domain:
 
 ```bash
 curl https://api.nport.online/v1/nodes

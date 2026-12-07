@@ -13,14 +13,34 @@ private, or put it on the server list for everyone.
 
 - A domain on Cloudflare, bought there or moved there from another provider. Use the domain itself
   (`example.com`), not a subdomain, so Cloudflare's free certificate covers every tunnel URL.
-- A Cloudflare account with no other NPort server in it. A server deletes any NPort tunnel in its account that it doesn't know.
-- Node.js 24, pnpm 10 and git. Cloudflare's free plan is enough.
-- Two account API tokens (Manage Account → Account API Tokens), every permission set to **Edit**:
-  - **Server** (`NPORT_NODE_TOKEN`): Cloudflare Tunnel on the account, DNS on your zone.
-  - **Updater** (`NPORT_UPDATER_TOKEN`): Workers Scripts on the account.
-- The updater installs each signed NPort release, so NPort's release key can run code in that account. To opt out, set `updater = false` and skip its token.
+- Node.js 24, pnpm 10 and git, on macOS or Linux. On Windows, use WSL.
+- Cloudflare's free plan is enough.
 
-## Deploy
+## 1. Find your account ID and zone ID
+
+1. In the Cloudflare dashboard, open **Domains** and select your domain.
+2. On its **Overview** page, scroll to the **API** section near the bottom.
+3. Copy **Account ID** and **Zone ID** with the copy button next to each. You need both in step 3.
+
+## 2. Create two API tokens
+
+Create both in **Manage account → Account API tokens**:
+
+1. Select **Create token** and give it a name.
+2. Under **Permission policies**, select **Start from scratch**.
+3. Add the permissions listed below. Use **Add policy** when a token needs a second scope.
+4. Select **Review token**, then **Create token**.
+5. Copy the token right away. Cloudflare shows it only once.
+
+The two tokens:
+
+- **`NPort server`**
+  - Scope **Entire Account**, permission **Cloudflare Tunnel: Edit**
+  - Scope **Specified Domains** with your domain, permission **DNS: Edit**
+- **`NPort updater`**
+  - Scope **Entire Account**, permission **Workers Scripts: Edit**
+
+## 3. Deploy
 
 ```bash
 git clone https://github.com/tuanngocptn/nport.git
@@ -32,34 +52,40 @@ Fill in `operator.toml`, the only file you edit:
 
 ```toml
 domain = "example.com"
-account_id = "…"            # both on the zone's Overview page
-zone_id = "…"
+account_id = "…"            # from step 1
+zone_id = "…"               # from step 1
 api = "api"                 # your server answers at https://api.example.com
 public = true               # false keeps it private
 registry = "https://api.nport.online"
 updater = true
 ```
 
-Log in once, then deploy:
+Log in to Cloudflare once:
 
 ```bash
 pnpm --dir apps/node exec wrangler login
-NPORT_NODE_TOKEN=… NPORT_UPDATER_TOKEN=… pnpm operator
+```
+
+Then give it the two tokens from step 2 and deploy:
+
+```bash
+export NPORT_NODE_TOKEN="…"      # the NPort server token
+export NPORT_UPDATER_TOKEN="…"   # the NPort updater token
+pnpm operator
 ```
 
 - It deploys three Workers, generates their secrets and publishes the `_nport-node` TXT record that proves you own the domain.
 - It waits until your server answers.
-- Run it again after every change to `operator.toml`.
+- Run `pnpm operator` again after every change to `operator.toml`.
 - `pnpm operator --dry-run` builds everything and uploads nothing.
 
-## Check it
+## 4. Check it
 
 ```bash
 nport 3000 --backend https://api.example.com
 ```
 
-With `public = true`, your server joins the server list under an id made from
-your domain:
+With `public = true`, your server joins the server list under an id made from your domain:
 
 ```bash
 curl https://api.nport.online/v1/nodes
