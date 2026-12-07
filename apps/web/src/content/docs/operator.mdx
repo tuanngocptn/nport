@@ -1,10 +1,10 @@
 export const meta = {
-  title: "Run your own server",
+  title: "Run your own server (node)",
   description:
     "Deploy an NPort server to your own Cloudflare account and domain with one config file and one command, and let nport users tunnel through it.",
 }
 
-# Run your own server
+# Run your own server (node)
 
 An NPort server hands out tunnels on your domain, with URLs like `myapp.example.com`. Keep it
 private, or put it on the server list for everyone.
@@ -104,7 +104,7 @@ curl %SERVER_LIST%/v1/nodes
 **Servers**. To tunnel through it, open **New tunnel** and pick `.example.com` in the domain menu
 next to the subdomain field.
 
-**CLI:** use `--backend` as above, or pick your server from the list by its id:
+**CLI:** use `--backend` as above, or pick your server (node) from the list by its id:
 
 ```bash
 nport 3000 --registry %SERVER_LIST% --node <id>

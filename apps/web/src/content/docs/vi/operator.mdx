@@ -1,10 +1,10 @@
 export const meta = {
-  title: "Tự chạy server",
+  title: "Tự chạy server (node)",
   description:
     "Deploy một server NPort lên Cloudflare account và domain của bạn bằng một file config và một lệnh, để người dùng nport mở tunnel qua đó.",
 }
 
-# Tự chạy server
+# Tự chạy server (node)
 
 Server NPort cấp tunnel trên domain của bạn, với URL dạng `myapp.example.com`. Bạn có thể để
 riêng, hoặc đưa lên danh sách server cho mọi người dùng.
@@ -105,7 +105,7 @@ curl %SERVER_LIST%/v1/nodes
 **Server**. Muốn mở tunnel qua server này thì vào **Tunnel mới** và chọn `.example.com` ở menu domain
 cạnh ô subdomain.
 
-**CLI:** dùng `--backend` như trên, hoặc chọn server trong danh sách theo id:
+**CLI:** dùng `--backend` như trên, hoặc chọn server (node) trong danh sách theo id:
 
 ```bash
 nport 3000 --registry %SERVER_LIST% --node <id>

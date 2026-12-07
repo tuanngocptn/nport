@@ -78,13 +78,13 @@ plataforma. Mira [`client-too-old`](/es/errors/client-too-old).
 
 ## Ningún server de NPort pudo aceptar el tunnel
 
-NPort corre en varios servers, cada uno en su propia Cloudflare account, y tu client elige uno que
+NPort corre en varios servers (nodes), cada uno en su propia Cloudflare account, y tu client elige uno que
 tenga sitio.
 
 - [`no-node-available`](/es/errors/no-node-available): ningún server de NPort respondió con sitio libre.
   Vuelve a intentarlo en un rato, o apunta directamente a un server con `--backend`.
 - [`node-unreachable`](/es/errors/node-unreachable): un server de NPort no respondió. El client pasa
-  solo al siguiente, así que esto solo lo ves cuando fijaste ese server con `--node`.
+  solo al siguiente, así que esto solo lo ves cuando fijaste ese server (node) con `--node`.
 
 ## Cualquier otra cosa
 

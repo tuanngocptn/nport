@@ -75,12 +75,12 @@ Update là chạy lại ngon. Trang [Cài đặt](/vibe/docs/install) có lệnh
 
 ## Không server NPort nào nhận tunnel
 
-NPort chạy trên nhiều server, mỗi server ở một Cloudflare account riêng, client tự lựa một server còn chỗ.
+NPort chạy trên nhiều server (node), mỗi server ở một Cloudflare account riêng, client tự lựa một server còn chỗ.
 
 - [`no-node-available`](/vibe/errors/no-node-available): không server NPort nào trả lời là còn dư chỗ. Lát
   thử lại, hoặc chỉ thẳng một server bằng `--backend`.
 - [`node-unreachable`](/vibe/errors/node-unreachable): có server NPort không trả lời. Client tự nhảy qua
-  server kế tiếp, nên chỉ khi bạn ghim server đó bằng `--node` thì mới thấy lỗi này.
+  server kế tiếp, nên chỉ khi bạn ghim server (node) đó bằng `--node` thì mới thấy lỗi này.
 
 ## Mấy vụ khác
 

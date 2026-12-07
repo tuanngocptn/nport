@@ -77,13 +77,13 @@ Cập nhật là chạy lại được. Trang [Cài đặt](/vi/docs/install) c�
 
 ## Không server NPort nào nhận tunnel
 
-NPort chạy trên nhiều server, mỗi server nằm trong một Cloudflare account riêng, và client tự chọn một server
+NPort chạy trên nhiều server (node), mỗi server nằm trong một Cloudflare account riêng, và client tự chọn một server
 còn chỗ.
 
 - [`no-node-available`](/vi/errors/no-node-available): không server NPort nào trả lời là còn chỗ. Chờ
   chút rồi thử lại, hoặc chỉ định thẳng một server bằng `--backend`.
 - [`node-unreachable`](/vi/errors/node-unreachable): một server NPort không trả lời. Client tự chuyển
-  sang server tiếp theo, nên bạn chỉ gặp lỗi này khi đã dùng `--node` để cố định server đó.
+  sang server tiếp theo, nên bạn chỉ gặp lỗi này khi đã dùng `--node` để cố định server (node) đó.
 
 ## Các lỗi khác
 
