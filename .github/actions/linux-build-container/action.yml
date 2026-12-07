@@ -1,0 +1,26 @@
+name: Toolchain inside the Linux build container
+description: >-
+  Linux release builds run in an `ubuntu:22.04` container on the newest runner, so the binary links
+  glibc 2.35 whatever `ubuntu-latest` points at. The container starts bare; this installs what the
+  build needs, Cap'n Proto included, so `install-capnp` finds it and stops there.
+
+# Why a container rather than pinning the runner: GitHub moves `ubuntu-latest` on its own schedule
+# (it went to 26.04 under a workflow that said 24.04 in its ADR), and a binary links the glibc it was
+# built against. Building on the newest runner inside the oldest supported userland keeps both: the
+# runner stays current, the binary runs on Ubuntu 22.04+, Debian 12+ and anything newer.
+# `scripts/release/glibc-floor.sh` fails the build if that ever stops being true.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        export DEBIAN_FRONTEND=noninteractive
+        apt() { timeout 300 apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=120 "$@"; }
+        apt update -qq
+        apt install -y -qq --no-install-recommends \
+          ca-certificates curl git build-essential pkg-config capnproto xz-utils
+        curl --proto '=https' --tlsv1.2 --retry 3 -sSf https://sh.rustup.rs \
+          | sh -s -- -y --default-toolchain none --profile minimal
+        echo "$HOME/.cargo/bin" >>"$GITHUB_PATH"
+        capnp --version

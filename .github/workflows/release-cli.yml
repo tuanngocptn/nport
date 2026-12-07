@@ -54,26 +54,31 @@ jobs:
     name: Build (${{ matrix.target }})
     needs: check
     runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        # Native runners; the ARM ones are free on a public repository. Linux builds on 22.04 so the
-        # binary needs glibc 2.35 at most, which covers Ubuntu 22.04+ and Debian 12+. No musl yet:
-        # aws-lc-rs is where musl linking bites (Cargo.toml), and nothing here has tried it.
+        # Native runners; the ARM ones are free on a public repository. Linux builds on the newest
+        # runner inside an ubuntu:22.04 container, so the binary needs glibc 2.35 at most, which
+        # covers Ubuntu 22.04+ and Debian 12+ (.github/actions/linux-build-container). GitHub has no
+        # `-latest` label for ARM Linux. No musl yet: aws-lc-rs is where musl linking bites
+        # (Cargo.toml), and nothing here has tried it.
         include:
           - { os: macos-latest, target: aarch64-apple-darwin }
           - { os: macos-latest, target: x86_64-apple-darwin }
-          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
-          - { os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, container: "ubuntu:22.04" }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, container: "ubuntu:22.04" }
           - { os: windows-latest, target: x86_64-pc-windows-msvc }
           - { os: windows-11-arm, target: aarch64-pc-windows-msvc }
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - if: matrix.container
+        uses: ./.github/actions/linux-build-container
       - uses: ./.github/actions/install-capnp
-      - run: rustup target add ${{ matrix.target }}
+      - run: (rustup show active-toolchain || rustup toolchain install) && rustup target add ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.target }}
@@ -92,6 +97,7 @@ jobs:
         run: |
           exe=target/$TARGET/release/nport
           if [ "$RUNNER_OS" = Windows ]; then exe=$exe.exe; fi
+          if [ "$RUNNER_OS" = Linux ]; then bash scripts/release/glibc-floor.sh "$exe"; fi
           bash scripts/release/package-cli.sh "$TARGET" "$VERSION" "$exe" out
           ls -l out
       - uses: actions/upload-artifact@v7
