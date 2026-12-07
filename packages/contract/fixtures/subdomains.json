@@ -65,6 +65,16 @@
       "input": "\u00a1\u000b.",
       "output": "\u00a1",
       "why": "proptest shrank the idempotence failure to this: a vertical tab behind a dot. Not a claimable name - the point is that normalizing twice gave two answers"
+    },
+    {
+      "input": ".\u000b.",
+      "output": "",
+      "why": "a dot behind the vertical tab behind a dot: the final trim exposed a trailing dot, so the first pass gave \".\" and the second \"\" (defect 218). Fixed by repeating every strip until nothing changes"
+    },
+    {
+      "input": "myapp.nport.link .nport.link",
+      "output": "myapp",
+      "why": "the same with a suffix: whitespace between two suffixes hid the second one from a single pass (defect 218)"
     }
   ],
   "valid": [

@@ -210,6 +210,9 @@ export type SubdomainCheck =
   | { readonly ok: true; readonly subdomain: string }
   | { readonly ok: false; readonly reason: RejectionReason }
 
+/** One character `trim()` would remove. Tested a character at a time, so nothing is sliced. */
+const WHITESPACE = /\s/
+
 /**
  * Canonicalises a user-supplied name **before** validation and before use as a Durable Object
  * key.
@@ -241,28 +244,32 @@ export function normalizeSubdomain(input: string, zoneSuffix: string = ZONE_SUFF
   // request, on the shim that has no proof of work, ending a Worker invocation on CPU time.
   // Tracking the end instead makes the whole function linear, which is what it always looked like.
   let end = value.length
-  // A trailing dot is legal in a FQDN and meaningless here. Stripped before *and* after each
-  // suffix removal, since either can expose the other. 46 is `.`.
-  const trimDots = (): void => {
+  // Whitespace, trailing dots and the zone suffix, **repeated until none is left** (defects 149
+  // and 218). Each can hide another: `myapp.nport.link.` needs the dot gone to see the suffix,
+  // `myapp .nport.link` the suffix gone to see the space, and `".\u{b}."` the vertical tab gone to
+  // see the dot. Any fixed order of single passes leaves one of them for a second call — two lease
+  // keys for one input. Still linear: every turn but the last removes something.
+  for (;;) {
+    const before = end
+    // `\s` is exactly the set `trim()` removes.
+    while (end > 0 && WHITESPACE.test(value.charAt(end - 1))) {
+      end -= 1
+    }
+    // A trailing dot is legal in a FQDN and meaningless here. 46 is `.`.
     while (end > 0 && value.charCodeAt(end - 1) === 46) {
       end -= 1
     }
+    // `startsWith` with an offset compares in place — no substring is created to throw away.
+    if (end >= zoneSuffix.length && value.startsWith(zoneSuffix, end - zoneSuffix.length)) {
+      end -= zoneSuffix.length
+    }
+    if (end === before) {
+      break
+    }
   }
-
-  trimDots()
-  // `startsWith` with an offset compares in place — no substring is created to throw away.
-  while (end >= zoneSuffix.length && value.startsWith(zoneSuffix, end - zoneSuffix.length)) {
-    end -= zoneSuffix.length
-    trimDots()
-  }
-  // **Trimmed again at the end, and this is what makes the function idempotent** (defect 149).
-  // `trim()` runs once, at the top, over the *raw* input — so whitespace sitting behind a trailing
-  // dot or a zone suffix survives it and is only exposed once those are stripped. `"myapp .          "`
-  // normalized to `"myapp "`, and normalizing *that* gave `"myapp"`: two different keys for one
-  // input, depending on how many times it had been through. Found by the property
-  // `docs/TESTING.md` § Property tests has listed as owed since it was written, on the minimal case
-  // `"¡\u{b}."`.
-  return value.slice(0, end).trim()
+  // Only the start is left: nothing above removes from it, and NFKC can put a space there (`¨`
+  // decomposes to a space and a combining mark).
+  return value.slice(0, end).trimStart()
 }
 
 /**

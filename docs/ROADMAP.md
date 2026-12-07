@@ -971,6 +971,25 @@ into nothing, and swallowed the failure — by design, silently. That was the ga
       a listed-then-idle node slipping out of a directory nobody is reading harms nobody. What it
       blocks is trusting `/v1/nodes` as a health display for a quiet node
 
+**218. Defect 149's fix moved the non-idempotence one character along.** That fix ended
+normalization with one more `trim`, which removes whitespace — and can expose a dot behind it.
+proptest drew `".\u{b}."` on PR #50's CI run, an unrelated change:
+
+```
+normalize(".\u{b}.")  →  "."   ← the dot loop ran before the vertical tab was trimmed
+normalize(".")        →  ""
+```
+
+`"myapp.nport.link .nport.link"` is the same thing with a suffix, and gave `myapp.nport.link`, then
+`myapp`. **Both languages had it identically again**, so the shared fixtures agreed with each other
+and only the property could see it. Any fixed sequence of single passes over whitespace, dots and
+suffixes leaves one of them hidden behind another, so both implementations now repeat all three until
+a turn removes nothing, and trim the start once at the end. Still linear. Both inputs are in
+`fixtures/subdomains.json`; on the old code they fail in Rust and TypeScript.
+
+The lesson is defect 149's own, one level down: a fix checked against the case that found the bug,
+rather than against the property, can be exactly one case wide.
+
 **217. A test passed only because the harness was slow, and PR #20's speedup exposed it.**
 
 `e2e/staging.e2e.ts`'s `open()` clicked a nav row and read the body text in the same breath. The Nodes

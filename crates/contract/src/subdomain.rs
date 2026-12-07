@@ -113,21 +113,23 @@ pub fn normalize_subdomain_in(input: &str, zone_suffix: &str) -> String {
     let folded = NFKC.normalize(input.trim()).to_lowercase();
 
     let mut value: &str = &folded;
+    // Whitespace, trailing dots and the zone suffix, **repeated until none is left** (defects 149
+    // and 218). Each can hide another: `myapp.nport.link.` needs the dot gone to see the suffix,
+    // `myapp .nport.link` the suffix gone to see the space, and `.\u{b}.` the vertical tab gone to
+    // see the dot. Any fixed order of single passes leaves one of them for a second call, which is
+    // the non-idempotence this loop exists to rule out. Linear: every turn but the last removes
+    // something. Mirrors `packages/contract/src/subdomain.ts`, which is the authority.
     loop {
-        // A trailing dot is legal in a FQDN and meaningless here. Trimmed before *and* after each
-        // suffix removal, because either can expose the other: `myapp.nport.link.` needs the dot gone
-        // to see the suffix, and `myapp.nport.link.nport.link` needs it again in between.
-        value = value.trim_end_matches('.');
-        match value.strip_suffix(zone_suffix) {
-            Some(shorter) => value = shorter,
-            None => break,
+        let trimmed = value.trim_end().trim_end_matches('.');
+        let next = trimmed.strip_suffix(zone_suffix).unwrap_or(trimmed);
+        if next.len() == value.len() {
+            break;
         }
+        value = next;
     }
-    // **Trimmed again, and this is what makes the function idempotent** (defect 149). The `trim` at
-    // the top runs over the *raw* input, so whitespace behind a trailing dot or a zone suffix
-    // survives it and is only exposed once those are stripped — two passes then gave two different
-    // answers. Mirrors `packages/contract/src/subdomain.ts`, which is the authority.
-    value.trim().to_owned()
+    // Only the start is left: nothing above removes from it, and NFKC can put a space there (`¨`
+    // decomposes to a space and a combining mark).
+    value.trim_start().to_owned()
 }
 
 /// The shape rules alone: length, charset, hyphen placement. **No reserved-name check.**
