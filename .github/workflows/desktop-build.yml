@@ -162,6 +162,7 @@ jobs:
         timeout-minutes: 6
         shell: pwsh
         run: |
+          Remove-Item Env:RUNNER_TRACKING_ID -ErrorAction SilentlyContinue  # as in the step below
           $setup = (Get-ChildItem dist/*-Setup-*.exe).FullName
           foreach ($lang in 'en', 'vi') { ./apps/desktop/packaging/windows/wizard-shots.ps1 $setup wizard $lang }
       # Run with its output in a file, not this step's pipe. A step ends only when every process
@@ -173,6 +174,10 @@ jobs:
         shell: pwsh
         run: |
           $t0 = Get-Date
+          # The runner's post-job clean-up kills every process carrying this variable, and on these images
+          # one of what Windows starts around an install (wsl.exe, seen) cannot be killed, which held the
+          # job until its timeout after every check had passed. The VM is thrown away after the job.
+          Remove-Item Env:RUNNER_TRACKING_ID -ErrorAction SilentlyContinue
           $setup = (Get-ChildItem dist/*-Setup-*.exe).FullName
           $log = "$env:RUNNER_TEMP\test-install.log"
           $p = Start-Process pwsh -ArgumentList '-NoProfile', '-File', 'apps/desktop/packaging/windows/test-install.ps1', $setup `
@@ -190,6 +195,8 @@ jobs:
           Write-Output "started during the test and still running: $(@($left).Count)"
           $left | Format-Table Id, ProcessName, StartTime, Path -AutoSize | Out-String -Width 250
           $left | Stop-Process -Force -ErrorAction SilentlyContinue
+          $stuck = $left | Where-Object { Get-Process -Id $_.Id -ErrorAction SilentlyContinue }
+          if ($stuck) { Write-Output "still running after Stop-Process: $(($stuck | ForEach-Object ProcessName) -join ', ')" }
           if (-not $done) { Write-Output '::error::test-install.ps1 did not finish in 7 minutes'; exit 1 }
           if ($p.ExitCode -ne 0) { Write-Output "::error::test-install.ps1 exited with $($p.ExitCode)"; exit 1 }
       # Last and always, so a stuck step still leaves its screenshot to look at.
