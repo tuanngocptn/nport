@@ -27,8 +27,8 @@ registry = "https://gw.nport.link"
 # This lets NPort's release key run code in this account. Set false to update by hand instead.
 updater = true
 
-# Optional. Where abuse reports about tunnels on your domain go (email or URL). The server list
-# shows your domain as the server's name.
+# Optional. Where people report abuse of tunnels on your domain, an email or a link. Anyone can
+# read it in the server list.
 # abuse_contact = "abuse@example.com"
 
 # Optional. Names nobody may claim on your zone, comma-separated, on top of NPort's own list
