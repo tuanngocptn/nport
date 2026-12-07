@@ -67,11 +67,12 @@ naming this section; the GitHub Release is already out by then, so rerun only th
 | GitHub Release | download from the release page | none |
 | Homebrew | `brew install tuanngocptn/tap/nport` | **done 2026-12-04**: the public repository `tuanngocptn/homebrew-tap`, a write deploy key on it titled `nport release-cli`, and its private half as `HOMEBREW_TAP_DEPLOY_KEY`. To rotate, replace both |
 | winget | `winget install Tuanngocptn.NPort` | the fork `tuanngocptn/winget-pkgs` (**done 2026-12-04**); `FULL_PAT` (**done 2026-12-04**), a classic token; winget needs only `public_repo` of it. **Submit the first version by hand** with `komac new Tuanngocptn.NPort` after the first release, since the job can only update a package that exists |
-| apt | see below | `terraform apply` for production, which creates the `nport-apt` bucket and `apt.nport.link`; an R2 API token with Object Read & Write on that bucket, stored as `APT_R2_ACCESS_KEY_ID` and `APT_R2_SECRET_ACCESS_KEY`, beside production's `CLOUDFLARE_ACCOUNT_ID`. The signing key is **done 2026-12-04**, below |
+| apt | see below | `terraform apply` for production, which creates the `nport-apt` bucket and `apt.nport.link`; an R2 API token with Object Read & Write on that bucket, stored as `APT_R2_ACCESS_KEY_ID` and `APT_R2_SECRET_ACCESS_KEY`, beside production's `CLOUDFLARE_ACCOUNT_ID`. The signing key is **done 2026-12-07**, below |
 
 The apt signing key is `NPort apt <apt@nport.link>`, ed25519, no expiry, fingerprint
-`C6B64146B58795558F11A0DED20ACF06A729933B`. It was made on 2026-12-04 in the owner's local GPG
-keyring, which is its backup, and stored as `APT_GPG_PRIVATE_KEY` in `nport-production`.
+`30F4B95A905ACEAC7497227595B7F898B05F5588`. It was made on 2026-12-07, replacing the never-published
+`C6B6…933B` in the credential roll, in the owner's local GPG keyring, which is its backup, and stored
+as `APT_GPG_PRIVATE_KEY` in `nport-production`.
 Its revocation certificate is in that keyring's `openpgp-revocs.d`. To replace it:
 
 ```bash
