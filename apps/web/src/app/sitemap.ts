@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next"
 
 import { DOC_PAGES, docHref } from "../content/docs"
-import { homePath, LOCALES } from "../content/i18n"
+import { homePath, LOCALES, localePath } from "../content/i18n"
 import { everySlug } from "../lib/error-codes"
 import { SITE_URL } from "../lib/seo"
 
@@ -34,22 +34,25 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     // The docs, from the same registry the route uses — a page added there appears here without anyone
     // remembering to, which is the property `apps/web/CLAUDE.md` § Common tasks used to ask for by hand.
-    ...DOC_PAGES.map((page) => ({
-      url: `${SITE_URL}${docHref(page.slug)}`,
-      changeFrequency: "monthly" as const,
-      priority: 0.8,
-    })),
-    {
-      url: `${SITE_URL}/errors`,
-      changeFrequency: "monthly",
-      priority: 0.5,
-    },
-    // Below the index on purpose: a reader searching an error code should land on the code's own page,
-    // but these are reference pages, not the ones the site wants to rank for.
-    ...everySlug().map((slug) => ({
-      url: `${SITE_URL}/errors/${slug}`,
-      changeFrequency: "yearly" as const,
-      priority: 0.3,
-    })),
+    // Every page below exists in every language (ADR-0104), so each is listed once per locale.
+    ...LOCALES.flatMap((locale) => [
+      ...DOC_PAGES.map((page) => ({
+        url: `${SITE_URL}${localePath(locale, docHref(page.slug))}`,
+        changeFrequency: "monthly" as const,
+        priority: 0.8,
+      })),
+      {
+        url: `${SITE_URL}${localePath(locale, "/errors")}`,
+        changeFrequency: "monthly" as const,
+        priority: 0.5,
+      },
+      // Below the index on purpose: a reader searching an error code should land on the code's own page,
+      // but these are reference pages, not the ones the site wants to rank for.
+      ...everySlug().map((slug) => ({
+        url: `${SITE_URL}${localePath(locale, `/errors/${slug}`)}`,
+        changeFrequency: "yearly" as const,
+        priority: 0.3,
+      })),
+    ]),
   ]
 }

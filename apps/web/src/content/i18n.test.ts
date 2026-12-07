@@ -1,23 +1,31 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 
+import { ERRORS } from "@nport/contract"
 import { describe, expect, it } from "vitest"
 
 import { CHAIN } from "../components/sections/how-it-works"
+import { CLI } from "../lib/cli-reference"
 import { SITE_DESCRIPTION } from "../lib/seo"
+import { DOC_PAGES } from "./docs"
 import { homePath, LOCALES, t } from "./i18n"
 import { HERO, STEPS, shippingCompareRows, shippingFaqs, shippingFeatures } from "./site"
 import { TRANSLATIONS } from "./translations"
 
 const SRC = join(__dirname, "..")
 
-/** Every `t(locale, "literal")` in the code the home page renders. */
+const sources = (dir: string) =>
+  readdirSync(join(SRC, dir), { recursive: true, encoding: "utf8" })
+    .filter((file) => /\.tsx?$/.test(file) && !file.endsWith(".test.ts"))
+    .map((file) => join(SRC, dir, file))
+
+/** Every `t(locale, "literal")` in the code the site renders. */
 function literalKeys(): string[] {
   const files = [
-    ...readdirSync(join(SRC, "components"), { recursive: true, encoding: "utf8" })
-      .filter((file) => /\.tsx?$/.test(file) && !file.endsWith(".test.ts"))
-      .map((file) => join(SRC, "components", file)),
+    ...sources("components"),
+    ...sources("app"),
     join(SRC, "lib", "seo.ts"),
+    join(SRC, "mdx-components.tsx"),
   ]
   return files.flatMap((file) =>
     [...readFileSync(file, "utf8").matchAll(/\bt\(\s*\w+,\s*"((?:[^"\\]|\\.)*)"/g)].map(
@@ -26,7 +34,7 @@ function literalKeys(): string[] {
   )
 }
 
-/** Every sentence the page renders from `site.ts` and the request-path diagram. */
+/** Every sentence rendered from data: `site.ts`, the diagram, the docs nav, the error registry, the CLI. */
 function dataKeys(): string[] {
   return [
     ...HERO.headline,
@@ -38,21 +46,28 @@ function dataKeys(): string[] {
     ...shippingCompareRows().flatMap((r) => [r.feature, r.nport, r.ngrok]),
     ...shippingFaqs().flatMap((f) => [f.question, f.answer]),
     ...CHAIN.flatMap((hop) => [hop.title, hop.note]),
+    ...DOC_PAGES.map((page) => page.label),
+    ...Object.values(ERRORS).flatMap((e) => [e.message, e.cause, e.action]),
+    ...[...CLI.positionals, ...CLI.flags].flatMap((a) => (a.help ? [a.help] : [])),
   ]
 }
 
 const USED = [...new Set([...literalKeys(), ...dataKeys()])].sort()
 const placeholders = (text: string) => [...text.matchAll(/\{\w+\}/g)].map((m) => m[0]).sort()
+/** Code spans are names — a flag, a field, a command — and a translation that edits one is wrong. */
+const codeSpans = (text: string) => [...text.matchAll(/`[^`]+`/g)].map((m) => m[0]).sort()
 
 describe("the site's translations", () => {
   it("finds the keys it checks, so a broken scan cannot pass by finding none", () => {
     expect(USED).toContain("How it works")
     expect(USED).toContain("Install with {manager}")
-    expect(USED.length).toBeGreaterThan(80)
+    expect(USED).toContain("What happened")
+    expect(USED).toContain(ERRORS.SUBDOMAIN_IN_USE.message)
+    expect(USED.length).toBeGreaterThan(200)
   })
 
   for (const locale of LOCALES.filter((l) => l !== "en")) {
-    it(`${locale} translates every sentence the home page shows, and nothing it does not`, () => {
+    it(`${locale} translates every sentence the site shows, and nothing it does not`, () => {
       const keys = Object.keys(TRANSLATIONS[locale]).sort()
       expect(
         USED.filter((key) => !keys.includes(key)),
@@ -64,10 +79,11 @@ describe("the site's translations", () => {
       ).toEqual([])
     })
 
-    it(`${locale} keeps every {placeholder} and leaves nothing blank`, () => {
+    it(`${locale} keeps every {placeholder} and \`code\` span and leaves nothing blank`, () => {
       for (const [english, text] of Object.entries(TRANSLATIONS[locale])) {
         expect(text.trim(), english).not.toBe("")
         expect(placeholders(text), english).toEqual(placeholders(english))
+        expect(codeSpans(text), english).toEqual(codeSpans(english))
       }
     })
   }

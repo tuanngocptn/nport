@@ -1,7 +1,7 @@
 import Link from "next/link"
 
 import type { Locale } from "../../content/i18n"
-import { homeAnchor, t } from "../../content/i18n"
+import { homeAnchor, localePath, t } from "../../content/i18n"
 import { LINKS } from "../../content/site"
 import { CloudflareMark, GitHubMark } from "../marks"
 
@@ -98,12 +98,12 @@ export function Footer({ locale = "en" }: { readonly locale?: Locale } = {}) {
                 </a>
               </li>
               <li>
-                <Link href="/docs" className="font-link hover:text-text">
+                <Link href={localePath(locale, "/docs")} className="font-link hover:text-text">
                   {t(locale, "Docs")}
                 </Link>
               </li>
               <li>
-                <Link href="/errors" className="font-link hover:text-text">
+                <Link href={localePath(locale, "/errors")} className="font-link hover:text-text">
                   {t(locale, "Error codes")}
                 </Link>
               </li>

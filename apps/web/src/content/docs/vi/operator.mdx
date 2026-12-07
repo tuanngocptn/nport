@@ -1,0 +1,94 @@
+export const meta = {
+  title: "Vận hành một node",
+  description:
+    "Đưa tên miền của bạn vào NPort: triển khai một node lên tài khoản Cloudflare của bạn chỉ với một tệp và một lệnh, và cho người dùng nport mở đường hầm qua node đó.",
+}
+
+# Vận hành một node
+
+**Node** là thành phần cấp phát đường hầm: nó tạo Cloudflare tunnel và bản ghi DNS cho từng đường hầm, và
+xóa chúng khi đường hầm kết thúc. Các node của chính NPort chạy trên `nport.link`. Node của bạn sẽ chạy
+trên tên miền của bạn, trong tài khoản Cloudflare của bạn, và cấp các địa chỉ như
+`myapp.tunnels.example.com`.
+
+Bạn có thể giữ node ở chế độ riêng tư, cho bản thân và nhóm của mình, hoặc công khai nó để bất kỳ ai chạy
+`nport` cũng có thể được cấp một địa chỉ trên tên miền của bạn.
+
+## Cách các thành phần kết hợp
+
+- **Node của bạn tự thông báo.** Cứ năm phút một lần, node kiểm tra rằng nó có thể truy cập chính nó, rồi
+  báo với danh bạ rằng nó đang hoạt động. Danh bạ không bao giờ liên hệ với node của bạn.
+- **Ứng dụng khách nói chuyện trực tiếp với node của bạn.** Chúng đọc danh bạ, đo một vài node, và gửi
+  yêu cầu tạo đường hầm đến node chúng chọn. Danh bạ chỉ giữ danh sách.
+- **Khách truy cập không bao giờ chạm đến node của bạn.** Lưu lượng của họ đi từ mạng biên của Cloudflare
+  đến thẳng máy của người dùng. Node của bạn chỉ thiết lập và dọn dẹp.
+
+## Bạn cần gì
+
+- Một tên miền trên Cloudflare. Tên miền con của một zone bạn đã có cũng được: `tunnels.example.com`.
+- Một tài khoản Cloudflare **không chạy node NPort nào khác**. Mỗi tài khoản một node: một node coi mọi
+  đường hầm NPort trong tài khoản là của mình và dọn dẹp những đường hầm nó không biết.
+- Gói miễn phí là đủ. Node 24, pnpm 10 và git.
+- Hai **account API token** (Manage Account → Account API Tokens), mọi quyền đặt ở mức **Edit**:
+  - **Node**: Cloudflare Tunnel trên tài khoản, và DNS trên zone của bạn.
+  - **Updater**: Workers Scripts trên tài khoản, và không gì khác.
+
+Updater cài từng bản phát hành NPort đã ký lên node của bạn, nên bạn không bao giờ phải triển khai lại
+thủ công. Điều đó cũng có nghĩa là ai nắm giữ khóa phát hành của NPort đều có thể chạy mã trong tài khoản
+đó. Đặt `updater = false` và bỏ qua token của nó nếu bạn muốn tự nâng cấp.
+
+## Triển khai
+
+```bash
+git clone https://github.com/tuanngocptn/nport.git
+cd nport && corepack enable && pnpm install
+cp operator.example.toml operator.toml
+```
+
+Điền vào `operator.toml`. Đây là tệp duy nhất bạn cần sửa:
+
+```toml
+domain = "tunnels.example.com"
+account_id = "…"            # both on the zone's Overview page
+zone_id = "…"
+api = "api"                 # your node answers at https://api.tunnels.example.com
+public = true               # false keeps it private
+registry = "https://api.nport.online"
+updater = true
+```
+
+Sau đó đăng nhập một lần và triển khai:
+
+```bash
+pnpm --dir apps/node exec wrangler login
+NPORT_NODE_TOKEN=… NPORT_UPDATER_TOKEN=… pnpm operator
+```
+
+Lệnh duy nhất đó triển khai ba Worker vào tài khoản của bạn, tự tạo các secret của chúng, công bố bản ghi
+TXT `_nport-node` chứng minh bạn sở hữu tên miền, và chờ cho đến khi node của bạn phản hồi. Hãy chạy lại
+lệnh mỗi khi bạn thay đổi `operator.toml`. `pnpm operator --dry-run` dựng mọi thứ nhưng không tải lên gì.
+
+## Kiểm tra
+
+```bash
+nport 3000 --backend https://api.tunnels.example.com
+```
+
+Với `public = true`, node của bạn xuất hiện trong danh bạ trong vòng năm phút, với một id được tạo từ tên
+miền của bạn:
+
+```bash
+curl https://api.nport.online/v1/nodes
+```
+
+**`api.nport.online` là danh bạ thử nghiệm của NPort.** Danh bạ công khai trên `nport.link` sẽ mở cùng
+bản phát hành tiếp theo, và để tham gia, bạn chỉ cần dùng cùng tệp đó với một giá trị `registry` khác.
+
+## Những gì bạn đảm nhận
+
+- Đường hầm của người lạ chạy trong zone của bạn và tính vào hóa đơn Cloudflare của bạn, trong phạm vi
+  các giới hạn mà node của bạn đặt ra.
+- Người vận hành node có thể thấy lưu lượng đi qua các đường hầm mà họ cấp. Công khai node của bạn tức là
+  đề nghị mọi người tin rằng bạn sẽ không xem.
+- Để rời đi, hãy xóa các Worker. Một node ngừng tự thông báo sẽ được hiển thị là ngừng hoạt động rồi bị
+  loại khỏi danh sách. Không có gì cần hủy đăng ký.

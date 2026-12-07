@@ -6,7 +6,8 @@
  * language lacks one or keeps one nothing uses — so changing an English sentence without its
  * translations is a red test, not a page that quietly falls back to English.
  *
- * Only the home page is translated. Docs and error pages are English (ADR-0104).
+ * Every page is translated: the home page here, the docs as MDX per language under `docs/<locale>/`,
+ * and the error codes and CLI flags in `reference/<locale>.ts`, which `translations.ts` merges in.
  */
 
 import { TRANSLATIONS } from "./translations"
@@ -34,9 +35,15 @@ export function isLocale(value: string): value is Locale {
   return (LOCALES as readonly string[]).includes(value)
 }
 
+/** A page in a language: `localePath("vi", "/docs")` is `/vi/docs`; English has no prefix. */
+export function localePath(locale: Locale, path: string): string {
+  if (locale === "en") return path
+  return path === "/" ? `/${locale}` : `/${locale}${path}`
+}
+
 /** The home page in a language: `/`, `/vibe`, `/vi`, `/es`. */
 export function homePath(locale: Locale): string {
-  return locale === "en" ? "/" : `/${locale}`
+  return localePath(locale, "/")
 }
 
 /** A section of the home page in a language: `/#how`, `/vi#how`. */
@@ -45,11 +52,17 @@ export function homeAnchor(locale: Locale, id: string): string {
 }
 
 /**
- * `hreflang` alternates for the home page. **Plain `vi` is left out**: one URL per language tag, and
- * the Vietnamese a search engine should send people to is the default voice, `vibe` (ADR-0103).
+ * `hreflang` alternates for a page, given its English path. **Plain `vi` is left out**: one URL per
+ * language tag, and the Vietnamese a search engine should send people to is the default voice, `vibe`
+ * (ADR-0103).
  */
-export function homeLanguages(): Record<string, string> {
-  return { en: "/", vi: "/vibe", es: "/es", "x-default": "/" }
+export function languagesFor(path: string): Record<string, string> {
+  return {
+    en: path,
+    vi: localePath("vibe", path),
+    es: localePath("es", path),
+    "x-default": path,
+  }
 }
 
 /** `{name}` placeholders, for sentences that carry a value. */

@@ -86,7 +86,7 @@ test("sitemap.xml lists every real page and no fragment", async ({ request }) =>
 
   const locations = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1] ?? "")
   // Home in four languages (ADR-0104), the error index, one per code, and one per doc page.
-  expect(locations).toHaveLength(4 + 1 + ERROR_CODES.length + DOC_PAGES.length)
+  expect(locations).toHaveLength(4 * (2 + ERROR_CODES.length + DOC_PAGES.length))
   expect(locations).toContain("https://nport.link/")
   // v2 listed four `#fragment` URLs as separate documents; Google collapses them into one page.
   expect(locations.filter((location) => location.includes("#"))).toEqual([])
@@ -227,13 +227,28 @@ test("a language picked in the switcher is remembered on the next visit to /", a
   await expect(page).toHaveURL(/\/$/)
 })
 
-for (const path of ["/docs", "/docs/operator", "/errors"]) {
-  test(`${path} has the language switcher, and it leads to the home page in that language`, async ({
+for (const [path, heading] of [
+  ["/docs", "Primeros pasos"],
+  ["/docs/operator", "Ejecuta un nodo"],
+  ["/errors", "Códigos de error"],
+  ["/errors/subdomain-in-use", "Qué pasó"],
+] as const) {
+  test(`${path} has the language switcher, and it leads to the same page translated`, async ({
     page,
   }) => {
     await page.goto(path)
     await page.getByLabel("Main").locator("summary", { hasText: "EN" }).click()
     await page.getByRole("link", { name: "Español" }).click()
-    await expect(page).toHaveURL(/\/es$/)
+    await expect(page).toHaveURL(new RegExp(`/es${path}$`))
+    await expect(page.locator("html")).toHaveAttribute("lang", "es")
+    await expect(page.getByRole("heading", { name: heading }).first()).toBeVisible()
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `https://nport.link/es${path}`,
+    )
+    await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
+      "href",
+      `https://nport.link${path}`,
+    )
   })
 }

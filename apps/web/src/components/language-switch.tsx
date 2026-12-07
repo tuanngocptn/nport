@@ -1,9 +1,9 @@
 import type { Locale } from "../content/i18n"
-import { homePath, LOCALE_INFO, LOCALES, t } from "../content/i18n"
+import { LOCALE_INFO, LOCALES, localePath, t } from "../content/i18n"
 
 /**
  * The language menu in the navbar, on every page: a `<details>` of plain links, so it needs no client
- * JS (rule 5). Each links to the home page in that language, the one page that has them all.
+ * JS (rule 5). Each option is the page being read, in that language: `path` is its English path.
  *
  * Opaque `bg-page` rather than the download menu's glass: it sits over the navbar's own backdrop
  * filter, where a second blur does nothing and the headline shows through.
@@ -11,7 +11,13 @@ import { homePath, LOCALE_INFO, LOCALES, t } from "../content/i18n"
  * `data-lang` is what the layout's script listens for: a language picked here is remembered, and
  * beats the browser's own on the next visit to `/`.
  */
-export function LanguageSwitch({ locale }: { readonly locale: Locale }) {
+export function LanguageSwitch({
+  locale,
+  path = "/",
+}: {
+  readonly locale: Locale
+  readonly path?: string
+}) {
   return (
     <details className="group relative">
       <summary
@@ -37,7 +43,7 @@ export function LanguageSwitch({ locale }: { readonly locale: Locale }) {
         {LOCALES.map((option) => (
           <li key={option}>
             <a
-              href={homePath(option)}
+              href={localePath(option, path)}
               hrefLang={LOCALE_INFO[option].htmlLang}
               lang={LOCALE_INFO[option].htmlLang}
               data-lang={option}

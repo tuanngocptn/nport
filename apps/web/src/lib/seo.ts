@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 
 import type { Locale } from "../content/i18n"
-import { homeAnchor, homeLanguages, homePath, LOCALE_INFO, t } from "../content/i18n"
+import { homeAnchor, homePath, LOCALE_INFO, languagesFor, localePath, t } from "../content/i18n"
 import { LINKS, STEPS, shippingFaqs, shippingFeatures } from "../content/site"
 
 /**
@@ -229,7 +229,7 @@ export function homeMetadata(locale: Locale): Metadata {
     title: t(locale, "NPort — free ngrok alternative for tunnelling localhost"),
     description: t(locale, SITE_DESCRIPTION),
     locale,
-    languages: homeLanguages(),
+    languages: languagesFor("/"),
   })
 }
 
@@ -243,4 +243,23 @@ export function homeMetadata(locale: Locale): Metadata {
  */
 export function serializeJsonLd(block: Record<string, unknown>): string {
   return JSON.stringify(block).replaceAll("<", "\\u003c")
+}
+
+/**
+ * Any page but the home page, in a language: its own canonical under the language's prefix and the
+ * shared `hreflang` set, from the page's English path (ADR-0104).
+ */
+export function localizedMetadata(
+  locale: Locale,
+  path: string,
+  title: string,
+  description: string,
+): Metadata {
+  return pageMetadata({
+    path: localePath(locale, path),
+    title,
+    description,
+    locale,
+    languages: languagesFor(path),
+  })
 }

@@ -1,14 +1,56 @@
 /**
- * The home page in VN Viber, plain Vietnamese and Spanish, keyed by the English sentence (`i18n.ts`).
+ * The site in VN Viber, plain Vietnamese and Spanish, keyed by the English sentence (`i18n.ts`).
  *
  * `vibe` is the voice NPort launched with and what a Vietnamese browser gets (ADR-0103): the same facts
  * as `vi`, said like a friend would. Commands, hostnames and flags are never translated.
  * `i18n.test.ts` fails on a missing key, an unused one, or a dropped `{placeholder}`.
  */
 
+import { REFERENCE as ES_REFERENCE } from "./reference/es"
+import { REFERENCE as VI_REFERENCE } from "./reference/vi"
+import { REFERENCE as VIBE_REFERENCE } from "./reference/vibe"
+
 type Table = Readonly<Record<string, string>>
 
 const vibe: Table = {
+  // Docs, error pages and the CLI reference
+  Copy: "Copy",
+  Arguments: "Tham số",
+  Options: "Tuỳ chọn",
+  Flag: "Cờ",
+  "What it does": "Làm gì",
+  "built in": "có sẵn",
+  "Getting started": "Bắt đầu quẩy",
+  Install: "Cài đặt",
+  Configuration: "Cấu hình",
+  Troubleshooting: "Gỡ rối",
+  "Run a node": "Chạy một node",
+  "CLI reference": "Tham khảo CLI",
+  "Every error NPort can return or raise, with what causes it and what to do about it. Clients branch on the code, never on the message.":
+    "Mọi lỗi NPort có thể trả về hoặc gặp phải, vì sao bị và xử lý sao. Client rẽ nhánh theo mã lỗi, đừng bao giờ dựa vào câu thông báo.",
+  "Every failure NPort can report carries one of these. Branch on the code — messages are translated and free to change.":
+    "Lỗi nào NPort báo ra cũng mang một trong mấy mã này. Rẽ nhánh theo mã nha — câu thông báo được dịch và đổi lúc nào cũng được.",
+  "From the server": "Từ server",
+  "{count} codes. These cross the network and carry an HTTP status.":
+    "{count} mã. Mấy lỗi này đi qua mạng và có HTTP status.",
+  "From your machine": "Từ máy của bạn",
+  "{count} codes. Raised by nport locally; they never reach the network.":
+    "{count} mã. nport báo ngay trên máy; chẳng bao giờ ra tới mạng.",
+  "All error codes": "Tất cả mã lỗi",
+  Origin: "Nguồn",
+  Server: "Server",
+  "On your machine": "Trên máy bạn",
+  Retry: "Thử lại",
+  "Worth retrying": "Thử lại đáng đó",
+  "Retrying will not help": "Thử lại cũng vậy thôi",
+  "What happened": "Chuyện gì xảy ra",
+  "What to do": "Làm gì bây giờ",
+  "Extra detail this error carries": "Thông tin thêm lỗi này mang theo",
+  "Where this comes from": "Lỗi này từ đâu ra",
+  "The control plane returned this in an error envelope. Branch on `error.code`, never on `error.message` — messages are translated and free to change.":
+    "Control plane trả lỗi này trong error envelope. Rẽ nhánh theo `error.code`, đừng dựa vào `error.message` — câu thông báo được dịch và đổi lúc nào cũng được.",
+  "`nport` raised this locally. It never crossed the network, so there is no request to retry and no `requestId` to quote.":
+    "`nport` báo lỗi này ngay trên máy. Nó chưa hề ra mạng, nên không có request nào để thử lại, cũng không có `requestId` để báo.",
   // Navbar, footer, chrome
   "How it works": "Chạy kiểu gì",
   Features: "Tính năng",
@@ -166,6 +208,44 @@ const vibe: Table = {
 }
 
 const vi: Table = {
+  // Docs, error pages and the CLI reference
+  Copy: "Sao chép",
+  Arguments: "Đối số",
+  Options: "Tùy chọn",
+  Flag: "Cờ",
+  "What it does": "Chức năng",
+  "built in": "tích hợp sẵn",
+  "Getting started": "Bắt đầu",
+  Install: "Cài đặt",
+  Configuration: "Cấu hình",
+  Troubleshooting: "Khắc phục sự cố",
+  "Run a node": "Vận hành một node",
+  "CLI reference": "Tài liệu tham khảo CLI",
+  "Every error NPort can return or raise, with what causes it and what to do about it. Clients branch on the code, never on the message.":
+    "Mọi lỗi NPort có thể trả về hoặc phát sinh, cùng nguyên nhân và cách xử lý. Client phân nhánh theo mã lỗi, không bao giờ theo nội dung thông báo.",
+  "Every failure NPort can report carries one of these. Branch on the code — messages are translated and free to change.":
+    "Mọi lỗi NPort báo cáo đều mang một trong các mã này. Hãy phân nhánh theo mã — nội dung thông báo được dịch và có thể thay đổi.",
+  "From the server": "Từ máy chủ",
+  "{count} codes. These cross the network and carry an HTTP status.":
+    "{count} mã. Các lỗi này đi qua mạng và kèm mã trạng thái HTTP.",
+  "From your machine": "Từ máy của bạn",
+  "{count} codes. Raised by nport locally; they never reach the network.":
+    "{count} mã. Do nport phát sinh cục bộ; không bao giờ đi qua mạng.",
+  "All error codes": "Tất cả mã lỗi",
+  Origin: "Nguồn gốc",
+  Server: "Máy chủ",
+  "On your machine": "Trên máy của bạn",
+  Retry: "Thử lại",
+  "Worth retrying": "Nên thử lại",
+  "Retrying will not help": "Thử lại không giúp được",
+  "What happened": "Điều gì đã xảy ra",
+  "What to do": "Cách xử lý",
+  "Extra detail this error carries": "Thông tin bổ sung đi kèm lỗi này",
+  "Where this comes from": "Nguồn gốc của lỗi",
+  "The control plane returned this in an error envelope. Branch on `error.code`, never on `error.message` — messages are translated and free to change.":
+    "Control plane trả về lỗi này trong một error envelope. Hãy phân nhánh theo `error.code`, không bao giờ theo `error.message` — nội dung thông báo được dịch và có thể thay đổi.",
+  "`nport` raised this locally. It never crossed the network, so there is no request to retry and no `requestId` to quote.":
+    "`nport` phát sinh lỗi này cục bộ. Lỗi chưa từng đi qua mạng, nên không có yêu cầu nào để thử lại và không có `requestId` để trích dẫn.",
   // Navbar, footer, chrome
   "How it works": "Cách hoạt động",
   Features: "Tính năng",
@@ -325,6 +405,44 @@ const vi: Table = {
 }
 
 const es: Table = {
+  // Docs, error pages and the CLI reference
+  Copy: "Copiar",
+  Arguments: "Argumentos",
+  Options: "Opciones",
+  Flag: "Opción",
+  "What it does": "Qué hace",
+  "built in": "incorporada",
+  "Getting started": "Primeros pasos",
+  Install: "Instalación",
+  Configuration: "Configuración",
+  Troubleshooting: "Solución de problemas",
+  "Run a node": "Ejecuta un nodo",
+  "CLI reference": "Referencia de la CLI",
+  "Every error NPort can return or raise, with what causes it and what to do about it. Clients branch on the code, never on the message.":
+    "Todos los errores que NPort puede devolver o generar, con su causa y qué hacer. Los clientes deciden según el código, nunca según el mensaje.",
+  "Every failure NPort can report carries one of these. Branch on the code — messages are translated and free to change.":
+    "Cada fallo que NPort puede informar lleva uno de estos códigos. Decide según el código: los mensajes se traducen y pueden cambiar.",
+  "From the server": "Del servidor",
+  "{count} codes. These cross the network and carry an HTTP status.":
+    "{count} códigos. Viajan por la red y llevan un estado HTTP.",
+  "From your machine": "De tu máquina",
+  "{count} codes. Raised by nport locally; they never reach the network.":
+    "{count} códigos. Los genera nport en local; nunca llegan a la red.",
+  "All error codes": "Todos los códigos de error",
+  Origin: "Origen",
+  Server: "Servidor",
+  "On your machine": "En tu máquina",
+  Retry: "Reintentar",
+  "Worth retrying": "Vale la pena reintentar",
+  "Retrying will not help": "Reintentar no servirá",
+  "What happened": "Qué pasó",
+  "What to do": "Qué hacer",
+  "Extra detail this error carries": "Detalle adicional que lleva este error",
+  "Where this comes from": "De dónde viene",
+  "The control plane returned this in an error envelope. Branch on `error.code`, never on `error.message` — messages are translated and free to change.":
+    "El plano de control lo devolvió en un sobre de error. Decide según `error.code`, nunca según `error.message`: los mensajes se traducen y pueden cambiar.",
+  "`nport` raised this locally. It never crossed the network, so there is no request to retry and no `requestId` to quote.":
+    "`nport` lo generó en local. Nunca pasó por la red, así que no hay petición que reintentar ni `requestId` que citar.",
   // Navbar, footer, chrome
   "How it works": "Cómo funciona",
   Features: "Funciones",
@@ -484,4 +602,9 @@ const es: Table = {
     "Tres pasos de un puerto local a una URL que cualquiera puede abrir.",
 }
 
-export const TRANSLATIONS: Readonly<Record<"vibe" | "vi" | "es", Table>> = { vibe, vi, es }
+/** Error codes and CLI flags are long and many, so each language keeps them in `reference/` (ADR-0104). */
+export const TRANSLATIONS: Readonly<Record<"vibe" | "vi" | "es", Table>> = {
+  vibe: { ...vibe, ...VIBE_REFERENCE },
+  vi: { ...vi, ...VI_REFERENCE },
+  es: { ...es, ...ES_REFERENCE },
+}

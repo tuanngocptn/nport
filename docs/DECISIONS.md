@@ -116,7 +116,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0101 | The CLI updates from a signed manifest, and replaces itself only where no package manager owns it | Accepted · decided by the project owner |
 | 0102 | npm as built: six platform packages, a shim that forwards no Ctrl+C, no download fallback | Accepted, **amends 0012, 0101** |
 | 0103 | Two Vietnamese voices, and the OS locale for whoever has not chosen | Accepted · decided by the project owner |
-| 0104 | The site's home page in all four languages, one URL each | Accepted · decided by the project owner |
+| 0104 | The site in all four languages, one URL per page each | Accepted · decided by the project owner |
 
 ---
 
@@ -3427,7 +3427,7 @@ exception, so it gets to be the deliberate choice. *Writing the detected languag
 first run*: it would turn a guess into a choice the user never made. *Platform calls by hand*:
 `unsafe` is forbidden in every crate, and `sys-locale` is the smallest crate that already does it.
 
-## ADR-0104 — The site's home page in all four languages, one URL each
+## ADR-0104 — The site in all four languages, one URL per page each
 
 **Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
 
@@ -3438,17 +3438,21 @@ is prerendered HTML.
 
 **Decision.**
 
-- **The home page only**, at `/` (English), `/vibe`, `/vi` and `/es`: one `app/[lang]` route,
-  prerendered per language. Docs and error pages stay English.
+- **Every page**, English unprefixed and the others under `/vibe`, `/vi` and `/es`: `app/[lang]`
+  routes, prerendered per language, rendering the same views as the English ones. The docs are one
+  MDX file per page per language under `docs/<locale>/`; the error registry's messages and the CLI's
+  flag help are phrases in `content/reference/<locale>.ts`, because both are generated in English.
 - **Phrases keyed by the English sentence**, in `src/content/translations.ts`, through `t(locale, …)`.
-  `i18n.test.ts` collects every key the page uses, from the source and from `site.ts`, and fails on a
-  missing, unused or placeholder-dropping translation. `site.ts` stays the authority on which claims
+  `i18n.test.ts` collects every key the site uses, from the source, `site.ts`, the error registry and
+  `schema/cli.json`, and fails on a missing, unused, placeholder- or `code`-span-changing translation.
+  `docs.test.ts` fails on a language missing a doc, and `docs-links.test.ts` on a translated doc
+  linking out of its language. `site.ts` stays the authority on which claims
   ship, so a held-back claim cannot reach a translation either.
 - **`hreflang`**: `en` → `/`, `vi` → `/vibe`, `es` → `/es`, `x-default` → `/`. Plain `/vi` is a real,
   self-canonical page outside the set, because one tag gets one URL and Vietnamese defaults to the
   launch voice.
 - **A switcher in the navbar on every page**, a `<details>` of plain links with no client JS. Each
-  option is the home page in that language, so on an English-only page it leads there. On `/` only, an inline
+  option is the same page in that language. On `/` only, an inline
   script sends a visitor to the language they picked before, or else to their browser's first
   language. Crawlers and English browsers stay on `/`.
 - **The embedded demo is told the language** with `?lang=` on its iframe, so it matches the page.
@@ -3457,13 +3461,15 @@ is prerendered HTML.
 
 **Consequences.**
 
-- An English sentence on the home page cannot change without its three translations; the test says
-  which.
+- An English sentence on any page, a new error code, or a new CLI flag cannot land without its three
+  translations; the test says which. An English doc edit is not caught: the MDX translations are
+  whole files, kept in step by review.
+- The sitemap lists every page four times.
 - `<html lang>` in the shared layout is `en`; a wrapper carries the page's `lang`, and the script fixes
   the root for browsers that run it.
 - The OpenGraph card and `/llms.txt` stay English.
 
-**Rejected.** *An i18n library*: four languages and one page are a lookup table. *Translating by
+**Rejected.** *An i18n library*: four languages and a static site are a lookup table and a directory per language. *Translating by
 `Accept-Language` on the server*: one URL serving several languages cannot be prerendered or indexed per
 language. *Ids instead of English keys*: they hide what a component says, and the test already catches
 drift.

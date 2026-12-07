@@ -1,0 +1,94 @@
+export const meta = {
+  title: "Khắc phục sự cố",
+  description:
+    "Cần làm gì khi đường hầm không khởi động, không duy trì được, hoặc phục vụ sai nội dung — theo từng triệu chứng.",
+}
+
+# Khắc phục sự cố
+
+Mọi lỗi NPort báo ra đều kèm một mã, và **mỗi mã có trang riêng** nêu nguyên nhân và cách xử lý. Trang
+này đi theo chiều ngược lại: bắt đầu từ những gì bạn đang thấy.
+
+Nếu bạn đã có mã lỗi, hãy đến thẳng [danh mục lỗi](/vi/errors).
+
+## "Không có gì đang lắng nghe trên cổng đó"
+
+`LOCAL_PORT_CLOSED`. NPort kiểm tra cổng của bạn *trước khi* nhận một địa chỉ, nên lỗi được báo ngay thay
+vì đưa cho bạn một địa chỉ chỉ trả về 502.
+
+Hãy khởi động máy chủ phát triển trước, rồi kiểm tra lại cổng. Máy chủ gắn vào `127.0.0.1` thì không sao;
+máy chủ chỉ gắn vào giao diện mạng nội bộ của một container thì máy của bạn không truy cập được, và đây là
+điều thường gây bất ngờ.
+
+Xem [`local-port-closed`](/vi/errors/local-port-closed).
+
+## Tên tôi yêu cầu bị từ chối
+
+Có ba mã khác nhau, mang ý nghĩa khác nhau:
+
+- [`invalid-subdomain`](/vi/errors/invalid-subdomain) — tên đó không thể là tên miền con. Chỉ gồm chữ
+  thường, chữ số và dấu gạch nối; không bắt đầu hoặc kết thúc bằng dấu gạch nối; không có dấu gạch dưới.
+  NPort kiểm tra điều này **trước** mọi lệnh gọi mạng, nên bạn biết ngay lập tức.
+- [`subdomain-in-use`](/vi/errors/subdomain-in-use) — có người đang dùng tên đó. Tên được cấp theo thứ tự
+  ai đến trước được trước, và được giải phóng khi đường hầm của người giữ kết thúc.
+- [`subdomain-reserved`](/vi/errors/subdomain-reserved) — tên đó được giữ lại vĩnh viễn vì thuộc về hạ
+  tầng. `api`, `www` và các tên tương tự.
+
+## Địa chỉ tải được nhưng tôi nhận trang lỗi từ chính máy chủ của mình
+
+Đường hầm đang hoạt động. Cloudflare đã đến được NPort, NPort đã đến được cổng của bạn, và máy chủ của bạn
+đã trả lời bằng những gì bạn đang thấy.
+
+Trường hợp duy nhất đáng lưu ý là [`local-request-failed`](/vi/errors/local-request-failed): máy chủ của
+bạn đã chấp nhận kết nối rồi từ chối hoặc đặt lại yêu cầu. Nguyên nhân thường gặp là máy chủ từ chối các
+yêu cầu có header `Host` mà nó không nhận ra — ứng dụng của bạn thấy `myapp.nport.link`, không phải
+`localhost`. Hầu hết các framework đều có thiết lập danh sách host được phép.
+
+## Đường hầm dừng sau vài giờ
+
+Mỗi đường hầm có một thời hạn do máy chủ đặt khi tạo, và cả thẻ trong ứng dụng lẫn `nport` đều hiển thị
+thời gian còn lại. Giữ ứng dụng khách chạy sẽ duy trì đường hầm cho đến hết thời hạn; việc đó không kéo
+dài thời hạn. Khi đường hầm kết thúc, hãy khởi động một đường hầm mới — vẫn tên cũ, nếu trong lúc đó chưa
+ai lấy mất.
+
+Nếu ứng dụng khách bị thoát hoặc buộc dừng trước đó, đường hầm sẽ được dọn dẹp trong khoảng hai phút kể
+từ tín hiệu duy trì cuối cùng.
+
+Không có cách nào để đường hầm tồn tại vĩnh viễn trên phiên bản công khai. [Hãy chạy backend của riêng
+bạn](/vi/docs) nếu bạn cần giới hạn khác.
+
+## "Phiên bản NPort này không còn được hỗ trợ"
+
+`CLIENT_TOO_OLD`. NPort tự triển khai giao thức kết nối, nên khi mạng biên của Cloudflare thay đổi, các
+ứng dụng khách đã cài có thể hỏng theo những cách chỉ bản mới sửa được — và từ chối bản cũ là cách duy
+nhất để báo điều đó.
+
+Hãy cập nhật và mọi thứ sẽ hoạt động trở lại — trang [Cài đặt](/vi/docs/install) có lệnh cho từng nền
+tảng. Xem [`client-too-old`](/vi/errors/client-too-old).
+
+## Quá nhiều đường hầm, hoặc quá nhiều lần thử
+
+- [`concurrency-limit`](/vi/errors/concurrency-limit) — bạn đã mở tối đa số đường hầm cùng lúc. Hãy đóng
+  bớt một đường hầm; chờ đợi sẽ không giúp được gì.
+- [`rate-limited`](/vi/errors/rate-limited) — bạn đang tạo đường hầm nhanh hơn giới hạn cho phép. Lỗi này
+  *thì* đáng thử lại, sau một lúc.
+- [`create-quota-exceeded`](/vi/errors/create-quota-exceeded) — bạn đã tạo số đường hầm tối đa cho phép
+  trong một giờ. Hãy chờ; thông báo lỗi cho biết khi nào bộ đếm theo giờ được đặt lại.
+- [`capacity-exhausted`](/vi/errors/capacity-exhausted) — không phải do bạn. Phiên bản này đã đầy; hãy
+  thử lại sau ít phút.
+
+## Không node nào nhận đường hầm
+
+NPort chạy trên nhiều node, mỗi node là một tài khoản Cloudflare riêng, và ứng dụng khách của bạn chọn
+một node còn chỗ.
+
+- [`no-node-available`](/vi/errors/no-node-available) — không node nào phản hồi mà còn chỗ trống. Hãy thử
+  lại sau ít phút, hoặc trỏ thẳng tới một node bằng `--backend`.
+- [`node-unreachable`](/vi/errors/node-unreachable) — một node không phản hồi. Ứng dụng khách tự chuyển
+  sang node tiếp theo, nên bạn chỉ thấy lỗi này khi `--node` đã cố định node đó.
+
+## Các trường hợp khác
+
+Lỗi đến tay bạn đều kèm một `requestId`. Hãy ghi mã đó trong
+[báo cáo lỗi](https://github.com/tuanngocptn/nport/issues) — đó là cách truy vết một lỗi mà không cần đến
+tài khoản hay dữ liệu cá nhân nào.

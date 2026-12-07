@@ -1,0 +1,93 @@
+export const meta = {
+  title: "Chạy một node",
+  description:
+    "Mang tên miền của bạn vào NPort: deploy một node lên tài khoản Cloudflare của bạn chỉ bằng một file và một lệnh, rồi cho người xài nport đào hầm qua đó.",
+}
+
+# Chạy một node
+
+**Node** là thứ phát hầm: nó tạo Cloudflare tunnel với bản ghi DNS cho từng hầm, và dọn tụi nó khi hầm
+đóng. Node của chính NPort chạy trên `nport.link`. Node của bạn thì chạy trên tên miền của bạn, trong tài
+khoản Cloudflare của bạn, và phát link kiểu `myapp.tunnels.example.com`.
+
+Bạn có thể giữ riêng, cho mình với team xài, hoặc đưa lên danh sách để ai chạy `nport` cũng có thể được
+cấp link trên tên miền của bạn.
+
+## Mọi thứ ráp lại kiểu gì
+
+- **Node của bạn tự điểm danh.** Cứ năm phút nó tự kiểm xem mình có với tới chính mình không, rồi báo với
+  danh bạ là nó còn sống. Danh bạ không bao giờ gọi tới node của bạn.
+- **Client nói chuyện thẳng với node của bạn.** Tụi nó đọc danh bạ, đo thử vài node, rồi gửi yêu cầu đào
+  hầm tới node tụi nó chọn. Danh bạ chỉ giữ danh sách thôi.
+- **Khách ghé không bao giờ đụng tới node của bạn.** Traffic của họ đi từ biên Cloudflare thẳng về máy
+  của người dùng. Node của bạn chỉ lo dựng lên với dọn dẹp.
+
+## Cần có gì
+
+- Một tên miền trên Cloudflare. Subdomain của một zone bạn đang có cũng được: `tunnels.example.com`.
+- Một tài khoản Cloudflare **không chạy node NPort nào khác**. Mỗi tài khoản một node thôi: node coi mọi
+  hầm NPort trong tài khoản là của nó và dọn mấy cái nó không biết.
+- Gói free là đủ. Node 24, pnpm 10, và git.
+- Hai **account API token** (Manage Account → Account API Tokens), mọi quyền đều để **Edit**:
+  - **Node**: Cloudflare Tunnel trên tài khoản, và DNS trên zone của bạn.
+  - **Updater**: Workers Scripts trên tài khoản, ngoài ra không gì hết.
+
+Updater cài từng bản NPort đã ký đè lên node của bạn, nên bạn khỏi phải tự deploy lại. Mà vậy cũng có
+nghĩa là ai giữ key phát hành của NPort thì chạy được code trong tài khoản đó. Muốn tự lên đời thì đặt
+`updater = false` và bỏ qua token của nó.
+
+## Deploy
+
+```bash
+git clone https://github.com/tuanngocptn/nport.git
+cd nport && corepack enable && pnpm install
+cp operator.example.toml operator.toml
+```
+
+Điền `operator.toml`. Đây là file duy nhất bạn phải sửa:
+
+```toml
+domain = "tunnels.example.com"
+account_id = "…"            # both on the zone's Overview page
+zone_id = "…"
+api = "api"                 # your node answers at https://api.tunnels.example.com
+public = true               # false keeps it private
+registry = "https://api.nport.online"
+updater = true
+```
+
+Rồi đăng nhập một lần và deploy:
+
+```bash
+pnpm --dir apps/node exec wrangler login
+NPORT_NODE_TOKEN=… NPORT_UPDATER_TOKEN=… pnpm operator
+```
+
+Một lệnh đó deploy ba Worker vào tài khoản của bạn, tự sinh secret riêng cho tụi nó, đăng bản ghi TXT
+`_nport-node` chứng minh bạn sở hữu tên miền, và đợi tới khi node của bạn trả lời. Sửa `operator.toml`
+lúc nào thì chạy lại lúc đó. `pnpm operator --dry-run` build hết mà không upload gì.
+
+## Kiểm tra
+
+```bash
+nport 3000 --backend https://api.tunnels.example.com
+```
+
+Với `public = true`, node của bạn hiện trong danh bạ trong vòng năm phút, với một id tạo từ tên miền
+của bạn:
+
+```bash
+curl https://api.nport.online/v1/nodes
+```
+
+**`api.nport.online` là danh bạ thử nghiệm của NPort.** Danh bạ công khai trên `nport.link` sẽ mở ở bản
+phát hành tới, và gia nhập nó cũng là file y chang, chỉ khác `registry`.
+
+## Bạn đang gánh những gì
+
+- Hầm của người lạ chạy trong zone của bạn và tính vào hoá đơn Cloudflare của bạn, trong giới hạn mà
+  node của bạn đặt.
+- Người chạy node thấy được traffic đi qua mấy cái hầm họ phát ra. Đưa node lên danh sách là đang nhờ mọi
+  người tin rằng bạn không nhìn lén.
+- Muốn nghỉ thì xoá mấy Worker đi. Node nào thôi điểm danh thì bị hiện là sập rồi bị gạch khỏi danh
+  sách. Không có gì phải huỷ đăng ký.

@@ -3,6 +3,7 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import { DOC_PAGES, docHref, isDocSlug } from "./docs"
+import { LOCALES } from "./i18n"
 
 /**
  * The registry and the directory must describe the same set of pages.
@@ -19,8 +20,8 @@ import { DOC_PAGES, docHref, isDocSlug } from "./docs"
 const DOCS_DIR = join(import.meta.dirname, "docs")
 
 /** `index.mdx` is the `""` slug; every other `<name>.mdx` is `<name>`. */
-function slugsOnDisk(): string[] {
-  return readdirSync(DOCS_DIR)
+function slugsOnDisk(dir = DOCS_DIR): string[] {
+  return readdirSync(dir)
     .filter((entry) => entry.endsWith(".mdx"))
     .map((entry) => entry.replace(/\.mdx$/, ""))
     .map((name) => (name === "index" ? "" : name))
@@ -32,6 +33,14 @@ describe("the docs registry", () => {
     const registered = DOC_PAGES.map((page) => page.slug).sort()
     expect(registered).toEqual(slugsOnDisk())
   })
+
+  // `loadDoc` would quietly return null for a missing translation and the route would 404 in one language.
+  for (const locale of LOCALES.filter((l) => l !== "en")) {
+    it(`has every page translated to ${locale}, and no page that is not registered`, () => {
+      const registered = DOC_PAGES.map((page) => page.slug).sort()
+      expect(slugsOnDisk(join(DOCS_DIR, locale))).toEqual(registered)
+    })
+  }
 
   it("has an index page", () => {
     // `/docs` is linked from the navbar and the footer. Without a `""` slug it would 404, and the only

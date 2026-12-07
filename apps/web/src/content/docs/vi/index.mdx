@@ -1,0 +1,90 @@
+export const meta = {
+  title: "Bắt đầu",
+  description:
+    "Cài ứng dụng desktop hoặc CLI của NPort và cấp cho máy chủ phát triển cục bộ của bạn một địa chỉ HTTPS công khai. Không tài khoản, không cấu hình, không đăng ký.",
+}
+
+# Bắt đầu
+
+NPort cấp cho một cổng trên máy của bạn một địa chỉ HTTPS công khai. Không có tài khoản nào phải tạo và
+không có gì phải cấu hình — bạn khởi động một đường hầm và nhận về một địa chỉ có thể gửi cho bất kỳ ai.
+
+## Cài đặt
+
+**Ứng dụng desktop** có trên [trang chủ](/vi#download), dành cho macOS (chip Apple hoặc Intel), Windows
+và Linux (x64 hoặc ARM64).
+
+**CLI** được cài qua trình quản lý gói của nền tảng bạn dùng:
+
+```bash
+brew install tuanngocptn/tap/nport      # macOS, or Linux with Homebrew
+winget install Tuanngocptn.NPort        # Windows
+```
+
+Trên Debian và Ubuntu, hãy thêm kho apt của NPort trước. Trang [Cài đặt](/vi/docs/install) có các dòng
+lệnh đó, cùng cách cập nhật, gỡ bỏ hoặc tải tệp thực thi thủ công.
+
+## Khởi động một đường hầm
+
+Khởi động máy chủ phát triển của bạn, rồi trong ứng dụng bấm **Tunnel mới**:
+
+1. Nhập cổng mà máy chủ phát triển đang lắng nghe — chẳng hạn `3000`.
+2. Nhập một tên trong ô **Tên miền phụ công khai**, hoặc để trống để hệ thống tự tạo.
+3. Bấm **Chạy tunnel**.
+
+Một thẻ sẽ hiện ra với địa chỉ, nút **Sao chép** và thời gian còn lại. Mọi yêu cầu đến địa chỉ đó đều
+được chuyển tiếp tới `localhost:3000`, qua HTTPS, từ mạng biên của Cloudflare. Bấm **Dừng** khi bạn đã
+xong; **Lịch sử** lưu lại mọi đường hầm bạn đã khởi động, chỉ một cú bấm là mở lại với cùng thiết lập.
+
+## Từ terminal
+
+CLI làm điều tương tự chỉ trong một dòng:
+
+```bash
+nport 3000              # a generated subdomain
+nport 3000 -s myapp     # https://myapp.nport.link
+```
+
+[Tài liệu tham khảo CLI](/vi/docs/cli) liệt kê mọi cờ.
+
+## Tên
+
+Một tên bạn yêu cầu thuộc về bạn trong suốt thời gian đường hầm còn chạy. Tên miền con tùy chọn luôn
+miễn phí và từ trước đến nay vẫn vậy — không có gói nào phải trả tiền để mở khóa chúng.
+
+Nếu tên đã có người dùng, bạn nhận lỗi `SUBDOMAIN_IN_USE` thay vì bị thay thế âm thầm bằng tên khác, nên
+địa chỉ bạn được thông báo luôn đúng là địa chỉ bạn đã yêu cầu.
+
+## Đường hầm tồn tại bao lâu
+
+Máy chủ quyết định, và báo cho ứng dụng khách khi đường hầm được tạo: ứng dụng hiển thị thời gian còn
+lại trên thẻ của đường hầm, còn `nport` in ra thời gian đó. Không bên nào tự chọn.
+
+**Đây là một thời hạn cố định, không phải hợp đồng thuê được gia hạn.** Khi ứng dụng hoặc `nport` đang
+chạy, nó giữ đường hầm hoạt động cho đến hết thời hạn; khi hết giờ, đường hầm kết thúc và bạn khởi động
+một đường hầm mới — vẫn tên cũ, nếu trong lúc đó chưa ai lấy mất. Nếu thoát hoặc buộc dừng ứng dụng khách
+sớm, đường hầm sẽ được dọn dẹp trong khoảng hai phút.
+
+Cách phân chia này là có chủ ý: một ứng dụng khách tự áp đặt giới hạn của mình cũng là một ứng dụng khách
+có thể bị sửa để bỏ qua giới hạn đó, vì vậy mọi giới hạn thời gian đều nằm ở máy chủ.
+
+## Khi có sự cố
+
+Mọi lỗi NPort báo ra đều kèm một mã, và mỗi mã đều có một trang riêng:
+
+- Tra cứu tại [nport.link/errors](/vi/errors)
+- Trong script, hãy rẽ nhánh theo mã, đừng bao giờ dựa vào nội dung thông báo — thông báo được dịch và có
+  thể thay đổi
+
+## Cloudflare Worker của riêng bạn
+
+Triển khai backend vào tài khoản Cloudflare của bạn và trỏ NPort tới đó. Hạ tầng dùng chung hoàn toàn
+đứng ngoài — đường hầm của bạn, zone của bạn, nhật ký của bạn.
+
+Trong ứng dụng, nhập địa chỉ Worker của bạn vào **Cài đặt → Trung tâm điều khiển**. Từ terminal:
+
+```bash
+nport 3000 --backend https://your-worker.example.com
+```
+
+Cả hai đều ghi và đọc cùng một thiết lập, trong [tệp cấu hình](/vi/docs/configuration).

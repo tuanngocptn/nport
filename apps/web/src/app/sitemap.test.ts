@@ -2,7 +2,7 @@ import { ERROR_CODES } from "@nport/contract"
 import { describe, expect, it } from "vitest"
 
 import { DOC_PAGES, docHref } from "../content/docs"
-import { homePath, LOCALES } from "../content/i18n"
+import { homePath, LOCALES, localePath } from "../content/i18n"
 import { everySlug } from "../lib/error-codes"
 import { SITE_URL } from "../lib/seo"
 import robots from "./robots"
@@ -19,20 +19,20 @@ import sitemap from "./sitemap"
  */
 
 describe("the sitemap", () => {
-  it("lists the home page in every language, the docs, the error index, and every error code", () => {
+  it("lists, in every language, the home page, the docs, the error index, and every error code", () => {
     const urls = sitemap().map((entry) => entry.url)
 
-    for (const locale of LOCALES) expect(urls).toContain(`${SITE_URL}${homePath(locale)}`)
-    expect(urls).toContain(`${SITE_URL}/errors`)
-    // Home in each language, the error index, every code, every doc page. Counted rather than only spot-checked so an
-    // entry added twice — the easy mistake when two registries feed one list — fails here.
-    expect(urls).toHaveLength(LOCALES.length + 1 + ERROR_CODES.length + DOC_PAGES.length)
+    // Counted rather than only spot-checked so an entry added twice — the easy mistake when two
+    // registries feed one list — fails here.
+    expect(urls).toHaveLength(LOCALES.length * (2 + ERROR_CODES.length + DOC_PAGES.length))
+    expect(new Set(urls).size).toBe(urls.length)
 
-    for (const slug of everySlug()) {
-      expect(urls, slug).toContain(`${SITE_URL}/errors/${slug}`)
-    }
-    for (const page of DOC_PAGES) {
-      expect(urls, page.slug).toContain(`${SITE_URL}${docHref(page.slug)}`)
+    for (const locale of LOCALES) {
+      const at = (path: string) => `${SITE_URL}${localePath(locale, path)}`
+      expect(urls).toContain(`${SITE_URL}${homePath(locale)}`)
+      expect(urls).toContain(at("/errors"))
+      for (const slug of everySlug()) expect(urls, slug).toContain(at(`/errors/${slug}`))
+      for (const page of DOC_PAGES) expect(urls, page.slug).toContain(at(docHref(page.slug)))
     }
   })
 

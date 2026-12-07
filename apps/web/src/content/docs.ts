@@ -1,3 +1,5 @@
+import type { Locale } from "./i18n"
+
 /**
  * The docs registry: which pages exist, in what order, and how to load one.
  *
@@ -33,30 +35,58 @@ export const DOC_PAGES: readonly DocPage[] = [
   { slug: "cli", label: "CLI reference" },
 ]
 
+type DocModule = typeof import("./docs/index.mdx")
+
+/** One language's pages. Literal imports, because a bundler can only follow those (see `loadDoc`). */
+type Loaders = Readonly<Record<string, () => Promise<DocModule>>>
+
 /**
- * Loads a page's module.
+ * Every page in every language, English at `docs/` and the rest under `docs/<locale>/` (ADR-0104).
  *
- * A `switch` over literal imports rather than a template-literal `import()`, because a bundler can only
- * follow the former: `import(`../content/docs/${slug}.mdx`)` makes Turbopack include every match it can
- * guess at, or none, and which one you get is not something to leave to inference in a Worker bundle.
+ * Literal `import()`s rather than a template literal, because a bundler can only follow the former:
+ * `import(`../content/docs/${slug}.mdx`)` makes it include every match it can guess at, or none, and
+ * which one you get is not something to leave to inference in a Worker bundle. `docs.test.ts` checks
+ * that every language has exactly the registered pages.
  */
-export async function loadDoc(slug: string) {
-  switch (slug) {
-    case "":
-      return import("./docs/index.mdx")
-    case "install":
-      return import("./docs/install.mdx")
-    case "configuration":
-      return import("./docs/configuration.mdx")
-    case "troubleshooting":
-      return import("./docs/troubleshooting.mdx")
-    case "operator":
-      return import("./docs/operator.mdx")
-    case "cli":
-      return import("./docs/cli.mdx")
-    default:
-      return null
-  }
+const LOADERS: Readonly<Record<Locale, Loaders>> = {
+  en: {
+    "": () => import("./docs/index.mdx"),
+    install: () => import("./docs/install.mdx"),
+    configuration: () => import("./docs/configuration.mdx"),
+    troubleshooting: () => import("./docs/troubleshooting.mdx"),
+    operator: () => import("./docs/operator.mdx"),
+    cli: () => import("./docs/cli.mdx"),
+  },
+  vibe: {
+    "": () => import("./docs/vibe/index.mdx"),
+    install: () => import("./docs/vibe/install.mdx"),
+    configuration: () => import("./docs/vibe/configuration.mdx"),
+    troubleshooting: () => import("./docs/vibe/troubleshooting.mdx"),
+    operator: () => import("./docs/vibe/operator.mdx"),
+    cli: () => import("./docs/vibe/cli.mdx"),
+  },
+  vi: {
+    "": () => import("./docs/vi/index.mdx"),
+    install: () => import("./docs/vi/install.mdx"),
+    configuration: () => import("./docs/vi/configuration.mdx"),
+    troubleshooting: () => import("./docs/vi/troubleshooting.mdx"),
+    operator: () => import("./docs/vi/operator.mdx"),
+    cli: () => import("./docs/vi/cli.mdx"),
+  },
+  es: {
+    "": () => import("./docs/es/index.mdx"),
+    install: () => import("./docs/es/install.mdx"),
+    configuration: () => import("./docs/es/configuration.mdx"),
+    troubleshooting: () => import("./docs/es/troubleshooting.mdx"),
+    operator: () => import("./docs/es/operator.mdx"),
+    cli: () => import("./docs/es/cli.mdx"),
+  },
+}
+
+/** Loads a page's module in a language; `null` for a slug that is not a page. */
+export async function loadDoc(slug: string, locale: Locale = "en"): Promise<DocModule | null> {
+  const load = LOADERS[locale][slug]
+  return load ? load() : null
 }
 
 export function isDocSlug(slug: string): boolean {
