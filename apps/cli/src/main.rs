@@ -129,6 +129,12 @@ async fn run(args: Args) -> ExitCode {
         return mcp(args, configured, lang).await;
     }
 
+    // Resolving the executable's path touches the filesystem, so it stays off the runtime.
+    let install = tokio::task::spawn_blocking(|| {
+        update::this_binary().map_or(update::Install::Download, |exe| update::Install::of(&exe))
+    })
+    .await
+    .unwrap_or(update::Install::Download);
     let renderer = Renderer::new(
         lang,
         if args.quiet {
@@ -137,7 +143,8 @@ async fn run(args: Args) -> ExitCode {
             Verbosity::Normal
         },
     )
-    .pretty(pretty());
+    .pretty(pretty())
+    .update_command(install.command());
     if renderer.is_pretty() {
         eprintln!("{}", renderer.header());
     }
