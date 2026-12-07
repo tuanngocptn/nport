@@ -27,7 +27,7 @@ The strategy spans two languages, three runtimes (Node, `workerd`, native), and 
 | **Shared corpora** | `packages/contract/fixtures`, `apps/cli/tests/fixtures`, `crates/core/tests/fixtures` | `cargo test` + Vitest, both sides | ms | every commit |
 | Desktop (whole app) | `crates/ui/tests/it` | `cargo test` + `egui_kittest`, driven through the AccessKit tree on the `Fake` backend | ~s | every commit |
 | Desktop (e2e) | `crates/ui/tests/e2e.rs`, `scripts/desktop-e2e.mjs` | `pnpm desktop:e2e`: the real app against deployed staging (`scripts/desktop-e2e.mjs` names the default and the override), a visitor through a real tunnel | ~1 min | on demand, claims a lease |
-| Desktop (staging) | `crates/ui/tests/staging.rs` | `cargo test -p nport-ui --test staging -- --ignored`: a real lease on `api.nport.online`, three 20-request bursts polled the instant `Started` arrives; every request must be a 200 and the inspector must count each (a 522 is defect 205 come back) | ~20 s | on demand, claims a lease |
+| Desktop (staging) | `crates/ui/tests/staging.rs` | `cargo test -p nport-ui --test staging -- --ignored`: a real lease on `gw.nport.online`, three 20-request bursts polled the instant `Started` arrives; every request must be a 200 and the inspector must count each (a 522 is defect 205 come back) | ~20 s | on demand, claims a lease |
 | Desktop (screenshots) | `crates/ui/tests/it/shots.rs` | `cargo test -p nport-ui --test it shots -- --ignored`, wgpu, PNGs to read and not to compare | ~25 s | on demand, after a layout change |
 | Site (e2e) | `apps/web/e2e` | `pnpm test:e2e`: Playwright against the built site Worker (ADR-0048), live demo included (ADR-0084); visual baselines on Linux, or anywhere with `NPORT_VISUAL=1` | ~1 min | `ci.yml` `web-e2e`, every push |
 | Live edge | `crates/protocol/tests/live` | `cargo test -- --ignored` | ~30 s | nightly, releases |
@@ -175,7 +175,7 @@ The corpus lives beside whichever side is the authority, and **is hand-authored,
 
 The subdomain normalizer is the highest-value target: it runs in **both** TypeScript and Rust, and the two must never disagree. Both are driven from `subdomains.json` — so a divergence fails a build rather than producing a hostname the server accepts and the client rejects.
 
-**`backends.json` is the one that proves the paragraph below rather than illustrating it.** Both sides had tests; each had its *own* cases; a padded URL was tested by neither, so Settings accepted `" https://api.nport.link "`, wrote it to the config, and the CLI refused it — the exact failure UI-12 exists to prevent. It also carries a `saves` column, because the two sides are allowed to differ in one direction: the GUI normalises before storing, and what it stores must itself be in the corpus as something the parser accepts.
+**`backends.json` is the one that proves the paragraph below rather than illustrating it.** Both sides had tests; each had its *own* cases; a padded URL was tested by neither, so Settings accepted `" https://gw.nport.link "`, wrote it to the config, and the CLI refused it — the exact failure UI-12 exists to prevent. It also carries a `saves` column, because the two sides are allowed to differ in one direction: the GUI normalises before storing, and what it stores must itself be in the corpus as something the parser accepts.
 
 **That was aspirational for the whole of Phase 2 and read as done.** This paragraph, `subdomain.ts`'s docblock, and the fixture file's own `$comment` all described two consumers; there was one, because the Rust mirror did not exist (`docs/ROADMAP.md`, defect 34). Two lessons came out of writing it, and they generalise past this file:
 
@@ -189,7 +189,7 @@ Adding a case to the fixture is the way to change either side. Add it first, the
 `#[ignore]` by default so `cargo test` stays hermetic and offline. They need a real Cloudflare tunnel token and outbound UDP 7844.
 
 ```bash
-NPORT_TEST_BACKEND=https://api.nport.link cargo test -p nport-protocol -- --ignored
+NPORT_TEST_BACKEND=https://gw.nport.link cargo test -p nport-protocol -- --ignored
 ```
 
 They create real tunnels and **must clean up in a `Drop` guard**, not at the end of the happy path — a panic mid-test otherwise leaks a lease until expiry.

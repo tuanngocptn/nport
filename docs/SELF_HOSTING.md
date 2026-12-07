@@ -154,8 +154,8 @@ and the node receives the hash.
 Verify — the hostname is the gateway's, and health is answered there without reaching the node:
 
 ```bash
-curl https://api.example.com/v1/health
-curl -H "user-agent: nport/3.0.0 (linux; x86_64)" https://api.example.com/v1/meta
+curl https://gw.example.com/v1/health
+curl -H "user-agent: nport/3.0.0 (linux; x86_64)" https://gw.example.com/v1/meta
 ```
 
 The second one crosses the service binding, so it is the check that the two Workers are actually wired
@@ -166,12 +166,12 @@ together. A 500 with `"code": "INTERNAL"` there and a healthy `/v1/health` means
 Two ways. The flag wins over the file:
 
 ```bash
-nport 3000 -s myapp --backend https://api.example.com   # one-off
+nport 3000 -s myapp --backend https://gw.example.com   # one-off
 ```
 
 ```toml
 # ~/.nport/config.toml — every key is a default for the matching flag
-backend = "https://api.example.com"
+backend = "https://gw.example.com"
 ```
 
 `NPORT_HOME` moves that file, which is the seam `pnpm smoke` uses.
@@ -238,7 +238,7 @@ line does. By hand, it is three vars in `apps/node/wrangler.jsonc` § vars, and 
 | Var | What it is |
 | --- | --- |
 | `PUBLIC_URL` | where clients reach you — your **gateway's** hostname, any one label under your `CF_DOMAIN`. Must match the gateway's `routes` |
-| `REGISTRY_URL` | the directory. `https://api.nport.link` for the public one, once production is live — until then it answers no `/v1/nodes` |
+| `REGISTRY_URL` | the directory. `https://gw.nport.link` for the public one, once production is live — until then it answers no `/v1/nodes` |
 | `NODE_VERSION` | display-only, and never verified |
 
 Then publish a TXT record proving you control the domain, which is what stands in for an account. **On

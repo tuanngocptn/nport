@@ -114,7 +114,7 @@ nport and a second one force-quits; `kill` on the shim's pid reaches nport; and 
 package missing it says which package and how to reinstall (ADR-0102: there is no download fallback).
 
 All of that passed on macOS arm64 on 2026-12-07, through a local registry (verdaccio) and a real
-tunnel on staging (`--backend https://api.nport.online`, answered 200), plus `nport@2.2.0` from npm
+tunnel on staging (`--backend https://gw.nport.online`, answered 200), plus `nport@2.2.0` from npm
 upgraded in place to the v3 package. **Windows and Linux are not tried yet**; they are what the first
 pre-release below is for.
 
@@ -136,7 +136,7 @@ sunset). In order:
 3. **A pre-release first:** `cli-v3.0.0-rc.1`. It goes to npm's `next` tag, so `latest` stays v2 and
    nobody is moved yet. Then on a real Mac, Windows PC and Linux machine, each:
    `npm i -g nport@next`, `nport --version`, one real tunnel and a request through it, one Ctrl+C
-   (`--backend https://api.nport.online` until production is v3: `api.nport.link` is still v2),
+   (`--backend https://gw.nport.online` until production is v3 on `gw.nport.link`),
    `nport --update`, and the same again with `--ignore-scripts`. Windows is the one that matters:
    nothing has tried the shim there.
 4. **`cli-v3.0.0` on 2026-12-18, just before production**, which goes to `latest`. The order and
@@ -247,13 +247,12 @@ run `npm install -g nport@latest`; without PKG-2 that reinstalls v2, which no lo
    (`{"sunsetDate": "YYYY-MM-DD", "message": null}`), so moving it needs a commit there, not a release.
    `message` is an optional extra line for anything else v2 users must hear. **Nothing is built into
    the client**: `"sunsetDate": null` drops the date line, and a file that cannot be fetched shows nothing.
-3. **The server side is the v3 deploy itself.** v2 stops the day v3 takes over `api.nport.link`: the
-   gateway answers `POST /` and `DELETE /` with `426` and an upgrade line that every 2.x client prints
-   as `Backend Error: …`, including ones that never updated (`docs/API.md` § Legacy v2 compatibility).
-   **So the JSON date and the production cut-over must be the same day** — move the JSON if the
-   deploy moves.
+3. **The server side is no longer the v3 deploy** (ADR-0106). v3 serves `gw.nport.link` and v2 keeps
+   `api.nport.link`, so a 2.x client never reaches the v3 gateway and its `426` answer to `POST /` and
+   `DELETE /`. v2 stops only when its own backend on `api.nport.link` is switched off, and that day
+   is the one the JSON date must match.
    **That day, delete v2's runtime token too** (`[PRO] Nport Link`, a user token), once v3 serves
-   `api.nport.link`: `docs/DEPLOYMENT.md` § Adding production, step 2.
+   `gw.nport.link`: `docs/DEPLOYMENT.md` § Adding production, step 2.
 4. **When 3.0.0 is on npm as `latest`:** `npm deprecate nport@"<3" "v2 is retired. Update: npm install -g nport@latest"`,
    so anyone installing an old version is warned too.
 5. **Then remove the node's unreachable shim** (Z-3).

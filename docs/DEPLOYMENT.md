@@ -263,7 +263,7 @@ The four release modes answer *"what is next in the version line?"*. `test` answ
 staging, exactly?"* — so it is named after the commit it was built from, and
 
 ```bash
-curl -H 'User-Agent: nport/3.0.0' https://api.nport.online/v1/nodes
+curl -H 'User-Agent: nport/3.0.0' https://gw.nport.online/v1/nodes
 ```
 
 answers it: the node's `version` field reads `3.0.0-test.g7d1d37c`, and those seven characters after
@@ -340,9 +340,9 @@ carry, or carries one it does not require.
 ## 7. Confirm
 
 ```bash
-curl -s https://api.nport.online/v1/health
-curl -s https://api.nport.online/v1/meta
-node scripts/verify-deployment.mjs --host api.nport.online --env staging
+curl -s https://gw.nport.online/v1/health
+curl -s https://gw.nport.online/v1/meta
+node scripts/verify-deployment.mjs --host gw.nport.online --env staging
 ```
 
 A custom domain can take a minute to route after its first deploy; the verify script retries for
@@ -394,7 +394,7 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
 2. **v2's credentials.** Its GitHub secrets and its CI token (`nport-github-actions`, a user token)
    went on 2026-12-07 (`docs/RELEASE.md` § v2 sunset). **One user token stays until the cut-over:**
    `[PRO] Nport Link` (DNS + Cloudflare Tunnel) is the running v2 backend's own credential, in use
-   every minute. Delete it the day v3 takes over `api.nport.link`, not before.
+   every minute. Delete it the day v3 takes over `gw.nport.link`, not before.
 3. **Step 2 in [P], account tokens only:** `nport-ci` and `nport-worker`, with exactly the
    permissions listed there. Never a user token.
 4. **Step 4 in `nport-production`:** `account_id`, `CLOUDFLARE_API_TOKEN`, `WORKER_CF_API_TOKEN`.
@@ -416,10 +416,9 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
 8. **The first CLI release, on the sunset day, just before the cut-over.** The `rc` comes days
    earlier (`docs/RELEASE.md` § npm: the first release, steps 1–3). On the day, push `cli-v3.0.0`
    and wait for `release-cli.yml` to finish, npm included (`npm view nport dist-tags` says
-   `latest: 3.0.0`), then go straight to step 9. Once `api.nport.link` is v3, every v2 client prints
-   `npm install -g nport@latest`, so `latest` must already be v3; a v3 CLI cannot reach the v2
-   backend either, so the gap between the two is kept to one workflow run.
-9. **Prove it:** run the caller on that tag, then check `https://api.nport.link`, a real tunnel, and
+   `latest: 3.0.0`), then go straight to step 9. v3 serves `gw.nport.link` and v2 keeps
+   `api.nport.link` (ADR-0106), so the two run side by side and neither cut-over waits on the other.
+9. **Prove it:** run the caller on that tag, then check `https://gw.nport.link`, a real tunnel, and
    `/v1/nodes` listing the production node. Then `pnpm cli:release` on the release Mac
    (`docs/RELEASE.md` § CLI release), which creates `cli-stable`; until it exists, released copies
    never mention an update and `nport --update` answers `UPDATE_FAILED` with HTTP 404 (ADR-0101).

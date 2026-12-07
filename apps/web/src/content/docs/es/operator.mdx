@@ -55,9 +55,9 @@ Rellena `operator.toml`, el único archivo que editas:
 domain = "example.com"
 account_id = "…"            # del paso 1
 zone_id = "…"               # del paso 1
-# El subdomain del server, api por defecto.
-# Si ya usas el subdomain api para otra cosa, ponle otro nombre para evitar un conflicto.
-api = "api"
+# El subdomain del server, gw por defecto.
+# Si ya usas el subdomain gw para otra cosa, ponle otro nombre para evitar un conflicto.
+api = "gw"
 public = true               # false lo deja privado
 registry = "%SERVER_LIST%"
 updater = true
@@ -87,7 +87,7 @@ pnpm operator
 Pruébalo primero desde la CLI:
 
 ```bash
-nport 3000 --backend https://api.example.com
+nport 3000 --backend https://gw.example.com
 ```
 
 Después sigue el caso que corresponde a tu valor de `public`.
@@ -116,14 +116,14 @@ nport 3000 --registry %SERVER_LIST% --node <id>
 Tu server no está en ninguna lista, así que no aparece en la sección **Servers** de la app de escritorio. Solo
 puede usarlo quien tenga su URL.
 
-**App de escritorio:** pon **Ajustes → Control plane** en `https://api.example.com`. Tu domain pasa a
+**App de escritorio:** pon **Ajustes → Control plane** en `https://gw.example.com`. Tu domain pasa a
 ser el primero del menú de domain en **Nuevo tunnel**.
 
-**CLI:** añade `--backend https://api.example.com` cada vez, o guárdalo una sola vez en
+**CLI:** añade `--backend https://gw.example.com` cada vez, o guárdalo una sola vez en
 `~/.nport/config.toml`:
 
 ```toml
-backend = "https://api.example.com"
+backend = "https://gw.example.com"
 ```
 
 La CLI y la app de escritorio comparten este archivo, así que si lo cambias en una, también cambia en

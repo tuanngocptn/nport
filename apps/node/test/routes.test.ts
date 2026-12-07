@@ -22,13 +22,13 @@ const env = testEnv as unknown as Env
 const UA = asGateway({ "user-agent": "nport/3.0.0 (darwin; arm64)" })
 
 async function get(path: string, headers: Record<string, string> = UA) {
-  return SELF.fetch(`https://api.nport.link${path}`, { headers })
+  return SELF.fetch(`https://gw.nport.link${path}`, { headers })
 }
 
 describe("GET /", () => {
   it("redirects to the website, matching v2", async () => {
     // Some users type the API host into a browser. v2 did this and the shim must keep doing it.
-    const response = await SELF.fetch("https://api.nport.link/", { redirect: "manual" })
+    const response = await SELF.fetch("https://gw.nport.link/", { redirect: "manual" })
     expect(response.status).toBe(301)
     expect(response.headers.get("location")).toBe("https://nport.link")
   })
@@ -46,7 +46,7 @@ describe("no CORS, ever", () => {
   })
 
   it("does not answer a preflight with permission", async () => {
-    const response = await SELF.fetch("https://api.nport.link/v1/challenge", {
+    const response = await SELF.fetch("https://gw.nport.link/v1/challenge", {
       method: "OPTIONS",
       headers: { origin: "https://evil.test", ...UA },
     })
@@ -58,13 +58,13 @@ describe("GET /v1/health", () => {
   it("answers without client identification", async () => {
     // Uptime monitors send no NPort headers. Gating health behind a version would make a version
     // bump look like an outage.
-    const response = await SELF.fetch("https://api.nport.link/v1/health")
+    const response = await SELF.fetch("https://gw.nport.link/v1/health")
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ status: "ok" })
   })
 
   it("is not cached", async () => {
-    const response = await SELF.fetch("https://api.nport.link/v1/health")
+    const response = await SELF.fetch("https://gw.nport.link/v1/health")
     expect(response.headers.get("cache-control")).toBe("no-store")
   })
 })
@@ -283,7 +283,7 @@ describe("binding validation", () => {
     const original = env.POW_SECRET
     try {
       env.POW_SECRET = ""
-      const response = await SELF.fetch("https://api.nport.link/v1/health")
+      const response = await SELF.fetch("https://gw.nport.link/v1/health")
       expect(response.status).toBe(200)
     } finally {
       env.POW_SECRET = original

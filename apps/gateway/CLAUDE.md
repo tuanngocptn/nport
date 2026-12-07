@@ -2,13 +2,13 @@
 
 ## Scope
 
-The public front door for a deployment: `api.nport.link` (production), `api.nport.online` (staging). It applies the cross-cutting concerns once and dispatches to the internal services over Cloudflare service bindings (ADR-0049).
+The public front door for a deployment: `gw.nport.link` (production), `gw.nport.online` (staging). It applies the cross-cutting concerns once and dispatches to the internal services over Cloudflare service bindings (ADR-0049).
 
 **This is the only Worker in a deployment with a route.** `apps/node` (the node) and `apps/registry` declare none and set `workers_dev: false`, so they are reachable through their bindings and nowhere else. `pnpm deploy:check` fails the deploy if either grows one.
 
 **Not responsible for:** provisioning anything, storing anything, or holding a Cloudflare credential. It has no Durable Object and no cron. If a change here needs either, it belongs in a service.
 
-**Status: deployed to staging** since 2026-08-06, fronting real tunnels on `api.nport.online`.
+**Status: deployed to staging** since 2026-08-06, fronting real tunnels on `gw.nport.online`.
 
 ## Layout
 

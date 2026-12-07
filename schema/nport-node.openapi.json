@@ -11,7 +11,7 @@
   },
   "servers": [
     {
-      "url": "https://api.nport.link",
+      "url": "https://gw.nport.link",
       "description": "Production"
     }
   ],

@@ -166,6 +166,6 @@ test("the server guide names a real server list, not the build token", async ({ 
     await page.goto(path)
     const text = await page.locator("main").innerText()
     expect(text, path).not.toContain("%SERVER_LIST%")
-    expect(text, path).toContain("curl https://api.nport.link/v1/nodes")
+    expect(text, path).toContain("curl https://gw.nport.link/v1/nodes")
   }
 })

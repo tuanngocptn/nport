@@ -20,7 +20,7 @@ NPort is maintained by one person in their spare time. Expect acknowledgement wi
 
 ## In scope
 
-- The control plane at `api.nport.link` — subdomain claiming, lease ownership, provisioning
+- The control plane at `gw.nport.link` — subdomain claiming, lease ownership, provisioning
 - The CLI and desktop app, including credential handling and the connector implementation
 - The website at `nport.link`
 - Anything letting one user affect another's tunnel, or claim a name they should not have

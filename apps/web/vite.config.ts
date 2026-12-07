@@ -10,7 +10,7 @@ import { defineConfig, type Plugin } from "vite"
  * `deploy.yml` builds with; a local build reads as production.
  */
 const SERVER_LIST =
-  process.env.CLOUDFLARE_ENV === "staging" ? "https://api.nport.online" : "https://api.nport.link"
+  process.env.CLOUDFLARE_ENV === "staging" ? "https://gw.nport.online" : "https://gw.nport.link"
 
 function serverList(): Plugin {
   return {

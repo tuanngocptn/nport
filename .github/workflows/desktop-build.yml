@@ -85,7 +85,7 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' apps/desktop/Cargo.toml | head -1)
           name=NPort
-          if [ -n "$BACKEND" ] && [ "$BACKEND" != https://api.nport.link ]; then name=NPort-Staging; fi
+          if [ -n "$BACKEND" ] && [ "$BACKEND" != https://gw.nport.link ]; then name=NPort-Staging; fi
           mkdir -p out
           if [ "$RUNNER_OS" = Windows ]; then
             # The app finds the exe by name at the archive's root (crates/ui/src/update/install.rs).

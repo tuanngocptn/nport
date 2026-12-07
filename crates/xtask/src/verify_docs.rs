@@ -29,7 +29,7 @@
 //!
 //! 7. **`docs/OPERATIONS.md`'s inventory lists every Worker the repository deploys.** That table is
 //!    what someone reads during an incident, and it named two Workers where there are four — attributing
-//!    `api.nport.link` to `nport-node`, which under ADR-0049 has no route at all (defect 46). The check
+//!    `gw.nport.link` to `nport-node`, which under ADR-0049 has no route at all (defect 46). The check
 //!    runs in the direction that catches it: every `name` in an `apps/*/wrangler.jsonc` must appear.
 //!
 //! Deliberately not checked: prose accuracy, and external URLs (a network call would make CI flaky
@@ -1787,7 +1787,7 @@ fn top_level_var(wrangler: &str, var: &str) -> Option<String> {
 
 /// Every Worker the repository deploys is named in `docs/OPERATIONS.md`'s inventory.
 ///
-/// **The runbook listed two Workers where there are four**, and attributed `api.nport.link` to
+/// **The runbook listed two Workers where there are four**, and attributed `gw.nport.link` to
 /// `nport-node` — which under ADR-0049 declares no `routes` and cannot be curled at all. Somebody
 /// working an incident would have gone looking for a Worker with no hostname while the front door,
 /// `nport-gateway`, was absent from the table entirely (defect 46).
@@ -1804,7 +1804,7 @@ fn top_level_var(wrangler: &str, var: &str) -> Option<String> {
 /// not exist yet, so the stricter version would fail honestly-written docs.
 ///
 /// It cannot check that the *route* beside a name is right, which was the more dangerous half of
-/// defect 46. Parsing "→ `api.nport.link`" out of a prose cell and resolving it against `routes` and
+/// defect 46. Parsing "→ `gw.nport.link`" out of a prose cell and resolving it against `routes` and
 /// `env.*.routes` is a small parser for one table, and the same argument [`check_self_hosting_vars`]
 /// makes against the general prose sweep applies: it would earn its keep only if the table's shape
 /// never changed, and a check that silently stops matching is worse than none. Naming every Worker is

@@ -17,7 +17,7 @@ No account. No config. No paywall.
 
 ## ⚠️ This branch is v3: backend, CLI, desktop app and site
 
-This branch holds the **backend** (TypeScript on Cloudflare Workers), the **CLI** (Rust), the **desktop app** (Rust, egui, being ported, see `docs/DESKTOP_PORT.md`) and the **site** at nport.link (`apps/web`, Next.js App Router source built by vinext). v3 is deployed to staging (`api.nport.online`) and is not released yet.
+This branch holds the **backend** (TypeScript on Cloudflare Workers), the **CLI** (Rust), the **desktop app** (Rust, egui, being ported, see `docs/DESKTOP_PORT.md`) and the **site** at nport.link (`apps/web`, Next.js App Router source built by vinext). v3 is deployed to staging (`gw.nport.online`) and is not released yet.
 
 **For the working version, use v2 on the `main-v2` branch**, which is what `npm i -g nport` installs today.
 
@@ -45,7 +45,7 @@ Three Workers, one public door ([ADR-0049](docs/DECISIONS.md)):
 
 | Worker | Path | What it does |
 | --- | --- | --- |
-| `nport-gateway` | `apps/gateway` | the only one with a hostname (`api.nport.link`). Rate limit, client gate, caller identity, then dispatch: `/v1/nodes*` → registry, the rest of `/v1/*` → node |
+| `nport-gateway` | `apps/gateway` | the only one with a hostname (`gw.nport.link`). Rate limit, client gate, caller identity, then dispatch: `/v1/nodes*` → registry, the rest of `/v1/*` → node |
 | `nport-node` | `apps/node` | creates and cleans up tunnels. Holds the Cloudflare credentials. No route |
 | `nport-registry` | `apps/registry` | the directory of nodes. No credentials, no route |
 

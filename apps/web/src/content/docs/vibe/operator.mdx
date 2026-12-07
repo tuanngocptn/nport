@@ -55,9 +55,9 @@ cp operator.example.toml operator.toml
 domain = "example.com"
 account_id = "…"            # lấy ở bước 1
 zone_id = "…"               # lấy ở bước 1
-# Subdomain của server, mặc định là api.
-# Lỡ xài subdomain api cho việc khác rồi thì đổi tên khác cho khỏi conflict nha.
-api = "api"
+# Subdomain của server, mặc định là gw.
+# Lỡ xài subdomain gw cho việc khác rồi thì đổi tên khác cho khỏi conflict nha.
+api = "gw"
 public = true               # false là giữ riêng
 registry = "%SERVER_LIST%"
 updater = true
@@ -87,7 +87,7 @@ pnpm operator
 Thử bằng CLI trước đã:
 
 ```bash
-nport 3000 --backend https://api.example.com
+nport 3000 --backend https://gw.example.com
 ```
 
 Rồi làm theo trường hợp khớp với `public` của bạn.
@@ -116,14 +116,14 @@ nport 3000 --registry %SERVER_LIST% --node <id>
 Server không nằm trong danh sách nào hết, nên app desktop không hiện nó trong mục **Server**. Ai được
 bạn đưa URL thì mới xài được.
 
-**App desktop:** đặt **Chỉnh chọt → Control plane** thành `https://api.example.com`. Domain của bạn sẽ
+**App desktop:** đặt **Chỉnh chọt → Control plane** thành `https://gw.example.com`. Domain của bạn sẽ
 đứng đầu menu domain trong **Mở tunnel mới**.
 
-**CLI:** mỗi lần chạy thêm `--backend https://api.example.com`, hoặc lưu một lần cho xong trong
+**CLI:** mỗi lần chạy thêm `--backend https://gw.example.com`, hoặc lưu một lần cho xong trong
 `~/.nport/config.toml`:
 
 ```toml
-backend = "https://api.example.com"
+backend = "https://gw.example.com"
 ```
 
 CLI với app desktop xài chung file này, đổi bên này là bên kia đổi theo.

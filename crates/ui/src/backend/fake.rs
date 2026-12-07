@@ -148,7 +148,7 @@ fn nodes() -> NodeListResponse {
         nodes: vec![
             node(
                 "hk1",
-                "https://api.nport.link",
+                "https://gw.nport.link",
                 "apac",
                 NodeStatus::Up,
                 Some((41, 190)),

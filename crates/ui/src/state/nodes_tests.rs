@@ -15,7 +15,7 @@ fn directory(n: usize) -> NodeListResponse {
                 region: None,
                 status: NodeStatus::Up,
                 tunnel_duration_ms: None,
-                url: "https://api.nport.link".into(),
+                url: "https://gw.nport.link".into(),
                 version: "3.0.0".into(),
             })
             .collect(),

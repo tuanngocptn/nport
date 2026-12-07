@@ -66,7 +66,7 @@ app.use("/v1/*", rateLimit)
  */
 app.get("/v1/health", (context) => context.json({ status: "ok" }))
 
-/** Matches what `api.nport.link` did before the split: people hit an API host by hand. */
+/** Matches what `gw.nport.link` did before the split: people hit an API host by hand. */
 app.get("/", (context) => context.redirect("https://nport.link", 301))
 
 /**

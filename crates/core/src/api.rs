@@ -1,4 +1,4 @@
-//! The control-plane client: everything `crates/core` says to `api.nport.link`.
+//! The control-plane client: everything `crates/core` says to `gw.nport.link`.
 //!
 //! Five endpoints, one lifecycle (`docs/API.md`): take a challenge, solve it, claim a subdomain,
 //! heartbeat every 30 seconds, release on shutdown. **The types are not written here.** They come
@@ -131,7 +131,7 @@ struct Backend {
 }
 
 impl Backend {
-    /// Parses `https://api.nport.link`, `http://localhost:8787` or `http://[::1]:8787`.
+    /// Parses `https://gw.nport.link`, `http://localhost:8787` or `http://[::1]:8787`.
     ///
     /// Plaintext is supported on purpose: `pnpm dev` serves over HTTP, and `--backend` points at
     /// it (`docs/SELF_HOSTING.md`). It is opt-in through the URL and never a fallback — a scheme
@@ -659,7 +659,7 @@ struct MinimalError {
     message: Option<String>,
 }
 
-/// TLS against the public root store. No pinning: `api.nport.link` uses an ordinary public
+/// TLS against the public root store. No pinning: `gw.nport.link` uses an ordinary public
 /// certificate, unlike the QUIC edge (`docs/PROTOCOL.md` §5).
 pub(crate) fn tls_config() -> Result<rustls::ClientConfig, ApiError> {
     let mut roots = rustls::RootCertStore::empty();
@@ -800,7 +800,7 @@ mod tests {
 
     #[test]
     fn a_backend_url_is_taken_apart_once() {
-        let https = Backend::parse("https://api.nport.link").expect("parses");
+        let https = Backend::parse("https://gw.nport.link").expect("parses");
         assert!(https.tls);
         assert_eq!(https.port, 443);
         assert_eq!(https.prefix, "");
@@ -844,10 +844,10 @@ mod tests {
             "[::1]"
         );
         assert_eq!(
-            Backend::parse("https://api.nport.link")
+            Backend::parse("https://gw.nport.link")
                 .expect("parses")
                 .host_header(),
-            "api.nport.link"
+            "gw.nport.link"
         );
     }
 
@@ -939,7 +939,7 @@ mod tests {
         // fails rather than falling back to something.
         assert!(matches!(Backend::parse("ftp://x"), Err(ApiError::Backend)));
         assert!(matches!(
-            Backend::parse("api.nport.link"),
+            Backend::parse("gw.nport.link"),
             Err(ApiError::Backend)
         ));
     }

@@ -9,7 +9,7 @@ Runbook for the production service. v2 ran for years with no runbook; this is th
 | Resource | Identifier | Managed by |
 | --- | --- | --- |
 | Cloudflare zone | `nport.link` | dashboard |
-| Worker (front door) | `nport-gateway` → `api.nport.link` | `apps/gateway/wrangler.jsonc` |
+| Worker (front door) | `nport-gateway` → `gw.nport.link` | `apps/gateway/wrangler.jsonc` |
 | Worker (node) | `nport-node` — **no route**, reached only by the gateway's binding | `apps/node/wrangler.jsonc` |
 | Worker (registry) | `nport-registry` — **no route**, reached only by the gateway's binding | `apps/registry/wrangler.jsonc` |
 | Worker (updater) | `nport-updater` — **not deployed here**: operators' accounts only, and `nport-updater-canary` in staging (ADR-0100) | `apps/updater/wrangler.jsonc` |
@@ -32,12 +32,12 @@ A **separate Cloudflare account** on a separate domain (ADR-0038), so nothing in
 | --- | --- | --- |
 | Cloudflare account | staging-only, distinct from production | — |
 | Cloudflare zone | `nport.online` | added by hand; settings by `infra/terraform` |
-| Worker (front door) | `nport-gateway` → `api.nport.online` | `apps/gateway/wrangler.jsonc` § `env.staging` |
+| Worker (front door) | `nport-gateway` → `gw.nport.online` | `apps/gateway/wrangler.jsonc` § `env.staging` |
 | Worker (node) | `nport-node` — no route | `apps/node/wrangler.jsonc` § `env.staging` |
 | Worker (registry) | `nport-registry` — no route | `apps/registry/wrangler.jsonc` § `env.staging` |
 | Workers (node canary) | `nport-node-canary`, `nport-gateway-canary`, `nport-updater-canary` — no routes; only the updater holds a real token (ADR-0098, ADR-0100) | `node-canary.yml` `mode=setup` |
 | Worker (site) | `nport-web` → `nport.online`, `www.nport.online`; every response says `X-Robots-Tag: noindex` | `apps/web/wrangler.jsonc` § `env.staging`, `apps/web/next.config.ts` |
-| Edge rate limit | ruleset on `api.nport.online` | `infra/terraform` (same config as production) |
+| Edge rate limit | ruleset on `gw.nport.online` | `infra/terraform` (same config as production) |
 | Terraform state | HCP Terraform workspace `nport-staging` | app.terraform.io, local execution mode (ADR-0042) |
 | Deploy | `deploy.yml`, called by `release.yml` | gate → terraform → workers → verify → smoke (ADR-0080) |
 | CI | `ci.yml`, this repository | `docs/CI.md` |

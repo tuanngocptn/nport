@@ -2,7 +2,7 @@
 /**
  * The end-to-end smoke test against a **deployed** control plane: `pnpm smoke:live`.
  *
- *   node scripts/smoke-live.mjs --backend https://api.nport.online
+ *   node scripts/smoke-live.mjs --backend https://gw.nport.online
  *
  * ## How this differs from `pnpm smoke`
  *
@@ -44,7 +44,7 @@ import { Resolver } from "node:dns/promises"
 import { createServer } from "node:http"
 import { platform } from "node:os"
 
-const BACKEND = argOf("backend") ?? "https://api.nport.online"
+const BACKEND = argOf("backend") ?? "https://gw.nport.online"
 const BINARY = argOf("binary") ?? null
 /**
  * Also prove the server reclaims an abandoned lease. Costs one create and about three minutes, so it

@@ -54,9 +54,9 @@ Fill in `operator.toml`, the only file you edit:
 domain = "example.com"
 account_id = "…"            # from step 1
 zone_id = "…"               # from step 1
-# The server's subdomain, api by default.
-# If your domain already uses api for something else, pick another name to avoid a conflict.
-api = "api"
+# The server's subdomain, gw by default.
+# If your domain already uses gw for something else, pick another name to avoid a conflict.
+api = "gw"
 public = true               # false keeps it private
 registry = "%SERVER_LIST%"
 updater = true
@@ -86,7 +86,7 @@ pnpm operator
 Try it from the CLI first:
 
 ```bash
-nport 3000 --backend https://api.example.com
+nport 3000 --backend https://gw.example.com
 ```
 
 Then follow the case that matches your `public` setting.
@@ -115,14 +115,14 @@ nport 3000 --registry %SERVER_LIST% --node <id>
 Your server isn't on any list, so it doesn't show up under **Servers** in the desktop app. Only
 people you give its URL to can use it.
 
-**Desktop app:** set **Settings → Control plane** to `https://api.example.com`. Your domain then
+**Desktop app:** set **Settings → Control plane** to `https://gw.example.com`. Your domain then
 comes first in the domain menu under **New tunnel**.
 
-**CLI:** add `--backend https://api.example.com` every time, or save it once in
+**CLI:** add `--backend https://gw.example.com` every time, or save it once in
 `~/.nport/config.toml`:
 
 ```toml
-backend = "https://api.example.com"
+backend = "https://gw.example.com"
 ```
 
 The CLI and the desktop app share this file, so changing it in one changes the other too.

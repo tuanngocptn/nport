@@ -31,7 +31,7 @@ import type { Env } from "../src/types"
  */
 const env = testEnv as unknown as Env
 
-const ORIGIN = "https://api.nport.link"
+const ORIGIN = "https://gw.nport.link"
 
 /** Thresholds every test overrides, so none depends on the deployed numbers. */
 const DOWN_AFTER_SECONDS = 900

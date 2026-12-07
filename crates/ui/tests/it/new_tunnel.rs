@@ -110,7 +110,7 @@ fn start_sends_the_trimmed_raw_name_and_lands_on_tunnels_with_the_card() {
     assert!(fake.state().sent.contains(&Request::StartTunnel {
         local_port: 3000,
         local_host: None,
-        backend: Some("https://api.nport.link".into()),
+        backend: Some("https://gw.nport.link".into()),
         subdomain: Some("myapp".into()),
     }));
     assert_eq!(h.state().screen, Screen::Tunnels);
@@ -130,7 +130,7 @@ fn a_blank_name_asks_the_server_to_generate_one() {
     assert!(fake.state().sent.contains(&Request::StartTunnel {
         local_port: 3000,
         local_host: None,
-        backend: Some("https://api.nport.link".into()),
+        backend: Some("https://gw.nport.link".into()),
         subdomain: None,
     }));
 }
@@ -151,7 +151,7 @@ fn another_host_is_typed_or_picked_and_reaches_the_command_the_request_and_the_c
     assert!(fake.state().sent.contains(&Request::StartTunnel {
         local_port: 80,
         local_host: Some("10.0.0.7".into()),
-        backend: Some("https://api.nport.link".into()),
+        backend: Some("https://gw.nport.link".into()),
         subdomain: Some(name),
     }));
     h.get_by_label("10.0.0.7:80");

@@ -2,7 +2,7 @@
 /**
  * Asserts that a deployed control plane matches the configuration that was committed.
  *
- *   node scripts/verify-deployment.mjs --host api.nport.online --env staging
+ *   node scripts/verify-deployment.mjs --host gw.nport.online --env staging
  *
  * ## Why this rather than a health check
  *

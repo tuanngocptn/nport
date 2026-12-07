@@ -34,7 +34,7 @@ const env = testEnv as unknown as Env
  * it (`packages/worker-kit/src/ip-hash.test.ts` covers the derivation).
  */
 const GATEWAY = { "x-nport-source-hash": "test-source-hash" }
-const ORIGIN = "https://api.nport.link"
+const ORIGIN = "https://gw.nport.link"
 const PROOF = "_nport-node.nport.link"
 
 /** A registration that should succeed, before the challenge is filled in. */
@@ -246,7 +246,7 @@ describe("POST /v1/nodes", () => {
   it("refuses plaintext http", async () => {
     const response = await register(createApp(upstream().fetch), {
       ...REGISTRATION,
-      url: "http://api.nport.link",
+      url: "http://gw.nport.link",
     })
     expect(response.status).toBe(403)
   })

@@ -40,7 +40,7 @@ export function validate(raw) {
       .toLowerCase(),
     account_id: String(raw.account_id ?? "").trim(),
     zone_id: String(raw.zone_id ?? "").trim(),
-    api: String(raw.api ?? "api")
+    api: String(raw.api ?? "gw")
       .trim()
       .toLowerCase(),
     // Listing is an opt-in someone wrote down (docs/SELF_HOSTING.md): omitted means private.
@@ -55,13 +55,11 @@ export function validate(raw) {
     problems.push("account_id: 32 hex characters, from the zone's Overview page")
   if (!HEX32.test(config.zone_id))
     problems.push("zone_id: 32 hex characters, from the zone's Overview page")
-  if (!LABEL.test(config.api)) problems.push('api: one hostname label, like "api"')
+  if (!LABEL.test(config.api)) problems.push('api: one hostname label, like "gw"')
   if (typeof config.public !== "boolean") problems.push("public: true or false")
   if (typeof config.updater !== "boolean") problems.push("updater: true or false")
   if (config.public && !/^https:\/\/[^/]+$/.test(config.registry)) {
-    problems.push(
-      'registry: the directory\'s https URL with no path, like "https://api.nport.link"',
-    )
+    problems.push('registry: the directory\'s https URL with no path, like "https://gw.nport.link"')
   }
   if (problems.length > 0)
     throw new Error(`operator.toml needs fixing:\n  - ${problems.join("\n  - ")}`)

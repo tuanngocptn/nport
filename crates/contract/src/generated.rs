@@ -566,7 +566,7 @@ pub struct Node {
     #[serde(rename = "tunnelDurationMs")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tunnel_duration_ms: Option<u64>,
-    /// The node's control-plane base URL, e.g. `https://api.nport.link`.
+    /// The node's control-plane base URL, e.g. `https://gw.nport.link`.
     pub url: String,
     /// The node's build version, as it declared at registration.
     pub version: String,
