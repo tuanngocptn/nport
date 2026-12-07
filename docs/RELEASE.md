@@ -245,6 +245,8 @@ run `npm install -g nport@latest`; without PKG-2 that reinstalls v2, which no lo
    as `Backend Error: …`, including ones that never updated (`docs/API.md` § Legacy v2 compatibility).
    **So the JSON date and the production cut-over must be the same day** — move the JSON if the
    deploy moves.
+   **That day, delete v2's runtime token too** (`[PRO] Nport Link`, a user token), once v3 serves
+   `api.nport.link`: `docs/DEPLOYMENT.md` § Adding production, step 2.
 4. **When 3.0.0 is on npm as `latest`:** `npm deprecate nport@"<3" "v2 is retired. Update: npm install -g nport@latest"`,
    so anyone installing an old version is warned too.
 5. **Then remove the node's unreachable shim** (Z-3).
