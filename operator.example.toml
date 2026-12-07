@@ -20,8 +20,8 @@ api = "api"
 # false keeps it private: only people you give --backend https://api.<domain> to can use it.
 public = true
 
-# The server list to join. Use the one the guide shows: it is always the current one.
-registry = "https://api.nport.online"
+# The server list to join. NPort's public list; the guide shows which one is current.
+registry = "https://api.nport.link"
 
 # Installs every signed NPort release over your server by itself. Needs its own token.
 # This lets NPort's release key run code in this account. Set false to update by hand instead.

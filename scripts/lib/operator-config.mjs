@@ -60,7 +60,7 @@ export function validate(raw) {
   if (typeof config.updater !== "boolean") problems.push("updater: true or false")
   if (config.public && !/^https:\/\/[^/]+$/.test(config.registry)) {
     problems.push(
-      'registry: the directory\'s https URL with no path, like "https://api.nport.online"',
+      'registry: the directory\'s https URL with no path, like "https://api.nport.link"',
     )
   }
   if (problems.length > 0)
