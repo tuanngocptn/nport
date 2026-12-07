@@ -140,7 +140,7 @@ Each blocks real work. None can be unblocked by writing code.
       reporting rather than retrying** — it would mean the edge accepts our registrations but judges
       the connector unhealthy by some measure our own instrumentation does not see, which is precisely
       the gap this criterion exists to catch and is a protocol finding, not an ops failure.
-- [ ] **OPS-7 — Publishing credentials**: npm org, a Scoop bucket, and what ADR-0086 still needs:
+- [ ] **OPS-7 — Publishing credentials**: the `@nport` npm scope and `NPM_TOKEN`, a Scoop bucket, and what ADR-0086 still needs:
       the R2 token. The tap, its deploy key, the winget-pkgs fork, its token (`FULL_PAT`) and the apt
       signing key exist since 2026-12-04. `docs/RELEASE.md` § CLI channels has each one.
       Blocks the PKG track.
@@ -204,7 +204,10 @@ ADR-0077; its open tasks went with it. REL-0, the zone-derived cap (ADR-0052), s
       releases them. The packaging and apt scripts were tested in a Debian container, the formula
       parsed; the workflow itself runs for the first time on the first `cli-v` tag. The two musl
       targets are still open.
-- [ ] **PKG-2 — The nine npm packages** (optional platform packages, ADR-0012). Blocked by OPS-7.
+- [ ] **PKG-2 — The npm packages** (ADR-0012, ADR-0102). **Written and tried on staging**
+      (2026-12-07): `scripts/release/npm-packages.mjs`, the shim, the `npm` job in `release-cli.yml`.
+      Waits on the scope and `NPM_TOKEN` (OPS-7), then the pre-release in `docs/RELEASE.md` § npm:
+      the first release, which must finish before 2026-12-18.
 - [ ] **PKG-3 — `cargo publish`.** **Stopped by the relicence rather than by a missing credential**
       (ADR-0068). crates.io requires an OSI-approved licence for a public crate, and NPort is now `LicenseRef-NPort-Proprietary`. This
       is a real loss of a channel rather than a missing credential, and the two ways around it —

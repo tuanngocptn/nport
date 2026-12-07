@@ -413,12 +413,17 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    take from it: the canary is set up (`docs/RELEASE.md` § Operators' nodes) and the tag you promote
    has passed `node-canary.yml` `mode=verify`, so our own production node never runs code that
    operators' nodes have not already installed by themselves.
-8. **Prove it:** run the caller on that tag, then check `https://api.nport.link`, a real tunnel, and
-   `/v1/nodes` listing the production node.
-9. **The first CLI release, then sign it.** Push `cli-v3.x.y`, and once `release-cli.yml` is done run
-   `pnpm cli:release` on the release Mac (`docs/RELEASE.md` § CLI release). That creates
-   `cli-stable`; until it exists, released copies never mention an update and `nport --update`
-   answers `UPDATE_FAILED` with HTTP 404 (ADR-0101).
+8. **The first CLI release, on the sunset day, just before the cut-over.** The `rc` comes days
+   earlier (`docs/RELEASE.md` § npm: the first release, steps 1–3). On the day, push `cli-v3.0.0`
+   and wait for `release-cli.yml` to finish, npm included (`npm view nport dist-tags` says
+   `latest: 3.0.0`), then go straight to step 9. Once `api.nport.link` is v3, every v2 client prints
+   `npm install -g nport@latest`, so `latest` must already be v3; a v3 CLI cannot reach the v2
+   backend either, so the gap between the two is kept to one workflow run.
+9. **Prove it:** run the caller on that tag, then check `https://api.nport.link`, a real tunnel, and
+   `/v1/nodes` listing the production node. Then `pnpm cli:release` on the release Mac
+   (`docs/RELEASE.md` § CLI release), which creates `cli-stable`; until it exists, released copies
+   never mention an update and `nport --update` answers `UPDATE_FAILED` with HTTP 404 (ADR-0101).
+   Last, `npm deprecate` v2 (§ npm: the first release, step 6).
 10. **Prove self-update on the second CLI release**, which is the first one there is something to
     update *to*. Untested so far beyond unit tests:
     - a downloaded binary of the previous version runs `nport --update` and comes back as the new

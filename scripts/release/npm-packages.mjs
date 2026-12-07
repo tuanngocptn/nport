@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+/**
+ * Writes the npm packages for one CLI release (ADR-0012): one `@nport/cli-<os>-<cpu>` per built
+ * binary, and `nport`, whose `bin` is the shim in `npm/nport.cjs` and whose optional dependencies
+ * are those packages.
+ *
+ *   node scripts/release/npm-packages.mjs <version> <out-dir> <rust-target>=<binary>... [--partial]
+ *
+ * Prints the package directories in publish order — platforms first, `nport` last, so nobody ever
+ * installs an `nport` whose binary is not on the registry yet. Refuses anything short of all six
+ * targets unless `--partial`, which is for testing one machine's build (docs/RELEASE.md).
+ */
+import { chmodSync, copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { dirname, join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const ROOT = join(HERE, "../..")
+
+/** The six targets `release-cli.yml` builds, as npm's `os`, `cpu` and `libc` name them. */
+const PLATFORMS = {
+  "aarch64-apple-darwin": { os: "darwin", cpu: "arm64" },
+  "x86_64-apple-darwin": { os: "darwin", cpu: "x64" },
+  "x86_64-unknown-linux-gnu": { os: "linux", cpu: "x64", libc: "glibc" },
+  "aarch64-unknown-linux-gnu": { os: "linux", cpu: "arm64", libc: "glibc" },
+  "x86_64-pc-windows-msvc": { os: "win32", cpu: "x64" },
+  "aarch64-pc-windows-msvc": { os: "win32", cpu: "arm64" },
+}
+
+const COMMON = {
+  homepage: "https://nport.link",
+  repository: { type: "git", url: "git+https://github.com/tuanngocptn/nport.git" },
+  bugs: "https://github.com/tuanngocptn/nport/issues",
+  // Not open source (ADR-0068); `pnpm licence:check` asks for exactly this wording.
+  license: "SEE LICENSE IN LICENSE",
+}
+
+const args = process.argv.slice(2)
+const partial = args.includes("--partial")
+const [version, out, ...pairs] = args.filter((arg) => arg !== "--partial")
+if (!version || !out || pairs.length === 0) {
+  console.error("usage: npm-packages.mjs <version> <out-dir> <rust-target>=<binary>... [--partial]")
+  process.exit(2)
+}
+
+const binaries = new Map(
+  pairs.map((pair) => {
+    const [target, binary] = pair.split("=")
+    if (!(target in PLATFORMS) || !binary) {
+      console.error(`npm-packages: ${pair} is not <one of the six targets>=<binary>`)
+      process.exit(2)
+    }
+    return [target, resolve(binary)]
+  }),
+)
+const missing = Object.keys(PLATFORMS).filter((target) => !binaries.has(target))
+if (missing.length > 0 && !partial) {
+  console.error(`npm-packages: no binary for ${missing.join(", ")}`)
+  process.exit(2)
+}
+
+const write = (dir, manifest) => {
+  rmSync(dir, { recursive: true, force: true })
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`)
+  copyFileSync(join(ROOT, "LICENSE"), join(dir, "LICENSE"))
+}
+
+const dirs = []
+const optional = {}
+for (const [target, binary] of binaries) {
+  const { os, cpu, libc } = PLATFORMS[target]
+  const name = `@nport/cli-${os}-${cpu}`
+  const dir = join(resolve(out), `cli-${os}-${cpu}`)
+  write(dir, {
+    name,
+    version,
+    description: `The nport binary for ${os}-${cpu}. Install \`nport\`, which picks this for you.`,
+    ...COMMON,
+    os: [os],
+    cpu: [cpu],
+    ...(libc && { libc: [libc] }),
+  })
+  const exe = join(dir, os === "win32" ? "nport.exe" : "nport")
+  copyFileSync(binary, exe)
+  chmodSync(exe, 0o755)
+  optional[name] = version
+  dirs.push(dir)
+}
+
+const shim = join(resolve(out), "nport")
+write(shim, {
+  name: "nport",
+  version,
+  description: "Expose localhost to a public *.nport.link URL. Free, no account needed.",
+  keywords: ["ngrok", "ngrok-alternative", "tunnel", "cloudflare", "localhost", "webhook"],
+  ...COMMON,
+  bin: { nport: "bin/nport.cjs" },
+  engines: { node: ">=18" },
+  optionalDependencies: optional,
+})
+mkdirSync(join(shim, "bin"))
+copyFileSync(join(HERE, "npm/nport.cjs"), join(shim, "bin/nport.cjs"))
+chmodSync(join(shim, "bin/nport.cjs"), 0o755)
+copyFileSync(join(HERE, "npm/README.md"), join(shim, "README.md"))
+dirs.push(shim)
+
+console.log(dirs.join("\n"))

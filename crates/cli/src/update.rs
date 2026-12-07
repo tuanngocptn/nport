@@ -1,6 +1,6 @@
 //! The CLI updates from the same kind of signed manifest as the desktop app (ADR-0101).
 //!
-//! **Who may replace the binary is the whole question.** A copy Homebrew, apt or winget installed
+//! **Who may replace the binary is the whole question.** A copy Homebrew, apt, winget or npm installed
 //! belongs to that package manager: overwriting it would leave the manager believing in a version
 //! that is not there. So such a copy is only ever *told* its manager's command. Only a copy installed
 //! by download replaces itself, with `nport --update`.
@@ -33,6 +33,8 @@ pub enum Install {
     Homebrew,
     Apt,
     Winget,
+    /// Inside `node_modules/@nport/cli-*`, under the `nport` shim (ADR-0102).
+    Npm,
     /// A binary from the releases page: the only kind that replaces itself.
     Download,
 }
@@ -48,6 +50,8 @@ impl Install {
             Self::Apt
         } else if path.to_ascii_lowercase().contains("/winget/") {
             Self::Winget
+        } else if path.contains("/node_modules/@nport/cli-") {
+            Self::Npm
         } else {
             Self::Download
         }
@@ -60,6 +64,7 @@ impl Install {
             Self::Homebrew => "brew upgrade nport",
             Self::Apt => "sudo apt update && sudo apt install --only-upgrade nport",
             Self::Winget => "winget upgrade Tuanngocptn.NPort",
+            Self::Npm => "npm install -g nport@latest",
             Self::Download => "nport --update",
         }
     }
@@ -296,6 +301,18 @@ mod tests {
                 r"\\?\C:\Program Files\WinGet\Packages\Tuanngocptn.NPort\nport.exe",
                 Install::Winget,
             ),
+            (
+                "/usr/local/lib/node_modules/nport/node_modules/@nport/cli-darwin-arm64/nport",
+                Install::Npm,
+            ),
+            (
+                "/home/me/.local/share/pnpm/global/5/node_modules/.pnpm/@nport+cli-linux-x64@3.0.0/node_modules/@nport/cli-linux-x64/nport",
+                Install::Npm,
+            ),
+            (
+                r"C:\Users\me\AppData\Roaming\npm\node_modules\nport\node_modules\@nport\cli-win32-x64\nport.exe",
+                Install::Npm,
+            ),
             ("/usr/local/bin/nport", Install::Download),
             ("/home/me/.local/bin/nport", Install::Download),
             (r"C:\tools\nport.exe", Install::Download),
@@ -307,7 +324,12 @@ mod tests {
     #[test]
     fn only_a_downloaded_copy_is_told_to_update_itself() {
         assert_eq!(Install::Download.command(), "nport --update");
-        for managed in [Install::Homebrew, Install::Apt, Install::Winget] {
+        for managed in [
+            Install::Homebrew,
+            Install::Apt,
+            Install::Winget,
+            Install::Npm,
+        ] {
             assert!(!managed.command().contains("nport --update"), "{managed:?}");
         }
     }
