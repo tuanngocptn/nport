@@ -1,3 +1,7 @@
+<p align="right">
+  <b>English</b> · <a href="README.vi.md">Tiếng Việt</a>
+</p>
+
 <p align="center">
   <a href="https://nport.link">
     <picture>
