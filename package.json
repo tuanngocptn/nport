@@ -33,6 +33,7 @@
     "cli:release": "node scripts/cli-release.mjs",
     "node:release": "node scripts/node-release.mjs",
     "smoke:live": "node scripts/smoke-live.mjs",
+    "smoke:mcp": "node scripts/smoke-mcp.mjs",
     "prepare": "lefthook install",
     "deploy:check": "node scripts/deploy-check.mjs",
     "licence:check": "node scripts/licence-claims.mjs",

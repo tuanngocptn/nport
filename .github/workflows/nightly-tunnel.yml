@@ -127,3 +127,19 @@ jobs:
           node scripts/smoke-live.mjs \
             --backend "$BACKEND" \
             --binary "$binary" --expiry
+
+      # The same binary as an MCP server, driven over stdio the way an AI client drives it
+      # (ADR-0105): open, serve, list, close, and every way of stopping releases the lease. Here
+      # mostly for Windows, which no developer runs it on. Three or four creates per OS.
+      - name: nport --mcp opens, serves and releases
+        shell: bash
+        env:
+          RUNNER_OS_NAME: ${{ matrix.os }}
+          BACKEND: ${{ inputs.backend || 'https://api.nport.online' }}
+        run: |
+          if [ "$RUNNER_OS_NAME" = "windows-latest" ]; then
+            binary=target/release/nport.exe
+          else
+            binary=target/release/nport
+          fi
+          node scripts/smoke-mcp.mjs --backend "$BACKEND" --binary "$binary"
