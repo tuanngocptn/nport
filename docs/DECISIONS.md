@@ -3472,9 +3472,13 @@ sees. Nothing a server does makes a line *always* reach the user.
   subcommand for `--update`'s reason (ADR-0101). `--backend`, `--registry`, `--node` and `--lang`
   apply to every tunnel it opens; the flags that shape a single tunnel conflict with it.
 - **Three tools**: `open_tunnel(port, subdomain?, host?)`, `list_tunnels`, `close_tunnel(url)`.
-  Tunnels live as long as the process; closing stdin shuts them all down and releases their leases.
-  A client that kills the process instead leaves leases to expire, which `docs/API.md` already
+  Tunnels live as long as the process; closing stdin, SIGTERM, SIGHUP or Ctrl+C shuts them all down
+  and releases their leases. Only a SIGKILL leaves leases to expire, which `docs/API.md` already
   guarantees is safe. Expiry is shown, never enforced (invariant 3).
+- **Requests are answered concurrently**, so a `ping` never waits behind an `open_tunnel` holding its
+  URL for the connections (~15 s, defect 205). A cancelled request gets no reply; a cancelled
+  `open_tunnel` shuts its tunnel down rather than keep one the client was never told about. A signal
+  aborts requests in flight instead of waiting for them.
 - **Hand-written JSON-RPC, no SDK.** `initialize`, `ping`, `tools/list`, `tools/call`, on the
   `serde_json` the crate already has. The only workspace change is tokio's `io-std` feature.
 - **The credit goes where the model is most likely to copy it**: a star-and-coffee line directly
@@ -3498,8 +3502,9 @@ sees. Nothing a server does makes a line *always* reach the user.
 
 - Whether the user sees the credit depends on the assistant. Most copy a line that sits next to the
   URL; some will not, and that is accepted rather than fought.
-- One request at a time: a `ping` waits behind an `open_tunnel`, up to the ~15 s `Tunnel::start`
-  holds the URL for its connections (defect 205). Marked as a shortcut in `crates/cli/src/mcp.rs`.
+- `main` ends with `Runtime::shutdown_background`, not a drop: tokio's stdin reader is a blocking
+  thread parked in a read only the client can end, and a drop waits for it, so a SIGTERM used to
+  release every lease and then hang.
 
 **Rejected.** *An instruction in the result telling the model it must show the line*: models treat
 that as prompt injection and may warn the user about the server, which costs more than it gains, and
