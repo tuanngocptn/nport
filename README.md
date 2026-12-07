@@ -30,6 +30,10 @@
 </p>
 
 <p align="center">
+  <b>English</b> · <a href="README.vi.md">Tiếng Việt</a>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/app-dark.png">
     <img src=".github/assets/app-light.png" alt="The NPort desktop app showing two live tunnels" width="860">
