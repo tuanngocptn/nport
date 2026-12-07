@@ -6,7 +6,7 @@
 
 use nport_contract::subdomain::{RejectionReason, check_subdomain};
 
-use crate::i18n::Key;
+use crate::i18n::{Key, Lang, t, text};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PortCheck {
@@ -148,6 +148,41 @@ pub fn equivalent_command(
         }
     }
     parts.join(" ")
+}
+
+/// A server's limits for its row in the domain dropdown, like `4h per tunnel · 3 at once · 20 per
+/// hour`. A part the server did not report is left out; `None` when it reported none. A duration of
+/// 0 is no time limit (ADR-0110).
+pub fn limits_summary(
+    lang: Lang,
+    duration_ms: Option<u64>,
+    at_once: Option<u64>,
+    per_hour: Option<u64>,
+) -> Option<String> {
+    let duration = duration_ms.map(|ms| match ms {
+        0 => t(lang, Key::NoTimeLimit),
+        ms => text(lang, Key::LimitDuration, &[("time", hours_minutes(ms))]),
+    });
+    let count = |key, n: Option<u64>| n.map(|n| text(lang, key, &[("count", n.to_string())]));
+    let parts: Vec<String> = [
+        duration,
+        count(Key::LimitAtOnce, at_once),
+        count(Key::LimitPerHour, per_hour),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    (!parts.is_empty()).then(|| parts.join(" · "))
+}
+
+/// `4h`, `30m`, `1h 30m`: short enough for a dropdown row, and read the same in every language.
+fn hours_minutes(ms: u64) -> String {
+    let minutes = (ms / 60_000).max(1);
+    match (minutes / 60, minutes % 60) {
+        (0, m) => format!("{m}m"),
+        (h, 0) => format!("{h}h"),
+        (h, m) => format!("{h}h {m}m"),
+    }
 }
 
 #[cfg(test)]

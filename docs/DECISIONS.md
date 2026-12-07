@@ -3677,8 +3677,8 @@ their own server for a team or for themselves wants tunnels that last as long as
 so the alarm's `min(expires_at, last_heartbeat_at + grace)` is the heartbeat term alone: a lease still
 ends when its client goes quiet, and the server is still the one that ends it (invariant 3). On the wire
 `expiresAt` and `tunnelDurationMs` are `0`, `SUBDOMAIN_IN_USE` omits `details.expiresAt`, and the
-CLI, MCP server and desktop app show "no time limit". The registration omits `tunnelDurationMs`, which
-the server list already reads as unknown. `operator.toml` gains `tunnel_hours` (0 allowed),
+CLI, MCP server and desktop app show "no time limit". The registration sends `tunnelDurationMs: 0` too,
+so the server list tells no time limit apart from unknown (absent). `operator.toml` gains `tunnel_hours` (0 allowed),
 `tunnels_per_ip` and `creates_per_hour`, written into the node's vars only when set.
 
 **Consequences.** The three lease `expiresAt` fields and `tunnelDurationMs` on `/v1/meta` widen from

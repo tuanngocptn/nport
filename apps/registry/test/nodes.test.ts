@@ -166,6 +166,14 @@ describe("GET /v1/nodes", () => {
     expect(body.nodes[0]).not.toHaveProperty("region")
   })
 
+  it("lists a node with no time limit as 0, not as unknown (ADR-0110)", async () => {
+    const app = createApp(upstream().fetch)
+    expect((await register(app, { ...REGISTRATION, tunnelDurationMs: 0 })).status).toBe(201)
+    const response = await app.request("/v1/nodes", { headers: GATEWAY }, env)
+    const body = (await response.json()) as { nodes: Array<Record<string, unknown>> }
+    expect(body.nodes[0]).toMatchObject({ tunnelDurationMs: 0 })
+  })
+
   it("refuses a request that did not come through the gateway", async () => {
     // **Replaces `needs a client version like every other route`**, which tested a gate that is the
     // gateway's now (`apps/gateway/test/dispatch.test.ts`). What is worth asserting here is the other
