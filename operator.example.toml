@@ -27,11 +27,16 @@ registry = "https://gw.nport.link"
 # This lets NPort's release key run code in this account. Set false to update by hand instead.
 updater = true
 
-# Optional. What the server list shows for your server, and where abuse reports go (email or URL).
-# name = "My server"
-# region = "apac"
+# Optional. Where abuse reports about tunnels on your domain go (email or URL). The server list
+# shows your domain as the server's name.
 # abuse_contact = "abuse@example.com"
 
 # Optional. Names nobody may claim on your zone, comma-separated, on top of NPort's own list
 # (www, mail, admin, login, … are already refused). Names that already have a DNS record are refused too.
 # reserved = "shop, status2"
+
+# Optional limits. Leave one out to keep the public server's default, shown here.
+# tunnel_hours = 4          # how long one tunnel lasts; 0 for no time limit. A tunnel still closes
+#                           # about two minutes after its client goes quiet.
+# tunnels_per_ip = 3        # tunnels one IP address can have open at once
+# creates_per_hour = 20     # tunnels one IP address can create in an hour

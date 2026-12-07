@@ -100,25 +100,54 @@ test("what the operator says about the node reaches the node's vars", () => {
   const { node } = wranglerConfigs(
     validate({
       ...GOOD,
-      name: " Ngoc's VPS ",
-      region: "apac",
       abuse_contact: "abuse@example.com",
       reserved: "Shop, mail2",
     }),
   )
-  assert.equal(node.vars.NODE_NAME, "Ngoc's VPS")
-  assert.equal(node.vars.NODE_REGION, "apac")
   assert.equal(node.vars.ABUSE_CONTACT, "abuse@example.com")
   assert.equal(node.vars.RESERVED_SUBDOMAINS, "shop,mail2")
   const bare = wranglerConfigs(validate(GOOD)).node.vars
   // Empty is unset to the node (src/register.ts), and overwrites whatever our committed file says.
-  assert.equal(bare.NODE_NAME, "")
+  assert.equal(bare.ABUSE_CONTACT, "")
   assert.equal(bare.RESERVED_SUBDOMAINS, "")
 })
 
-test("refuses a reserved name that is not a label, and a name too long to register", () => {
+test("refuses a reserved name that is not a label, and a contact too long to register", () => {
   assert.throws(
-    () => validate({ ...GOOD, reserved: "shop, bad name", name: "x".repeat(41) }),
-    (error) => error.message.includes("bad name") && error.message.includes("name: at most 40"),
+    () => validate({ ...GOOD, reserved: "shop, bad name", abuse_contact: "x".repeat(255) }),
+    (error) =>
+      error.message.includes("bad name") && error.message.includes("abuse_contact: at most 254"),
+  )
+})
+
+test("the domain describes the server, so a name or region is never sent (ADR-0111)", () => {
+  const { vars } = wranglerConfigs(validate({ ...GOOD, name: "My server", region: "apac" })).node
+  assert.equal("NODE_NAME" in vars, false)
+  assert.equal("NODE_REGION" in vars, false)
+})
+
+test("limits reach the node's vars, and 0 hours means no time limit", () => {
+  const parsed = parseToml("tunnel_hours = 0\ntunnels_per_ip = 10\ncreates_per_hour = 100\n")
+  const { vars } = wranglerConfigs(validate({ ...GOOD, ...parsed })).node
+  assert.equal(vars.LEASE_TTL_SECONDS, 0)
+  assert.equal(vars.MAX_CONCURRENT_PER_SOURCE, 10)
+  assert.equal(vars.MAX_CREATES_PER_HOUR_PER_SOURCE, 100)
+  assert.equal(
+    wranglerConfigs(validate({ ...GOOD, tunnel_hours: 24 })).node.vars.LEASE_TTL_SECONDS,
+    86400,
+  )
+  // Unset keeps the committed defaults rather than writing something of ours.
+  const bare = wranglerConfigs(validate(GOOD)).node.vars
+  assert.equal(bare.LEASE_TTL_SECONDS, 14400)
+  assert.equal(bare.MAX_CONCURRENT_PER_SOURCE, 3)
+})
+
+test("refuses a limit that is not a whole number in range", () => {
+  assert.throws(
+    () => validate({ ...GOOD, tunnel_hours: -1, tunnels_per_ip: 0, creates_per_hour: "20" }),
+    (error) =>
+      ["tunnel_hours", "tunnels_per_ip", "creates_per_hour"].every((f) =>
+        error.message.includes(f),
+      ),
   )
 })

@@ -679,10 +679,9 @@ Vertical gap 16, padding 24. Exposes `directory-state` = loading|unreachable|emp
      shadow) with `nodesLoading` / `nodesUnreachable` / `nodesNone`.
    - listed → node rows: card radius 14 + shadow card, padding 16×18, wrap, gap 16, hover lift −1px (200ms):
      - status dot 9×9: up green, degraded orange, down red (no halo);
-     - name column (flex, basis 210, gap 5): `id` 13.5/510 `text` + if preferred a badge `preferred`
+     - name column (flex, basis 210, gap 5): `domain` 13.5/510 `text` (ADR-0111) + if preferred a badge `preferred`
        (radius 5, green @18% fill, padding 3×6, 9/590 uppercase .07em green); URL mono 11 muted ellipsis;
-     - column (basis 92, gap 5) `region`: label 10 muted, value mono 12/510 `region ?? —`;
-     - column `latency`: value `—`;
+     - column (basis 92, gap 5) `latency`: label 10 muted, value mono 12/510 `—`;
      - capacity column (basis 130, gap 6): row label `capacity` 10 muted + mono `slotsCount{used,cap}`
        or `—`; 5px meter (same as sidebar; known iff both present and cap > 0);
      - button (radius 9, hairline, `chip`, padding 8×15, 12/510 `text`, hover fill+spec; disabled 50%):
@@ -922,7 +921,7 @@ MetaResponse { max_concurrent_per_source: u64, tunnel_duration_ms: u64, domain: 
   active_tunnels/max_active_tunnels/max_bytes_per_lease/max_requests_per_lease: Option<u64> }
 NodeListResponse { network: Option<NetworkCapacity>, nodes: Vec<Node>, refresh_after_ms: u64 }
 NetworkCapacity { active_tunnels, max_active_tunnels, nodes_online: u64 }
-Node { id, url, domain, version: String, region: Option<String>, status: NodeStatus /*Up|Degraded|Down*/,
+Node { id, url, domain, version: String, status: NodeStatus /*Up|Degraded|Down*/,
   active_tunnels/max_active_tunnels: Option<u64>, last_seen_at: u64 }
 ClientKind::Desktop; ErrorCode (TunnelNotFound, ConfigUnreadable, ConfigUnwritable, LocalRequestFailed, …)
 contract::subdomain::{check_subdomain(&str) -> Result<String, RejectionReason>, RejectionReason::as_str()}
@@ -1203,7 +1202,6 @@ Placeholders in `{braces}`. Plural entries show `one:`/`other:`. Order = source 
 | `nodesLoading` | Asking the control plane… | Đang hỏi control plane… | Consultando el plano de control… |
 | `nodesNone` | No nodes are listed right now. Tunnels still work — the control plane routes them. | Hiện chưa có node nào được liệt kê. Tunnel vẫn hoạt động — control plane sẽ định tuyến. | Ahora mismo no hay nodos en la lista. Los túneles siguen funcionando — el plano de control los enruta. |
 | `nodesUnreachable` | The node directory did not answer. Check its address in Settings — tunnels still work either way. | Danh bạ node không phản hồi. Hãy kiểm tra địa chỉ trong Cài đặt — tunnel vẫn hoạt động bình thường. | El directorio de nodos no respondió. Comprueba su dirección en Ajustes — los túneles siguen funcionando. |
-| `region` | Region | Khu vực | Región |
 | `latency` | Latency | Độ trễ | Latencia |
 | `capacity` | Capacity | Sức chứa | Capacidad |
 | `onboardHeadline` | Free forever. No account. | Miễn phí mãi mãi. Không cần tài khoản. | Gratis para siempre. Sin cuenta. |

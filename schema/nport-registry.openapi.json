@@ -416,16 +416,8 @@
             "type": "string",
             "description": "The domain this node issues tunnels on. One domain per node — a zone cannot span accounts."
           },
-          "name": {
-            "description": "The operator's display name for this node. Never verified; display only.",
-            "type": "string"
-          },
           "abuseContact": {
             "description": "Where to report abuse on this node: an email or URL, as the operator gave it.",
-            "type": "string"
-          },
-          "region": {
-            "description": "Advertised hint only, e.g. `apac`. Never verified; never used for selection.",
             "type": "string"
           },
           "version": {
@@ -537,16 +529,6 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 253
-          },
-          "region": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 32
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
           },
           "abuseContact": {
             "type": "string",

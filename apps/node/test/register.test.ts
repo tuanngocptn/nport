@@ -177,13 +177,8 @@ describe("registerWithRegistry", () => {
 
   it("sends what the operator says about the node, trimmed", async () => {
     const registry = fakeRegistry()
-    await registerWithRegistry(
-      federated({ NODE_NAME: " Ngoc's VPS ", NODE_REGION: "apac", ABUSE_CONTACT: "abuse@abc.com" }),
-      registry.fetch,
-    )
+    await registerWithRegistry(federated({ ABUSE_CONTACT: " abuse@abc.com " }), registry.fetch)
     expect(registry.posts[0]).toMatchObject({
-      name: "Ngoc's VPS",
-      region: "apac",
       abuseContact: "abuse@abc.com",
     })
   })
@@ -205,7 +200,6 @@ describe("registerWithRegistry", () => {
     expect(posted.maxConcurrentPerSource).toBe(Number(baseEnv.MAX_CONCURRENT_PER_SOURCE))
     expect(posted.maxCreatesPerHourPerSource).toBe(Number(baseEnv.MAX_CREATES_PER_HOUR_PER_SOURCE))
     // Nothing the operator left unset is sent: the contract rejects an empty string.
-    expect(posted).not.toHaveProperty("name")
     expect(posted).not.toHaveProperty("abuseContact")
 
     // **The nonce actually satisfies the challenge.** Asserting a nonce was merely *present* would

@@ -180,6 +180,8 @@ Must be idempotent and re-entrant. v2's second Ctrl+C fired a second DELETE; our
 
 Each lease's own DO alarm fires at `min(expires_at, last_heartbeat_at + 120s)`. The alarm deletes the DNS record (after the ownership check in §7), deletes the tunnel, and clears the lease.
 
+With `LEASE_TTL_SECONDS = 0` there is no ceiling (ADR-0110): `expires_at` is stored as `Number.MAX_SAFE_INTEGER`, so the `min()` is the heartbeat term alone and the index and quota holds need no special case. The wire says `0`.
+
 **Expiry is per-object and self-driven.** This is the fix for v2's cleanup ceiling: teardown throughput scales with the number of tunnels instead of being capped by one cron invocation's subrequest budget.
 
 ### 3f. Reconciliation

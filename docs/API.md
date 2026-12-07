@@ -123,7 +123,7 @@ Behaviour worth knowing:
 
 Cheap and frequent — one DO call, no Cloudflare API traffic. Records `last_heartbeat_at`, re-arms the alarm, returns the current `expiresAt` so the client can correct its countdown.
 
-The server is authoritative for expiry. A client that stops heartbeating loses its tunnel; a client that keeps heartbeating past `expiresAt` still loses it. v2's four-hour limit was a client-side `setTimeout` and trivially bypassed.
+The server is authoritative for expiry. A client that stops heartbeating loses its tunnel; a client that keeps heartbeating past `expiresAt` still loses it. **`expiresAt: 0` means no ceiling** (ADR-0110), and so does `tunnelDurationMs: 0` on `GET /v1/meta`: the node runs with `LEASE_TTL_SECONDS = 0`, and only the heartbeat ends the lease. `SUBDOMAIN_IN_USE` then carries no `details.expiresAt`, because there is no time to come back at. v2's four-hour limit was a client-side `setTimeout` and trivially bypassed.
 
 ### `DELETE /v1/tunnels/:subdomain`
 
@@ -253,7 +253,7 @@ Coming back is cheap: one proof of work on the next tick restores the listing, f
 
 ### Capacity is claimed; status is not
 
-A registration carries `activeTunnels` and `maxActiveTunnels`, plus the node's own limits `tunnelDurationMs`, `maxConcurrentPerSource` and `maxCreatesPerHourPerSource` (as `GET /v1/meta` publishes them) and what the operator says about it, `name`, `region` and `abuseContact` (ADR-0104), all optional, and the registry stores what it was told (ADR-0049 reverses ADR-0046, which had the registry probe `/v1/meta` for them). The objection stands and is accepted: a node asserting `activeTunnels: 0` is picked first by every client, a free denial of service against its own operator. The probe was never much of a defence — a node can answer `/v1/meta` with anything — and a directory of parties already trusted to carry your traffic is not made safer by distrusting them about a counter.
+A registration carries `activeTunnels` and `maxActiveTunnels`, plus the node's own limits `tunnelDurationMs`, `maxConcurrentPerSource` and `maxCreatesPerHourPerSource` (as `GET /v1/meta` publishes them) and what the operator says about it, `abuseContact` (ADR-0104; the domain is its name and there is no region, ADR-0111), all optional, and the registry stores what it was told (ADR-0049 reverses ADR-0046, which had the registry probe `/v1/meta` for them). The objection stands and is accepted: a node asserting `activeTunnels: 0` is picked first by every client, a free denial of service against its own operator. The probe was never much of a defence — a node can answer `/v1/meta` with anything — and a directory of parties already trusted to carry your traffic is not made safer by distrusting them about a counter.
 
 **Absent means unknown, not zero**, and discovery treats unknown as usable: a node that does not say is not a node that says no. Storing `0` for a node that reported nothing would make it look idle and sort it to the front of every list.
 

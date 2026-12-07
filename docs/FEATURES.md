@@ -45,7 +45,7 @@ hostname of their own. ADR-0049, `docs/ARCHITECTURE.md` §1.
 - [x] Runs against one Cloudflare account — **`apps/node` already is this**, unchanged
 - [ ] Reads its own plan and quota
 - [ ] Registers with the registry on boot, heartbeats thereafter
-- [ ] Reports capacity, usage, version, region
+- [ ] Reports capacity, usage, version
 - [x] Provisions and tears down tunnels on request — **built in 2a**
 - [x] Owns its subdomain registry and enforces its own cap — **built in 2a**, `Registry` DO
 - [ ] Graceful drain — refuse new tunnels, keep existing ones alive

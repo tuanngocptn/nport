@@ -120,6 +120,46 @@ describe("expiry", () => {
     expect(pending).not.toBeNull()
   })
 
+  describe("with no time limit (LEASE_TTL_SECONDS = 0, ADR-0110)", () => {
+    let original: Env["LEASE_TTL_SECONDS"]
+    beforeEach(() => {
+      original = env.LEASE_TTL_SECONDS
+      env.LEASE_TTL_SECONDS = 0
+    })
+    afterEach(() => {
+      env.LEASE_TTL_SECONDS = original
+    })
+
+    it("answers 0 for the expiry and keeps a heartbeating lease", async () => {
+      const { ownerToken, result } = await claim("forever")
+      expect(result).toMatchObject({ ok: true, expiresAt: 0 })
+      expect(await lease("forever").heartbeat(await hashOwnerToken(ownerToken))).toEqual({
+        ok: true,
+        expiresAt: 0,
+      })
+      expect(await lease("forever").status()).toEqual({ ok: true, active: true, expiresAt: 0 })
+
+      expect(await runDurableObjectAlarm(lease("forever"))).toBe(true)
+      expect(await readRow("forever")).toMatchObject({ state: "ACTIVE" })
+    })
+
+    it("still reaps it once the client stops heartbeating", async () => {
+      await claim("abandoned-forever")
+      const graceMs = Number(env.HEARTBEAT_GRACE_SECONDS) * 1000
+      await patchRow("abandoned-forever", { last_heartbeat_at: Date.now() - graceMs - 1000 })
+
+      expect(await runDurableObjectAlarm(lease("abandoned-forever"))).toBe(true)
+      expect(await readRow("abandoned-forever")).toBeUndefined()
+      expect(cloudflare.tunnels.size).toBe(0)
+    })
+
+    it("gives a loser no time to come back at", async () => {
+      await claim("taken-forever")
+      const { result } = await claim("taken-forever")
+      expect(result).toMatchObject({ ok: false, code: "SUBDOMAIN_IN_USE", details: {} })
+    })
+  })
+
   it("frees the name for the next caller once teardown has completed", async () => {
     await claim("recycled")
     await patchRow("recycled", { expires_at: Date.now() - 1000 })

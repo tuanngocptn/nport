@@ -197,6 +197,26 @@ impl Renderer {
     /// promise [`Stream`] documents: `URL=$(nport 3000)` came back with four lines in it. The URL is
     /// data and the banner is chatter, and they belong on different file descriptors.
     #[must_use]
+    /// `0` is a node with no time limit (ADR-0110).
+    fn time_left(&self, expires_at: i64) -> String {
+        if expires_at == 0 {
+            return text(self.lang, Message::NoTimeLimit).to_owned();
+        }
+        text(self.lang, Message::TimeRemaining).replace("{time}", &remaining(expires_at, now_ms()))
+    }
+
+    /// `{lead}expires at HH:MM`, or nothing when there is no time limit.
+    fn expires_suffix(&self, expires_at: i64, lead: &str) -> String {
+        if expires_at == 0 {
+            return String::new();
+        }
+        format!(
+            "{lead}{} {}",
+            text(self.lang, Message::Expires),
+            local_time(expires_at)
+        )
+    }
+
     pub fn event(&self, event: &TunnelEvent, origin: &str) -> Vec<(Stream, String)> {
         match event {
             TunnelEvent::Provisioned { url, .. } if self.verbosity == Verbosity::Quiet => {
@@ -212,18 +232,13 @@ impl Renderer {
                     "   {}\n\n   {}\n\n   {rule}\n\n   {}\n   {}\n\n   {rule}\n\n   {}\n\n      {}\n\n   {}{GITHUB_URL}\n   {}{COFFEE_URL}\n\n   {}\n",
                     self.paint(GREEN, text(self.lang, Message::TunnelLive)),
                     self.paint(&format!("{BOLD}{CYAN}"), &format!("👉  {url}  👈")),
-                    self.paint(
-                        GRAY,
-                        &text(self.lang, Message::TimeRemaining)
-                            .replace("{time}", &remaining(*expires_at, now_ms()))
-                    ),
+                    self.paint(GRAY, &self.time_left(*expires_at)),
                     self.paint(
                         GRAY,
                         &format!(
-                            "↳  {} http://{origin} · {} {}",
+                            "↳  {} http://{origin}{}",
                             text(self.lang, Message::Forwarding),
-                            text(self.lang, Message::Expires),
-                            local_time(*expires_at)
+                            self.expires_suffix(*expires_at, " · ")
                         )
                     ),
                     self.paint(
@@ -249,12 +264,7 @@ impl Renderer {
                     "  {} http://{origin}",
                     text(self.lang, Message::Forwarding)
                 );
-                let _ = write!(
-                    banner,
-                    "\n  {} {}",
-                    text(self.lang, Message::Expires),
-                    local_time(*expires_at)
-                );
+                banner.push_str(&self.expires_suffix(*expires_at, "\n  "));
                 let _ = write!(banner, "\n  {}", text(self.lang, Message::StopHint));
                 vec![(Stream::Stdout, url.clone()), (Stream::Stderr, banner)]
             }
@@ -483,6 +493,26 @@ mod tests {
                 "{event:?} rendered a blank line"
             );
         }
+    }
+
+    /// `expires_at == 0` is a node with no time limit (ADR-0110): say so, and never print an expiry.
+    #[test]
+    fn a_tunnel_with_no_time_limit_says_so_and_shows_no_expiry() {
+        let forever = TunnelEvent::Provisioned {
+            url: "https://myapp.example.com".to_owned(),
+            subdomain: "myapp".to_owned(),
+            expires_at: 0,
+        };
+        let plain = on(&renderer(Verbosity::Normal), &forever, Stream::Stderr);
+        let pretty = on(
+            &renderer(Verbosity::Normal).pretty(true),
+            &forever,
+            Stream::Stderr,
+        );
+        assert!(!plain.contains("expires at"), "{plain}");
+        assert!(!pretty.contains("expires at"), "{pretty}");
+        assert!(pretty.contains("No time limit"), "{pretty}");
+        assert!(!pretty.contains("Time left"), "{pretty}");
     }
 
     /// Every `ShutdownReason` must produce its own sentence, not the generic one.

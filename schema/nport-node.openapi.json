@@ -687,9 +687,9 @@
           },
           "expiresAt": {
             "type": "integer",
-            "exclusiveMinimum": 0,
+            "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "Server-authoritative. The client only displays it."
+            "description": "Server-authoritative. The client only displays it. 0 means no time limit."
           }
         },
         "required": [
@@ -826,9 +826,9 @@
         "properties": {
           "expiresAt": {
             "type": "integer",
-            "exclusiveMinimum": 0,
+            "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "Authoritative. Clients correct their countdown from this rather than counting locally."
+            "description": "Authoritative. Clients correct their countdown from this rather than counting locally. 0 means no time limit."
           }
         },
         "required": [
@@ -847,8 +847,9 @@
           },
           "tunnelDurationMs": {
             "type": "integer",
-            "exclusiveMinimum": 0,
-            "maximum": 9007199254740991
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "How long one tunnel lives. 0 means no time limit (ADR-0110)."
           },
           "heartbeatIntervalMs": {
             "type": "integer",
@@ -914,9 +915,9 @@
           },
           "expiresAt": {
             "type": "integer",
-            "exclusiveMinimum": 0,
+            "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "Milliseconds since the Unix epoch, UTC."
+            "description": "Milliseconds since the Unix epoch, UTC, or 0 for no time limit."
           }
         },
         "required": [

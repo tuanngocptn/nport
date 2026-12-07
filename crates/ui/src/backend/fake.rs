@@ -120,7 +120,6 @@ fn limits() -> MetaResponse {
 fn node(
     id: &str,
     url: &str,
-    region: &str,
     status: NodeStatus,
     counts: Option<(u64, u64)>,
     version: &str,
@@ -133,9 +132,7 @@ fn node(
         max_active_tunnels: counts.map(|c| c.1),
         max_concurrent_per_source: Some(3),
         max_creates_per_hour_per_source: Some(20),
-        name: None,
         abuse_contact: None,
-        region: Some(region.to_owned()),
         status,
         tunnel_duration_ms: Some(14_400_000),
         url: url.to_owned(),
@@ -154,7 +151,6 @@ fn nodes() -> NodeListResponse {
             node(
                 "hk1",
                 "https://gw.nport.link",
-                "apac",
                 NodeStatus::Up,
                 Some((41, 190)),
                 "3.0.0",
@@ -162,7 +158,6 @@ fn nodes() -> NodeListResponse {
             node(
                 "fra1",
                 "https://api.fra.nport.link",
-                "eu",
                 NodeStatus::Degraded,
                 Some((6, 190)),
                 "3.0.0",
@@ -170,7 +165,6 @@ fn nodes() -> NodeListResponse {
             node(
                 "syd1",
                 "https://api.syd.nport.link",
-                "apac",
                 NodeStatus::Down,
                 None,
                 "2.9.0",

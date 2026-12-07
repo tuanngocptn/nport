@@ -180,11 +180,11 @@ backend = "https://gw.example.com"
 
 ## Tuning
 
-Set these as `vars` in `apps/node/wrangler.jsonc`, except `MIN_CLIENT_VERSION`, which is the gateway's — it applies the version gate. The public instance's values are chosen for a free service shared by strangers; a private instance can be far more relaxed.
+With `pnpm operator`, set the first three limits in `operator.toml` instead (`tunnel_hours`, `tunnels_per_ip`, `creates_per_hour`): it writes them into the node's `vars` on every deploy, and editing the committed file would conflict with every `git pull`. Otherwise set these as `vars` in `apps/node/wrangler.jsonc`, except `MIN_CLIENT_VERSION`, which is the gateway's — it applies the version gate. The public instance's values are chosen for a free service shared by strangers; a private instance can be far more relaxed.
 
 | Var | Public default | Notes |
 | --- | --- | --- |
-| `LEASE_TTL_SECONDS` | `14400` | The lease ceiling — four hours. Raise it freely on a private instance |
+| `LEASE_TTL_SECONDS` | `14400` | The lease ceiling — four hours. Raise it freely on a private instance. `0` is no ceiling (ADR-0110); the heartbeat grace still reaps a lease whose client went away |
 | `HEARTBEAT_GRACE_SECONDS` | `120` | How long after a client goes quiet its lease is reaped |
 | `ZONE_RECORD_LIMIT` | `200` | Fallback only: the node reads the zone's plan every five minutes and uses 200 (Free) or 1000 (paid) |
 | `MAX_CONCURRENT_PER_SOURCE` | `3` | Per-source cap. Raise for a team instance |
@@ -240,7 +240,7 @@ line does. By hand, it is three vars in `apps/node/wrangler.jsonc` § vars, and 
 | `PUBLIC_URL` | where clients reach you — your **gateway's** hostname, any one label under your `CF_DOMAIN`. Must match the gateway's `routes` |
 | `REGISTRY_URL` | the directory. `https://gw.nport.link` for the public one, once production is live — until then it answers no `/v1/nodes` |
 | `NODE_VERSION` | display-only, and never verified |
-| `NODE_NAME`, `NODE_REGION`, `ABUSE_CONTACT` | optional, display-only, never verified (ADR-0104) |
+| `ABUSE_CONTACT` | optional, never verified (ADR-0104). The server list shows the domain as the name and carries no region (ADR-0111) |
 
 `RESERVED_SUBDOMAINS` (comma-separated) works on a private node too: those names are refused on top of
 the contract's list, as `SUBDOMAIN_RESERVED`.

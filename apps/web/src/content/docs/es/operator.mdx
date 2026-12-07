@@ -63,14 +63,23 @@ registry = "%SERVER_LIST%"
 updater = true
 
 # opcional
-name = "My server"          # lo que muestra la lista de servers en lugar del id
-region = "apac"
 abuse_contact = "abuse@example.com"
 reserved = "shop, status2"  # nombres que nadie puede reclamar, además de www, mail, admin, login, …
+
+# límites, opcional. Si quitas uno, se usa el valor por defecto que ves aquí.
+tunnel_hours = 4            # cuánto dura un tunnel, 0 para no tener límite de tiempo
+tunnels_per_ip = 3          # tunnels que una dirección IP puede tener abiertos a la vez
+creates_per_hour = 20       # tunnels que una dirección IP puede crear en una hora
 ```
 
 También se rechaza un nombre que ya tiene un DNS record en tu zone, así que un tunnel nunca se queda
 con un record que creaste tú.
+
+Con `tunnel_hours = 0`, un tunnel sigue abierto hasta que su dueño lo cierra. Aun así se cierra unos dos
+minutos después de que el CLI o la app dejen de responder, por ejemplo cuando un portátil se suspende,
+así que un cliente que se cae no se queda con un nombre para siempre. Piénsalo antes de usarlo en un
+server público: cualquiera podría quedarse con nombres todo el tiempo que quiera, y el plan gratuito de
+Cloudflare permite unos 200 tunnels en total.
 
 Inicia sesión en Cloudflare una vez:
 

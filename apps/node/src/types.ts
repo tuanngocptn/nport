@@ -57,9 +57,6 @@ interface NodeIdentity {
    * derived: nothing here depends on it being right.
    */
   NODE_VERSION?: string
-  /** What the directory shows for this node. Display only, never verified; unset sends nothing. */
-  NODE_NAME?: string
-  NODE_REGION?: string
   /** An email or URL for abuse reports about tunnels on this node. */
   ABUSE_CONTACT?: string
   /**

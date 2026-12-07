@@ -110,6 +110,7 @@ fn lease_fraction_is_clamped_and_unknown_without_a_duration() {
     assert_eq!(lease_fraction(-HOUR, 0, d), Some(0.0));
     assert_eq!(lease_fraction(HOUR, 0, None), None);
     assert_eq!(lease_fraction(HOUR, 0, Some(0)), None);
+    assert_eq!(lease_fraction(0, HOUR, Some(0)), None);
 }
 
 #[test]

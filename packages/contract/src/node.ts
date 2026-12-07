@@ -47,14 +47,11 @@ export const MAX_NODE_URL_LENGTH = 512
 /**
  * The two free-text fields a node declares about itself.
  *
- * Both are display-only and neither is ever verified, so the bound is the whole validation: a region
- * is a word like `apac` and a version is a semver string. Bounded anyway, because "display-only"
- * describes what we do with a value, not what a caller may send.
+ * Neither is ever verified, so the bound is the whole validation: a version is a semver string. Bounded
+ * anyway, because "display-only" describes what we do with a value, not what a caller may send.
  */
-export const MAX_NODE_REGION_LENGTH = 32
 export const MAX_NODE_VERSION_LENGTH = 32
-/** A display name like `Ngoc's VPS`, and an email or URL abuse reports go to. Same reasoning. */
-export const MAX_NODE_NAME_LENGTH = 40
+/** An email or URL abuse reports go to. Same reasoning. */
 export const MAX_ABUSE_CONTACT_LENGTH = 254
 
 /**

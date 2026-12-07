@@ -63,14 +63,22 @@ registry = "%SERVER_LIST%"
 updater = true
 
 # không bắt buộc
-name = "My server"          # tên hiện trong danh sách server thay cho id
-region = "apac"
 abuse_contact = "abuse@example.com"
 reserved = "shop, status2"  # tên không ai được claim, thêm vào www, mail, admin, login, …
+
+# giới hạn, không bắt buộc. Bỏ dòng nào thì dùng giá trị mặc định ghi ở đây.
+tunnel_hours = 4            # một tunnel chạy được bao lâu, 0 là không giới hạn thời gian
+tunnels_per_ip = 3          # số tunnel một địa chỉ IP được mở cùng lúc
+creates_per_hour = 20       # số tunnel một địa chỉ IP được tạo trong một giờ
 ```
 
 Tên nào đã có DNS record trên zone của bạn cũng bị từ chối, nên tunnel không bao giờ chiếm record bạn
 đã tạo.
+
+Với `tunnel_hours = 0`, tunnel chạy đến khi người mở nó tắt đi. Nếu CLI hoặc app ngừng liên lạc, ví dụ
+máy tính ngủ, tunnel vẫn tự đóng sau khoảng hai phút, nên client bị crash không giữ tên mãi được. Cân
+nhắc kỹ trước khi bật trên server public: người lạ có thể giữ tên bao lâu tùy thích, và gói free của
+Cloudflare chỉ cho khoảng 200 tunnel tổng cộng.
 
 Đăng nhập Cloudflare một lần:
 

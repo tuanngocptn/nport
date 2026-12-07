@@ -254,7 +254,7 @@ fn node_row(ui: &mut Ui, node: &Node, preferred: bool, cx: &Cx<'_>, t: &Tokens) 
             .x
             + 30.0;
         let gap = 16.0;
-        let fixed = 9.0 + 92.0 + 92.0 + 130.0 + button_w + gap * 5.0;
+        let fixed = 9.0 + 92.0 + 130.0 + button_w + gap * 4.0;
         let name_w = (ui.available_width() - fixed).max(210.0);
         // Top-aligned like a table row: egui centres a child on its size before it is laid out,
         // and `with_layout` would centre in all the height left on the screen.
@@ -275,9 +275,8 @@ fn node_row(ui: &mut Ui, node: &Node, preferred: bool, cx: &Cx<'_>, t: &Tokens) 
                 column(ui, name_w, 5.0, |ui| {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 8.0;
-                        // The operator's name when it gave one; the id is always in `--node` and the tag.
-                        let title = node.name.as_deref().unwrap_or(&node.id);
-                        ui.label(rich(title, ui_font(13.5, Weight::Medium), t.text));
+                        // The domain is the server's name (ADR-0111); the id is in `--node` and the tag.
+                        ui.label(rich(&node.domain, ui_font(13.5, Weight::Medium), t.text));
                         if preferred {
                             badge(ui, &cx.shell.t(Key::Preferred));
                         }
@@ -287,12 +286,6 @@ fn node_row(ui: &mut Ui, node: &Node, preferred: bool, cx: &Cx<'_>, t: &Tokens) 
                             .truncate(),
                     );
                 });
-                fact(
-                    ui,
-                    &cx.shell.t(Key::Region),
-                    node.region.as_deref().unwrap_or("—"),
-                    t,
-                );
                 fact(ui, &cx.shell.t(Key::Latency), "—", t);
                 capacity(ui, node, cx, t);
 
