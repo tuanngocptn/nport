@@ -21,7 +21,7 @@ name: Deploy staging
 # that can be deployed again, rather than whatever `main` happened to be. A push to `main` deploys
 # nothing; it did for one day, which is what ADR-0060 undid.
 #
-# Production, when G2 closes, is a `deploy-production.yml` beside this one that calls it with its own
+# Production is `deploy-production.yml` beside this one, which calls it with its own
 # values and a `sha` naming a `v3.x.y` tag that already ran on staging. Every input defaults to
 # staging's. `docs/DEPLOYMENT.md` § Adding production has it written out.
 
@@ -33,7 +33,12 @@ on:
         required: false
         default: main
         type: string
-  # Called by `release.yml` with the tag it just cut, and by `deploy-production.yml` when G2 closes.
+      site:
+        description: "Deploy the site too"
+        required: false
+        default: true
+        type: boolean
+  # Called by `release.yml` with the tag it just cut, and by `deploy-production.yml`.
   workflow_call:
     inputs:
       environment:
@@ -65,6 +70,13 @@ on:
         required: false
         default: main
         type: string
+      site:
+        description: >-
+          Deploy `apps/web` too. Production passes false until the launch: `nport.link` still serves
+          the old site, which v2's users read (`docs/DEPLOYMENT.md` § The checklist, step 6).
+        required: false
+        default: true
+        type: boolean
 
 # One deploy at a time, and never cancel one half-way: an interrupted `wrangler deploy` can leave a
 # Worker live on new code with a Durable Object migration half-applied, and migrations are
@@ -452,6 +464,9 @@ jobs:
   web:
     name: Deploy site
     needs: terraform
+    # Declared on both triggers with a default, so it is never null here: `null != false` is false in
+    # Actions expressions, and a skipped staging site would read as a passing deploy.
+    if: inputs.site
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: ${{ inputs.environment || 'staging' }}

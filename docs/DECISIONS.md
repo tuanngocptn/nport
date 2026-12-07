@@ -3625,7 +3625,9 @@ chose not to touch v2 for that: it only reaches tests until the launch, and on t
 gateway takes `api.nport.link` as a second route, so every 2.x client gets the `426` from then on. `api`
 stays on the reserved list.
 
-**Consequences.** Production is proved on its real domain before anyone is moved to it. Staging moves once: CLI and
+**Consequences.** Production is proved on its real domain before anyone is moved to it. Its client
+floor is `0.0.0` until the launch, since every client before it is a pre-release, and the site is
+not deployed there until then. Staging moves once: CLI and
 desktop builds made before this point at `api.nport.online` and stop working once that name is removed.
 History in `docs/ROADMAP.md`, `docs/TASKS.md` and the ADRs above keeps the names as they were.
 
