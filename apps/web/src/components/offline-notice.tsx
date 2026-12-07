@@ -218,6 +218,15 @@ export function OfflineNotice() {
           >
             GitHub
           </a>
+          {/* The navbar's coffee pill. The name is the service's brand, so it is not translated. */}
+          <a
+            href={LINKS.coffee}
+            {...LINK}
+            className="flex items-center gap-[7px] rounded-pill bg-coffee py-[7px] pr-4 pl-3 text-coffee-ink shadow-coffee-pill transition-transform duration-200 ease-np hover:-translate-y-px"
+          >
+            <img src="/buy-me-a-coffee.png" alt="" width={13} height={19} className="shrink-0" />
+            <span className="font-coffee text-[22px] leading-none">Buy me a coffee</span>
+          </a>
         </div>
       </section>
     </main>
