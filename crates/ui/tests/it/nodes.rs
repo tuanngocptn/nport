@@ -130,3 +130,22 @@ fn recheck_all_fetches_the_directory_again() {
     // A failed refresh after a success reports unreachable, not the stale list.
     h.get(id("directory-state:unreachable"));
 }
+
+#[test]
+fn the_node_guide_opens_on_the_site_in_the_windows_language() {
+    let fake = Fake::new();
+    let mut h = opened(&fake);
+    h.state_mut().shell.lang = Lang::Vibe;
+    h.run();
+    h.get(id("action:run-node-guide")).click();
+    let mut urls = Vec::new();
+    for _ in 0..4 {
+        h.step();
+        for command in &h.output().platform_output.commands {
+            if let egui::OutputCommand::OpenUrl(open) = command {
+                urls.push(open.url.clone());
+            }
+        }
+    }
+    assert_eq!(urls, ["https://nport.link/vibe/docs/operator"]);
+}

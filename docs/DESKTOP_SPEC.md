@@ -683,7 +683,11 @@ Vertical gap 16, padding 24. Exposes `directory-state` = loading|unreachable|emp
        down → `nodeOffline` disabled; preferred → `unpreferNode` "Preferred" (click un-prefers);
        else `preferNode` "Prefer".
 4. Explainer card (no shadow, padding 16, gap 7): `howNodesWork` 12.5/510 `text`; `howNodesWorkBody`
-   11.5/1.55 muted. (No "Run your own relay node →" link — withdrawn.)
+   11.5/1.55 muted.
+5. Run-a-node card, same frame: `runNode` 12.5/510 `text`; `runNodeBody` 11.5 muted; a chip button
+   `runNodeGuide` (tag `action:run-node-guide`) opening the site's `/docs/operator` in the window's
+   language (`shell::docs_url`). The mockup's "Run your own relay node →" link was withdrawn while no
+   self-hosting path existed; `pnpm operator` (PR #57) is that path, so it is back as a card.
 - Fetch on open: `list_nodes()`; success → unreachable=false, directory=it; failure → unreachable=true,
   directory={nodes:[]}.
 - Prefer: optimistic local update, then read settings, set `node = id|None`, write whole settings

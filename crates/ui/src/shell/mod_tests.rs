@@ -1,5 +1,5 @@
-use super::format_stars;
 use super::toolbar::subtitle;
+use super::{docs_url, format_stars};
 use crate::Screen;
 use crate::i18n::Lang;
 
@@ -52,4 +52,24 @@ fn settings_shows_the_config_path_in_every_language() {
             "~/.nport/config.toml"
         );
     }
+}
+
+#[test]
+fn docs_open_in_the_apps_language() {
+    assert_eq!(
+        docs_url(Lang::En, "operator"),
+        "https://nport.link/docs/operator"
+    );
+    assert_eq!(
+        docs_url(Lang::Vibe, "operator"),
+        "https://nport.link/vibe/docs/operator"
+    );
+    assert_eq!(
+        docs_url(Lang::Vi, "operator"),
+        "https://nport.link/vi/docs/operator"
+    );
+    assert_eq!(
+        docs_url(Lang::Es, "operator"),
+        "https://nport.link/es/docs/operator"
+    );
 }

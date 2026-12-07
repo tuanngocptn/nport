@@ -43,6 +43,9 @@ pub enum Key {
     Preferred,
     HowNodesWork,
     HowNodesWorkBody,
+    RunNode,
+    RunNodeBody,
+    RunNodeGuide,
     Version,
     Live,
     TitleTunnels,
@@ -194,7 +197,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in source order.
-    pub const ALL: [Key; 183] = [
+    pub const ALL: [Key; 186] = [
         Key::NavTunnels,
         Key::NavInspector,
         Key::NavNodes,
@@ -231,6 +234,9 @@ impl Key {
         Key::Preferred,
         Key::HowNodesWork,
         Key::HowNodesWorkBody,
+        Key::RunNode,
+        Key::RunNodeBody,
+        Key::RunNodeGuide,
         Key::Version,
         Key::Live,
         Key::TitleTunnels,
@@ -419,6 +425,9 @@ impl Key {
             Key::Preferred => "preferred",
             Key::HowNodesWork => "howNodesWork",
             Key::HowNodesWorkBody => "howNodesWorkBody",
+            Key::RunNode => "runNode",
+            Key::RunNodeBody => "runNodeBody",
+            Key::RunNodeGuide => "runNodeGuide",
             Key::Version => "version",
             Key::Live => "live",
             Key::TitleTunnels => "titleTunnels",
@@ -621,6 +630,11 @@ pub const fn en(key: Key) -> Phrase {
         Key::HowNodesWorkBody => Phrase::One(
             "Each relay node is a separate Cloudflare account with its own capacity. The control plane keeps the directory and picks the node for each tunnel, so you don't need to choose or measure anything here.",
         ),
+        Key::RunNode => Phrase::One("Run your own node"),
+        Key::RunNodeBody => Phrase::One(
+            "If you have a domain on Cloudflare, you can deploy a node to your own account and give out tunnel URLs on that domain.",
+        ),
+        Key::RunNodeGuide => Phrase::One("Read the guide"),
         Key::Version => Phrase::One("Version"),
         Key::Live => Phrase::One("live"),
         Key::TitleTunnels => Phrase::One("Tunnels"),
@@ -846,6 +860,11 @@ pub const fn vi(key: Key) -> Phrase {
         Key::HowNodesWorkBody => Phrase::One(
             "Mỗi relay node là một tài khoản Cloudflare riêng, có capacity riêng. Control plane giữ node directory và chọn node cho từng tunnel, nên ở đây bạn không cần chọn hay đo gì cả.",
         ),
+        Key::RunNode => Phrase::One("Chạy một node"),
+        Key::RunNodeBody => Phrase::One(
+            "Nếu có domain trên Cloudflare, bạn có thể deploy một node lên account của mình và cấp URL tunnel trên domain đó.",
+        ),
+        Key::RunNodeGuide => Phrase::One("Xem hướng dẫn"),
         Key::Version => Phrase::One("Phiên bản"),
         Key::Live => Phrase::One("đang chạy"),
         Key::TitleTunnels => Phrase::One("Tunnel"),
@@ -1075,6 +1094,11 @@ pub const fn es(key: Key) -> Phrase {
         Key::HowNodesWorkBody => Phrase::One(
             "Cada relay node es una cuenta de Cloudflare distinta, con su propia capacity. El control plane mantiene el node directory y elige el node de cada tunnel, así que aquí no tienes que elegir ni medir nada.",
         ),
+        Key::RunNode => Phrase::One("Monta tu propio node"),
+        Key::RunNodeBody => Phrase::One(
+            "Si tienes un domain en Cloudflare, puedes hacer deploy de un node en tu Cloudflare account y dar URLs de tunnel en ese domain.",
+        ),
+        Key::RunNodeGuide => Phrase::One("Ver la guía"),
         Key::Version => Phrase::One("Versión"),
         Key::Live => Phrase::One("activos"),
         Key::TitleTunnels => Phrase::One("Tunnels"),
@@ -1309,6 +1333,11 @@ pub const fn vibe(key: Key) -> Phrase {
         Key::HowNodesWorkBody => Phrase::One(
             "Mỗi relay node là một tài khoản Cloudflare riêng, capacity riêng. Control plane giữ node directory và tự chọn node cho tunnel của bạn, nên ở đây khỏi chọn, khỏi đo gì hết.",
         ),
+        Key::RunNode => Phrase::One("Tự chạy node"),
+        Key::RunNodeBody => Phrase::One(
+            "Có domain trên Cloudflare là deploy được node lên account của bạn, rồi phát URL tunnel trên domain đó luôn.",
+        ),
+        Key::RunNodeGuide => Phrase::One("Coi hướng dẫn"),
         Key::Version => Phrase::One("Bản"),
         Key::Live => Phrase::One("đang lên sóng"),
         Key::TitleTunnels => Phrase::One("Tunnel"),
