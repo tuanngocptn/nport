@@ -568,7 +568,7 @@ pub struct Node {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_creates_per_hour_per_source: Option<u64>,
     pub status: NodeStatus,
-    /// How long one tunnel lives on this node. As the node reported it.
+    /// How long one tunnel lives on this node, 0 for no time limit (ADR-0110). As the node reported it; absent means unknown.
     #[serde(rename = "tunnelDurationMs")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tunnel_duration_ms: Option<u64>,

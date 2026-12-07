@@ -337,9 +337,11 @@ export const nodeSchema = z
     tunnelDurationMs: z
       .number()
       .int()
-      .positive()
+      .nonnegative()
       .optional()
-      .describe("How long one tunnel lives on this node. As the node reported it."),
+      .describe(
+        "How long one tunnel lives on this node, 0 for no time limit (ADR-0110). As the node reported it; absent means unknown.",
+      ),
     maxConcurrentPerSource: z
       .number()
       .int()
@@ -444,7 +446,8 @@ export const registerNodeRequestSchema = z
     activeTunnels: z.number().int().nonnegative().optional(),
     maxActiveTunnels: z.number().int().positive().optional(),
     /** The node's own limits, as `GET /v1/meta` publishes them. Optional for the same reason. */
-    tunnelDurationMs: z.number().int().positive().optional(),
+    // 0 is no time limit (ADR-0110), which is not the same as absent: unknown.
+    tunnelDurationMs: z.number().int().nonnegative().optional(),
     maxConcurrentPerSource: z.number().int().positive().optional(),
     maxCreatesPerHourPerSource: z.number().int().positive().optional(),
   })

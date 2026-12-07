@@ -308,7 +308,11 @@ export function claimedLimits(env: Env): {
     maxCreatesPerHourPerSource: Number(env.MAX_CREATES_PER_HOUR_PER_SOURCE),
   }
   return Object.fromEntries(
-    Object.entries(limits).filter(([, value]) => Number.isInteger(value) && value > 0),
+    Object.entries(limits).filter(
+      // A duration of 0 is no time limit (ADR-0110) and is sent; a cap of 0 is a misconfiguration.
+      ([name, value]) =>
+        Number.isInteger(value) && (value > 0 || (name === "tunnelDurationMs" && value === 0)),
+    ),
   )
 }
 

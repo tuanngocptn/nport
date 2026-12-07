@@ -183,6 +183,12 @@ describe("registerWithRegistry", () => {
     })
   })
 
+  it("sends a duration of 0 for no time limit, so the list can tell it from unknown", async () => {
+    const registry = fakeRegistry()
+    await registerWithRegistry(federated({ LEASE_TTL_SECONDS: 0 }), registry.fetch)
+    expect(registry.posts[0]).toMatchObject({ tunnelDurationMs: 0 })
+  })
+
   it("solves a real challenge and posts the registration", async () => {
     const registry = fakeRegistry()
     await registerWithRegistry(federated(), registry.fetch)

@@ -327,3 +327,34 @@ fn a_self_hosted_domain_outside_the_directory_stays_the_default_and_pins_nothing
         backend: None,
     }));
 }
+
+#[test]
+fn each_domain_in_the_dropdown_says_its_servers_limits() {
+    let fake = Fake::new();
+    if let Ok(directory) = fake.state().nodes.as_mut() {
+        for node in &mut directory.nodes {
+            if node.id == "fra1" {
+                node.domain = "fra1.nport.link".into();
+                // No time limit on this one (ADR-0110).
+                node.tunnel_duration_ms = Some(0);
+            }
+        }
+    }
+    let mut h = open_form(&fake);
+    h.get(id("subdomain-suffix")).click();
+    settle(&mut h);
+    // The menu row, not the suffix segment that names the current pick the same way.
+    let description = |label: &str| {
+        h.get_all_by_label(label)
+            .find(|n| n.accesskit_node().role() == egui::accesskit::Role::MenuItem)
+            .and_then(|n| n.accesskit_node().description().map(|d| d.to_string()))
+    };
+    assert_eq!(
+        description(".nport.link").as_deref(),
+        Some("4h per tunnel · 3 at once · 20 per hour")
+    );
+    assert_eq!(
+        description(".fra1.nport.link").as_deref(),
+        Some("no time limit · 3 at once · 20 per hour")
+    );
+}

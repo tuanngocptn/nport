@@ -439,9 +439,9 @@
             "maximum": 9007199254740991
           },
           "tunnelDurationMs": {
-            "description": "How long one tunnel lives on this node. As the node reported it.",
+            "description": "How long one tunnel lives on this node, 0 for no time limit (ADR-0110). As the node reported it; absent means unknown.",
             "type": "integer",
-            "exclusiveMinimum": 0,
+            "minimum": 0,
             "maximum": 9007199254740991
           },
           "maxConcurrentPerSource": {
@@ -560,7 +560,7 @@
           },
           "tunnelDurationMs": {
             "type": "integer",
-            "exclusiveMinimum": 0,
+            "minimum": 0,
             "maximum": 9007199254740991
           },
           "maxConcurrentPerSource": {

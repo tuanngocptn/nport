@@ -164,12 +164,18 @@ describe("the node schemas", () => {
       })
 
       for (const field of Object.keys(limits)) {
-        for (const value of [0, -1, 1.5]) {
+        // A duration of 0 is no time limit (ADR-0110); a cap of 0 means nothing.
+        const refused = field === "tunnelDurationMs" ? [-1, 1.5] : [0, -1, 1.5]
+        for (const value of refused) {
           it(`${name} refuses ${field} of ${value}`, () => {
             expect(schema.safeParse({ ...fixture, ...limits, [field]: value }).success).toBe(false)
           })
         }
       }
+
+      it(`${name} accepts a tunnelDurationMs of 0, which is no time limit`, () => {
+        expect(schema.safeParse({ ...fixture, ...limits, tunnelDurationMs: 0 }).success).toBe(true)
+      })
     }
   })
 

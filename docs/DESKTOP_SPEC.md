@@ -504,7 +504,7 @@ Layout: horizontal, gap 24, padding 24, full height.
    right corners, text muted → `text`, a 1.5px chevron 17 from the right that flips while open); the
    list opens below, end-aligned, gap 6, min width 220, `popover` (dark `#2C2C31`, light white), hairline
    `popover_edge`, radius 11, padding 5, shadow 0/8/24 (black 110 dark, 40 light); rows 34 high, hover
-   `hover_row` radius 7, the chosen one always washed `hover_row` with a green check and green name, mono 13 `.domain` and nothing else; min width fits the longest. Entries — one per domain among directory nodes not `down` (the first listed serves it), preceded by `server_limits.domain` when
+   `hover_row` radius 7, the chosen one always washed `hover_row` with a green check and green name, mono 13 `.domain`; when the server reported any limit, a second line ui 11 muted, 3 below, `limitDuration` (or `noTimeLimit` for 0) · `limitAtOnce` · `limitPerHour`, leaving out what it did not report, and the row is 48 high (the same text is the row's AccessKit description). A node's numbers come from the directory, the self-hosted entry's from its `/v1/meta`; min width fits the longest domain or line. Entries — one per domain among directory nodes not `down` (the first listed serves it), preceded by `server_limits.domain` when
    no node serves it (a self-hosted backend). Default: the user's pick, else the entry serving
    `server_limits.domain` (where a tunnel always went), else the first. A node entry is sent as
    `StartTunnel.backend = node.url`, provisioning there directly (no discovery, so the domain shown is
