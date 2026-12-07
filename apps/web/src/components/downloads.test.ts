@@ -12,15 +12,17 @@ describe("the hero's download", () => {
     expect(appFor("Linux", true).id).toBe("linux-aarch64")
   })
 
-  it("offers six app builds and four CLIs, Homebrew on Linux too, and never npm", () => {
+  it("offers six app builds and seven CLIs: Homebrew on Linux too, and npm last on every platform", () => {
     expect(CHOICES.filter((c) => c.href)).toHaveLength(6)
     expect(CHOICES.filter((c) => c.command).map((c) => c.command)).toEqual([
       "brew install tuanngocptn/tap/nport",
+      "npm install -g nport",
       "winget install Tuanngocptn.NPort",
+      "npm install -g nport",
       "sudo apt install nport",
       "brew install tuanngocptn/tap/nport",
+      "npm install -g nport",
     ])
-    expect(JSON.stringify(CHOICES)).not.toMatch(/npm|npx/)
   })
 
   it("copies apt's repository setup with the install, since apt alone knows no nport", () => {
