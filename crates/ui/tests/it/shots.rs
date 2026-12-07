@@ -240,19 +240,22 @@ fn shots() {
         crate::click(&mut h, "subdomain-suffix");
         save(&mut h, &format!("new-tunnel-domains-{name}"));
     }
-    let fake = Fake::new();
-    fake.state().onboarding = true;
-    let mut h = Harness::builder()
-        .with_size([1200.0, 756.0])
-        .with_pixels_per_point(2.0)
-        .wgpu()
-        .with_context_setup(|ctx| {
-            theme::install(ctx, &FontSource::bundled());
-            theme::set_reduced_motion(ctx, true);
-        })
-        .build_ui_state(|ui, app: &mut App| app.ui(ui), App::new(Box::new(fake)));
-    h.run_steps(6);
-    save(&mut h, "onboarding-dark");
+    for (theme, name) in [(Theme::Dark, "dark"), (Theme::Light, "light")] {
+        let fake = Fake::new();
+        fake.state().onboarding = true;
+        let mut h = Harness::builder()
+            .with_size([1200.0, 756.0])
+            .with_pixels_per_point(2.0)
+            .with_theme(theme)
+            .wgpu()
+            .with_context_setup(|ctx| {
+                theme::install(ctx, &FontSource::bundled());
+                theme::set_reduced_motion(ctx, true);
+            })
+            .build_ui_state(|ui, app: &mut App| app.ui(ui), App::new(Box::new(fake)));
+        h.run_steps(6);
+        save(&mut h, &format!("onboarding-{name}"));
+    }
 }
 
 /// The menu bar icon in each state, on a dark and a light bar, 4× so the dot can be judged.
