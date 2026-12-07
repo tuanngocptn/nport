@@ -82,8 +82,10 @@ fn en(code: ErrorCode) -> &'static str {
         }
         E::LocalPortInvalid => "That port cannot be used. Enter a number from 1 to 65535.",
         E::LocalRequestFailed => "Your local server did not answer the request.",
-        E::NodeUnreachable => "The NPort node did not answer. Try again, or choose another node.",
-        E::NoNodeAvailable => "No NPort node is available right now. Try again shortly.",
+        E::NodeUnreachable => {
+            "The NPort server did not answer. Try again, or choose another server."
+        }
+        E::NoNodeAvailable => "No NPort server is available right now. Try again shortly.",
         E::PowInvalid => {
             "The server rejected the app's security check. Try again. If it keeps happening, update the app."
         }
@@ -92,7 +94,7 @@ fn en(code: ErrorCode) -> &'static str {
         }
         E::ProvisionFailed => "The tunnel could not be created. Try again in a moment.",
         E::RateLimited => "Too many requests. Wait a moment, then try again.",
-        E::RegistrationRefused => "The node directory refused to list this node.",
+        E::RegistrationRefused => "The server list refused to add this server.",
         E::ShutdownTimeout => "Some requests were still running when the tunnel stopped.",
         E::SubdomainInUse => {
             "That name is taken. Choose another, or leave it empty to get a generated one."
@@ -146,15 +148,15 @@ fn vi(code: ErrorCode) -> &'static str {
         E::LocalPortClosed => "Không có gì đang chạy ở port này. Bật server local lên rồi thử lại.",
         E::LocalPortInvalid => "Port này không dùng được. Nhập một số từ 1 đến 65535.",
         E::LocalRequestFailed => "Server local của bạn không trả lời request.",
-        E::NodeUnreachable => "Node NPort không trả lời. Thử lại, hoặc chọn node khác.",
-        E::NoNodeAvailable => "Hiện không có node NPort nào nhận tunnel. Thử lại sau ít phút.",
+        E::NodeUnreachable => "Server NPort không trả lời. Thử lại, hoặc chọn server khác.",
+        E::NoNodeAvailable => "Hiện không có server NPort nào nhận tunnel. Thử lại sau ít phút.",
         E::PowInvalid => {
             "Server từ chối bước kiểm tra bảo mật của app. Thử lại. Nếu vẫn bị, cập nhật app."
         }
         E::PowRequired => "Server cần một bước kiểm tra bảo mật mà app không gửi. Cập nhật app.",
         E::ProvisionFailed => "Không tạo được tunnel. Thử lại sau ít giây.",
         E::RateLimited => "Quá nhiều request. Đợi một chút rồi thử lại.",
-        E::RegistrationRefused => "Node directory từ chối đưa node này vào danh sách.",
+        E::RegistrationRefused => "Danh sách server từ chối thêm server này.",
         E::ShutdownTimeout => "Tunnel dừng khi vẫn còn vài request đang chạy.",
         E::SubdomainInUse => {
             "Tên này đã có người dùng. Chọn tên khác, hoặc để trống để tự tạo tên."
@@ -221,10 +223,10 @@ fn es(code: ErrorCode) -> &'static str {
         E::LocalPortInvalid => "Ese port no se puede usar. Escribe un número del 1 al 65535.",
         E::LocalRequestFailed => "Tu server local no respondió al request.",
         E::NodeUnreachable => {
-            "El node de NPort no respondió. Inténtalo de nuevo o elige otro node."
+            "El server de NPort no respondió. Inténtalo de nuevo o elige otro server."
         }
         E::NoNodeAvailable => {
-            "No hay ningún node de NPort disponible ahora. Inténtalo de nuevo en breve."
+            "No hay ningún server de NPort disponible ahora. Inténtalo de nuevo en breve."
         }
         E::PowInvalid => {
             "El server rechazó la comprobación de seguridad de la app. Inténtalo de nuevo. Si sigue pasando, actualiza la app."
@@ -234,7 +236,7 @@ fn es(code: ErrorCode) -> &'static str {
         }
         E::ProvisionFailed => "No se pudo crear el tunnel. Inténtalo de nuevo en un momento.",
         E::RateLimited => "Demasiados requests. Espera un momento y vuelve a intentarlo.",
-        E::RegistrationRefused => "El node directory se negó a listar este node.",
+        E::RegistrationRefused => "La lista de servers se negó a añadir este server.",
         E::ShutdownTimeout => "Algunos requests seguían en curso cuando el tunnel se detuvo.",
         E::SubdomainInUse => {
             "Ese nombre ya está en uso. Elige otro o déjalo vacío para generar uno."
@@ -297,16 +299,16 @@ fn vibe(code: ErrorCode) -> &'static str {
         E::LocalPortInvalid => "Port này không xài được. Nhập số từ 1 tới 65535 nha.",
         E::LocalRequestFailed => "Server local của bạn bơ request này luôn.",
         E::NodeUnreachable => {
-            "Gọi node NPort mà không ai bắt máy. Thử lại hoặc chọn node khác nha."
+            "Gọi server NPort mà không ai bắt máy. Thử lại hoặc chọn server khác nha."
         }
-        E::NoNodeAvailable => "Giờ không có node NPort nào rảnh. Vài phút nữa thử lại nha.",
+        E::NoNodeAvailable => "Giờ không có server NPort nào rảnh. Vài phút nữa thử lại nha.",
         E::PowInvalid => {
             "Server không chịu bài kiểm tra bảo mật của app. Thử lại phát nữa, vẫn vậy thì cập nhật app nha."
         }
         E::PowRequired => "Server đòi bài kiểm tra bảo mật mà app chưa nộp. Cập nhật app đi nha.",
         E::ProvisionFailed => "Tạo tunnel không được. Đợi xíu rồi thử lại nha.",
         E::RateLimited => "Gửi request nhanh quá rồi. Đợi chút rồi thử lại.",
-        E::RegistrationRefused => "Node directory không chịu ghi tên node này vô.",
+        E::RegistrationRefused => "Danh sách server không chịu ghi tên server này vô.",
         E::ShutdownTimeout => "Tunnel tắt rồi mà vẫn còn vài request chạy dở.",
         E::SubdomainInUse => "Tên này có chủ rồi. Chọn tên khác, hoặc để trống cho tự đặt.",
         E::SubdomainReserved => "Tên này có người đặt gạch rồi. Chọn tên khác nha.",

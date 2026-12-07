@@ -583,7 +583,7 @@ pub const fn en(key: Key) -> Phrase {
     match key {
         Key::NavTunnels => Phrase::One("Tunnels"),
         Key::NavInspector => Phrase::One("Inspector"),
-        Key::NavNodes => Phrase::One("Nodes"),
+        Key::NavNodes => Phrase::One("Servers"),
         Key::NavHistory => Phrase::One("History"),
         Key::NavSettings => Phrase::One("Settings"),
         Key::NewTunnel => Phrase::One("New tunnel"),
@@ -594,23 +594,23 @@ pub const fn en(key: Key) -> Phrase {
         }
         Key::CoffeeCta => Phrase::One("Support the project →"),
         Key::NetworkCapacity => Phrase::One("Network capacity"),
-        Key::NetworkNote => Phrase::One("Added up across every online relay node."),
-        Key::TitleNodes => Phrase::One("Nodes"),
+        Key::NetworkNote => Phrase::One("Added up across every NPort server that is online."),
+        Key::TitleNodes => Phrase::One("Servers"),
         Key::SubtitleNodes => {
             Phrase::One("Registered with the control plane · treated as gone once they go quiet")
         }
-        Key::NodesOnline => Phrase::One("Nodes online"),
+        Key::NodesOnline => Phrase::One("Servers online"),
         Key::SlotsAvailable => Phrase::One("Slots available"),
         Key::BestLatency => Phrase::One("Best latency"),
-        Key::RelayNodes => Phrase::One("Relay nodes"),
+        Key::RelayNodes => Phrase::One("NPort servers"),
         Key::RecheckAll => Phrase::One("Check all again"),
         Key::Rechecking => Phrase::One("Checking…"),
         Key::NodesLoading => Phrase::One("Asking the control plane…"),
         Key::NodesNone => Phrase::One(
-            "No nodes are listed right now. Tunnels still work, because the control plane routes them.",
+            "No servers are listed right now. Tunnels still work, because the control plane routes them.",
         ),
         Key::NodesUnreachable => Phrase::One(
-            "The node directory did not answer. Check its address in Settings. Tunnels work either way.",
+            "The server list did not answer. Check its address in Settings. Tunnels work either way.",
         ),
         Key::Region => Phrase::One("Region"),
         Key::Latency => Phrase::One("Latency"),
@@ -626,13 +626,13 @@ pub const fn en(key: Key) -> Phrase {
         Key::UnpreferNode => Phrase::One("Preferred"),
         Key::NodeOffline => Phrase::One("Offline"),
         Key::Preferred => Phrase::One("Preferred"),
-        Key::HowNodesWork => Phrase::One("How a node is picked"),
+        Key::HowNodesWork => Phrase::One("How a server is picked"),
         Key::HowNodesWorkBody => Phrase::One(
-            "Each relay node is a separate Cloudflare account with its own capacity. The control plane keeps the directory and picks the node for each tunnel, so you don't need to choose or measure anything here.",
+            "Each NPort server is a separate Cloudflare account with its own capacity. The control plane keeps the server list and picks the server for each tunnel, so you don't need to choose or measure anything here.",
         ),
-        Key::RunNode => Phrase::One("Run your own node"),
+        Key::RunNode => Phrase::One("Run your own NPort server"),
         Key::RunNodeBody => Phrase::One(
-            "If you have a domain on Cloudflare, you can deploy a node to your own account and give out tunnel URLs on that domain.",
+            "If you have a domain on Cloudflare, you can deploy an NPort server to your own account and give out tunnel URLs on that domain.",
         ),
         Key::RunNodeGuide => Phrase::One("Read the guide"),
         Key::Version => Phrase::One("Version"),
@@ -642,7 +642,7 @@ pub const fn en(key: Key) -> Phrase {
         Key::TitleInspector => Phrase::One("Inspector"),
         Key::TitleHistory => Phrase::One("History"),
         Key::TitleSettings => Phrase::One("Settings"),
-        Key::SubtitlePooled => Phrase::One("Pooled across relay nodes"),
+        Key::SubtitlePooled => Phrase::One("Pooled across NPort servers"),
         Key::SubtitleTunnelsUnknown => {
             Phrase::One("the server closes each tunnel when its lease ends")
         }
@@ -729,7 +729,9 @@ pub const fn en(key: Key) -> Phrase {
         Key::PortOutOfRange => Phrase::One("Ports run from 1 to 65535"),
         Key::PortNotANumber => Phrase::One("Not a port number"),
         Key::NameWillBeGenerated => Phrase::One("You'll get a generated name"),
-        Key::DomainUnpublished => Phrase::One("This node didn't say which domain its tunnels use"),
+        Key::DomainUnpublished => {
+            Phrase::One("This server didn't say which domain its tunnels use")
+        }
         Key::WillBeClaimedAs => Phrase::One("Will be claimed as"),
         Key::ServerDecidesIfFree => Phrase::One("if the server says it's available"),
         Key::NotAValidName => Phrase::One("Not a valid name"),
@@ -767,11 +769,11 @@ pub const fn en(key: Key) -> Phrase {
         Key::ReadingSettings => Phrase::One("Reading your settings…"),
         Key::Backend => Phrase::One("Control plane"),
         Key::BackendHint => Phrase::One(
-            "The control plane keeps the relay node registry and each node's quota. To use your own instance, put its URL here. It is saved in {file}, which the {cmd} command also reads.",
+            "The control plane keeps the server list and each server's quota. To use your own instance, put its URL here. It is saved in {file}, which the {cmd} command also reads.",
         ),
-        Key::Registry => Phrase::One("Node directory"),
+        Key::Registry => Phrase::One("Server list"),
         Key::RegistryHint => Phrase::One(
-            "The app asks this address which relay nodes exist. It is usually the control plane's address. Left empty, the app uses its built-in one, not the address above.",
+            "The app asks this address which NPort servers exist. It is usually the control plane's address. Left empty, the app uses its built-in one, not the address above.",
         ),
         Key::NotSaved => Phrase::One("not saved"),
         Key::Preferences => Phrase::One("Preferences"),
@@ -814,7 +816,7 @@ pub const fn vi(key: Key) -> Phrase {
     match key {
         Key::NavTunnels => Phrase::One("Tunnel"),
         Key::NavInspector => Phrase::One("Inspector"),
-        Key::NavNodes => Phrase::One("Node"),
+        Key::NavNodes => Phrase::One("Server"),
         Key::NavHistory => Phrase::One("Lịch sử"),
         Key::NavSettings => Phrase::One("Cài đặt"),
         Key::NewTunnel => Phrase::One("Tunnel mới"),
@@ -824,23 +826,23 @@ pub const fn vi(key: Key) -> Phrase {
         ),
         Key::CoffeeCta => Phrase::One("Ủng hộ dự án →"),
         Key::NetworkCapacity => Phrase::One("Capacity toàn mạng"),
-        Key::NetworkNote => Phrase::One("Tổng của mọi relay node đang hoạt động."),
-        Key::TitleNodes => Phrase::One("Node"),
+        Key::NetworkNote => Phrase::One("Tổng của mọi server NPort đang hoạt động."),
+        Key::TitleNodes => Phrase::One("Server"),
         Key::SubtitleNodes => {
             Phrase::One("Đã đăng ký với control plane · ngừng báo tín hiệu thì coi như đã mất")
         }
-        Key::NodesOnline => Phrase::One("Node đang hoạt động"),
+        Key::NodesOnline => Phrase::One("Server đang hoạt động"),
         Key::SlotsAvailable => Phrase::One("Slot còn trống"),
         Key::BestLatency => Phrase::One("Latency thấp nhất"),
-        Key::RelayNodes => Phrase::One("Relay node"),
+        Key::RelayNodes => Phrase::One("Server NPort"),
         Key::RecheckAll => Phrase::One("Kiểm tra lại tất cả"),
         Key::Rechecking => Phrase::One("Đang kiểm tra…"),
         Key::NodesLoading => Phrase::One("Đang hỏi control plane…"),
         Key::NodesNone => Phrase::One(
-            "Hiện chưa có node nào trong danh sách. Tunnel vẫn chạy bình thường vì control plane lo việc định tuyến.",
+            "Hiện chưa có server nào trong danh sách. Tunnel vẫn chạy bình thường vì control plane lo việc định tuyến.",
         ),
         Key::NodesUnreachable => Phrase::One(
-            "Node directory không trả lời. Kiểm tra lại địa chỉ của nó trong Cài đặt. Tunnel vẫn chạy bình thường.",
+            "Không hỏi được danh sách server. Kiểm tra lại địa chỉ trong Cài đặt. Tunnel vẫn chạy bình thường.",
         ),
         Key::Region => Phrase::One("Region"),
         Key::Latency => Phrase::One("Latency"),
@@ -856,13 +858,13 @@ pub const fn vi(key: Key) -> Phrase {
         Key::UnpreferNode => Phrase::One("Đang ưu tiên"),
         Key::NodeOffline => Phrase::One("Không hoạt động"),
         Key::Preferred => Phrase::One("Đang ưu tiên"),
-        Key::HowNodesWork => Phrase::One("Node được chọn thế nào"),
+        Key::HowNodesWork => Phrase::One("Server được chọn thế nào"),
         Key::HowNodesWorkBody => Phrase::One(
-            "Mỗi relay node là một tài khoản Cloudflare riêng, có capacity riêng. Control plane giữ node directory và chọn node cho từng tunnel, nên ở đây bạn không cần chọn hay đo gì cả.",
+            "Mỗi server NPort là một tài khoản Cloudflare riêng, có capacity riêng. Control plane giữ danh sách server và chọn server cho từng tunnel, nên ở đây bạn không cần chọn hay đo gì cả.",
         ),
-        Key::RunNode => Phrase::One("Chạy một node"),
+        Key::RunNode => Phrase::One("Tự chạy server NPort"),
         Key::RunNodeBody => Phrase::One(
-            "Nếu có domain trên Cloudflare, bạn có thể deploy một node lên account của mình và cấp URL tunnel trên domain đó.",
+            "Nếu có domain trên Cloudflare, bạn có thể deploy một server NPort lên account của mình và cấp URL tunnel trên domain đó.",
         ),
         Key::RunNodeGuide => Phrase::One("Xem hướng dẫn"),
         Key::Version => Phrase::One("Phiên bản"),
@@ -872,7 +874,7 @@ pub const fn vi(key: Key) -> Phrase {
         Key::TitleInspector => Phrase::One("Inspector"),
         Key::TitleHistory => Phrase::One("Lịch sử"),
         Key::TitleSettings => Phrase::One("Cài đặt"),
-        Key::SubtitlePooled => Phrase::One("Gộp từ các relay node"),
+        Key::SubtitlePooled => Phrase::One("Gộp từ các server NPort"),
         Key::SubtitleTunnelsUnknown => Phrase::One("server đóng tunnel khi hết lease"),
         Key::SubtitleNew => Phrase::One("Chọn port, đặt tên nếu muốn"),
         Key::SubtitleInspector => Phrase::One("Request đang đi qua tunnel của bạn"),
@@ -960,7 +962,7 @@ pub const fn vi(key: Key) -> Phrase {
         Key::PortNotANumber => Phrase::One("Port phải là số"),
         Key::NameWillBeGenerated => Phrase::One("Tên sẽ được tạo tự động"),
         Key::DomainUnpublished => {
-            Phrase::One("Node này không cho biết tunnel của nó dùng domain nào")
+            Phrase::One("Server này không cho biết tunnel của nó dùng domain nào")
         }
         Key::WillBeClaimedAs => Phrase::One("Sẽ lấy tên"),
         Key::ServerDecidesIfFree => Phrase::One("nếu server báo tên còn trống"),
@@ -1001,11 +1003,11 @@ pub const fn vi(key: Key) -> Phrase {
         Key::ReadingSettings => Phrase::One("Đang đọc cài đặt…"),
         Key::Backend => Phrase::One("Control plane"),
         Key::BackendHint => Phrase::One(
-            "Control plane giữ registry các relay node và quota của từng node. Muốn dùng instance riêng thì điền URL của nó vào đây. Giá trị được lưu ở {file}, lệnh {cmd} cũng đọc file này.",
+            "Control plane giữ danh sách server và quota của từng server. Muốn dùng instance riêng thì điền URL của nó vào đây. Giá trị được lưu ở {file}, lệnh {cmd} cũng đọc file này.",
         ),
-        Key::Registry => Phrase::One("Node directory"),
+        Key::Registry => Phrase::One("Danh sách server"),
         Key::RegistryHint => Phrase::One(
-            "App hỏi địa chỉ này xem đang có những relay node nào. Thường nó trùng với địa chỉ control plane. Để trống thì app dùng địa chỉ có sẵn, không phải địa chỉ ở trên.",
+            "App hỏi địa chỉ này xem đang có những server NPort nào. Thường nó trùng với địa chỉ control plane. Để trống thì app dùng địa chỉ có sẵn, không phải địa chỉ ở trên.",
         ),
         Key::NotSaved => Phrase::One("chưa lưu"),
         Key::Preferences => Phrase::One("Tuỳ chọn"),
@@ -1048,7 +1050,7 @@ pub const fn es(key: Key) -> Phrase {
     match key {
         Key::NavTunnels => Phrase::One("Tunnels"),
         Key::NavInspector => Phrase::One("Inspector"),
-        Key::NavNodes => Phrase::One("Nodes"),
+        Key::NavNodes => Phrase::One("Servers"),
         Key::NavHistory => Phrase::One("Historial"),
         Key::NavSettings => Phrase::One("Ajustes"),
         Key::NewTunnel => Phrase::One("Nuevo tunnel"),
@@ -1058,23 +1060,23 @@ pub const fn es(key: Key) -> Phrase {
         }
         Key::CoffeeCta => Phrase::One("Apoya el proyecto →"),
         Key::NetworkCapacity => Phrase::One("Capacity de la red"),
-        Key::NetworkNote => Phrase::One("Suma de todos los relay nodes en línea."),
-        Key::TitleNodes => Phrase::One("Nodes"),
+        Key::NetworkNote => Phrase::One("Suma de todos los servers de NPort en línea."),
+        Key::TitleNodes => Phrase::One("Servers"),
         Key::SubtitleNodes => Phrase::One(
             "Registrados en el control plane · se dan por caídos cuando dejan de reportarse",
         ),
-        Key::NodesOnline => Phrase::One("Nodes en línea"),
+        Key::NodesOnline => Phrase::One("Servers en línea"),
         Key::SlotsAvailable => Phrase::One("Slots disponibles"),
         Key::BestLatency => Phrase::One("Mejor latency"),
-        Key::RelayNodes => Phrase::One("Relay nodes"),
+        Key::RelayNodes => Phrase::One("Servers de NPort"),
         Key::RecheckAll => Phrase::One("Comprobar todos"),
         Key::Rechecking => Phrase::One("Comprobando…"),
         Key::NodesLoading => Phrase::One("Consultando al control plane…"),
         Key::NodesNone => Phrase::One(
-            "Ahora mismo no hay nodes en la lista. Los tunnels siguen funcionando porque el control plane los enruta.",
+            "Ahora mismo no hay servers en la lista. Los tunnels siguen funcionando porque el control plane los enruta.",
         ),
         Key::NodesUnreachable => Phrase::One(
-            "El node directory no respondió. Revisa su dirección en Ajustes. Los tunnels funcionan igual.",
+            "La lista de servers no respondió. Revisa su dirección en Ajustes. Los tunnels funcionan igual.",
         ),
         Key::Region => Phrase::One("Region"),
         Key::Latency => Phrase::One("Latency"),
@@ -1090,13 +1092,13 @@ pub const fn es(key: Key) -> Phrase {
         Key::UnpreferNode => Phrase::One("Preferido"),
         Key::NodeOffline => Phrase::One("Sin conexión"),
         Key::Preferred => Phrase::One("Preferido"),
-        Key::HowNodesWork => Phrase::One("Cómo se elige el node"),
+        Key::HowNodesWork => Phrase::One("Cómo se elige el server"),
         Key::HowNodesWorkBody => Phrase::One(
-            "Cada relay node es una cuenta de Cloudflare distinta, con su propia capacity. El control plane mantiene el node directory y elige el node de cada tunnel, así que aquí no tienes que elegir ni medir nada.",
+            "Cada server de NPort es una cuenta de Cloudflare distinta, con su propia capacity. El control plane mantiene la lista de servers y elige el server de cada tunnel, así que aquí no tienes que elegir ni medir nada.",
         ),
-        Key::RunNode => Phrase::One("Monta tu propio node"),
+        Key::RunNode => Phrase::One("Monta tu propio server de NPort"),
         Key::RunNodeBody => Phrase::One(
-            "Si tienes un domain en Cloudflare, puedes hacer deploy de un node en tu Cloudflare account y dar URLs de tunnel en ese domain.",
+            "Si tienes un domain en Cloudflare, puedes hacer deploy de un server de NPort en tu Cloudflare account y dar URLs de tunnel en ese domain.",
         ),
         Key::RunNodeGuide => Phrase::One("Ver la guía"),
         Key::Version => Phrase::One("Versión"),
@@ -1106,7 +1108,7 @@ pub const fn es(key: Key) -> Phrase {
         Key::TitleInspector => Phrase::One("Inspector"),
         Key::TitleHistory => Phrase::One("Historial"),
         Key::TitleSettings => Phrase::One("Ajustes"),
-        Key::SubtitlePooled => Phrase::One("Repartidos entre relay nodes"),
+        Key::SubtitlePooled => Phrase::One("Repartidos entre los servers de NPort"),
         Key::SubtitleTunnelsUnknown => {
             Phrase::One("el server cierra cada tunnel cuando termina su lease")
         }
@@ -1197,7 +1199,7 @@ pub const fn es(key: Key) -> Phrase {
         Key::PortOutOfRange => Phrase::One("Los ports van del 1 al 65535"),
         Key::PortNotANumber => Phrase::One("No es un número de port"),
         Key::NameWillBeGenerated => Phrase::One("Se generará un nombre automáticamente"),
-        Key::DomainUnpublished => Phrase::One("Este node no dijo en qué domain crea los tunnels"),
+        Key::DomainUnpublished => Phrase::One("Este server no dijo en qué domain crea los tunnels"),
         Key::WillBeClaimedAs => Phrase::One("Quedará como"),
         Key::ServerDecidesIfFree => Phrase::One("si el server confirma que está libre"),
         Key::NotAValidName => Phrase::One("No es un nombre válido"),
@@ -1235,11 +1237,11 @@ pub const fn es(key: Key) -> Phrase {
         Key::ReadingSettings => Phrase::One("Leyendo tus ajustes…"),
         Key::Backend => Phrase::One("Control plane"),
         Key::BackendHint => Phrase::One(
-            "El control plane guarda el registry de relay nodes y la quota de cada uno. Para usar tu propia instancia, pon aquí su URL. Se guarda en {file}, que también lee el comando {cmd}.",
+            "El control plane guarda la lista de servers y la quota de cada uno. Para usar tu propia instancia, pon aquí su URL. Se guarda en {file}, que también lee el comando {cmd}.",
         ),
-        Key::Registry => Phrase::One("Node directory"),
+        Key::Registry => Phrase::One("Lista de servers"),
         Key::RegistryHint => Phrase::One(
-            "La app pregunta a esta dirección qué relay nodes existen. Suele ser la misma que la del control plane. Si la dejas vacía, la app usa la suya integrada, no la de arriba.",
+            "La app pregunta a esta dirección qué servers de NPort existen. Suele ser la misma que la del control plane. Si la dejas vacía, la app usa la suya integrada, no la de arriba.",
         ),
         Key::NotSaved => Phrase::One("sin guardar"),
         Key::Preferences => Phrase::One("Preferencias"),
@@ -1287,7 +1289,7 @@ pub const fn vibe(key: Key) -> Phrase {
     match key {
         Key::NavTunnels => Phrase::One("Tunnel"),
         Key::NavInspector => Phrase::One("Inspector"),
-        Key::NavNodes => Phrase::One("Node"),
+        Key::NavNodes => Phrase::One("Server"),
         Key::NavHistory => Phrase::One("Kỷ niệm"),
         Key::NavSettings => Phrase::One("Chỉnh chọt"),
         Key::NewTunnel => Phrase::One("Mở tunnel mới"),
@@ -1297,23 +1299,23 @@ pub const fn vibe(key: Key) -> Phrase {
         }
         Key::CoffeeCta => Phrase::One("Ủng hộ liền →"),
         Key::NetworkCapacity => Phrase::One("Capacity cả mạng"),
-        Key::NetworkNote => Phrase::One("Cộng hết các relay node đang online."),
-        Key::TitleNodes => Phrase::One("Node"),
+        Key::NetworkNote => Phrase::One("Cộng hết các server NPort đang online."),
+        Key::TitleNodes => Phrase::One("Server"),
         Key::SubtitleNodes => {
             Phrase::One("Có tên trong control plane · im lâu quá là coi như bay màu")
         }
-        Key::NodesOnline => Phrase::One("Node đang online"),
+        Key::NodesOnline => Phrase::One("Server đang online"),
         Key::SlotsAvailable => Phrase::One("Slot còn rảnh"),
         Key::BestLatency => Phrase::One("Ping ngon nhất"),
-        Key::RelayNodes => Phrase::One("Dàn relay node"),
+        Key::RelayNodes => Phrase::One("Dàn server NPort"),
         Key::RecheckAll => Phrase::One("Điểm danh lại"),
         Key::Rechecking => Phrase::One("Đang điểm danh…"),
         Key::NodesLoading => Phrase::One("Đang hỏi thăm control plane…"),
         Key::NodesNone => Phrase::One(
-            "Danh sách node đang trống trơn. Tunnel vẫn chạy ngon nha, control plane tự lo route.",
+            "Danh sách server đang trống trơn. Tunnel vẫn chạy ngon nha, control plane tự lo route.",
         ),
         Key::NodesUnreachable => Phrase::One(
-            "Gọi node directory mà không thấy rep. Coi lại địa chỉ trong Chỉnh chọt nha. Tunnel thì vẫn chạy ngon.",
+            "Gọi danh sách server mà không thấy rep. Coi lại địa chỉ trong Chỉnh chọt nha. Tunnel thì vẫn chạy ngon.",
         ),
         Key::Region => Phrase::One("Region"),
         Key::Latency => Phrase::One("Ping"),
@@ -1325,17 +1327,17 @@ pub const fn vibe(key: Key) -> Phrase {
         Key::OnboardCard => Phrase::One("Mở tunnel thôi"),
         Key::OnboardCardNote => Phrase::One("Free, khỏi đăng ký gì hết."),
         Key::OnboardSkip => Phrase::One("Để sau đi"),
-        Key::PreferNode => Phrase::One("Chấm node này"),
+        Key::PreferNode => Phrase::One("Chấm server này"),
         Key::UnpreferNode => Phrase::One("Đã chấm"),
         Key::NodeOffline => Phrase::One("Đi ngủ rồi"),
         Key::Preferred => Phrase::One("Đã chấm"),
-        Key::HowNodesWork => Phrase::One("Chuyện chọn node"),
+        Key::HowNodesWork => Phrase::One("Chuyện chọn server"),
         Key::HowNodesWorkBody => Phrase::One(
-            "Mỗi relay node là một tài khoản Cloudflare riêng, capacity riêng. Control plane giữ node directory và tự chọn node cho tunnel của bạn, nên ở đây khỏi chọn, khỏi đo gì hết.",
+            "Mỗi server NPort là một tài khoản Cloudflare riêng, capacity riêng. Control plane giữ danh sách server và tự chọn server cho tunnel của bạn, nên ở đây khỏi chọn, khỏi đo gì hết.",
         ),
-        Key::RunNode => Phrase::One("Tự chạy node"),
+        Key::RunNode => Phrase::One("Tự chạy server NPort"),
         Key::RunNodeBody => Phrase::One(
-            "Có domain trên Cloudflare là deploy được node lên account của bạn, rồi phát URL tunnel trên domain đó luôn.",
+            "Có domain trên Cloudflare là deploy được server NPort lên account của bạn, rồi phát URL tunnel trên domain đó luôn.",
         ),
         Key::RunNodeGuide => Phrase::One("Coi hướng dẫn"),
         Key::Version => Phrase::One("Bản"),
@@ -1345,7 +1347,7 @@ pub const fn vibe(key: Key) -> Phrase {
         Key::TitleInspector => Phrase::One("Inspector"),
         Key::TitleHistory => Phrase::One("Kỷ niệm"),
         Key::TitleSettings => Phrase::One("Chỉnh chọt"),
-        Key::SubtitlePooled => Phrase::One("Gom chung từ dàn relay node"),
+        Key::SubtitlePooled => Phrase::One("Gom chung từ dàn server NPort"),
         Key::SubtitleTunnelsUnknown => Phrase::One("hết lease là server tự đóng tunnel"),
         Key::SubtitleNew => Phrase::One("Chọn port, thích thì đặt tên"),
         Key::SubtitleInspector => Phrase::One("Traffic qua tunnel của bạn, xem trực tiếp"),
@@ -1433,7 +1435,7 @@ pub const fn vibe(key: Key) -> Phrase {
         Key::PortNotANumber => Phrase::One("Cái này đâu phải số port"),
         Key::NameWillBeGenerated => Phrase::One("Để trống là có tên tự đặt"),
         Key::DomainUnpublished => {
-            Phrase::One("Node này không nói tunnel của nó nằm trên domain nào")
+            Phrase::One("Server này không nói tunnel của nó nằm trên domain nào")
         }
         Key::WillBeClaimedAs => Phrase::One("Sẽ xí tên"),
         Key::ServerDecidesIfFree => Phrase::One("nếu server bảo chưa ai lấy"),
@@ -1474,11 +1476,11 @@ pub const fn vibe(key: Key) -> Phrase {
         Key::ReadingSettings => Phrase::One("Đang đọc cài đặt…"),
         Key::Backend => Phrase::One("Control plane"),
         Key::BackendHint => Phrase::One(
-            "Control plane giữ registry relay node với quota của từng node. Xài instance riêng thì dán URL vô đây. Lưu ở {file}, lệnh {cmd} cũng đọc file này luôn.",
+            "Control plane giữ danh sách server với quota của từng server. Xài instance riêng thì dán URL vô đây. Lưu ở {file}, lệnh {cmd} cũng đọc file này luôn.",
         ),
-        Key::Registry => Phrase::One("Node directory"),
+        Key::Registry => Phrase::One("Danh sách server"),
         Key::RegistryHint => Phrase::One(
-            "App hỏi địa chỉ này xem có relay node nào. Thường thì nó trùng với control plane. Để trống là app xài địa chỉ mặc định, chứ không lấy cái ở trên đâu nha.",
+            "App hỏi địa chỉ này xem có server NPort nào. Thường thì nó trùng với control plane. Để trống là app xài địa chỉ mặc định, chứ không lấy cái ở trên đâu nha.",
         ),
         Key::NotSaved => Phrase::One("chưa lưu đâu"),
         Key::Preferences => Phrase::One("Tuỳ chỉnh"),

@@ -283,3 +283,30 @@ fn technical_terms_stay_in_english() {
         }
     }
 }
+
+/// Users read "server", never "node" (ADR-0105): they do not know what a node is. Code spans and
+/// the `--node` flag are identifiers a user types, so they are the only place the word may appear.
+#[test]
+fn no_user_facing_string_says_node() {
+    let mut sentences: Vec<String> = Vec::new();
+    for lang in Lang::ALL {
+        sentences.extend(Key::ALL.iter().map(|key| t(lang, *key)));
+        sentences.extend(
+            nport_contract::ErrorCode::ALL
+                .iter()
+                .map(|code| super::errors::describe(lang, *code).to_owned()),
+        );
+    }
+    for sentence in sentences {
+        // Every odd backtick-separated piece is a code span.
+        let prose: String = sentence.split('`').step_by(2).collect::<Vec<_>>().join(" ");
+        let prose = prose.replace("--node", " ");
+        for word in prose.split(|c: char| !c.is_alphanumeric()) {
+            let word = word.to_lowercase();
+            assert!(
+                !["node", "nodes", "nodo", "nodos"].contains(&word.as_str()),
+                "{word:?} is not a user word, say server: {sentence}"
+            );
+        }
+    }
+}
