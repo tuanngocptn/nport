@@ -971,6 +971,12 @@ into nothing, and swallowed the failure — by design, silently. That was the ga
       a listed-then-idle node slipping out of a directory nobody is reading harms nobody. What it
       blocks is trusting `/v1/nodes` as a health display for a quiet node
 
+**219. The two normalizers did not agree on what whitespace is.** TypeScript trims with JavaScript's
+`trim()`, Rust with `char::is_whitespace`, and the sets differ in two characters: the BOM (U+FEFF) is
+whitespace only to JavaScript, NEL (U+0085) only to Rust. `"\u{feff}myapp"` was `myapp` on the
+server and kept its BOM in the CLI. Rust now trims with `is_js_space`, JavaScript's set, because the
+TypeScript side is the authority; both characters are in `fixtures/subdomains.json`.
+
 **218. Defect 149's fix moved the non-idempotence one character along.** That fix ended
 normalization with one more `trim`, which removes whitespace — and can expose a dot behind it.
 proptest drew `".\u{b}."` on PR #50's CI run, an unrelated change:

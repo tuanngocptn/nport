@@ -75,6 +75,16 @@
       "input": "myapp.nport.link .nport.link",
       "output": "myapp",
       "why": "the same with a suffix: whitespace between two suffixes hid the second one from a single pass (defect 218)"
+    },
+    {
+      "input": "\ufeffmyapp",
+      "output": "myapp",
+      "why": "a byte-order mark is whitespace to JavaScript's trim() and not to Rust's char::is_whitespace, so the two languages gave two keys (defect 219)"
+    },
+    {
+      "input": "myapp\u0085",
+      "output": "myapp\u0085",
+      "why": "the other way round: NEL is whitespace to Rust and not to JavaScript, which is the authority. Kept, and the validator then rejects it (defect 219)"
     }
   ],
   "valid": [

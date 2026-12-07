@@ -228,7 +228,7 @@ const NOT_ON_PAGE: ReadonlyArray<{ owner: string; why: string; strings: readonly
   },
   {
     owner: "owner, 2026-12-04",
-    why: "the page sends people to the desktop app: one button for the visitor's build, and every other build and each platform's CLI in the dropdown beside it. The design's always-visible package-manager line would put the CLI level with the app, and its npm link a channel the page does not offer",
+    why: "the page sends people to the desktop app: one button for the visitor's build, and every other build and each platform's CLI in the dropdown beside it. The design's always-visible package-manager line would put the CLI level with the app; npm is in the dropdown with the other managers (owner, 2026-12-07)",
     // Not "npm" any more: the install docs say it since the npm packages (ADR-0102), and a three-letter
     // substring cannot tell the docs from the home page.
     strings: ["or install from your package manager"],

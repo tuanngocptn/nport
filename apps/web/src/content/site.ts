@@ -79,6 +79,14 @@ const BREW: Cli = {
   remove: "brew uninstall nport",
 }
 
+/** Every platform, last: the native manager comes first, npm is for whoever already has Node (ADR-0102). */
+const NPM: Cli = {
+  manager: "npm",
+  install: "npm install -g nport",
+  update: "npm install -g nport@latest",
+  remove: "npm uninstall -g nport",
+}
+
 interface Build {
   readonly target: Target
   readonly label: string
@@ -88,8 +96,8 @@ interface Build {
 /**
  * The downloads in the hero: the desktop app per platform and architecture, and the CLI per package
  * manager. **The app is what the page sends people to** (owner, 2026-12-04): the visitor's build is the
- * one button, and everything else — other builds and the CLIs — is in the dropdown beside it. There is
- * no npm path.
+ * one button, and everything else — other builds and the CLIs — is in the dropdown beside it. npm is
+ * offered on all three since the npm packages (owner, 2026-12-07).
  */
 export const PLATFORMS: readonly Platform[] = [
   {
@@ -98,7 +106,7 @@ export const PLATFORMS: readonly Platform[] = [
       { target: "macos-aarch64", label: "Apple silicon", arm: true },
       { target: "macos-x86_64", label: "Intel", arm: false },
     ],
-    clis: [BREW],
+    clis: [BREW, NPM],
   },
   {
     os: "Windows",
@@ -113,6 +121,7 @@ export const PLATFORMS: readonly Platform[] = [
         update: "winget upgrade Tuanngocptn.NPort",
         remove: "winget uninstall Tuanngocptn.NPort",
       },
+      NPM,
     ],
   },
   {
@@ -135,6 +144,7 @@ export const PLATFORMS: readonly Platform[] = [
         ].join("\n"),
       },
       BREW,
+      NPM,
     ],
   },
 ]

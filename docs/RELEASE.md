@@ -144,6 +144,13 @@ sunset). In order:
    shows `latest: 3.0.0`, then `npm i -g nport@latest` over a v2 install on one machine.
 5. **Production, then `pnpm cli:release`** on the release Mac, so installed copies hear about it.
 6. **Then** Z-1: `npm deprecate nport@"<3" "v2 is retired. Update: npm install -g nport@latest"`.
+7. **The words that still say npm means v2**, in one pull request once step 4 is done:
+   - `README.md`: the "This branch is v3" section and its v2/v3 table say `npm i -g nport` installs
+     v2 and point at `main-v2`; the closing paragraph says v2 is "the version on npm today"; and the
+     channel list names Cargo and Scoop, neither of which ships (PKG-3, PKG-4).
+   - Then check on nport.link that the download menu's npm choice and `/docs/install` both
+     install v3: `npm view nport version` must say `3.0.0`. The site offers npm on all three platforms
+     already (owner, 2026-12-07), so until step 4 those commands install v2.
 
 A broken publish cannot be unpublished after 72 h: the § Rollback line for npm is the plan.
 

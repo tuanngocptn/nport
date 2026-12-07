@@ -170,7 +170,8 @@ for (const platform of PLATFORMS) {
   }
 }
 
-test("the page offers no npm path", async ({ page }) => {
+// npm is offered (above), as a global install: `npx` would fetch nport on every run.
+test("the page never suggests npx", async ({ page }) => {
   await page.goto("/")
   await expect(page.locator("body")).not.toContainText("npx")
 })

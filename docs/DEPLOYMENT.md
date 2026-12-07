@@ -423,7 +423,7 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    `/v1/nodes` listing the production node. Then `pnpm cli:release` on the release Mac
    (`docs/RELEASE.md` § CLI release), which creates `cli-stable`; until it exists, released copies
    never mention an update and `nport --update` answers `UPDATE_FAILED` with HTTP 404 (ADR-0101).
-   Last, `npm deprecate` v2 (§ npm: the first release, step 6).
+   Last, `npm deprecate` v2 and the README (§ npm: the first release, steps 6–7).
 10. **Prove self-update on the second CLI release**, which is the first one there is something to
     update *to*. Untested so far beyond unit tests:
     - a downloaded binary of the previous version runs `nport --update` and comes back as the new
