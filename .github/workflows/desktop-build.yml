@@ -172,6 +172,7 @@ jobs:
         timeout-minutes: 10
         shell: pwsh
         run: |
+          $t0 = Get-Date
           $setup = (Get-ChildItem dist/*-Setup-*.exe).FullName
           $log = "$env:RUNNER_TEMP\test-install.log"
           $p = Start-Process pwsh -ArgumentList '-NoProfile', '-File', 'apps/desktop/packaging/windows/test-install.ps1', $setup `
@@ -179,19 +180,17 @@ jobs:
           $null = $p.Handle  # keeps the handle open, or ExitCode can read as nothing after the exit
           $done = $p.WaitForExit(420000)
           Get-Content $log, "$log.err" -ErrorAction SilentlyContinue
-          if (-not $done) {
-            Write-Output '::error::test-install.ps1 did not finish in 7 minutes; what was running:'
-            Get-CimInstance Win32_Process | Where-Object { $_.CreationDate -gt $p.StartTime } |
-              Format-Table ProcessId, ParentProcessId, Name, CommandLine -AutoSize | Out-String -Width 300
-            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-            New-Item -ItemType Directory -Force wizard | Out-Null
-            $bmp.Save("wizard/stuck-test-install.png")
-            Get-Process pwsh, nport-desktop, unins*, _iu*, *Setup* -ErrorAction SilentlyContinue | Where-Object Id -ne $PID | Stop-Process -Force
-            exit 1
-          }
+          # Everything started since this step began, named and then stopped: whichever one inherited
+          # this step's output pipe would otherwise keep the step open after the test has ended.
+          $system = 'svchost', 'WmiPrvSE', 'conhost', 'csrss', 'dwm', 'sihost', 'ctfmon', 'taskhostw', 'dllhost',
+            'RuntimeBroker', 'SearchHost', 'StartMenuExperienceHost', 'TextInputHost', 'ShellExperienceHost',
+            'backgroundTaskHost', 'smartscreen', 'MsMpEng', 'MpCmdRun', 'SecurityHealthService', 'audiodg'
+          $left = Get-Process | Where-Object { $_.Id -ne $PID -and $system -notcontains $_.ProcessName -and
+            $(try { $_.StartTime -gt $t0 } catch { $false }) }
+          Write-Output "started during the test and still running: $(@($left).Count)"
+          $left | Format-Table Id, ProcessName, StartTime, Path -AutoSize | Out-String -Width 250
+          $left | Stop-Process -Force -ErrorAction SilentlyContinue
+          if (-not $done) { Write-Output '::error::test-install.ps1 did not finish in 7 minutes'; exit 1 }
           if ($p.ExitCode -ne 0) { Write-Output "::error::test-install.ps1 exited with $($p.ExitCode)"; exit 1 }
       # Last and always, so a stuck step still leaves its screenshot to look at.
       - if: always()
