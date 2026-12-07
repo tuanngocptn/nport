@@ -3493,7 +3493,10 @@ The English had the same tells; translating it carried them into every language.
 desktop app, error-registry prose — in all four languages, to the voice rules in `.claude/DESIGN.md`
 §8 *Voice*. The hero becomes "Put localhost online with one command." (`vi` "Đưa localhost lên
 internet bằng một lệnh.", `vibe` "Một lệnh, localhost lên sóng."), chosen by the owner. Each language
-is written from the meaning rather than translated line by line.
+is written from the meaning rather than translated line by line. **"Node" becomes "server" in
+everything a user reads** (the owner: users do not know what a node is): "NPort server", "server
+list" for the node directory, "run your own server". Identifiers keep the name: the `node` config
+key, `--node`, `NODE_*` codes, `/docs/operator`, and every contributor doc.
 
 **Consequences.** The site now deviates from the mockup's wording almost everywhere;
 `site-design.test.ts` lists those strings under this ADR, since the mockup stays the authority on

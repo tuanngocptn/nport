@@ -312,7 +312,10 @@ Buttons in a divided footer row, the affirmative on the right in green.
   which a user is anywhere near. **Never print the old sentence**; it tells a user their limit
   comes from someone else and that a bigger Cloudflare plan would lift it. Neither is true (§1).
 - Counts read "1 of 3 slots remaining", never "1 slot free". Singular/plural must be handled.
-- Say **relay node** and **control plane**. Not master/slave.
+- Users read **server**, never *node* or *relay node*: "NPort server" where it could be mistaken for
+  their own dev server, "server list" for the node directory, "run your own server" for operating
+  one. *Node* stays the word in code, config (`node`), the `--node` flag and error codes, which users
+  type but do not read as prose (ADR-0105). Say **control plane**, not master/slave.
 - Sponsored placeholder sells the slot: "Your message here / One sponsored card per screen,
   no tracking." CTA "Sponsor NPort".
 - Buy Me a Coffee labels are always set in Cookie with the cup icon and `#FFDD00`.
