@@ -406,8 +406,15 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    then another run.
 6. **The repository side:** `env.production` in every `wrangler.jsonc`, the caller above, and
    required reviewers on the `production` GitHub Environment (step 4).
-7. **Prove it:** run the caller on a tag staging already ran, then check `https://api.nport.link`,
-   a real tunnel, and `/v1/nodes` listing the production node.
+7. **The canary stays in staging.** `nport-updater-canary` over `nport-node-canary` and
+   `nport-gateway-canary` lives only in the staging account, and `CANARY_CF_API_TOKEN` only in
+   `nport-staging`. Production gets no updater, no canary and no such token (ADR-0098, ADR-0100);
+   `deploy.yml` already deploys no updater, so the caller above inherits that. What production does
+   take from it: the canary is set up (`docs/RELEASE.md` § Operators' nodes) and the tag you promote
+   has passed `node-canary.yml` `mode=verify`, so our own production node never runs code that
+   operators' nodes have not already installed by themselves.
+8. **Prove it:** run the caller on that tag, then check `https://api.nport.link`, a real tunnel, and
+   `/v1/nodes` listing the production node.
 
 ## Adding a node
 
