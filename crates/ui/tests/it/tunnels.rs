@@ -144,7 +144,7 @@ fn unknown_limits_show_port_name_go_dash_stats_and_no_lease_bar() {
     let fake = Fake::new();
     fake.state().limits = None;
     let h = with_tunnels(&fake, &["myapp"]);
-    h.get_by_label("port, name, go");
+    h.get_by_label("pick a port and an optional name");
     // Requests today (0), median latency and edge region: all unknown, never 0.
     for hook in [
         "stat:requests-today",

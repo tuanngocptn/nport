@@ -1,0 +1,78 @@
+export const meta = {
+  title: "Configuración",
+  description:
+    "El archivo de config y las variables de entorno de NPort, y qué ajuste manda cuando no coinciden.",
+}
+
+# Configuración
+
+NPort funciona sin configurar nada. Todo lo de esta página es opcional. Sirve para que no tengas que
+escribir los mismos flags cada vez.
+
+## El archivo de config
+
+`~/.nport/config.toml`. Cada clave fija el valor por defecto del flag del mismo nombre, y puedes
+quitar cualquiera:
+
+```toml
+port = 3000
+subdomain = "myapp"
+lang = "en"
+registry = "https://gw.nport.link"
+node = "3f9a1c2e"
+backend = "https://gw.example.com"   # ignora registry y node
+```
+
+No hay más claves que estas seis. **Una clave desconocida es un error, no una advertencia.** NPort no
+arranca y te dice qué clave no reconoció y cuáles acepta.
+
+Un archivo mal formado también falla con un mensaje claro. NPort no vuelve a los valores por defecto
+sin decirte nada. Si el archivo no existe, no pasa nada, y la mayoría de la gente nunca lo crea.
+
+**La app de escritorio lee y escribe el mismo archivo.** **Ajustes → Control plane** es `backend`,
+**Lista de servers** es `registry` y el selector de idioma es `lang`. Lo que elijas en uno queda como
+valor por defecto en el otro.
+
+**El archivo nunca guarda credenciales.** Los tokens de tunnel los emite el server, se quedan
+en memoria y nunca se escriben en disco.
+
+## Variables de entorno
+
+Hay dos, y ninguna reemplaza al archivo de config:
+
+- `NPORT_HOME` cambia de sitio todo el directorio `.nport`. NPort busca en `$NPORT_HOME/.nport/` y,
+  si no, en `$HOME` y después en `%USERPROFILE%`.
+- `NPORT_LANG` fija el idioma de la interfaz, con los mismos valores que `--lang`.
+
+Ninguna variable de entorno fija el backend, el subdomain ni el port. Para eso usa un flag o el
+archivo.
+
+## Qué manda
+
+Los flags mandan sobre el archivo. Con el port, `-p` manda sobre el argument posicional y los dos
+mandan sobre el archivo, así que `nport 8080 -p 3000` abre el tunnel al port 3000.
+
+Con el idioma la cadena es más larga, porque tu terminal normalmente ya sabe en qué idioma lees:
+
+```
+--lang  →  NPORT_LANG  →  config file  →  LC_ALL / LC_MESSAGES / LANG  →  your OS language  →  English
+```
+
+Hay cuatro idiomas: `en`, `es` y dos en vietnamita. **`vibe`** es el tono desenfadado con el que
+nació NPort. Se usa en todas las líneas, también en los errores, y es el que se usa con un locale
+vietnamita. **`vi`** es vietnamita sencillo y serio, y solo lo tienes si lo pides: `--lang vi`,
+`NPORT_LANG=vi` o `lang = "vi"` en el archivo. La app de escritorio ofrece los mismos cuatro en
+Ajustes y escribe en el mismo archivo. Mientras no elijas uno ahí, también sigue el idioma de tu
+sistema operativo. Cuando ya has elegido, ninguna actualización lo cambia.
+
+Si un valor no se reconoce, NPort pasa a la siguiente fuente en lugar de fallar. Por eso
+`--lang klingon` te deja con el locale de tu sistema y sin ningún error.
+
+## La caché de servers
+
+`~/.nport/nodes.json`, al lado del archivo de config. `NPORT_HOME` la cambia de sitio junto con él. Guarda los
+servers (nodes) de NPort que encontró para que la próxima ejecución arranque más rápido. La puedes borrar cuando
+quieras sin problema: la siguiente ejecución los vuelve a encontrar.
+
+`--backend` se salta el descubrimiento por completo, así que una instalación self-hosted nunca lee
+ni escribe este archivo.

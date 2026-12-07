@@ -1,8 +1,8 @@
 /**
  * The hero. Design: `docs/mockup/site/index.html` §`#top`.
  *
- * The headline is the design's, verbatim — "Your tunnels, your Cloudflare, your rules." — because it is
- * true and it is good.
+ * The headline is the owner's, not the design's: ADR-0109 replaced the design's three-beat slogan with
+ * a plain sentence, and every other word on the page followed it.
  *
  * The **supporting line is not**. The design's reads "with a real desktop app — custom subdomains, live
  * request inspection, and the option to run every tunnel on infrastructure you own", and two of those
@@ -28,10 +28,13 @@
  * the page's job is getting people into the app.
  */
 
+import type { Locale } from "../../content/i18n"
+import { t } from "../../content/i18n"
 import { HERO } from "../../content/site"
+import { downloadLabels } from "../download-labels"
 import { Downloads } from "../downloads"
 
-export function Hero() {
+export function Hero({ locale }: { readonly locale: Locale }) {
   return (
     <section
       id="top"
@@ -40,7 +43,7 @@ export function Hero() {
       {/* From `src/content/site.ts`, because `src/app/opengraph-image.tsx` renders the same words. */}
       {/* **Two-tone, fluid, and tighter than this was** (defect 94). The design sets the headline at
           `clamp(44px, 6.4vw, 76px)/1.03` with `-.04em` — the bottom of §3's display tracking range —
-          and renders the **second line at 42% white**, so "your rules." recedes and the claim above it
+          and renders the **second line at 42% white**, so the second line recedes and the claim above it
           carries the weight. This was one flat colour, 36→60px, at line-height 1.25: a headline that
           filled more vertical space and said less.
 
@@ -51,7 +54,7 @@ export function Hero() {
           const last = index === HERO.headline.length - 1
           return (
             <span key={line} className={last ? "text-headline-echo" : undefined}>
-              {line}
+              {t(locale, line)}
               {last ? null : <br />}
             </span>
           )
@@ -61,14 +64,14 @@ export function Hero() {
       {/* 17px at 1.6 in a 600px measure, per the design — not 18px at 1.75 in 672px. A supporting
           line is meant to be read in two or three lines under the headline, not to become a paragraph. */}
       <p className="max-w-[600px] text-pretty text-[17px] leading-[1.6] text-muted">
-        {HERO.supporting}
+        {t(locale, HERO.supporting)}
       </p>
 
       {/* `#download` is here, in the hero, since SITE-8: the nav's Download pill and the closing CTA
           both point at it, as the 2026-08-18 re-export does. */}
-      <Downloads />
+      <Downloads labels={downloadLabels(locale)} />
       {/* The same line the OpenGraph card shows where the page has buttons. */}
-      <p className="text-[12.5px] leading-none text-muted">{HERO.platforms}</p>
+      <p className="text-[12.5px] leading-none text-muted">{t(locale, HERO.platforms)}</p>
     </section>
   )
 }

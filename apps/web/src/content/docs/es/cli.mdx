@@ -1,0 +1,23 @@
+export const meta = {
+  title: "Referencia de la CLI",
+  description:
+    "Todos los flags y arguments que acepta el comando nport, sacados de las definiciones de arguments del propio binary.",
+}
+
+# Referencia de la CLI
+
+```bash
+nport [OPTIONS] [PORT]
+```
+
+El port lo puedes pasar de dos maneras: `nport 3000` y `nport -p 3000` hacen lo mismo. Si pones las
+dos, manda `-p`.
+
+<CliTable />
+
+## Esta página se genera sola
+
+La tabla de arriba sale de las definiciones de arguments del propio `nport`. Nadie la escribe a mano.
+
+Si alguna vez `nport --help` y esta página no coinciden, la que está mal es la página. Por favor,
+repórtalo como bug.

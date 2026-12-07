@@ -89,14 +89,14 @@ fn formats_the_bare_date_in_the_language_it_is_given() {
 
 #[test]
 fn requests_speak_the_language_they_are_given() {
-    assert_eq!(requests_label(Some(12), Lang::Vi), "12 yêu cầu");
+    assert_eq!(requests_label(Some(12), Lang::Vi), "12 request");
     assert_eq!(requests_label(Some(12), Lang::Es), "12 reqs");
 }
 
 #[test]
 fn requests_group_thousands_in_the_app_language() {
     assert_eq!(requests_label(Some(1204), Lang::En), "1,204 reqs");
-    assert_eq!(requests_label(Some(1204), Lang::Vi), "1.204 yêu cầu");
+    assert_eq!(requests_label(Some(1204), Lang::Vi), "1.204 request");
     assert_eq!(requests_label(Some(1204), Lang::Es), "1204 reqs");
 }
 

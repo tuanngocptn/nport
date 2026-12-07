@@ -198,7 +198,7 @@ fn a_tunnel_started_from_the_window_serves_a_visitor_and_is_drained_on_quit() {
     }
 
     // Start from the form, with a subdomain of our own.
-    h.get_by_label("New Tunnel").click();
+    h.get_by_label("New tunnel").click();
     h.run_steps(3);
     fill(&mut h, "port", &port.to_string());
     fill(&mut h, "subdomain", &env.subdomain);

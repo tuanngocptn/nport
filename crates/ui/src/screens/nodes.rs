@@ -8,6 +8,7 @@ use egui::{Align, Layout, Margin, Role, Sense, Ui, WidgetInfo, pos2, vec2};
 use crate::Cx;
 use crate::backend::{Config, Msg, Node, NodeListResponse, NodeStatus, Request};
 use crate::i18n::Key;
+use crate::shell::{docs_url, open};
 use crate::state::nodes::{directory_state, node_action, slots_available};
 use crate::theme::fonts::{Weight, mono, ui as ui_font};
 use crate::theme::{self, Tokens, accent, radius};
@@ -132,6 +133,36 @@ impl State {
                     ui_font(11.5, Weight::Regular),
                     t.muted,
                 ));
+            });
+
+            // Running a node is a terminal job, so the app only points at the guide on the site.
+            card(ui, Margin::same(16), true, |ui| {
+                ui.set_width(ui.available_width());
+                ui.spacing_mut().item_spacing.y = 7.0;
+                ui.label(rich(
+                    cx.shell.t(Key::RunNode),
+                    ui_font(12.5, Weight::Medium),
+                    t.text,
+                ));
+                ui.label(rich(
+                    cx.shell.t(Key::RunNodeBody),
+                    ui_font(11.5, Weight::Regular),
+                    t.muted,
+                ));
+                ui.add_space(3.0);
+                let label = cx.shell.t(Key::RunNodeGuide);
+                let button = Button {
+                    font: ui_font(11.5, Weight::Medium),
+                    padding: vec2(14.0, 6.0),
+                    corner: radius::PILL,
+                    ink: Some(t.text),
+                    ..Button::chip(&label)
+                }
+                .show(ui);
+                tag(&button, "action:run-node-guide");
+                if button.clicked() {
+                    open(ui, &docs_url(cx.shell.lang, "operator"));
+                }
             });
         });
     }

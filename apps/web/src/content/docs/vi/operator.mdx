@@ -1,0 +1,145 @@
+export const meta = {
+  title: "Tự chạy server (node)",
+  description:
+    "Deploy một server NPort lên Cloudflare account và domain của bạn bằng một file config và một lệnh, để người dùng nport mở tunnel qua đó.",
+}
+
+# Tự chạy server (node)
+
+Server NPort cấp tunnel trên domain của bạn, với URL dạng `myapp.example.com`. Bạn có thể để
+dùng riêng, hoặc đưa lên danh sách server cho mọi người cùng dùng.
+
+## Cần chuẩn bị gì
+
+- Một domain trên Cloudflare: mua ở Cloudflare hoặc mua chỗ khác rồi chuyển DNS về Cloudflare đều được.
+  Dùng chính domain đó (`example.com`), không dùng subdomain, để certificate miễn phí của Cloudflare
+  phủ được mọi URL tunnel.
+- Node.js 24, pnpm 10 và git, trên macOS hoặc Linux. Trên Windows thì dùng WSL.
+- Gói free của Cloudflare là đủ.
+
+## 1. Lấy account ID và zone ID
+
+1. Trong Cloudflare dashboard, mở **Domains** rồi chọn domain của bạn.
+2. Ở trang **Overview** của domain, kéo xuống mục **API** gần cuối trang.
+3. Bấm nút copy cạnh **Account ID** và **Zone ID**. Bước 3 cần cả hai.
+
+## 2. Tạo hai API token
+
+Cả hai đều tạo ở **Manage account → Account API tokens**:
+
+1. Bấm **Create token** rồi đặt tên cho token.
+2. Ở **Permission policies**, chọn **Start from scratch**.
+3. Thêm các quyền liệt kê bên dưới. Token nào cần scope thứ hai thì bấm **Add policy**.
+4. Bấm **Review token**, rồi **Create token**.
+5. Copy token ngay. Cloudflare chỉ hiện token đúng một lần.
+
+Hai token cần tạo:
+
+- **`NPort server`**
+  - Scope **Entire Account**, quyền **Cloudflare Tunnel: Edit**
+  - Scope **Specified Domains** chọn domain của bạn, quyền **DNS: Edit**
+- **`NPort updater`**
+  - Scope **Entire Account**, quyền **Workers Scripts: Edit**
+
+## 3. Deploy
+
+```bash
+git clone https://github.com/tuanngocptn/nport.git
+cd nport && corepack enable && pnpm install
+cp operator.example.toml operator.toml
+```
+
+Điền `operator.toml`, file duy nhất bạn phải sửa:
+
+```toml
+domain = "example.com"
+account_id = "…"            # lấy ở bước 1
+zone_id = "…"               # lấy ở bước 1
+# Subdomain của server, mặc định là gw.
+# Nếu subdomain gw đã dùng cho việc khác thì đổi sang tên khác để không bị conflict.
+gateway = "gw"
+public = true               # false thì giữ riêng tư
+registry = "%SERVER_LIST%"
+updater = true
+
+# không bắt buộc
+name = "My server"          # tên hiện trong danh sách server thay cho id
+region = "apac"
+abuse_contact = "abuse@example.com"
+reserved = "shop, status2"  # tên không ai được claim, thêm vào www, mail, admin, login, …
+```
+
+Tên nào đã có DNS record trên zone của bạn cũng bị từ chối, nên tunnel không bao giờ chiếm record bạn
+đã tạo.
+
+Đăng nhập Cloudflare một lần:
+
+```bash
+pnpm --dir apps/node exec wrangler login
+```
+
+Rồi đưa hai token ở bước 2 vào và deploy:
+
+```bash
+export NPORT_NODE_TOKEN="…"      # token NPort server
+export NPORT_UPDATER_TOKEN="…"   # token NPort updater
+pnpm operator
+```
+
+- Lệnh này deploy ba Worker, tạo secret cho chúng và đăng TXT record `_nport-node` để chứng minh bạn sở hữu domain.
+- Nó chờ tới khi server của bạn trả lời.
+- Mỗi lần sửa `operator.toml` thì chạy lại `pnpm operator`.
+- `pnpm operator --dry-run` build hết mà không upload gì.
+
+## 4. Dùng thử
+
+Thử bằng CLI trước:
+
+```bash
+nport 3000 --backend https://gw.example.com
+```
+
+Sau đó làm theo trường hợp đúng với giá trị `public` của bạn.
+
+### Nếu `public = true`
+
+Server của bạn sẽ lên danh sách server. `pnpm operator` in ra id của server, tạo từ domain của bạn.
+Kiểm tra xem server đã có trong danh sách chưa:
+
+```bash
+curl %SERVER_LIST%/v1/nodes
+```
+
+**App desktop:** kiểm tra **Cài đặt → Danh sách server** đang là `%SERVER_LIST%`. Chờ khoảng 5 đến 15 phút rồi mở lại app: domain của bạn sẽ hiện trong mục
+**Server**. Muốn mở tunnel qua server này thì vào **Tunnel mới** và chọn `.example.com` ở menu domain
+cạnh ô subdomain.
+
+**CLI:** dùng `--backend` như trên, hoặc chọn server (node) trong danh sách theo id:
+
+```bash
+nport 3000 --registry %SERVER_LIST% --node <id>
+```
+
+### Nếu `public = false`
+
+Server không nằm trong danh sách nào, nên không hiện trong mục **Server** của app desktop. Chỉ người
+được bạn đưa URL mới dùng được.
+
+**App desktop:** đặt **Cài đặt → Control plane** thành `https://gw.example.com`. Domain của bạn sẽ
+đứng đầu menu domain trong **Tunnel mới**.
+
+**CLI:** thêm `--backend https://gw.example.com` mỗi lần chạy, hoặc lưu một lần trong
+`~/.nport/config.toml`:
+
+```toml
+backend = "https://gw.example.com"
+```
+
+CLI và app desktop dùng chung file này, nên đổi ở bên nào thì bên kia cũng đổi theo.
+
+## Cách hoạt động
+
+- **Server tự báo danh** với danh sách server mỗi năm phút. Danh sách không bao giờ gọi tới server.
+- **Client nói chuyện thẳng với server.** Client đo thử vài server trong danh sách rồi chọn một.
+- **Người truy cập không đi qua server.** Traffic của họ đi từ edge của Cloudflare tới thẳng máy người
+  dùng. Server chỉ lo tạo tunnel và dọn dẹp.

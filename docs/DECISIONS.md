@@ -119,7 +119,9 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0104 | A node describes itself and reserves its own names | Accepted · decided by the project owner |
 | 0105 | `nport --mcp`: an MCP server in the CLI, hand-written, crediting under every URL | Accepted · decided by the project owner |
 | 0106 | Settings gets an Appearance choice; the default still follows the OS | Accepted · decided by the project owner |
+| 0107 | The site in all four languages, one URL per page each | Accepted · decided by the project owner |
 | 0108 | The gateway is `gw.<zone>`, and v3 production runs beside v2 until the sunset | Accepted · decided by the project owner |
+| 0109 | Every user-facing word rewritten in a plain voice | Accepted · decided by the project owner |
 
 ---
 
@@ -3427,7 +3429,8 @@ not set and a macOS terminal often sets to `C.UTF-8`, and the desktop app read t
 **Consequences.**
 
 - Anyone with `vi` already set gets the plain voice, including people who chose it for v2's banner.
-- The site's embedded demo still starts in English: it runs in a browser and does not ask.
+- The site's embedded demo started in English: it runs in a browser and does not ask. ADR-0107
+  passes it the page's language.
 
 **Rejected.** *`vi` as the playful voice and a new tag for the plain one*: the plain one is the
 exception, so it gets to be the deliberate choice. *Writing the detected language into the config on
@@ -3546,6 +3549,58 @@ describe the control; `Request::ReadTheme`/`SetTheme` and `Msg::Theme` carry it.
 so that a light OS gets a light window. *Storing it in `config.toml`*: it would put a setting that
 only the desktop app reads in the CLI's file.
 
+## ADR-0107 — The site in all four languages, one URL per page each
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** The CLI and the desktop app speak English, VN Viber, plain Vietnamese and Spanish
+(ADR-0103); the site spoke English only, with no way to switch. Its readers include search engines and
+AI answer engines (`apps/web/CLAUDE.md` rule 3), which only see a translation that has its own URL and
+is prerendered HTML.
+
+**Decision.**
+
+- **Every page**, English unprefixed and the others under `/vibe`, `/vi` and `/es`: `app/[lang]`
+  routes, prerendered per language, rendering the same views as the English ones. The docs are one
+  MDX file per page per language under `docs/<locale>/`; the error registry's messages and the CLI's
+  flag help are phrases in `content/reference/<locale>.ts`, because both are generated in English.
+- **Phrases keyed by the English sentence**, in `src/content/translations.ts`, through `t(locale, …)`.
+  `i18n.test.ts` collects every key the site uses, from the source, `site.ts`, the error registry and
+  `schema/cli.json`, and fails on a missing, unused, placeholder- or `code`-span-changing translation.
+  `docs.test.ts` fails on a language missing a doc, and `docs-links.test.ts` on a translated doc
+  linking out of its language. `site.ts` stays the authority on which claims
+  ship, so a held-back claim cannot reach a translation either.
+- **`hreflang`**: `en` → `/`, `vi` → `/vibe`, `es` → `/es`, `x-default` → `/`. Plain `/vi` is a real,
+  self-canonical page outside the set, because one tag gets one URL and Vietnamese defaults to the
+  launch voice.
+- **A switcher in the navbar on every page**, a `<details>` of plain links with no client JS. Each
+  option is the same page in that language. On `/` only, an inline
+  script sends a visitor to the language they picked before, or else to their browser's first
+  language. Crawlers and English browsers stay on `/`.
+- **Technical terms stay in English in every translation** — site, CLI and desktop app, all three
+  languages: tunnel, subdomain, domain, node, control plane, request, header, lease, port, token and
+  the rest of the jargon. Only the sentence around them is translated. "Đường hầm", "tên miền con",
+  "túnel" and "subdominio" were tried first and the project owner found them harder to read than
+  the English word every developer already knows. A test per catalogue fails on those words.
+- **The embedded demo is told the language** with `?lang=` on its iframe, so it matches the page.
+- **The download button stays a client component without the table**: the server translates its few
+  labels and passes them as a prop.
+
+**Consequences.**
+
+- An English sentence on any page, a new error code, or a new CLI flag cannot land without its three
+  translations; the test says which. An English doc edit is not caught: the MDX translations are
+  whole files, kept in step by review.
+- The sitemap lists every page four times.
+- `<html lang>` in the shared layout is `en`; a wrapper carries the page's `lang`, and the script fixes
+  the root for browsers that run it.
+- The OpenGraph card and `/llms.txt` stay English.
+
+**Rejected.** *An i18n library*: four languages and a static site are a lookup table and a directory per language. *Translating by
+`Accept-Language` on the server*: one URL serving several languages cannot be prerendered or indexed per
+language. *Ids instead of English keys*: they hide what a component says, and the test already catches
+drift.
+
 ## ADR-0108 — The gateway is `gw.<zone>`, and v3 production runs beside v2 until the sunset
 
 **Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
@@ -3575,3 +3630,35 @@ History in `docs/ROADMAP.md`, `docs/TASKS.md` and the ADRs above keeps the names
 and then needs a second migration of every client default. *Tunnels under `*.v3.nport.link`*: a
 two-level wildcard needs Advanced Certificate Manager, and ADR-0095 already declined deeper suffixes.
 *Keeping staging on `api`*: two rules where one will do.
+
+**Amended the same day.** The names follow the label: `pnpm operator`'s key `api` is `gateway` (default
+`gw`; the old key is refused with a message naming the new one), Terraform's `api_subdomain` and
+`api_hostname` are `gateway_subdomain` and `gateway_hostname`, and `deploy.yml`'s `API_HOST` is
+`GATEWAY_HOST`.
+
+## ADR-0109 — Every user-facing word rewritten in a plain voice
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** Read in Vietnamese, the site's copy sounded machine-written, starting with the hero
+("Your tunnels, your Cloudflare, your rules."): three-beat slogans, an em dash in every other
+sentence, "No account, ever.", and translations that followed the English sentence by sentence.
+The English had the same tells; translating it carried them into every language.
+
+**Decision.** Rewrite every user-facing string — site copy and docs, CLI messages and flag help,
+desktop app, error-registry prose — in all four languages, to the voice rules in `.claude/DESIGN.md`
+§8 *Voice*. The hero becomes "Put localhost online with one command." (`vi` "Đưa localhost lên
+internet bằng một lệnh.", `vibe` "Một lệnh, localhost lên sóng."), chosen by the owner. Each language
+is written from the meaning rather than translated line by line. **"Node" becomes "server" in
+everything a user reads** (the owner: users do not know what a node is): "NPort server", "server
+list" for the node directory, "run your own server". Identifiers keep the name: the `node` config
+key, `--node`, `NODE_*` codes, `/docs/operator`, and every contributor doc.
+
+**Consequences.** The site now deviates from the mockup's wording almost everywhere;
+`site-design.test.ts` lists those strings under this ADR, since the mockup stays the authority on
+layout and structure, not on wording. The visual baselines and the
+OpenGraph card change with the hero.
+
+**Rejected.** *Rewriting only the translations*: the English carried the same tells, and a
+translation of it inherits them.
+

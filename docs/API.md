@@ -59,6 +59,8 @@ The minimum-version gate exists because we now own the connector protocol: if Cl
 
 `GET /v1/health` is exempt from all of it: an uptime monitor sends no NPort headers, and it must be able to tell a running-but-misconfigured deployment from a dead one.
 
+`GET /v1/nodes` is exempt from the `User-Agent` and version checks, and only those: the server list is public and read-only, and an operator checks their listing with a plain `curl`. Opening a tunnel is still gated.
+
 **`x-nport-request-id` and `x-nport-source-hash` are internal.** The gateway overwrites both on every forward, so sending them does nothing — a caller who could choose their own source hash would adopt any identity and walk past every per-source cap at once. They are not in `packages/contract` for that reason.
 
 ## Lifecycle

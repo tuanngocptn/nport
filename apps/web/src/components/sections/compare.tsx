@@ -1,3 +1,5 @@
+import type { Locale } from "../../content/i18n"
+import { t } from "../../content/i18n"
 import { shippingCompareRows } from "../../content/site"
 
 /**
@@ -15,7 +17,7 @@ import { shippingCompareRows } from "../../content/site"
  * Every row is checkable against something in this repository. The design's `Request inspector` row is
  * withheld until Phase 4: a table that names a competitor is the last place to be optimistic.
  */
-export function Compare() {
+export function Compare({ locale }: { readonly locale: Locale }) {
   return (
     <section
       id="compare"
@@ -26,10 +28,10 @@ export function Compare() {
           mockup's own: a column with a 12px gap, 36px clear of what follows. */}
       <div className="flex flex-col gap-3">
         <span className="text-[11px] font-semibold uppercase tracking-[0.09em] text-green">
-          Comparison
+          {t(locale, "Comparison")}
         </span>
         <h2 className="font-display text-2xl font-title tracking-tight text-text sm:text-3xl">
-          NPort vs ngrok
+          {t(locale, "NPort vs ngrok")}
         </h2>
       </div>
 
@@ -53,8 +55,10 @@ export function Compare() {
             <col className="w-[26.6667%] min-[560px]:w-[27.7778%]" />
           </colgroup>
           <caption className="sr-only">
-            How NPort compares to ngrok on price, subdomains, accounts, concurrency and
-            self-hosting.
+            {t(
+              locale,
+              "How NPort compares to ngrok on price, subdomains, accounts, concurrency and self-hosting.",
+            )}
           </caption>
           {/* The design's header is an **eyebrow row** — 11px, 590, uppercase, `.07em` — with the NPort
               column in green, not a sentence-case 14px row (defect 92). Same treatment §3 gives every
@@ -65,7 +69,7 @@ export function Compare() {
                 scope="col"
                 className="px-5 py-3.5 font-semibold text-[11px] leading-none uppercase tracking-[0.07em] text-muted"
               >
-                Feature
+                {t(locale, "Feature")}
               </th>
               <th
                 scope="col"
@@ -88,20 +92,20 @@ export function Compare() {
           <tbody>
             {shippingCompareRows().map((row) => (
               <tr
-                key={row.feature}
+                key={t(locale, row.feature)}
                 className="border-b border-hair transition-colors duration-160 ease-plain last:border-0 hover:bg-hover-row hover:shadow-hover-row-spec"
               >
                 <th
                   scope="row"
                   className="px-5 py-3.5 font-link text-[13.5px] leading-[1.4] text-text"
                 >
-                  {row.feature}
+                  {t(locale, row.feature)}
                 </th>
                 <td className="px-5 py-3.5 font-mono font-numeric text-[13px] leading-[1.4] text-green">
-                  {row.nport}
+                  {t(locale, row.nport)}
                 </td>
                 <td className="px-5 py-3.5 font-mono text-[13px] leading-[1.4] text-muted">
-                  {row.ngrok}
+                  {t(locale, row.ngrok)}
                 </td>
               </tr>
             ))}
@@ -110,8 +114,10 @@ export function Compare() {
       </div>
 
       <p className="mt-3 text-xs text-muted">
-        Compared against ngrok's published free tier. If something here is out of date, please open
-        an issue — a comparison that has gone stale is worse than none.
+        {t(
+          locale,
+          "Based on ngrok's published free tier. If something here is out of date, please open an issue.",
+        )}
       </p>
     </section>
   )

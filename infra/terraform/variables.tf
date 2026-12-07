@@ -21,7 +21,7 @@ variable "zone_name" {
   }
 }
 
-variable "api_subdomain" {
+variable "gateway_subdomain" {
   description = "The gateway's hostname label, any you like (ADR-0095). Must agree with the gateway's route and the node's PUBLIC_URL in wrangler.jsonc."
   type        = string
   default     = "gw"

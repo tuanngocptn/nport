@@ -1,5 +1,5 @@
 export const meta = {
-  title: "Use NPort from an AI assistant",
+  title: "AI assistants",
   description:
     "Let Claude, Cursor or any MCP client open a public URL to your local port with nport --mcp.",
 }
@@ -34,11 +34,10 @@ Without nport installed, use `"command": "npx", "args": ["-y", "nport@^3", "--mc
 
 ## What the assistant can do
 
-| Tool | What it does |
-| --- | --- |
-| `open_tunnel` | Opens `https://<name>.nport.link` to a local port. Takes `port`, and optionally `subdomain` and `host` |
-| `list_tunnels` | Lists the tunnels it has open, with the time left on each |
-| `close_tunnel` | Closes one by URL or by name and releases the name |
+- `open_tunnel` opens `https://<name>.nport.link` to a local port. It takes `port`, and optionally
+  `subdomain` and `host`.
+- `list_tunnels` lists the tunnels it has open, with the time left on each.
+- `close_tunnel` closes one by URL or by name and releases the name.
 
 A tunnel fails the same way it does from the terminal, with the same [error codes](/errors). Nothing
 listening on the port is `LOCAL_PORT_CLOSED`, before any URL is claimed.

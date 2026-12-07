@@ -1,28 +1,34 @@
-# Your NPort node. Copy to operator.toml (gitignored), fill in, then `pnpm operator`.
-# docs/SELF_HOSTING.md explains each step; this file is everything you edit.
+# Your NPort server. Copy to operator.toml (gitignored), fill in, then `pnpm operator`.
+# The guide is https://nport.link/docs/operator; this file is everything you edit.
 
-# The domain tunnels live under: <name>.tunnels.example.com. Must be on Cloudflare.
-domain = "tunnels.example.com"
+# The domain tunnels live under: <name>.example.com. Use the zone itself, not a subdomain of it:
+# Cloudflare's free certificate covers one level (*.example.com), so <name>.tunnels.example.com
+# would get no HTTPS.
+domain = "example.com"
 
-# Both on the zone's Overview page in the Cloudflare dashboard.
+# Both on the domain's Overview page in the Cloudflare dashboard, in the API section.
+# Use an account with no other NPort server in it: a server deletes every NPort tunnel in its
+# account that it does not know about.
 account_id = ""
 zone_id = ""
 
-# The gateway's hostname is <api>.<domain>. Change it if that label is taken on your zone.
-api = "api"
+# The server's subdomain: it answers at https://<gateway>.<domain>. If your domain already uses gw
+# for something else, pick another name to avoid a conflict.
+gateway = "gw"
 
-# true lists your node in the directory, so any nport user may tunnel through it.
-# false keeps it private: only people you give --backend https://api.<domain> to can use it.
+# true lists your server in the server list, so any nport user may tunnel through it.
+# false keeps it private: only people you give --backend https://gw.<domain> to can use it.
 public = true
 
-# The directory to join. This is NPort's staging directory until production is live.
-registry = "https://gw.nport.online"
+# The server list to join. NPort's public list; the guide shows which one is current.
+registry = "https://gw.nport.link"
 
-# Installs every signed NPort release over your node by itself (ADR-0100). Needs its own token.
+# Installs every signed NPort release over your server by itself. Needs its own token.
+# This lets NPort's release key run code in this account. Set false to update by hand instead.
 updater = true
 
-# Optional. What the directory shows for your node, and where abuse reports go (email or URL).
-# name = "My node"
+# Optional. What the server list shows for your server, and where abuse reports go (email or URL).
+# name = "My server"
 # region = "apac"
 # abuse_contact = "abuse@example.com"
 

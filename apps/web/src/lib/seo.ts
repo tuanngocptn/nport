@@ -1,5 +1,7 @@
 import type { Metadata } from "next"
 
+import type { Locale } from "../content/i18n"
+import { homeAnchor, homePath, LOCALE_INFO, languagesFor, localePath, t } from "../content/i18n"
 import { LINKS, STEPS, shippingFaqs, shippingFeatures } from "../content/site"
 
 /**
@@ -38,7 +40,7 @@ export const SITE_URL = "https://nport.link"
 
 /** One sentence, shared by the meta description, the `WebSite` block and the OpenGraph card. */
 export const SITE_DESCRIPTION =
-  "Give your local development server a public HTTPS URL. NPort is a free ngrok alternative with custom subdomains and no account, running on Cloudflare's edge."
+  "NPort gives your local dev server a public HTTPS URL. It's a free ngrok alternative that runs on Cloudflare's edge, with custom subdomains and no account."
 
 /** Carried from v2. Search engines have ignored this for over a decade; it costs nothing and is parity. */
 export const SITE_KEYWORDS = [
@@ -73,19 +75,24 @@ export function pageMetadata({
   path,
   title,
   description,
+  locale = "en",
+  languages,
 }: {
   path: string
   title: string
   description: string
+  locale?: Locale
+  /** `hreflang` alternates, for the one page that has them: the home page (ADR-0107). */
+  languages?: Record<string, string>
 }): Metadata {
   return {
     title,
     description,
-    alternates: { canonical: path },
+    alternates: languages ? { canonical: path, languages } : { canonical: path },
     openGraph: {
       type: "website",
       siteName: "NPort",
-      locale: "en_US",
+      locale: LOCALE_INFO[locale].ogLocale,
       url: path,
       title,
       description,
@@ -104,7 +111,7 @@ function plain(text: string): string {
   return text.replaceAll("`", "")
 }
 
-export function webSiteJsonLd(): Record<string, unknown> {
+export function webSiteJsonLd(locale: Locale = "en"): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -112,8 +119,8 @@ export function webSiteJsonLd(): Record<string, unknown> {
     name: "NPort",
     alternateName: ["nport", "nport.link"],
     url: `${SITE_URL}/`,
-    description: SITE_DESCRIPTION,
-    inLanguage: "en",
+    description: t(locale, SITE_DESCRIPTION),
+    inLanguage: LOCALE_INFO[locale].htmlLang,
     publisher: {
       "@type": "Organization",
       "@id": `${SITE_URL}/#project`,
@@ -124,7 +131,7 @@ export function webSiteJsonLd(): Record<string, unknown> {
   }
 }
 
-export function softwareApplicationJsonLd(): Record<string, unknown> {
+export function softwareApplicationJsonLd(locale: Locale = "en"): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -139,8 +146,8 @@ export function softwareApplicationJsonLd(): Record<string, unknown> {
     operatingSystem: "macOS, Linux, Windows",
     url: `${SITE_URL}/`,
     // The hero's downloads: six desktop builds and a package-manager command per platform.
-    downloadUrl: `${SITE_URL}/#download`,
-    installUrl: `${SITE_URL}/#download`,
+    downloadUrl: `${SITE_URL}${homeAnchor(locale, "download")}`,
+    installUrl: `${SITE_URL}${homeAnchor(locale, "download")}`,
     codeRepository: LINKS.github,
     license: LINKS.license,
     // Both, because they mean different things to a crawler: no price, and no paywall behind the price.
@@ -158,24 +165,24 @@ export function softwareApplicationJsonLd(): Record<string, unknown> {
     },
     // **The load-bearing line of this file.** Derived, so the block advertises exactly what the features
     // grid advertises — never the desktop app, the inspector, or replay.
-    featureList: shippingFeatures().map((feature) => feature.title),
+    featureList: shippingFeatures().map((feature) => t(locale, feature.title)),
   }
 }
 
-export function howToJsonLd(): Record<string, unknown> {
+export function howToJsonLd(locale: Locale = "en"): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "HowTo",
-    "@id": `${SITE_URL}/#howto`,
-    name: "How to give your localhost a public HTTPS URL with NPort",
-    description: "Three steps from a local port to a URL anyone can open.",
+    "@id": `${SITE_URL}${homeAnchor(locale, "howto")}`,
+    name: t(locale, "How to give your localhost a public HTTPS URL with NPort"),
+    description: t(locale, "Three steps from a local port to a URL anyone can open."),
     totalTime: "PT1M",
     step: STEPS.map((step, index) => ({
       "@type": "HowToStep",
       position: index + 1,
-      name: step.title,
-      text: plain(step.description),
-      url: `${SITE_URL}/#how`,
+      name: t(locale, step.title),
+      text: plain(t(locale, step.description)),
+      url: `${SITE_URL}${homeAnchor(locale, "how")}`,
     })),
   }
 }
@@ -186,15 +193,15 @@ export function howToJsonLd(): Record<string, unknown> {
  * Google requires the Q&A be visible on the page it is marked up on. v2 satisfied neither half of that —
  * five questions in the markup, none on the page — so the section exists partly because this block does.
  */
-export function faqPageJsonLd(): Record<string, unknown> {
+export function faqPageJsonLd(locale: Locale = "en"): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    "@id": `${SITE_URL}/#faq`,
+    "@id": `${SITE_URL}${homeAnchor(locale, "faq")}`,
     mainEntity: shippingFaqs().map((entry) => ({
       "@type": "Question",
-      name: entry.question,
-      acceptedAnswer: { "@type": "Answer", text: entry.answer },
+      name: t(locale, entry.question),
+      acceptedAnswer: { "@type": "Answer", text: t(locale, entry.answer) },
     })),
   }
 }
@@ -205,8 +212,25 @@ export function faqPageJsonLd(): Record<string, unknown> {
  * Four blocks rather than one `@graph`: they are independent claims, and a validator that rejects one
  * should not take the other three with it.
  */
-export function homeJsonLd(): ReadonlyArray<Record<string, unknown>> {
-  return [webSiteJsonLd(), softwareApplicationJsonLd(), howToJsonLd(), faqPageJsonLd()]
+export function homeJsonLd(locale: Locale = "en"): ReadonlyArray<Record<string, unknown>> {
+  return [
+    webSiteJsonLd(locale),
+    softwareApplicationJsonLd(locale),
+    howToJsonLd(locale),
+    faqPageJsonLd(locale),
+  ]
+}
+
+/** The home page's metadata in a language, with its `hreflang` siblings (ADR-0107). */
+export function homeMetadata(locale: Locale): Metadata {
+  return pageMetadata({
+    path: homePath(locale),
+    // v2's title, whose shape is the reason it ranked: the brand, then the query people actually type.
+    title: t(locale, "NPort: a free ngrok alternative for localhost tunnels"),
+    description: t(locale, SITE_DESCRIPTION),
+    locale,
+    languages: languagesFor("/"),
+  })
 }
 
 /**
@@ -219,4 +243,23 @@ export function homeJsonLd(): ReadonlyArray<Record<string, unknown>> {
  */
 export function serializeJsonLd(block: Record<string, unknown>): string {
   return JSON.stringify(block).replaceAll("<", "\\u003c")
+}
+
+/**
+ * Any page but the home page, in a language: its own canonical under the language's prefix and the
+ * shared `hreflang` set, from the page's English path (ADR-0107).
+ */
+export function localizedMetadata(
+  locale: Locale,
+  path: string,
+  title: string,
+  description: string,
+): Metadata {
+  return pageMetadata({
+    path: localePath(locale, path),
+    title,
+    description,
+    locale,
+    languages: languagesFor(path),
+  })
 }

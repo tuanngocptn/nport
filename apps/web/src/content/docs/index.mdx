@@ -1,13 +1,13 @@
 export const meta = {
   title: "Getting started",
   description:
-    "Install the NPort desktop app or CLI and give your local development server a public HTTPS URL. No account, no config, no signup.",
+    "Install the NPort desktop app or CLI and get a public HTTPS URL for your local dev server. You don't need an account or any setup.",
 }
 
 # Getting started
 
-NPort gives a port on your machine a public HTTPS URL. There is no account to create and nothing to
-configure — you start a tunnel and get a URL you can send to anyone.
+NPort gives a port on your machine a public HTTPS URL. You don't create an account or configure
+anything. Start a tunnel and you get a URL you can send to anyone.
 
 ## Install it
 
@@ -21,24 +21,24 @@ brew install tuanngocptn/tap/nport      # macOS, or Linux with Homebrew
 winget install Tuanngocptn.NPort        # Windows
 ```
 
-On Debian and Ubuntu, add NPort's apt repository first. [Install](/docs/install) has those lines,
-and how to update, remove, or download a binary by hand.
+On Debian and Ubuntu you add NPort's apt repository first. [Install](/docs/install) has those
+commands, plus how to update, remove, or download a binary by hand.
 
 ## Start a tunnel
 
-Start your dev server, then in the app press **New Tunnel**:
+Start your dev server, then press **New tunnel** in the app:
 
-1. Type the port your dev server listens on — `3000`, say.
-2. Type a name under **Public subdomain**, or leave it blank and one is generated for you.
+1. Type the port your dev server listens on, for example `3000`.
+2. Keep the suggested name under **Public subdomain**, or type your own.
 3. Press **Start tunnel**.
 
-A card appears with the URL, a **Copy** button and the time left. Anything that reaches the URL is
-forwarded to `localhost:3000`, over HTTPS, from Cloudflare's edge network. Press **Stop** when you are
-done; **History** keeps every tunnel you started, one click from reopening with the same settings.
+You get a card with the URL, a **Copy** button and the time left. Anything sent to the URL is
+forwarded to `localhost:3000` over HTTPS from Cloudflare's edge network. Press **Stop** when you're
+done. **History** keeps every tunnel you've started, and one click reopens it with the same settings.
 
 ## From the terminal
 
-The CLI does the same in one line:
+The CLI does the same thing in one line:
 
 ```bash
 nport 3000              # a generated subdomain
@@ -49,41 +49,29 @@ The [CLI reference](/docs/cli) lists every flag.
 
 ## Names
 
-A name you ask for is yours for as long as the tunnel runs. Custom subdomains are free and always have
-been — there is no tier that unlocks them.
+The name you ask for is yours while the tunnel runs. Custom subdomains are free.
 
-If the name is already taken you get a `SUBDOMAIN_IN_USE` error rather than a silent substitution, so
-the URL you were told about is always the URL you asked for.
+If someone else has the name, you get a `SUBDOMAIN_IN_USE` error. NPort never swaps in a different
+name, so the URL it gives you is always the one you asked for.
 
 ## How long it lasts
 
-The server decides, and tells your client when the tunnel is created: the app shows the time left on
-the tunnel's card, and `nport` prints it. Neither chooses it.
+The server sets the lifetime when it creates the tunnel. The app shows the time left on the
+tunnel's card and `nport` prints it, but neither of them picks it.
 
-**It is a fixed lifetime, not a lease that renews.** While the app or `nport` is running it keeps the
-tunnel alive until then; when the time is up the tunnel ends, and you start a new one — the same name,
-if nobody has claimed it in between. Quit or kill the client early and the tunnel is cleaned up within
-about two minutes.
-
-That split is deliberate: a client that enforced its own limit would be a client you could patch to
-ignore one, so every time limit lives on the server.
+**The lifetime is fixed. It is not a lease that renews.** While the app or `nport` is running, the
+tunnel stays up until the time runs out. Then it ends and you start a new one, with the same name if
+nobody has taken it in the meantime. If you quit or kill the client early, the tunnel is cleaned up
+within about two minutes.
 
 ## When something goes wrong
 
-Every failure NPort reports carries a code, and every code has a page:
+Every failure NPort reports has a code, and every code has a page:
 
 - Look it up at [nport.link/errors](/errors)
-- Branch on the code in scripts, never on the message text — messages are translated and free to change
+- In scripts, branch on the code and not on the message text. Messages are translated and can change.
 
-## Your own Cloudflare Worker
+## Your own server
 
-Deploy the backend into your own Cloudflare account and point NPort at it. The shared infrastructure
-drops out completely — your tunnels, your zone, your logs.
-
-In the app, put your Worker's URL in **Settings → Control plane**. From the terminal:
-
-```bash
-nport 3000 --backend https://your-worker.example.com
-```
-
-Both write and read the same setting, in [the config file](/docs/configuration).
+You can run an NPort server (node) on your own Cloudflare account and domain, then tunnel through it.
+[Run your own server (node)](/docs/operator) has the steps.

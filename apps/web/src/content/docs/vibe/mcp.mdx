@@ -1,0 +1,51 @@
+export const meta = {
+  title: "Trợ lý AI",
+  description:
+    "Cho Claude, Cursor hay MCP client nào cũng tự mở URL public tới port trên máy bạn bằng nport --mcp.",
+}
+
+# Xài NPort qua trợ lý AI
+
+`nport --mcp` chạy nport thành một [MCP](https://modelcontextprotocol.io) server. Trợ lý nào biết
+MCP là tự mở tunnel được luôn. Cứ nói kiểu bình thường, *"share dev server port 3000 giùm"*, là nó
+đưa URL cho bạn.
+
+## Gắn vô
+
+**Claude Code**, cài plugin từ marketplace của dự án:
+
+```
+/plugin install nport --marketplace tuanngocptn/nport
+```
+
+Hoặc gắn như MCP server thường, nếu máy đã [cài nport](/vibe/docs/install):
+
+```bash
+claude mcp add nport -- nport --mcp
+```
+
+**Client khác** (Claude Desktop, Cursor, VS Code) thì nhét đúng mục này vô phần cài MCP:
+
+```json
+{ "mcpServers": { "nport": { "command": "nport", "args": ["--mcp"] } } }
+```
+
+Chưa cài nport thì xài `"command": "npx", "args": ["-y", "nport@^3", "--mcp"]`.
+
+## Trợ lý làm được gì
+
+- `open_tunnel` mở `https://<name>.nport.link` tới một port trên máy. Nó nhận `port`, thêm
+  `subdomain` với `host` nếu muốn.
+- `list_tunnels` liệt kê mấy tunnel nó đang mở, kèm thời gian còn lại của từng cái.
+- `close_tunnel` đóng một tunnel theo URL hoặc theo tên, rồi nhả tên ra.
+
+Tunnel lỗi y như lúc chạy trong terminal, cùng bộ [mã lỗi](/vibe/errors). Port chưa có gì chạy thì
+báo `LOCAL_PORT_CLOSED` liền, trước khi claim URL nào.
+
+## Tunnel sống được bao lâu
+
+Trợ lý còn giữ nport chạy thì tunnel còn, tối đa bằng thời gian server cấp cho mỗi tunnel. Trợ lý tắt
+nport là mọi tunnel đóng hết và tên được nhả ra, dù nó đóng kết nối hay gửi tín hiệu dừng.
+
+`--backend`, `--node` với `--lang` xài ở đây y như trên dòng lệnh, và áp dụng cho mọi tunnel trợ lý
+mở.

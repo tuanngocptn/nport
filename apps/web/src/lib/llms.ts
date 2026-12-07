@@ -71,7 +71,7 @@ export function llmsTxt(docs: readonly LlmsDoc[]): string {
     "",
     "## Error codes",
     "",
-    "Every error NPort prints carries one of these codes and links to its page.",
+    "Every error NPort prints has one of these codes and a link to its page.",
     "",
     ...ERROR_CODES.map((code) => {
       const error = ERRORS[code]

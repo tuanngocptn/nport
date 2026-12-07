@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test"
  * it, frames it in the right place at the right size, and that it painted.
  */
 
-const FRAME_TITLE = "The NPort desktop app, running as a demonstration"
+const FRAME_TITLE = "A working demo of the NPort desktop app"
 const frameSelector = `iframe[title="${FRAME_TITLE}"]`
 
 test("the demo's page, script and module are served from /embed/", async ({ request }) => {
@@ -100,5 +100,7 @@ test("the frame carries §6's 26px window radius and the design's shadow", async
 
 test("the caption is present beneath the demo", async ({ page }) => {
   await page.goto("/")
-  await expect(page.getByText("The real app, running right here. Click anything.")).toBeVisible()
+  await expect(
+    page.getByText("The desktop app, running in your browser with demo data. Click around."),
+  ).toBeVisible()
 })

@@ -11,9 +11,9 @@ output "zone_name" {
   value       = var.zone_name
 }
 
-output "api_hostname" {
+output "gateway_hostname" {
   description = "The control plane's hostname. The deploy workflow's health check uses it."
-  value       = local.api_hostname
+  value       = local.gateway_hostname
 }
 
 output "api_rate_limit" {

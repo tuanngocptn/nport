@@ -17,7 +17,7 @@ const RETIRED = {
 describe("a 2.x client", () => {
   it("is told to upgrade when it creates a tunnel", async () => {
     // Exactly what v2's API client sends (branch main-v2): axios, JSON, no NPort headers.
-    const response = await SELF.fetch("https://api.nport.link/", {
+    const response = await SELF.fetch("https://gw.nport.link/", {
       method: "POST",
       headers: { "content-type": "application/json", "user-agent": "axios/1.13.2" },
       body: JSON.stringify({ subdomain: "myapp" }),
@@ -27,7 +27,7 @@ describe("a 2.x client", () => {
   })
 
   it("is told the same when it deletes one on Ctrl+C", async () => {
-    const response = await SELF.fetch("https://api.nport.link/", {
+    const response = await SELF.fetch("https://gw.nport.link/", {
       method: "DELETE",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ subdomain: "myapp", tunnelId: "t" }),
@@ -37,7 +37,7 @@ describe("a 2.x client", () => {
   })
 
   it("leaves the browser redirect at the root alone", async () => {
-    const response = await SELF.fetch("https://api.nport.link/", { redirect: "manual" })
+    const response = await SELF.fetch("https://gw.nport.link/", { redirect: "manual" })
     expect(response.status).toBe(301)
   })
 })

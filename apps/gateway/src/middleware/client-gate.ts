@@ -16,7 +16,10 @@ export const clientGate: MiddlewareHandler<{ Bindings: Env; Variables: Variables
 ) => {
   // Health is for uptime monitors, which send no NPort headers and must not be gated behind a
   // client version — a monitor that starts failing on a version bump reports the wrong outage.
-  if (context.req.path === "/v1/health") {
+  // The server list is public and read-only, and the operator guide checks it with a plain `curl`.
+  // Whoever then opens a tunnel still passes this gate on `POST /v1/tunnels`.
+  const path = context.req.path
+  if (path === "/v1/health" || (path === "/v1/nodes" && context.req.method === "GET")) {
     await next()
     return
   }

@@ -1,0 +1,79 @@
+export const meta = {
+  title: "Primeros pasos",
+  description:
+    "Instala la app de escritorio o la CLI de NPort y consigue una URL HTTPS pública para tu dev server local. No necesitas cuenta ni configurar nada.",
+}
+
+# Primeros pasos
+
+NPort le pone una URL HTTPS pública a un port de tu máquina. No creas ninguna cuenta ni configuras
+nada. Abres un tunnel y tienes una URL que le puedes mandar a quien quieras.
+
+## Instálalo
+
+**La app de escritorio** se descarga desde la [página de inicio](/es#download). Hay versión para
+macOS (Apple silicon o Intel), Windows y Linux (x64 o ARM64).
+
+**La CLI** se instala con el package manager de tu sistema:
+
+```bash
+brew install tuanngocptn/tap/nport      # macOS, o Linux con Homebrew
+winget install Tuanngocptn.NPort        # Windows
+```
+
+En Debian y Ubuntu primero tienes que añadir el repositorio apt de NPort. Los comandos están en
+[Instalación](/es/docs/install), junto con cómo actualizar, desinstalar o bajar un binary a mano.
+
+## Abre un tunnel
+
+Levanta tu dev server y pulsa **Nuevo tunnel** en la app:
+
+1. Escribe el port donde escucha tu dev server, por ejemplo `3000`.
+2. Deja el nombre que te sugiere en **Subdomain público**, o escribe el tuyo.
+3. Pulsa **Abrir el tunnel**.
+
+Aparece una tarjeta con la URL, un botón **Copiar** y el tiempo que le queda. Lo que se mande a esa
+URL sale del edge de Cloudflare y llega por HTTPS a `localhost:3000`. Cuando acabes, pulsa
+**Detener**. En **Historial** quedan todos los tunnels que has abierto, y con un clic reabres
+cualquiera con la misma configuración.
+
+## Desde la terminal
+
+Con la CLI es una sola línea:
+
+```bash
+nport 3000              # un subdomain generado
+nport 3000 -s myapp     # https://myapp.nport.link
+```
+
+Todos los flags están en la [referencia de la CLI](/es/docs/cli).
+
+## Nombres
+
+El nombre que pides es tuyo mientras el tunnel siga abierto. Los subdomains personalizados son
+gratis.
+
+Si otra persona ya tiene ese nombre, te sale un error `SUBDOMAIN_IN_USE`. NPort nunca te cambia el
+nombre por otro, así que la URL que te da es siempre la que pediste.
+
+## Cuánto dura
+
+El server decide cuánto dura el tunnel cuando lo crea. La app muestra el tiempo restante en la
+tarjeta del tunnel y `nport` lo imprime, pero ninguno de los dos lo elige.
+
+**La duración es fija. No es un lease que se renueva.** Mientras la app o `nport` sigan abiertos, el
+tunnel aguanta hasta que se acaba el tiempo. Entonces se cierra y abres otro, con el mismo nombre si
+nadie lo ha ocupado mientras tanto. Si cierras o matas el client antes, el tunnel se limpia en unos
+dos minutos.
+
+## Cuando algo falla
+
+Cada fallo que reporta NPort tiene un código, y cada código tiene su página:
+
+- Búscalo en [nport.link/errors](/es/errors)
+- En tus scripts, decide según el código y no según el texto del mensaje. Los mensajes están traducidos y pueden cambiar.
+
+## Tu propio server
+
+Puedes montar un server (node) de NPort en tu propia Cloudflare account y tu propio domain, y abrir
+tus tunnels a través de él. Los pasos están en [Monta tu propio server (node)](/es/docs/operator).

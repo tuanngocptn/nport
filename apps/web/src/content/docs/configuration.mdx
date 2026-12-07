@@ -1,77 +1,78 @@
 export const meta = {
   title: "Configuration",
   description:
-    "The config file, the environment variables NPort reads, and which one wins when they disagree.",
+    "NPort's config file and environment variables, and which setting wins when they disagree.",
 }
 
 # Configuration
 
-NPort needs no configuration. Everything below is optional, and exists so you can stop retyping the
-same flags.
+NPort works without any configuration. Everything on this page is optional. It's there so you can
+stop typing the same flags every time.
 
 ## The config file
 
-`~/.nport/config.toml`. Every key is a default for the matching flag, and every key is optional:
+`~/.nport/config.toml`. Each key sets the default for the matching flag, and you can leave any of
+them out:
 
 ```toml
 port = 3000
 subdomain = "myapp"
 lang = "en"
-backend = "https://api.example.com"
 registry = "https://gw.nport.link"
-node = "nport-link-1"
+node = "3f9a1c2e"
+backend = "https://gw.example.com"   # skips registry and node
 ```
 
-Those six are the whole file. **An unknown key is an error, not a warning** — NPort refuses to start
-and tells you which key it did not recognise, along with the ones it accepts. A typo that silently
-changed what the tool did would be worse than a message.
+Those six keys are all there is. **An unknown key is an error, not a warning.** NPort won't start,
+and it tells you which key it didn't recognise and which ones it accepts.
 
-The same is true of a malformed file: you get a clear failure rather than a silent fall back to
-defaults. A missing file is not a failure — most people never create one.
+A malformed file also fails with a clear message. NPort doesn't silently fall back to defaults. A
+missing file is fine, and most people never create one.
 
-**The desktop app reads and writes this same file.** Its **Settings → Control plane** is `backend`,
-**Node directory** is `registry`, and the language switch is `lang` — so a choice made in either one is
-the default in the other.
+**The desktop app reads and writes the same file.** **Settings → Control plane** is `backend`,
+**Server list** is `registry` and the language switch is `lang`, so a choice you make in one is the
+default in the other.
 
-**It holds no credentials, and it never will.** Tunnel tokens are issued by the control plane, used in
-memory, and never written to disk.
+**The file never holds credentials.** Tunnel tokens are issued by the server, kept in memory
+and never written to disk.
 
 ## Environment variables
 
-Two, and neither is a substitute for the config file:
+There are two, and neither one replaces the config file:
 
-| Variable | What it does |
-| --- | --- |
-| `NPORT_HOME` | Moves the whole `.nport` directory. NPort looks in `$NPORT_HOME/.nport/`, falling back to `$HOME` and then `%USERPROFILE%` |
-| `NPORT_LANG` | Interface language, same values as `--lang` |
+- `NPORT_HOME` moves the whole `.nport` directory. NPort looks in `$NPORT_HOME/.nport/`, falling
+  back to `$HOME` and then `%USERPROFILE%`.
+- `NPORT_LANG` sets the interface language, with the same values as `--lang`.
 
-There is no environment variable for the backend, the subdomain, or the port. Use a flag or the file.
+No environment variable sets the backend, the subdomain or the port. Use a flag or the file for
+those.
 
 ## What wins
 
-Flags beat the file. For the port specifically, `-p` beats the positional argument, and both beat the
-file — so `nport 8080 -p 3000` tunnels 3000, and says so.
+Flags beat the file. For the port, `-p` beats the positional argument and both beat the file, so
+`nport 8080 -p 3000` tunnels 3000.
 
-Language resolves through a longer chain, because a terminal usually already knows what language you
+Language goes through a longer chain, because your terminal usually already knows which language you
 read:
 
 ```
 --lang  →  NPORT_LANG  →  config file  →  LC_ALL / LC_MESSAGES / LANG  →  your OS language  →  English
 ```
 
-Four exist: `en`, `es`, and two Vietnamese. **`vibe`** is the playful voice NPort launched with, on
-every line including errors, and it is what a Vietnamese locale gets. **`vi`** is plain, serious
-Vietnamese, and you only get it by asking: `--lang vi`, `NPORT_LANG=vi`, or `lang = "vi"` in the file.
-The desktop app offers the same four under Settings and writes the same file; until you pick one there, it
-follows your OS language too. Once you have chosen, an update never changes it.
+There are four languages: `en`, `es` and two Vietnamese ones. **`vibe`** is the playful voice NPort
+launched with, used on every line including errors, and it's what a Vietnamese locale gets. **`vi`**
+is plain, serious Vietnamese, and you only get it if you ask for it: `--lang vi`, `NPORT_LANG=vi` or
+`lang = "vi"` in the file. The desktop app offers the same four under Settings and writes the same
+file. Until you pick one there, it follows your OS language too. Once you've picked, an update never
+changes it.
 
-An unrecognised value falls through to the next source rather than failing, so `--lang klingon` gets
-you your ambient locale, not an error.
+If a value isn't recognised, NPort moves on to the next source instead of failing, so
+`--lang klingon` gets you your system's locale and no error.
 
-## The node cache
+## The server cache
 
-`~/.nport/nodes.json`, beside the config file and moved by the same `NPORT_HOME`. It caches the list of
-nodes NPort discovered so a later run can start faster. Deleting it is always safe — the next run
-rediscovers.
+`~/.nport/nodes.json`, next to the config file and moved by the same `NPORT_HOME`. It caches the
+NPort servers (nodes) it found so the next run can start faster. You can always delete it safely, and the next run
+finds them again.
 
-Passing `--backend` skips discovery entirely, so a self-hosted setup never reads or writes this file.
+`--backend` skips discovery entirely, so a self-hosted setup never reads or writes this file.

@@ -149,13 +149,13 @@ mod tests {
         // The help string comes from the doc comment on the field, so this is the check that the
         // reference and `--help` cannot disagree.
         //
-        // **Note the missing full stop.** `args.rs` writes "…Omit to have one generated." and clap's
+        // **Note the missing full stop.** `args.rs` writes "…nport picks one." and clap's
         // *short* help — what `--help` prints and what `get_help` returns — drops the trailing period.
         // Asserting clap's version rather than the source's is the whole point: the reference has to say
         // what the binary says, and if that ever diverges this is where it shows.
         assert_eq!(
             flag(&document(), "subdomain")["help"],
-            json!("The subdomain to claim. Omit to have one generated")
+            json!("The subdomain you want. Leave it out and nport picks one")
         );
     }
 

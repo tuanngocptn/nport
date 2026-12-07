@@ -38,8 +38,8 @@ data "cloudflare_zone" "this" {
 locals {
   # Production holds the release credentials before it has a Cloudflare account (ADR-0099), so every
   # Cloudflare object here exists only once `account_id` is set.
-  cloudflare   = var.account_id != null
-  api_hostname = "${var.api_subdomain}.${var.zone_name}"
+  cloudflare       = var.account_id != null
+  gateway_hostname = "${var.gateway_subdomain}.${var.zone_name}"
 
   # `nodeProofRecordName` and `nodeProofRecordValue` from `packages/contract/src/node.ts`, which is the
   # authority for both strings (`apps/registry/CLAUDE.md`). Restated here because Terraform cannot
@@ -139,7 +139,7 @@ resource "cloudflare_ruleset" "api_rate_limit" {
   count       = local.cloudflare ? 1 : 0
   zone_id     = data.cloudflare_zone.this[0].zone_id
   name        = "control-plane rate limit"
-  description = "Outermost abuse control for ${local.api_hostname} (docs/ARCHITECTURE.md §7)."
+  description = "Outermost abuse control for ${local.gateway_hostname} (docs/ARCHITECTURE.md §7)."
   kind        = "zone"
   phase       = "http_ratelimit"
 
@@ -147,7 +147,7 @@ resource "cloudflare_ruleset" "api_rate_limit" {
     {
       ref         = "api_flood"
       description = "Block a single source flooding the control plane."
-      expression  = "(http.host eq \"${local.api_hostname}\")"
+      expression  = "(http.host eq \"${local.gateway_hostname}\")"
       action      = "block"
       enabled     = true
 

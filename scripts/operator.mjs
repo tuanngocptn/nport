@@ -21,6 +21,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import {
+  certificateProblem,
   nodeIdFor,
   parseToml,
   publicUrl,
@@ -193,6 +194,21 @@ const plan = Object.entries(wranglerConfigs(config)).map(([app, wranglerConfig])
   const has = DRY_RUN ? new Set() : existingSecrets(app, configPath)
   return { app, configPath, secrets: secretsFor(app, config, has) }
 })
+
+/** The zone's own name, to check `domain` against it; `null` without a token to ask with. */
+async function zoneName(config) {
+  if (!TOKENS.node) return null
+  const response = await fetch(`https://api.cloudflare.com/client/v4/zones/${config.zone_id}`, {
+    headers: { authorization: `Bearer ${TOKENS.node}` },
+  })
+  const body = await response.json()
+  return body.success ? body.result.name : null
+}
+
+const zone = await zoneName(config)
+const problem = zone && certificateProblem(config.domain, zone)
+// A warning, not a stop: a zone with Advanced Certificate Manager does cover the deeper names.
+if (problem) console.warn(`\n! ${problem}\n`)
 
 if (config.public) await publishProof(config)
 

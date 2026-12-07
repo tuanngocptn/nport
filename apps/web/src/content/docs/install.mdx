@@ -1,20 +1,20 @@
 export const meta = {
   title: "Install",
   description:
-    "Install, update and remove the NPort desktop app and CLI on macOS, Windows and Linux, download a binary by hand, and verify it.",
+    "How to install, update and remove the NPort desktop app and CLI on macOS, Windows and Linux, and how to download and verify a binary by hand.",
 }
 
 # Install
 
-**The desktop app** is one button on the [home page](/#download), which picks your platform and chip.
-The dropdown beside it has every other build and every CLI.
+**The desktop app** is one button on the [home page](/#download). It picks your platform and chip.
+The dropdown next to it has every other build and every CLI.
 
-**The CLI** comes from a package manager. No account, no key, no sign-up — after any of these,
+**The CLI** comes from a package manager. You don't need an account or a key. Once it's installed,
 `nport 3000` gives you a URL.
 
 ## macOS
 
-Apple silicon or Intel; Homebrew picks the right build.
+Apple silicon or Intel. Homebrew picks the right build.
 
 ```bash
 brew install tuanngocptn/tap/nport    # install
@@ -32,13 +32,13 @@ winget upgrade Tuanngocptn.NPort      # update
 winget uninstall Tuanngocptn.NPort    # remove
 ```
 
-Open a **new** terminal after installing so it sees the updated `PATH`. The binary is not code-signed
-yet, so SmartScreen may warn the first time it runs.
+Open a **new** terminal after installing so it picks up the updated `PATH`. The binary isn't
+code-signed yet, so SmartScreen may warn you the first time you run it.
 
 ## Linux
 
-x64 or ARM64, with glibc 2.35 or newer — Ubuntu 22.04+, Debian 12+. Alpine and other musl systems are
-not supported.
+x64 or ARM64 with glibc 2.35 or newer, so Ubuntu 22.04+ or Debian 12+. Alpine and other musl
+systems aren't supported.
 
 **Debian and Ubuntu**: add NPort's apt repository and its signing key once, then install:
 
@@ -55,15 +55,15 @@ sudo apt update && sudo apt upgrade nport    # update
 sudo apt remove nport                        # remove
 ```
 
-The key's fingerprint is `30F4 B95A 905A CEAC 7497 2275 95B7 F898 B05F 5588`; the text form is at
+The key's fingerprint is `30F4 B95A 905A CEAC 7497 2275 95B7 F898 B05F 5588`. The text form is at
 `https://apt.nport.link/nport.asc`.
 
-**Anywhere with Homebrew** — the same three commands as on macOS.
+**Anywhere with Homebrew**: use the same three commands as on macOS.
 
 ## Any platform, with npm
 
 If you already have Node.js, this works on all of the above. npm picks the native binary for your
-machine; no install script runs.
+machine, and no install script runs.
 
 ```bash
 npm install -g nport            # install
@@ -76,36 +76,34 @@ npm uninstall -g nport          # remove
 Every CLI release is on [GitHub](https://github.com/tuanngocptn/nport/releases?q=cli-v&expanded=true),
 tagged `cli-v<version>`. Pick the file for your machine:
 
-| Platform | File |
-| --- | --- |
-| macOS, Apple silicon | `nport-<version>-aarch64-apple-darwin.tar.gz` |
-| macOS, Intel | `nport-<version>-x86_64-apple-darwin.tar.gz` |
-| Linux x64 | `nport-<version>-x86_64-unknown-linux-gnu.tar.gz` |
-| Linux ARM64 | `nport-<version>-aarch64-unknown-linux-gnu.tar.gz` |
-| Windows x64 | `nport-<version>-x86_64-pc-windows-msvc.zip` |
-| Windows ARM64 | `nport-<version>-aarch64-pc-windows-msvc.zip` |
-| Debian/Ubuntu | `nport_<version>_amd64.deb`, `nport_<version>_arm64.deb` |
+- macOS, Apple silicon: `nport-<version>-aarch64-apple-darwin.tar.gz`
+- macOS, Intel: `nport-<version>-x86_64-apple-darwin.tar.gz`
+- Linux x64: `nport-<version>-x86_64-unknown-linux-gnu.tar.gz`
+- Linux ARM64: `nport-<version>-aarch64-unknown-linux-gnu.tar.gz`
+- Windows x64: `nport-<version>-x86_64-pc-windows-msvc.zip`
+- Windows ARM64: `nport-<version>-aarch64-pc-windows-msvc.zip`
+- Debian/Ubuntu: `nport_<version>_amd64.deb`, `nport_<version>_arm64.deb`
 
-An archive holds `nport` (`nport.exe` on Windows) and the licence: copy the binary somewhere on your
-`PATH`. A `.deb` installs with `sudo apt install ./nport_<version>_amd64.deb`.
+Each archive contains `nport` (`nport.exe` on Windows) and the licence. Copy the binary to a folder
+on your `PATH`. To install a `.deb`, run `sudo apt install ./nport_<version>_amd64.deb`.
 
 A binary installed this way updates itself with `nport --update`, which checks the new build's
-signature before replacing anything. Every released `nport` also says when a newer version is out —
-once a day at most, after your tunnel is up, never with `--quiet` — and names the command for however
-you installed it.
+signature before it replaces anything. Every released `nport` also tells you when a newer version is
+out, with the update command for however you installed it. It checks at most once a day, only after
+your tunnel is up, and never with `--quiet`.
 
-Releases with `-rc` in the version are release candidates. They are on GitHub, and on npm as
-`nport@next`, never in another package manager.
+Versions with `-rc` in them are release candidates. They're published on GitHub and on npm as
+`nport@next`, and in no other package manager.
 
 ## Verify a download
 
-Each release has a `SHA256SUMS` file. With it in the same folder as your download:
+Each release has a `SHA256SUMS` file. Put it in the same folder as your download and run:
 
 ```bash
 shasum -a 256 -c SHA256SUMS --ignore-missing
 ```
 
-Every file also carries a build attestation, which proves it was built from this repository by its
+Every file also has a build attestation, which proves it was built from this repository by its
 release workflow:
 
 ```bash
@@ -120,4 +118,4 @@ nport 3000                 # a random subdomain
 nport 3000 -s myapp        # https://myapp.nport.link
 ```
 
-Every flag is in the [CLI reference](/docs/cli).
+The [CLI reference](/docs/cli) lists every flag.

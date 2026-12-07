@@ -1,10 +1,16 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { nodeIdFor, parseToml, validate, wranglerConfigs } from "./operator-config.mjs"
+import {
+  certificateProblem,
+  nodeIdFor,
+  parseToml,
+  validate,
+  wranglerConfigs,
+} from "./operator-config.mjs"
 
 const GOOD = {
-  domain: "Tunnels.Example.com",
+  domain: "Example.com",
   account_id: "0123456789abcdef0123456789abcdef",
   zone_id: "fedcba9876543210fedcba9876543210",
   registry: "https://gw.nport.online",
@@ -22,8 +28,8 @@ test("refuses a line it cannot read rather than guessing", () => {
 
 test("fills defaults and lowercases the domain", () => {
   const config = validate(GOOD)
-  assert.equal(config.domain, "tunnels.example.com")
-  assert.equal(config.api, "api")
+  assert.equal(config.domain, "example.com")
+  assert.equal(config.gateway, "gw")
   assert.equal(config.updater, true)
   assert.equal(validate({ ...GOOD, public: undefined }).public, false, "listing is never a default")
 })
@@ -47,9 +53,9 @@ test("the node id matches the contract's (nport.link is a0635adf, ADR-0096)", ()
 
 test("a public node points at its own gateway and the directory", () => {
   const { node, gateway, updater } = wranglerConfigs(validate(GOOD))
-  assert.equal(node.vars.PUBLIC_URL, "https://api.tunnels.example.com")
+  assert.equal(node.vars.PUBLIC_URL, "https://gw.example.com")
   assert.equal(node.vars.REGISTRY_URL, "https://gw.nport.online")
-  assert.deepEqual(gateway.routes, [{ pattern: "api.tunnels.example.com", custom_domain: true }])
+  assert.deepEqual(gateway.routes, [{ pattern: "gw.example.com", custom_domain: true }])
   assert.deepEqual(
     gateway.services.map((s) => s.binding),
     ["NODE"],
@@ -72,6 +78,22 @@ test("a private node never registers, and no updater means no updater config", (
   assert.equal(configs.node.vars.REGISTRY_URL, undefined)
   assert.equal(configs.node.vars.PUBLIC_URL, undefined)
   assert.equal(configs.updater, undefined)
+})
+
+test("a domain below its zone is flagged, because the free certificate stops one level down", () => {
+  assert.equal(certificateProblem("example.com", "example.com"), null)
+  assert.equal(certificateProblem("example.com", "Example.com"), null)
+  assert.match(
+    certificateProblem("tunnels.example.com", "example.com"),
+    /Use domain = "example.com"/,
+  )
+})
+
+test("the old api key is refused with its new name, not silently ignored", () => {
+  assert.throws(
+    () => validate({ ...GOOD, api: "tunnel" }),
+    /api: renamed to gateway, so write gateway = "tunnel"/,
+  )
 })
 
 test("what the operator says about the node reaches the node's vars", () => {

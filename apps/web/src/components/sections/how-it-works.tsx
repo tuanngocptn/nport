@@ -1,3 +1,5 @@
+import type { Locale } from "../../content/i18n"
+import { t } from "../../content/i18n"
 import { STEPS } from "../../content/site"
 import { inlineMarkdown } from "../../lib/inline-markdown"
 
@@ -42,8 +44,8 @@ import { inlineMarkdown } from "../../lib/inline-markdown"
  * would need a rule the design does not have, and a horizontal scroller — the usual alternative —
  * loses the whole shape on the screens where the shape is the point.
  */
-const CHAIN = [
-  { title: "Internet", note: "anyone, anywhere", tint: "" },
+export const CHAIN = [
+  { title: "Internet", note: "anyone with the link", tint: "" },
   {
     title: "Cloudflare Edge",
     note: "330+ cities",
@@ -53,7 +55,7 @@ const CHAIN = [
     // **Not the design's "Relay node"**: the relay was removed (ADR-0077). The edge reaches your
     // machine over the Cloudflare Tunnel connection `nport` itself opens, outbound.
     title: "Cloudflare Tunnel",
-    note: "encrypted tunnel",
+    note: "encrypted connection",
     tint: "border-blue/35 bg-blue/12 [&>span:first-child]:text-blue",
   },
   {
@@ -63,7 +65,7 @@ const CHAIN = [
   },
 ] as const
 
-function Chain() {
+function Chain({ locale }: { readonly locale: Locale }) {
   return (
     // **An `<ol>` with a name, where the mockup draws a `<div>` of `<div>`s** — carried over from the
     // section this replaced (SITE-8), which had reasoned it out already: four tinted words in a row
@@ -71,7 +73,7 @@ function Chain() {
     // README.md` rule 4 licenses it, the same way §11's contrast floor overrides the mockup's own
     // sub-label colour two comments up. Ordered, because the order *is* the content.
     <ol
-      aria-label="How a request reaches your machine"
+      aria-label={t(locale, "How a request reaches your machine")}
       className="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-[18px] border border-hair bg-sidebar px-[26px] py-[30px]"
     >
       {CHAIN.map((hop, index) => (
@@ -86,8 +88,8 @@ function Chain() {
           <div
             className={`flex min-w-[132px] flex-col items-center gap-[5px] rounded-[14px] border border-hair bg-card px-[18px] py-3 ${hop.tint}`}
           >
-            <span className="font-semibold text-[12.5px] text-text">{hop.title}</span>
-            <span className="font-mono text-[10.5px] text-muted">{hop.note}</span>
+            <span className="font-semibold text-[12.5px] text-text">{t(locale, hop.title)}</span>
+            <span className="font-mono text-[10.5px] text-muted">{t(locale, hop.note)}</span>
           </div>
         </li>
       ))}
@@ -95,7 +97,7 @@ function Chain() {
   )
 }
 
-export function HowItWorks() {
+export function HowItWorks({ locale }: { readonly locale: Locale }) {
   return (
     <section
       id="how"
@@ -106,10 +108,10 @@ export function HowItWorks() {
           mockup's own: a column with a 12px gap, 36px clear of what follows. */}
       <div className="flex flex-col gap-3">
         <span className="text-[11px] font-semibold uppercase tracking-[0.09em] text-green">
-          How it works
+          {t(locale, "How it works")}
         </span>
         <h2 className="font-display text-2xl font-title tracking-tight text-text sm:text-3xl">
-          Three steps, then Cloudflare does the rest.
+          {t(locale, "From a local port to a public URL in three steps")}
         </h2>
       </div>
 
@@ -117,7 +119,7 @@ export function HowItWorks() {
           reader meeting the second one needs to know it is not more of the first. Naming both is also
           what lets each e2e locator say which it means, rather than depending on DOM order. */}
       <ol
-        aria-label="Getting a tunnel, in three steps"
+        aria-label={t(locale, "Getting a tunnel, in three steps")}
         className="mt-9 grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4"
       >
         {STEPS.map((step) => (
@@ -136,18 +138,18 @@ export function HowItWorks() {
               {step.n}
             </span>
             <h3 className="font-semibold text-base leading-[1.25] tracking-[-0.02em] text-text">
-              {step.title}
+              {t(locale, step.title)}
             </h3>
             {/* Backticks in the copy render as code through `inlineMarkdown` — the same helper the error
                 pages use, so the two places prose carries markup share one renderer. */}
             <p className="text-[13.5px] leading-[1.6] text-muted">
-              {inlineMarkdown(step.description)}
+              {inlineMarkdown(t(locale, step.description))}
             </p>
           </li>
         ))}
       </ol>
 
-      <Chain />
+      <Chain locale={locale} />
     </section>
   )
 }

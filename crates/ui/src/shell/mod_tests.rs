@@ -1,5 +1,5 @@
-use super::format_stars;
 use super::toolbar::subtitle;
+use super::{docs_url, format_stars};
 use crate::Screen;
 use crate::i18n::Lang;
 
@@ -16,15 +16,15 @@ fn stars_group_the_en_us_way_and_unknown_is_a_dash() {
 fn the_tunnels_subtitle_names_the_lease_in_hours_or_says_the_server_decides() {
     assert_eq!(
         subtitle(Lang::En, Screen::Tunnels, Some(14_400_000)),
-        "Pooled across relay nodes · auto-cleanup after 4 hours"
+        "Pooled across NPort servers · each tunnel closes after 4 hours"
     );
     assert_eq!(
         subtitle(Lang::En, Screen::Tunnels, Some(3_600_000)),
-        "Pooled across relay nodes · auto-cleanup after 1 hour"
+        "Pooled across NPort servers · each tunnel closes after 1 hour"
     );
     assert_eq!(
         subtitle(Lang::En, Screen::Tunnels, None),
-        "Pooled across relay nodes · the server closes each tunnel when its lease ends"
+        "Pooled across NPort servers · the server closes each tunnel when its lease ends"
     );
 }
 
@@ -52,4 +52,24 @@ fn settings_shows_the_config_path_in_every_language() {
             "~/.nport/config.toml"
         );
     }
+}
+
+#[test]
+fn docs_open_in_the_apps_language() {
+    assert_eq!(
+        docs_url(Lang::En, "operator"),
+        "https://nport.link/docs/operator"
+    );
+    assert_eq!(
+        docs_url(Lang::Vibe, "operator"),
+        "https://nport.link/vibe/docs/operator"
+    );
+    assert_eq!(
+        docs_url(Lang::Vi, "operator"),
+        "https://nport.link/vi/docs/operator"
+    );
+    assert_eq!(
+        docs_url(Lang::Es, "operator"),
+        "https://nport.link/es/docs/operator"
+    );
 }

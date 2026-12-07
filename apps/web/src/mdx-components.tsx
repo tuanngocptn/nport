@@ -1,7 +1,10 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react"
 import { isValidElement } from "react"
 
+import { CliTable } from "./components/cli-table"
 import { CopyBlock } from "./components/copy-command"
+import type { Locale } from "./content/i18n"
+import { t } from "./content/i18n"
 
 /**
  * How every element in a `.mdx` doc page is rendered.
@@ -35,8 +38,15 @@ function codeText(node: ReactNode): string {
 
 type Components = Record<string, unknown>
 
-export function useMDXComponents(components: Components): Components {
+/**
+ * `locale` reaches the two components that carry words of their own: the code block's Copy button, and
+ * `<CliTable />`, which every language's `cli.mdx` uses without importing it so that it arrives here
+ * already bound to the page's language (ADR-0107).
+ */
+export function useMDXComponents(components: Components, locale: Locale = "en"): Components {
+  const copyLabels = { copy: t(locale, "Copy"), copied: t(locale, "Copied") }
   return {
+    CliTable: () => <CliTable locale={locale} />,
     h1: (props: ComponentPropsWithoutRef<"h1">) => (
       <h1 className="mt-2 font-display text-2xl tracking-tight text-text sm:text-3xl" {...props} />
     ),
@@ -83,7 +93,7 @@ export function useMDXComponents(components: Components): Components {
     pre: ({ children, ...props }: ComponentPropsWithoutRef<"pre">) => (
       // Wrapped rather than restyled, so the block a reader sees is unchanged and the chip is the
       // only addition (SITE-29).
-      <CopyBlock code={codeText(children)}>
+      <CopyBlock code={codeText(children)} labels={copyLabels}>
         <pre
           className="mt-4 overflow-x-auto rounded-lg border border-hair bg-card p-4 font-mono text-sm text-text shadow-card [&_code]:bg-transparent [&_code]:p-0"
           {...props}

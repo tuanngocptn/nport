@@ -52,7 +52,7 @@ interface LegacyCreated {
 }
 
 async function legacyCreate(subdomain?: string, ip?: string) {
-  return SELF.fetch("https://api.nport.link/", {
+  return SELF.fetch("https://gw.nport.link/", {
     method: "POST",
     headers: headers(ip),
     body: JSON.stringify(subdomain === undefined ? {} : { subdomain }),
@@ -60,7 +60,7 @@ async function legacyCreate(subdomain?: string, ip?: string) {
 }
 
 async function legacyDelete(subdomain: string, tunnelId: string, ip?: string) {
-  return SELF.fetch("https://api.nport.link/", {
+  return SELF.fetch("https://gw.nport.link/", {
     method: "DELETE",
     headers: headers(ip),
     body: JSON.stringify({ subdomain, tunnelId }),
@@ -134,13 +134,13 @@ describe("v2 wire compatibility", () => {
   })
 
   it("still redirects GET /, for people who type the host into a browser", async () => {
-    const response = await SELF.fetch("https://api.nport.link/", { redirect: "manual" })
+    const response = await SELF.fetch("https://gw.nport.link/", { redirect: "manual" })
     expect(response.status).toBe(301)
     expect(response.headers.get("location")).toBe("https://nport.link")
   })
 
   it("answers an unsupported method with 405 plain text, as v2 did", async () => {
-    const response = await SELF.fetch("https://api.nport.link/", {
+    const response = await SELF.fetch("https://gw.nport.link/", {
       method: "PUT",
       headers: asGateway(),
     })
@@ -251,9 +251,9 @@ describe("the two v2 behaviours that are deliberately not reproduced", () => {
       "content-type": "application/json",
     })
     const challenge = (await (
-      await SELF.fetch("https://api.nport.link/v1/challenge", { headers: ua })
+      await SELF.fetch("https://gw.nport.link/v1/challenge", { headers: ua })
     ).json()) as { challenge: string; difficulty: number }
-    const modern = await SELF.fetch("https://api.nport.link/v1/tunnels", {
+    const modern = await SELF.fetch("https://gw.nport.link/v1/tunnels", {
       method: "POST",
       headers: ua,
       body: JSON.stringify({

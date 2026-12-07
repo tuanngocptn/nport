@@ -1,24 +1,10 @@
-import { JsonLd } from "../components/json-ld"
-import { ClosingCta } from "../components/sections/closing-cta"
-import { Compare } from "../components/sections/compare"
-import { Faq } from "../components/sections/faq"
-import { Features } from "../components/sections/features"
-import { Footer } from "../components/sections/footer"
-import { Hero } from "../components/sections/hero"
-import { HowItWorks } from "../components/sections/how-it-works"
-import { LiveDemo } from "../components/sections/live-demo"
-import { Navbar } from "../components/sections/navbar"
-import { homeJsonLd, pageMetadata, SITE_DESCRIPTION } from "../lib/seo"
+import { HomePage } from "../components/home"
+import { homeMetadata } from "../lib/seo"
 
-export const metadata = pageMetadata({
-  path: "/",
-  // v2's title, whose shape is the reason it ranked: the brand, then the query people actually type.
-  title: "NPort — free ngrok alternative for tunnelling localhost",
-  description: SITE_DESCRIPTION,
-})
+export const metadata = homeMetadata("en")
 
 /**
- * The marketing page. Design: `docs/mockup/site/index.html`.
+ * The marketing page, in English; `[lang]/page.tsx` serves the others (ADR-0107). Design: `docs/mockup/site/index.html`.
  *
  * **The section order is fixed** and carried from v2 because it converts (`apps/web/CLAUDE.md` rule 1):
  * navbar → hero → how-it-works → features → CTA → footer. `#compare` is the mockup's sixth section,
@@ -50,20 +36,5 @@ export const metadata = pageMetadata({
  * reads it.
  */
 export default function Home() {
-  return (
-    <>
-      <JsonLd blocks={homeJsonLd()} />
-      <Navbar />
-      <main>
-        <Hero />
-        <LiveDemo />
-        <HowItWorks />
-        <Features />
-        <Compare />
-        <ClosingCta />
-        <Faq />
-      </main>
-      <Footer />
-    </>
-  )
+  return <HomePage locale="en" />
 }

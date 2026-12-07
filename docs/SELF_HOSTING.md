@@ -42,7 +42,7 @@ You become responsible for: your Cloudflare bill, your own abuse controls and ca
 
 ## Prerequisites
 
-- A domain on Cloudflare with nameservers delegated. A subdomain of an existing zone works — `tunnels.example.com`, with tunnels at `<name>.tunnels.example.com`.
+- A domain on Cloudflare with nameservers delegated, registered there or moved from another registrar. Use the zone itself (`example.com`, tunnels at `<name>.example.com`), not a subdomain of it: Universal SSL covers one level below the zone, so `<name>.tunnels.example.com` gets no certificate unless the zone has Advanced Certificate Manager. `pnpm operator` warns when `domain` is below its zone.
 - A Cloudflare account. **The free plan is sufficient to run a node**: Workers, Durable Objects with
   SQLite, and DNS all have free tiers, and NPort's own staging runs entirely on one.
 - Node 24, pnpm 10, and `wrangler`.
@@ -115,12 +115,12 @@ In `apps/gateway/wrangler.jsonc`: set `name`, set `routes` to your hostname, and
 entry from `services` — you are not running a directory, and a binding to a Worker that does not exist
 fails the deploy.
 
-**The gateway's hostname is yours to choose** (ADR-0095). It does not have to be `api.<domain>` —
-`tunnel.example.com` works the same, which matters when `api` is already taken on your zone. It must
+**The gateway's hostname is yours to choose** (ADR-0095). It does not have to be `gw.<domain>` —
+`tunnel.example.com` works the same, which matters when `gw` is already taken on your zone. It must
 be one label directly under the zone, and it is written in two places that must agree: the gateway's
 `routes` and the node's `PUBLIC_URL` (`pnpm deploy:check` fails if they do not), plus
-`api_subdomain` (default `gw`, NPort's own) if you use the Terraform in `infra/`. The node reserves that label, so no user can
-claim it as a tunnel. Tunnels themselves are always `*.<your zone>`. The examples below use `api`.
+`gateway_subdomain` (default `gw`, NPort's own) if you use the Terraform in `infra/`. The node reserves that label, so no user can
+claim it as a tunnel. Tunnels themselves are always `*.<your zone>`. The examples below use `gw`.
 
 **Deploy the node first.** The gateway's `services` binding must resolve at deploy time.
 
@@ -130,7 +130,7 @@ pnpm wrangler deploy          # DO migrations apply on first deploy
 pnpm wrangler secret put CF_API_TOKEN
 pnpm wrangler secret put CF_ACCOUNT_ID
 pnpm wrangler secret put CF_ZONE_ID
-pnpm wrangler secret put CF_DOMAIN        # e.g. tunnels.example.com
+pnpm wrangler secret put CF_DOMAIN        # e.g. example.com, the zone itself
 pnpm wrangler secret put POW_SECRET       # openssl rand -hex 32
 
 cd ../gateway
@@ -154,8 +154,8 @@ and the node receives the hash.
 Verify — the hostname is the gateway's, and health is answered there without reaching the node:
 
 ```bash
-curl https://api.example.com/v1/health
-curl -H "user-agent: nport/3.0.0 (linux; x86_64)" https://api.example.com/v1/meta
+curl https://gw.example.com/v1/health
+curl -H "user-agent: nport/3.0.0 (linux; x86_64)" https://gw.example.com/v1/meta
 ```
 
 The second one crosses the service binding, so it is the check that the two Workers are actually wired
@@ -166,12 +166,12 @@ together. A 500 with `"code": "INTERNAL"` there and a healthy `/v1/health` means
 Two ways. The flag wins over the file:
 
 ```bash
-nport 3000 -s myapp --backend https://api.example.com   # one-off
+nport 3000 -s myapp --backend https://gw.example.com   # one-off
 ```
 
 ```toml
 # ~/.nport/config.toml — every key is a default for the matching flag
-backend = "https://api.example.com"
+backend = "https://gw.example.com"
 ```
 
 `NPORT_HOME` moves that file, which is the seam `pnpm smoke` uses.
@@ -344,4 +344,4 @@ cd ../gateway && pnpm wrangler deploy
 Node first, gateway second — the same order as the first deploy, for the same reason. After that the
 updater takes over again.
 
-Read the changelog for `api` and `protocol` scopes first. A `protocol` change may require your users to upgrade their CLI, and raising `MIN_CLIENT_VERSION` is how you tell them.
+Read the changelog for `node` and `protocol` scopes first. A `protocol` change may require your users to upgrade their CLI, and raising `MIN_CLIENT_VERSION` is how you tell them.

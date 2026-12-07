@@ -40,7 +40,7 @@ export function validate(raw) {
       .toLowerCase(),
     account_id: String(raw.account_id ?? "").trim(),
     zone_id: String(raw.zone_id ?? "").trim(),
-    api: String(raw.api ?? "api")
+    gateway: String(raw.gateway ?? "gw")
       .trim()
       .toLowerCase(),
     // Listing is an opt-in someone wrote down (docs/SELF_HOSTING.md): omitted means private.
@@ -58,17 +58,20 @@ export function validate(raw) {
   }
   const problems = []
   if (!DOMAIN.test(config.domain))
-    problems.push('domain: a domain on Cloudflare, like "tunnels.example.com"')
+    problems.push('domain: a domain on Cloudflare, like "example.com"')
   if (!HEX32.test(config.account_id))
     problems.push("account_id: 32 hex characters, from the zone's Overview page")
   if (!HEX32.test(config.zone_id))
     problems.push("zone_id: 32 hex characters, from the zone's Overview page")
-  if (!LABEL.test(config.api)) problems.push('api: one hostname label, like "api"')
+  if (!LABEL.test(config.gateway)) problems.push('gateway: one hostname label, like "gw"')
+  // The key was `api` until ADR-0108; ignoring it would quietly move an operator's gateway.
+  if (raw.api !== undefined)
+    problems.push(`api: renamed to gateway, so write gateway = "${raw.api}"`)
   if (typeof config.public !== "boolean") problems.push("public: true or false")
   if (typeof config.updater !== "boolean") problems.push("updater: true or false")
   if (config.public && !/^https:\/\/[^/]+$/.test(config.registry)) {
     problems.push(
-      'registry: the directory\'s https URL with no path, like "https://gw.nport.online"',
+      'registry: the server list\'s https URL with no path, like "https://gw.nport.link"',
     )
   }
   // The registry's bounds (`packages/contract/src/node.ts`): past them it refuses the registration.
@@ -83,6 +86,16 @@ export function validate(raw) {
   return config
 }
 
+/**
+ * Why `domain` should be the zone itself, or `null` when it is. Cloudflare's free Universal SSL
+ * certificate covers the zone and one level below it, so with `domain` a subdomain of the zone
+ * every tunnel URL and the gateway are two levels down and get no certificate.
+ */
+export function certificateProblem(domain, zoneName) {
+  if (domain === zoneName.toLowerCase()) return null
+  return `domain "${domain}" is below the zone "${zoneName}", so tunnel URLs like myapp.${domain} are two levels deep and Cloudflare's free certificate does not cover them. Use domain = "${zoneName}" unless the zone has Advanced Certificate Manager`
+}
+
 /** The node id the registry expects: `nodeIdFor` in `packages/contract/src/node.ts` (ADR-0096). */
 export function nodeIdFor(domain) {
   return createHash("sha256").update(domain.toLowerCase()).digest("hex").slice(0, 8)
@@ -90,7 +103,7 @@ export function nodeIdFor(domain) {
 
 /** Where clients reach this node: the gateway's custom domain. */
 export function publicUrl(config) {
-  return `https://${config.api}.${config.domain}`
+  return `https://${config.gateway}.${config.domain}`
 }
 
 /**
@@ -137,7 +150,7 @@ export function wranglerConfigs(config) {
     node: { ...node, vars },
     gateway: {
       ...gateway,
-      routes: [{ pattern: `${config.api}.${config.domain}`, custom_domain: true }],
+      routes: [{ pattern: `${config.gateway}.${config.domain}`, custom_domain: true }],
       // No REGISTRY: an operator runs a node, not a directory (apps/gateway/CLAUDE.md rule 5).
       services: gateway.services.filter((service) => service.binding === "NODE"),
     },

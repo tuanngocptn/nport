@@ -52,7 +52,18 @@ fn main() -> eframe::Result {
 fn main() {
     use eframe::wasm_bindgen::JsCast as _;
 
-    let Some(canvas) = web_sys::window()
+    let window = web_sys::window();
+    // The site's language, from the iframe's `?lang=` (ADR-0107); English when absent.
+    let lang = window
+        .as_ref()
+        .and_then(|w| w.location().search().ok())
+        .and_then(|query| {
+            query.trim_start_matches('?').split('&').find_map(|pair| {
+                pair.strip_prefix("lang=")
+                    .and_then(nport_ui::i18n::Lang::parse)
+            })
+        });
+    let Some(canvas) = window
         .and_then(|w| w.document())
         .and_then(|d| d.get_element_by_id("nport"))
         .and_then(|e| e.dyn_into::<web_sys::HtmlCanvasElement>().ok())
@@ -65,10 +76,13 @@ fn main() {
             .start(
                 canvas,
                 eframe::WebOptions::default(),
-                Box::new(|cc| {
+                Box::new(move |cc| {
                     let backend = nport_ui::backend::Demo::new();
                     let mut app = nport_ui::App::boot(cc, Box::new(backend));
                     app.shell.embed = true;
+                    if let Some(lang) = lang {
+                        app.shell.lang = lang;
+                    }
                     Ok(Box::new(app))
                 }),
             )

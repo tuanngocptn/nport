@@ -1,0 +1,22 @@
+export const meta = {
+  title: "Tra cứu CLI",
+  description:
+    "Mọi flag và argument của lệnh nport, sinh tự động từ định nghĩa argument trong chính binary.",
+}
+
+# Tra cứu CLI
+
+```bash
+nport [OPTIONS] [PORT]
+```
+
+Port truyền kiểu nào cũng được: `nport 3000` và `nport -p 3000` là như nhau. Truyền cả hai thì `-p`
+thắng.
+
+<CliTable />
+
+## Trang này được sinh tự động
+
+Bảng ở trên lấy từ định nghĩa argument của chính `nport`, không ai viết tay.
+
+Nếu `nport --help` và trang này không khớp nhau thì trang này sai. Khi đó, hãy báo bug.

@@ -1,0 +1,89 @@
+export const meta = {
+  title: "Toang thì xem đây",
+  description:
+    "Mấy lỗi tunnel hay gặp, tra theo cái bạn đang thấy, có error code với cách sửa cho từng cái.",
+}
+
+# Toang thì xem đây
+
+Lỗi nào NPort báo cũng có error code, và **code nào cũng có trang riêng** nói rõ nguyên nhân với cách
+xử. Trang này đi ngược lại: bắt đầu từ cái bạn đang thấy.
+
+Có code rồi thì phi thẳng qua [danh sách lỗi](/vibe/errors).
+
+## "Port này chưa có gì chạy hết"
+
+`LOCAL_PORT_CLOSED`. NPort check port *trước* khi xí URL, nên lỗi này báo liền, khỏi phải nhận một cái
+link mở ra 502.
+
+Bật dev server lên trước rồi check lại port. Server bind `127.0.0.1` thì ổn. Server chỉ bind vào
+interface trong container thì máy bạn không gọi tới được. Trỏ `--host` về đúng địa chỉ nó đang listen.
+
+Coi thêm [`local-port-closed`](/vibe/errors/local-port-closed).
+
+## Tên mình xin bị từ chối
+
+Có ba code cho vụ này, mỗi cái một nghĩa:
+
+- [`invalid-subdomain`](/vibe/errors/invalid-subdomain): tên này không làm subdomain được. Chỉ chữ
+  thường, số và gạch ngang, không có gạch ngang ở đầu hay cuối, không gạch dưới. NPort check cái này
+  **trước** khi gọi mạng, nên biết liền.
+- [`subdomain-in-use`](/vibe/errors/subdomain-in-use): có người đang xài tên này. Ai tới trước xài
+  trước, tunnel của người đang giữ đóng thì tên được nhả ra.
+- [`subdomain-reserved`](/vibe/errors/subdomain-reserved): tên này bị giữ luôn vì là của hạ tầng, kiểu
+  `api` hay `www`.
+
+## Link mở được mà ra trang lỗi của chính server mình
+
+Vậy là tunnel ngon rồi. Cloudflare tới được NPort, NPort tới được port của bạn, cái bạn thấy là response
+từ server của bạn.
+
+Có một vụ nên biết là [`local-request-failed`](/vibe/errors/local-request-failed): server nhận kết nối
+rồi lại từ chối hoặc reset request. Thủ phạm hay gặp là server chặn request có header `Host` lạ. App
+của bạn thấy `myapp.nport.link`, đâu phải `localhost`. Đa số framework có setting allowed hosts cho vụ
+này.
+
+## Chạy được vài tiếng thì tắt
+
+Server chốt thời gian sống của mỗi tunnel lúc tạo, thẻ trong app với `nport` đều hiện thời gian còn lại.
+Để client chạy thì tunnel sống tới lúc đó, nhưng không kéo dài được. Hết giờ thì mở cái mới, tên cũ vẫn
+xài lại được nếu chưa ai xí.
+
+Client bị tắt hay bị kill sớm hơn thì tunnel được dọn trong khoảng hai phút sau heartbeat cuối.
+
+Trên instance công cộng thì không có vụ tunnel sống mãi. Cần giới hạn khác thì
+[tự chạy server](/vibe/docs/operator).
+
+## "Bản NPort này hết được hỗ trợ rồi"
+
+`CLIENT_TOO_OLD`. Bản NPort của bạn cũ quá rồi, server không chơi nữa.
+
+Update là chạy lại ngon. Trang [Cài đặt](/vibe/docs/install) có lệnh cho từng nền tảng. Coi thêm
+[`client-too-old`](/vibe/errors/client-too-old).
+
+## Quá nhiều tunnel, hoặc thử quá nhiều lần
+
+- [`concurrency-limit`](/vibe/errors/concurrency-limit): bạn đang mở đủ số tunnel tối đa cùng lúc rồi.
+  Tắt bớt một cái, ngồi chờ không ăn thua đâu.
+- [`rate-limited`](/vibe/errors/rate-limited): bạn tạo tunnel nhanh quá mức cho phép. Cái này thì
+  *đáng* thử lại, nghỉ xíu rồi làm.
+- [`create-quota-exceeded`](/vibe/errors/create-quota-exceeded): bạn đã tạo hết số tunnel cho phép
+  trong một tiếng. Chờ thôi. Lỗi có ghi lúc nào bộ đếm theo giờ reset.
+- [`capacity-exhausted`](/vibe/errors/capacity-exhausted): server đó full rồi. Client tự nhảy qua server
+  khác, nên bạn chỉ gặp lỗi này khi xài `--backend`, `--node`, hoặc khi server nào cũng full. Lát thử
+  lại nha.
+
+## Không server NPort nào nhận tunnel
+
+NPort chạy trên nhiều server (node), mỗi server ở một Cloudflare account riêng, client tự lựa một server còn chỗ.
+
+- [`no-node-available`](/vibe/errors/no-node-available): không server NPort nào trả lời là còn dư chỗ. Lát
+  thử lại, hoặc chỉ thẳng một server bằng `--backend`.
+- [`node-unreachable`](/vibe/errors/node-unreachable): có server NPort không trả lời. Client tự nhảy qua
+  server kế tiếp, nên chỉ khi bạn ghim server (node) đó bằng `--node` thì mới thấy lỗi này.
+
+## Mấy vụ khác
+
+Lỗi nào server trả về cũng có `requestId`. Lúc
+[báo bug](https://github.com/tuanngocptn/nport/issues) thì dán nó vào. Có nó là lần ra lỗi được, khỏi
+cần tài khoản hay dữ liệu cá nhân gì.
