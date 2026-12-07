@@ -16,8 +16,14 @@ fn lists_every_node_and_offers_no_preference_for_one_that_is_down() {
     let h = opened(&fake);
     h.get(id("directory-state:listed"));
     for node in ["hk1", "fra1", "syd1"] {
-        h.get_by_label(node);
+        h.get(id(&format!("action:prefer-{node}")));
     }
+    // Each server is titled by its domain, not an operator-chosen name (ADR-0111).
+    assert!(
+        h.get_all_by_label("nport.link").count() >= 3,
+        "{}",
+        window_text(&h)
+    );
     h.get_by_label("https://api.fra.nport.link");
     // The three numbers: two online, 380 − 47 free, latency unmeasured.
     assert!(

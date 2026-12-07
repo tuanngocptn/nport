@@ -313,17 +313,9 @@ export function claimedLimits(env: Env): {
 }
 
 /** What the operator says about this node, trimmed, omitting what is unset (the contract rejects ""). */
-export function operatorDetails(env: Env): {
-  name?: string
-  region?: string
-  abuseContact?: string
-} {
-  const details = {
-    name: env.NODE_NAME?.trim(),
-    region: env.NODE_REGION?.trim(),
-    abuseContact: env.ABUSE_CONTACT?.trim(),
-  }
-  return Object.fromEntries(Object.entries(details).filter(([, value]) => value))
+export function operatorDetails(env: Env): { abuseContact?: string } {
+  const abuseContact = env.ABUSE_CONTACT?.trim()
+  return abuseContact ? { abuseContact } : {}
 }
 
 interface IssuedChallenge {

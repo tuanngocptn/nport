@@ -42,7 +42,7 @@ const REGISTRATION = {
   id: "hk1",
   url: ORIGIN,
   domain: "nport.link",
-  region: "apac",
+  region: "apac", // an older node still sends this; it is dropped (ADR-0111)
   version: "3.0.0",
 }
 
@@ -138,8 +138,9 @@ describe("GET /v1/nodes", () => {
           tunnelDurationMs: 14_400_000,
           maxConcurrentPerSource: 3,
           maxCreatesPerHourPerSource: 20,
-          name: "Ngoc's VPS",
           abuseContact: "abuse@nport.link",
+          // An older node still sends this; it is dropped, never stored (ADR-0111).
+          name: "Ngoc's VPS",
         })
       ).status,
     ).toBe(201)
@@ -151,7 +152,6 @@ describe("GET /v1/nodes", () => {
       id: "hk1",
       url: ORIGIN,
       domain: "nport.link",
-      region: "apac",
       version: "3.0.0",
       status: "up",
       // Claimed by the node and stored as sent (ADR-0049).
@@ -160,9 +160,10 @@ describe("GET /v1/nodes", () => {
       tunnelDurationMs: 14_400_000,
       maxConcurrentPerSource: 3,
       maxCreatesPerHourPerSource: 20,
-      name: "Ngoc's VPS",
       abuseContact: "abuse@nport.link",
     })
+    expect(body.nodes[0]).not.toHaveProperty("name")
+    expect(body.nodes[0]).not.toHaveProperty("region")
   })
 
   it("refuses a request that did not come through the gateway", async () => {

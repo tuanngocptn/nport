@@ -153,8 +153,6 @@ export function createNodesRoute(fetcher: typeof fetch = fetch) {
         id: body.id,
         url: body.url,
         domain: body.domain,
-        ...(body.region === undefined ? {} : { region: body.region }),
-        ...(body.name === undefined ? {} : { name: body.name }),
         ...(body.abuseContact === undefined ? {} : { abuseContact: body.abuseContact }),
         version: body.version,
         // **`up` because it just called, and it does not get to claim otherwise.** `status` is not in

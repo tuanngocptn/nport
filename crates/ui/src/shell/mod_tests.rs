@@ -29,9 +29,20 @@ fn the_tunnels_subtitle_names_the_lease_in_hours_or_says_the_server_decides() {
 }
 
 #[test]
+fn a_zero_duration_says_no_time_limit_instead_of_zero_hours() {
+    let s = subtitle(Lang::En, Screen::Tunnels, Some(0));
+    assert!(s.contains("no time limit"), "{s}");
+    assert!(!s.contains("0 hour"), "{s}");
+    assert!(
+        subtitle(Lang::En, Screen::Tunnels, Some(14_400_000)).contains("4 hours"),
+        "a real lease still names its hours"
+    );
+}
+
+#[test]
 fn every_language_has_two_filled_clauses() {
     for lang in Lang::ALL {
-        for ms in [Some(14_400_000), Some(3_600_000), None] {
+        for ms in [Some(14_400_000), Some(3_600_000), Some(0), None] {
             let s = subtitle(lang, Screen::Tunnels, ms);
             let clauses: Vec<_> = s.split(" · ").collect();
             assert_eq!(clauses.len(), 2, "{lang:?}: {s}");

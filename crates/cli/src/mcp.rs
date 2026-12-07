@@ -335,8 +335,11 @@ fn ended(events: &mut broadcast::Receiver<TunnelEvent>) -> bool {
     }
 }
 
-/// Minutes left, from the server's expiry. Display only (invariant 3).
+/// Minutes left, from the server's expiry. Display only (invariant 3). `0` is no limit (ADR-0110).
 fn expiry(expires_at: i64) -> String {
+    if expires_at == 0 {
+        return "no time limit".to_owned();
+    }
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |since| {

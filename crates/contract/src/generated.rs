@@ -420,7 +420,7 @@ pub struct CreateTunnelRequest {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CreateTunnelResponse {
-    /// Server-authoritative. The client only displays it.
+    /// Server-authoritative. The client only displays it. 0 means no time limit.
     #[serde(rename = "expiresAt")]
     pub expires_at: u64,
     /// 256-bit bearer proof for this lease. Returned ONCE; only its SHA-256 is stored.
@@ -489,7 +489,7 @@ impl std::fmt::Debug for HeartbeatRequest {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HeartbeatResponse {
-    /// Authoritative. Clients correct their countdown from this rather than counting locally.
+    /// Authoritative. Clients correct their countdown from this rather than counting locally. 0 means no time limit.
     #[serde(rename = "expiresAt")]
     pub expires_at: u64,
 }
@@ -520,6 +520,7 @@ pub struct MetaResponse {
     pub min_client_version: String,
     #[serde(rename = "powDifficulty")]
     pub pow_difficulty: u64,
+    /// How long one tunnel lives. 0 means no time limit (ADR-0110).
     #[serde(rename = "tunnelDurationMs")]
     pub tunnel_duration_ms: u64,
 }
@@ -566,12 +567,6 @@ pub struct Node {
     #[serde(rename = "maxCreatesPerHourPerSource")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_creates_per_hour_per_source: Option<u64>,
-    /// The operator's display name for this node. Never verified; display only.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    /// Advertised hint only, e.g. `apac`. Never verified; never used for selection.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub region: Option<String>,
     pub status: NodeStatus,
     /// How long one tunnel lives on this node. As the node reported it.
     #[serde(rename = "tunnelDurationMs")]
@@ -626,11 +621,7 @@ pub struct RegisterNodeRequest {
     #[serde(rename = "maxCreatesPerHourPerSource")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_creates_per_hour_per_source: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
     pub nonce: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub region: Option<String>,
     #[serde(rename = "tunnelDurationMs")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tunnel_duration_ms: Option<u64>,
@@ -650,7 +641,7 @@ pub struct RegisterNodeResponse {
 #[serde(rename_all = "camelCase")]
 pub struct TunnelStatusResponse {
     pub active: bool,
-    /// Milliseconds since the Unix epoch, UTC.
+    /// Milliseconds since the Unix epoch, UTC, or 0 for no time limit.
     #[serde(rename = "expiresAt")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub expires_at: Option<u64>,

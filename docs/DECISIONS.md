@@ -122,6 +122,8 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0107 | The site in all four languages, one URL per page each | Accepted · decided by the project owner |
 | 0108 | The gateway is `gw.<zone>`, and v3 production runs beside v2 until the sunset | Accepted · decided by the project owner |
 | 0109 | Every user-facing word rewritten in a plain voice | Accepted · decided by the project owner |
+| 0110 | A node may set no time limit, and `0` on the wire says so | Accepted · requested by the project owner |
+| 0111 | A server is described by its domain: no name, no region | Accepted · decided by the project owner |
 
 ---
 
@@ -3448,7 +3450,7 @@ node also shared one reserved list, the contract's, so an operator could not kee
 
 **Decision.**
 
-- **The registration also carries `name`, `region` and `abuseContact`**, read from `NODE_NAME`,
+- **The registration also carries `name`, `region` and `abuseContact`** (`name` and `region` removed by ADR-0111), read from `NODE_NAME`,
   `NODE_REGION` and `ABUSE_CONTACT`. It also carries `maxCreatesPerHourPerSource`, so the directory
   shows all three per-source limits that `GET /v1/meta` has. All four are optional, display-only and
   never verified, and they are bounded in `packages/contract/src/node.ts`. The desktop app shows
@@ -3661,4 +3663,54 @@ OpenGraph card change with the hero.
 
 **Rejected.** *Rewriting only the translations*: the English carried the same tells, and a
 translation of it inherits them.
+
+## ADR-0110 — A node may set no time limit, and `0` on the wire says so
+
+**Date** 2026-12-07 · **Status** Accepted · **Requested by the project owner**
+
+**Context.** A tunnel lives at most `LEASE_TTL_SECONDS`, four hours on the public node. Someone running
+their own server for a team or for themselves wants tunnels that last as long as they are open, and
+`pnpm operator` gave them no way to change any limit short of editing the committed
+`apps/node/wrangler.jsonc`.
+
+**Decision.** `LEASE_TTL_SECONDS = 0` means no ceiling. The lease row stores `Number.MAX_SAFE_INTEGER`,
+so the alarm's `min(expires_at, last_heartbeat_at + grace)` is the heartbeat term alone: a lease still
+ends when its client goes quiet, and the server is still the one that ends it (invariant 3). On the wire
+`expiresAt` and `tunnelDurationMs` are `0`, `SUBDOMAIN_IN_USE` omits `details.expiresAt`, and the
+CLI, MCP server and desktop app show "no time limit". The registration omits `tunnelDurationMs`, which
+the server list already reads as unknown. `operator.toml` gains `tunnel_hours` (0 allowed),
+`tunnels_per_ip` and `creates_per_hour`, written into the node's vars only when set.
+
+**Consequences.** The three lease `expiresAt` fields and `tunnelDurationMs` on `/v1/meta` widen from
+positive to non-negative. Their type stays a number, so no client fails to parse a no-limit node; an
+older client shows a lease ending now and a time left of `0m`, and keeps working. A quota hold whose
+release fails at teardown no longer expires by itself on such a node, which leaks one slot for that
+source; the failure is logged.
+
+**Rejected.** *`null` for no limit*: cleaner to read, but `contract-v1` is frozen and every client
+parses a number here. *A far-future timestamp on the wire*: every client would show a date
+thousands of years away, and it would be a magic number in disguise.
+
+## ADR-0111 — A server is described by its domain: no name, no region
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner** · **Supersedes** the `name`
+and `region` parts of ADR-0104
+
+**Context.** ADR-0104 let an operator set a display name (`name` in `operator.toml`, `NODE_NAME`) that
+the server list showed instead of the id. The domain already says which server it is, is proved by
+the TXT record, and is what a user picks in the desktop app's domain menu. A free-text name says
+nothing more and is never verified. `region` (`NODE_REGION`, `apac`, `global`) was the same kind of
+free text and described nothing real: a node is a Worker that runs at every Cloudflare location,
+visitors reach a tunnel through the edge nearest them, and clients pick a server by measured latency
+(ADR-0031), never by this field. Only the desktop app's Servers screen showed it.
+
+**Decision.** Remove both. The desktop app titles each server with its domain and drops the Region
+column. `name` and `region` are gone from `operator.toml`, the node's vars, the registration schema,
+the registry's storage and its node list.
+
+**Consequences.** `registerNodeRequestSchema` is not strict, so a node on an older build that still
+sends `name` or `region` registers as before and the fields are dropped. A client on an older build
+reads a list without them and shows the id and `—`, since both were always optional. The registry's
+existing columns stay in SQLite, unread and unwritten. An `operator.toml` that still has either key is
+accepted and the key ignored, because it changes nothing.
 
