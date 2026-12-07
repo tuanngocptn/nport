@@ -188,6 +188,8 @@ describe("the reconciliation cron measures the zone", () => {
     expect(body.maxActiveTunnels).toBe(200)
     const registry = env.REGISTRY.get(env.REGISTRY.idFromName("global"))
     expect((await registry.capacity()).enforcedMaxTunnels).toBe(200 - 12)
+    // The zone's own records count as in use: `12 of 200`, not `0 of 200`.
+    expect(body.activeTunnels).toBe(12)
   })
 
   it("has no configured ceiling, so a paid zone reports its whole budget", async () => {

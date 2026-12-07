@@ -222,9 +222,7 @@ export class Registry extends DurableObject<Env> {
   }> {
     this.#prune(now)
 
-    const activeTunnels = this.ctx.storage.sql
-      .exec<{ count: number }>("SELECT COUNT(*) AS count FROM lease_index")
-      .one().count
+    const activeTunnels = this.#recordsInUse()
 
     const last =
       this.ctx.storage.sql
@@ -262,6 +260,7 @@ export class Registry extends DurableObject<Env> {
    * `PROVISION_FAILED`, and a client cannot tell that apart from the node being broken.
    */
   async capacity(): Promise<{
+    /** Records in use, out of `maxActiveTunnels` — see [`#recordsInUse`]. */
     readonly activeTunnels: number
     /** What the node reports: the plan's budget, 200 or 1000. */
     readonly maxActiveTunnels: number
@@ -269,11 +268,8 @@ export class Registry extends DurableObject<Env> {
     readonly enforcedMaxTunnels: number
   }> {
     this.#prune(Date.now())
-    const activeTunnels = this.ctx.storage.sql
-      .exec<{ count: number }>("SELECT COUNT(*) AS count FROM lease_index")
-      .one().count
     return {
-      activeTunnels,
+      activeTunnels: this.#recordsInUse(),
       maxActiveTunnels: this.#planLimit(),
       enforcedMaxTunnels: this.#derivedMax(),
     }
@@ -399,8 +395,20 @@ export class Registry extends DurableObject<Env> {
   }
 
   /**
-   * The zone plan's record budget, **reported as-is**: 200 or 1000 (ADR-0094). The owner's call — a
-   * node lists its plan's number, while creates are refused a few short of it (`#derivedMax`).
+   * What `activeTunnels` reports: **every DNS record in use**, live tunnels plus the zone's other
+   * records, so a client reads `6 of 200` on a zone whose `api`, apex and TXT records hold six of the
+   * plan's 200 (ADR-0094). `maxActiveTunnels − activeTunnels` is then the real headroom.
+   */
+  #recordsInUse(): number {
+    const leases = this.ctx.storage.sql
+      .exec<{ count: number }>("SELECT COUNT(*) AS count FROM lease_index")
+      .one().count
+    return leases + (this.#measurement("structural_records") ?? 0)
+  }
+
+  /**
+   * The zone plan's record budget, **reported as-is**: 200 or 1000 (ADR-0094). The zone's other
+   * records are reported as in use (`#recordsInUse`) rather than taken off this number.
    */
   #planLimit(): number {
     // The detected plan wins; `ZONE_RECORD_LIMIT` is what is used until the cron has read it.
