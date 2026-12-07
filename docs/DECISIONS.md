@@ -120,7 +120,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0105 | `nport --mcp`: an MCP server in the CLI, hand-written, crediting under every URL | Accepted · decided by the project owner |
 | 0106 | Settings gets an Appearance choice; the default still follows the OS | Accepted · decided by the project owner |
 | 0107 | The site in all four languages, one URL per page each | Accepted · decided by the project owner |
-| 0108 | The gateway is `gw.<zone>`, and v3 production runs beside v2 until the sunset | Accepted · decided by the project owner |
+| 0108 | The gateway is `gw.<zone>`, and v3 production is rehearsed beside v2 before the launch | Accepted · decided by the project owner |
 | 0109 | Every user-facing word rewritten in a plain voice | Accepted · decided by the project owner |
 | 0110 | A node may set no time limit, and `0` on the wire says so | Accepted · requested by the project owner |
 | 0111 | A server is described by its domain: no name, no region | Accepted · decided by the project owner |
@@ -3603,30 +3603,29 @@ is prerendered HTML.
 language. *Ids instead of English keys*: they hide what a component says, and the test already catches
 drift.
 
-## ADR-0108 — The gateway is `gw.<zone>`, and v3 production runs beside v2 until the sunset
+## ADR-0108 — The gateway is `gw.<zone>`, and v3 production is rehearsed beside v2 before the launch
 
 **Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
 
 **Context.** Both deployments' gateways were `api.<zone>`, and production's `api.nport.link` is
 still v2's backend. v3 production could only go live by taking that name, so the first v3 deploy,
-the first CLI release and v2's end had to fall on one day (2026-12-18), and nothing on `nport.link`
-could be tried with real users first. The owner wants v3 production up beside v2 before then.
+the first CLI release and v2's end had to fall on one day (2026-12-18), and production would carry
+real users the first time it ran at all. The owner wants it up and proved before the launch.
 
 **Decision.** The gateway's label is `gw`, "gateway", on both deployments: `gw.nport.link` and
 `gw.nport.online`. It is `api_subdomain`'s default in `infra/terraform` and the label `deploy.yml`
 derives; the client's default backend and directory are `https://gw.nport.link`. ADR-0095 stands:
 an operator still picks any label, and `operator.toml`'s default stays `api`.
 
-Until the sunset, v3 serves `gw.nport.link` and v2 keeps `api.nport.link`, in one account and one
-zone, and tunnels from both share `*.nport.link`. v3 already refuses a record it cannot prove is
-its own (`DNS_CONFLICT`) and its sweep only touches `nport-*` tunnels. v2 does neither: its cron can
-delete a v3 tunnel and its create path can take a v3 name. The owner chose not to touch v2 for this
-and to stop it early instead, so the overlap is kept short (`docs/DEPLOYMENT.md` § The checklist,
-step 1). On the sunset day the gateway
-takes `api.nport.link` as a second route, and every 2.x client gets the `426` from then on. `api`
+Before the launch on 2026-12-18, v3 production serves `gw.nport.link` as a rehearsal, carrying only
+our own test tunnels, while v2 keeps `api.nport.link` in the same account and zone. v3 refuses a
+record it cannot prove is its own (`DNS_CONFLICT`) and its sweep only touches `nport-*` tunnels; v2
+does neither, so its cron can delete a v3 tunnel and its create path can take a v3 name. The owner
+chose not to touch v2 for that: it only reaches tests until the launch, and on the launch day the
+gateway takes `api.nport.link` as a second route, so every 2.x client gets the `426` from then on. `api`
 stays on the reserved list.
 
-**Consequences.** The first CLI release no longer waits for the cut-over. Staging moves once: CLI and
+**Consequences.** Production is proved on its real domain before anyone is moved to it. Staging moves once: CLI and
 desktop builds made before this point at `api.nport.online` and stop working once that name is removed.
 History in `docs/ROADMAP.md`, `docs/TASKS.md` and the ADRs above keeps the names as they were.
 

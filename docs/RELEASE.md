@@ -142,8 +142,8 @@ sunset). In order:
    (`--backend https://gw.nport.online` until production answers on `gw.nport.link`),
    `nport --update`, and the same again with `--ignore-scripts`. Windows is the one that matters:
    nothing has tried the shim there.
-4. **`cli-v3.0.0` once production answers on `gw.nport.link`, and before the cut-over**, which goes
-   to `latest`. The order and why: `docs/DEPLOYMENT.md` § The checklist, in order, steps 8–10. Check `npm view nport dist-tags`
+4. **`cli-v3.0.0` on 2026-12-18, the launch, with production already up and the cut-over right
+   after**, which goes to `latest`. The order and why: `docs/DEPLOYMENT.md` § The checklist, in order, steps 8–10. Check `npm view nport dist-tags`
    shows `latest: 3.0.0`, then `npm i -g nport@latest` over a v2 install on one machine.
 5. **Production, then `pnpm cli:release`** on the release Mac, so installed copies hear about it.
 6. **Then** Z-1: `npm deprecate nport@"<3" "v2 is retired. Update: npm install -g nport@latest"`.

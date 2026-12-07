@@ -387,15 +387,19 @@ in shape, which is the mistake worth catching there.
 Written on 2026-12-07, when `nport-production` held only the CLI's release credentials and the
 **[P] - Nport** account had no account token at all.
 
-1. **Keep the overlap short; v2 is not patched for it.** v3 production runs beside v2 until the
-   cut-over (ADR-0108): v3 on `gw.nport.link`, v2 on `api.nport.link`, one account, one zone,
-   tunnels from both under `*.nport.link`. v2's server (`server/src/index.ts` on `main-v2`) is not
-   safe beside v3, and the owner chose on 2026-12-07 to leave it untouched and stop v2 early instead.
-   Until then:
+1. **Production before the launch is a rehearsal, and v2 is left as it is.** v3 production goes up
+   on `gw.nport.link` ahead of the launch on 2026-12-18, only to prove it works: no CLI release
+   points at it and npm's `latest` is still v2, so its only tunnels are our own tests (ADR-0108).
+   v2 keeps `api.nport.link` in the same account and zone, tunnels from both under `*.nport.link`.
+   The owner chose on 2026-12-07 not to patch v2's server (`server/src/index.ts` on `main-v2`) for
+   this, which is safe only while v3 carries nothing but tests:
    - its 30-minute cron deletes every tunnel in the account that is down, inactive or degraded, with
-     no name filter, so a v3 tunnel caught mid-reconnect (`degraded`) can vanish;
+     no name filter, so a test tunnel caught mid-reconnect (`degraded`) can vanish;
    - its create path deletes whatever record already holds the requested name, so a v2 user who
-     picks a name a v3 user holds takes that URL over.
+     picks a name a test tunnel holds takes that URL over.
+
+   Both reach real users the moment v3 is launched, so the cut-over (step 10) follows the launch
+   (step 8) on the same day.
 
    Setting `account_id` in `nport-production` before the sunset is fine. The zone
    settings Terraform applies were checked against live v2 on 2026-12-07: IPv6 goes off (v2 and its
@@ -427,13 +431,13 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    take from it: the canary is set up (`docs/RELEASE.md` § Operators' nodes) and the tag you promote
    has passed `node-canary.yml` `mode=verify`, so our own production node never runs code that
    operators' nodes have not already installed by themselves.
-8. **The first CLI release, once production answers on `gw.nport.link`.** The `rc` comes first
+8. **The launch: the first CLI release, on 2026-12-18.** The `rc` comes first
    (`docs/RELEASE.md` § npm: the first release, steps 1–3). Run `Release` with `mode=release` (it
    writes `3.0.0` everywhere; § CLI release → Pre-flight), push `cli-v3.0.0` on its commit and wait
    for `release-cli.yml` to finish, npm included (`npm view nport dist-tags` says `latest: 3.0.0`).
-   It need not wait for the sunset: a v3 client talks to `gw.nport.link` and v2 keeps
-   `api.nport.link`, so both work from that moment. It must come before step 10, because from then on
-   every v2 client prints `npm install -g nport@latest`.
+   Production must already be up and proved, since a v3 client talks to `gw.nport.link`. Step 10
+   follows the same day: before it the two share a zone with real users on both (step 1), after it
+   every v2 client prints `npm install -g nport@latest`, so `latest` must already be v3.
 9. **Prove it:** run the caller on that tag, then check `https://gw.nport.link`, a real tunnel, and
    `/v1/nodes` listing the production node. Then `pnpm cli:release` on the release Mac
    (`docs/RELEASE.md` § CLI release), which creates `cli-stable`; until it exists, released copies
