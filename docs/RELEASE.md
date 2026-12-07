@@ -29,7 +29,10 @@ The CLI version is the one users mean by "NPort version". npm `nport`, the six `
 - [ ] `protocol-canary.yml` green for the last 24 h *(Phase 3; the workflow does not exist yet)*
 - [ ] `CHANGELOG.md` regenerated and read for accuracy
 - [ ] `docs/PROTOCOL.md` "last verified" date refreshed if the protocol changed
-- [ ] version bumped in `apps/cli/Cargo.toml`, `Cargo.lock` updated
+- [ ] version written by the `Release` workflow, never by hand: `mode=next-build` gives `3.0.0-rc.N`,
+      `mode=release` gives `3.0.0`. It writes all thirteen carriers and pushes the commit; push the
+      `cli-v` tag on that commit. Editing `apps/cli/Cargo.toml` alone leaves `crates/core`, and so the
+      User-Agent, on the old version
 - [ ] `MIN_CLIENT_VERSION` considered — raising it breaks old clients deliberately, so it needs its own note
 
 ### Run
