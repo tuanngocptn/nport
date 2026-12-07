@@ -48,22 +48,28 @@ jobs:
   build:
     name: Desktop (${{ matrix.target }})
     runs-on: ${{ matrix.os }}
+    # Linux builds in the oldest supported userland on the newest runner, so the binary runs on
+    # Ubuntu 22.04+ whatever `-latest` is (.github/actions/linux-build-container).
+    container: ${{ matrix.container }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         # Native runners for both architectures; the ARM ones are free on a public repository.
+        # GitHub has no `-latest` label for ARM Linux, so that row names the newest image there is.
         include:
           - { os: windows-latest, target: windows-x86_64 }
           - { os: windows-11-arm, target: windows-aarch64 }
-          - { os: ubuntu-latest, target: linux-x86_64 }
-          - { os: ubuntu-24.04-arm, target: linux-aarch64 }
+          - { os: ubuntu-latest, target: linux-x86_64, container: "ubuntu:22.04" }
+          - { os: ubuntu-24.04-arm, target: linux-aarch64, container: "ubuntu:22.04" }
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
           fetch-depth: 1
+      - if: matrix.container
+        uses: ./.github/actions/linux-build-container
       - uses: ./.github/actions/install-capnp
       - run: rustup show active-toolchain || rustup toolchain install
       - name: Build
@@ -77,6 +83,8 @@ jobs:
           if [ -n "$CHANNEL" ]; then export NPORT_DESKTOP_CHANNEL="$CHANNEL"; fi
           # No --locked: the release commit bumps the members' versions and leaves Cargo.lock to cargo.
           cargo build --release -p nport-desktop
+      - if: runner.os == 'Linux'
+        run: bash scripts/release/glibc-floor.sh target/release/nport-desktop
       - name: Package
         shell: bash
         env:
@@ -99,6 +107,50 @@ jobs:
           name: desktop-${{ matrix.target }}
           path: out/*
           if-no-files-found: error
+
+  # Every Linux build has to start on the oldest distribution it claims and on the newest one, with
+  # only the libraries named below. `ldd` lists none of them: winit and wgpu load X11, xkbcommon and
+  # EGL with dlopen at runtime, so a missing one is a crash on launch that no build step can see.
+  linux-runs:
+    name: Runs on ${{ matrix.image }} (${{ matrix.target }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.image }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: linux-x86_64, image: "ubuntu:22.04" }
+          - { os: ubuntu-latest, target: linux-x86_64, image: "ubuntu:latest" }
+          - { os: ubuntu-latest, target: linux-x86_64, image: "debian:stable" }
+          - { os: ubuntu-latest, target: linux-x86_64, image: "fedora:latest" }
+          - { os: ubuntu-24.04-arm, target: linux-aarch64, image: "ubuntu:22.04" }
+          - { os: ubuntu-24.04-arm, target: linux-aarch64, image: "ubuntu:latest" }
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: desktop-${{ matrix.target }}
+      - name: Runtime libraries and a virtual display
+        run: |
+          # The minimum, found by starting the app on a bare image until it stayed up: X11 cursor,
+          # input and keyboard, and EGL (or Vulkan) for wgpu. Everything else came with these.
+          if command -v apt-get >/dev/null; then
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get -o Acquire::Retries=3 update -qq
+            apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends \
+              xvfb xauth libxcursor1 libxi6 libxkbcommon-x11-0 libegl1
+          else
+            dnf install -y -q xorg-x11-server-Xvfb xorg-x11-xauth libXcursor libXi libxkbcommon-x11 mesa-libEGL
+          fi
+      - name: Start it and see it stay up
+        run: |
+          tar -xzf ./*.tar.gz
+          mkdir -p "$RUNNER_TEMP/home"
+          # 124 is timeout's own code: the app was still running when it was stopped.
+          code=0; HOME="$RUNNER_TEMP/home" timeout 15 xvfb-run -a ./nport-desktop >out.log 2>&1 || code=$?
+          if [ "$code" != 124 ]; then cat out.log; echo "::error::exited with $code before 15 s"; exit 1; fi
+          echo "still running after 15 s on ${{ matrix.image }}"
 
   # Ad-hoc signed, so a downloaded copy needs its quarantine cleared before it opens. Fine for
   # staging testers; production's macOS builds are notarised by desktop-release.mjs instead.

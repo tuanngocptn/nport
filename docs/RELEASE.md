@@ -43,7 +43,7 @@ Push `cli-v3.x.y`, where `3.x.y` is what `apps/cli/Cargo.toml` already says. `re
 1. Refuses a tag that disagrees with the manifest, or a `-dev` version.
 2. Builds 6 targets on native runners: `aarch64-apple-darwin`, `x86_64-apple-darwin`,
    `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`,
-   `aarch64-pc-windows-msvc`. Linux builds on Ubuntu 22.04, so the binary needs glibc 2.35 at most.
+   `aarch64-pc-windows-msvc`. Linux builds in an Ubuntu 22.04 container on the newest runner, so the binary needs glibc 2.35 at most whatever `ubuntu-latest` is.
 3. Packages each with `scripts/release/package-cli.sh`: a `.tar.gz` (`.zip` on Windows) with the
    binary at its root, plus a `.deb` for each Linux architecture.
 4. Creates the GitHub Release with the archives, `SHA256SUMS`, and build-provenance attestations.

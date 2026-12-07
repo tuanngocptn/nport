@@ -2742,6 +2742,11 @@ public (ADR-0080), so GitHub Releases is already free hosting with stable downlo
   cross-compiled); the ARM Windows and Linux builds run on GitHub's native ARM runners.
 - The Windows exe is unsigned, so SmartScreen warns on a first manual download; updates bypass it.
   The Linux builds link the runner image's glibc (Ubuntu 24.04), so an older distribution cannot run them.
+- **Amended 2026-12-07: the Linux builds run in an `ubuntu:22.04` container on the newest runner.**
+  `ubuntu-latest` had moved to 26.04 under the line above, so the builds needed a glibc no LTS before
+  26.04 has. They now link glibc 2.35 whatever the runner is, `scripts/release/glibc-floor.sh` fails
+  a build that needs more, and `desktop-build.yml`'s `linux-runs` starts each build on Ubuntu 22.04,
+  the newest Ubuntu, Debian stable and Fedora. The CLI's release builds use the same container.
 - **Amended the same day, by the project owner: only production is published.** There is no
   `staging` channel and no staging release. Every `Release` run attaches staging builds for all six
   targets to itself as artifacts (macOS ad-hoc signed); they carry no channel, so they never update.
