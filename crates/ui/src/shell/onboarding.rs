@@ -39,7 +39,7 @@ pub fn show(ctx: &Context, cx: &mut Cx<'_>) {
             ui.with_layout(Layout::top_down(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 ui.add_space(4.0);
-                logo(ui, t.dark, t.card, t.rim);
+                logo(ui, t.dark, t.popover, t.card, t.rim);
                 ui.add_space(24.0);
                 ui.label(
                     rich(
@@ -96,7 +96,7 @@ pub fn show(ctx: &Context, cx: &mut Cx<'_>) {
 }
 
 /// The mark on a 64pt glass tile with a soft green glow and the `np-ring` pulse.
-fn logo(ui: &mut egui::Ui, dark: bool, fill: Color32, rim: Color32) {
+fn logo(ui: &mut egui::Ui, dark: bool, base: Color32, fill: Color32, rim: Color32) {
     let (tile, _) = ui.allocate_exact_size(Vec2::splat(64.0), Sense::hover());
     let painter = ui.painter();
     let glow = if dark { 70 } else { 50 };
@@ -111,6 +111,8 @@ fn logo(ui: &mut egui::Ui, dark: bool, fill: Color32, rim: Color32) {
     );
     ring(ui, tile);
     let corner = CornerRadius::same(radius::XL);
+    // `card` is translucent; the opaque base keeps the glow from showing through the tile.
+    painter.rect_filled(tile, corner, base);
     painter.rect_filled(tile, corner, fill);
     painter.rect_stroke(
         tile,

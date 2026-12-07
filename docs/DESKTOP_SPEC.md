@@ -379,7 +379,7 @@ cannot be resolved → **not shown**). Covers the **whole window** (sidebar incl
 behind it.
 - Backdrop `sheet`. Content sits in a **panel**: width 420, padding 36, radius 20, `popover` fill,
   hairline `popover_edge`, shadow `0 24 64` black @55% (dark) / @16% (light). Column centred.
-- Logo: the mark 38×38 on a 64×64 tile radius 18, `card` fill, hairline `rim`, green glow
+- Logo: the mark 38×38 on a 64×64 tile radius 18, `card` fill over an opaque `popover` base (so the glow cannot show through), hairline `rim`, green glow
   `0 6 36` green @27% (dark) / @20% (light), and the `np-ring` pulse as a 1.5pt green ring drifting
   0 → 14pt out and fading. Headline `onboardHeadline` "Free forever. No account." 24/590/−.6pt `text`;
   body `onboardBody` 13.5 muted.
