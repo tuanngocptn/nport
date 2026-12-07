@@ -489,7 +489,7 @@ pub struct HeartbeatResponse {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MetaResponse {
-    /// Live tunnels on this node right now.
+    /// DNS records in use on this node's zone: live tunnels plus the zone's other records, so `maxActiveTunnels − activeTunnels` is the headroom.
     #[serde(rename = "activeTunnels")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub active_tunnels: Option<u64>,

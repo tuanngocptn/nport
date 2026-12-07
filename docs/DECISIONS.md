@@ -3087,9 +3087,10 @@ guessing. Instead, when Cloudflare refuses a record with `81045` (*Record quota 
 compensates as for any failure and answers `CAPACITY_EXHAUSTED` with `Retry-After`, and
 `Registry.observeZoneFull` sets the cap to the live lease count so the next creates are refused before
 reaching Cloudflare, until the cron counts again. `81045` is not in Cloudflare's published docs; it is
-the code its community threads report for exactly this failure. The
-reported number is therefore a few above what can be filled; the owner chose a plain plan figure over
-the exact one. Proof-of-work load pricing uses the enforced number. A registration also carries `tunnelDurationMs` and
+the code its community threads report for exactly this failure. **`activeTunnels` counts every record in use** — live tunnels plus the zone's other records — so
+a zone whose `api`, apex and TXT records hold six slots reads `6 of 200`, and `maxActiveTunnels −
+activeTunnels` is exactly the headroom. The owner's call, after `0 of 200` on a zone that was not
+empty read as wrong. Proof-of-work load pricing uses the same pair. A registration also carries `tunnelDurationMs` and
 `maxConcurrentPerSource`, from the same vars `GET /v1/meta` publishes; both optional, and the
 directory adds them as columns with `ALTER TABLE` because it is already deployed.
 

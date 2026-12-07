@@ -232,7 +232,9 @@ export const metaResponseSchema = z
       .int()
       .nonnegative()
       .optional()
-      .describe("Live tunnels on this node right now."),
+      .describe(
+        "DNS records in use on this node's zone: live tunnels plus the zone's other records, so `maxActiveTunnels − activeTunnels` is the headroom.",
+      ),
     maxActiveTunnels: z
       .number()
       .int()

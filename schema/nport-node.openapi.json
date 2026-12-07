@@ -875,7 +875,7 @@
             "minLength": 1
           },
           "activeTunnels": {
-            "description": "Live tunnels on this node right now.",
+            "description": "DNS records in use on this node's zone: live tunnels plus the zone's other records, so `maxActiveTunnels − activeTunnels` is the headroom.",
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991

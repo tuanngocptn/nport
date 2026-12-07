@@ -74,8 +74,8 @@ export const metaRoute = new Hono<{ Bindings: Env; Variables: Variables }>().get
       // without the leading dot — it is a domain, and the client joins it.
       domain: env.CF_DOMAIN,
       activeTunnels,
-      // **The zone plan's budget, as-is: 200 or 1000** (ADR-0094). Creates are refused a few short of
-      // it, where the zone's other records begin (`Registry.#derivedMax`).
+      // **The zone plan's budget, as-is: 200 or 1000** (ADR-0094). `activeTunnels` counts the zone's
+      // other records as in use, so the pair reads `6 of 200` and the difference is the headroom.
       maxActiveTunnels,
     })
   },

@@ -30,7 +30,7 @@ export const challengeRoute = new Hono<{ Bindings: Env; Variables: Variables }>(
     const quota = env.SOURCE_QUOTA.get(env.SOURCE_QUOTA.idFromName(context.get("sourceHash")))
     const registry = env.REGISTRY.get(env.REGISTRY.idFromName("global"))
     const [own, load] = await Promise.all([quota.difficulty(floor, ceiling), registry.capacity()])
-    const bits = Math.min(ceiling, own + loadBits(load.activeTunnels, load.enforcedMaxTunnels))
+    const bits = Math.min(ceiling, own + loadBits(load.activeTunnels, load.maxActiveTunnels))
 
     const issued = await issueChallenge(env.POW_SECRET, bits, Date.now())
 
