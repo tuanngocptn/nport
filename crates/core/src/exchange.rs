@@ -220,8 +220,9 @@ fn body_plan(request: &ConnectRequest) -> Body {
 /// Without it the stream is dropped unanswered and the edge shows Cloudflare's 502. The page is a
 /// frame onto the site's `/offline`, so its copy changes with a site deploy rather than a release.
 /// An ordinary response, not [`connect::write_error_response`]: an error response is exactly what
-/// makes the edge substitute its own page. Best effort — the exchange has already failed, and this
-/// only decides what the visitor sees.
+/// makes the edge substitute its own page. **503, not 502**: the edge also swaps the body of an
+/// origin's 502 for its own `error code: 502` (seen on staging, 2026-12-07), and passes a 503 through.
+/// Best effort — the exchange has already failed, and this only decides what the visitor sees.
 async fn origin_down_page<S: AsyncWrite + Unpin + Send>(send: &mut S, request: &ConnectRequest) {
     let html = origin_down_html(request.host().unwrap_or_default());
     let headers = [
@@ -232,7 +233,7 @@ async fn origin_down_page<S: AsyncWrite + Unpin + Send>(send: &mut S, request: &
         ("cache-control".to_owned(), "no-store".to_owned()),
         ("content-length".to_owned(), html.len().to_string()),
     ];
-    if connect::write_connect_response(send, 502, &headers)
+    if connect::write_connect_response(send, 503, &headers)
         .await
         .is_ok()
         && send.write_all(html.as_bytes()).await.is_ok()
@@ -1530,7 +1531,7 @@ mod tests {
         let (metadata, body) = decode_response(&within(answered).await.expect("task"));
 
         // A plain response, not an error one: an error is what makes the edge show its own page.
-        assert_eq!(status(&metadata), "502");
+        assert_eq!(status(&metadata), "503");
         assert_eq!(
             header(&metadata, "content-type"),
             Some("text/html; charset=utf-8")
