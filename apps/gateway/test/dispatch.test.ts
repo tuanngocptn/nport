@@ -279,6 +279,13 @@ describe("the client gate, applied once for every service", () => {
     const response = await SELF.fetch("https://api.nport.link/v1/health")
     expect(response.status).toBe(200)
   })
+
+  it("lets anyone read the server list, and only read it", async () => {
+    expect((await SELF.fetch("https://api.nport.link/v1/nodes")).status).toBe(200)
+    const post = await SELF.fetch("https://api.nport.link/v1/nodes", { method: "POST", body: "{}" })
+    expect(post.status).toBe(400)
+    expect((await SELF.fetch("https://api.nport.link/v1/nodes/challenge")).status).toBe(400)
+  })
 })
 
 describe("a misconfigured gateway", () => {
