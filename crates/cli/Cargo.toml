@@ -3,7 +3,7 @@ name = "nport-cli"
 version = "3.0.0-dev"
 # What `nport --help` prints and `schema/cli.json` publishes: clap's bare `about` reads this crate's
 # description, because `Args` lives here (apps/cli/src/main.rs only parses it). Defect 161.
-description = "Expose localhost to a public *.nport.link URL. Free, no account needed."
+description = "Put localhost online at a public *.nport.link URL. Free, no account needed."
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

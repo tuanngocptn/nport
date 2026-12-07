@@ -1,10 +1,10 @@
 {
   "$generated": "by `cargo xtask codegen` from crates/cli/src/args.rs — do not edit",
-  "about": "Expose localhost to a public *.nport.link URL. Free, no account needed.",
+  "about": "Put localhost online at a public *.nport.link URL. Free, no account needed.",
   "flags": [
     {
       "builtin": false,
-      "help": "The local port to expose",
+      "help": "The local port to put online",
       "id": "port",
       "long": "port",
       "required": false,
@@ -14,7 +14,7 @@
     },
     {
       "builtin": false,
-      "help": "The host to forward to: an IP or a name on your network. Defaults to this machine",
+      "help": "Send traffic to another machine on your network, by IP or name. Defaults to this machine",
       "id": "host",
       "long": "host",
       "required": false,
@@ -24,7 +24,7 @@
     },
     {
       "builtin": false,
-      "help": "The subdomain to claim. Omit to have one generated",
+      "help": "The subdomain you want. Leave it out and nport picks one",
       "id": "subdomain",
       "long": "subdomain",
       "required": false,
@@ -34,7 +34,7 @@
     },
     {
       "builtin": false,
-      "help": "The control plane to use. For a self-hosted deployment instead of the public one",
+      "help": "Use a self-hosted control plane instead of the public one",
       "id": "backend",
       "long": "backend",
       "required": false,
@@ -44,7 +44,7 @@
     },
     {
       "builtin": false,
-      "help": "The node directory to discover through. Ignored when `--backend` is given",
+      "help": "The node directory nport finds a node through. Ignored when `--backend` is set",
       "id": "registry",
       "long": "registry",
       "required": false,
@@ -54,7 +54,7 @@
     },
     {
       "builtin": false,
-      "help": "Pin a specific node by id, instead of letting nport choose",
+      "help": "Use the node with this id instead of letting nport pick one",
       "id": "node",
       "long": "node",
       "required": false,
@@ -64,7 +64,7 @@
     },
     {
       "builtin": false,
-      "help": "Interface language: `en`, `es`, `vibe` (playful Vietnamese, the default on a Vietnamese locale), or `vi` (plain Vietnamese). Detected from the environment when omitted",
+      "help": "The language nport speaks: `en`, `es`, `vibe` (casual Vietnamese, used by default on a Vietnamese system) or `vi` (plain Vietnamese). Without it, nport goes by your environment",
       "id": "lang",
       "long": "lang",
       "required": false,
@@ -74,7 +74,7 @@
     },
     {
       "builtin": false,
-      "help": "Print the tunnel's URL and nothing else. For scripts",
+      "help": "Print only the tunnel's URL, for use in scripts",
       "id": "quiet",
       "long": "quiet",
       "required": false,
@@ -84,7 +84,7 @@
     },
     {
       "builtin": false,
-      "help": "Update nport to the newest release. A Homebrew, apt, winget or npm install is told its own command",
+      "help": "Update nport to the latest release. If Homebrew, apt, winget or npm installed it, nport prints that tool's update command instead",
       "id": "update",
       "long": "update",
       "required": false,
@@ -117,7 +117,7 @@
   "positionals": [
     {
       "builtin": false,
-      "help": "The local port to expose",
+      "help": "The local port to put online",
       "id": "port_positional",
       "long": null,
       "required": false,

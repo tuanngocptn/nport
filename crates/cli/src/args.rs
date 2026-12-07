@@ -36,24 +36,24 @@ pub struct Args {
     //
     // Written as a `//` comment rather than a doc comment because clap prints doc comments in
     // `--help`, and a rationale aimed at whoever maintains this file is not what a user asked for.
-    /// The local port to expose
+    /// The local port to put online
     #[arg(value_name = "PORT")]
     pub port_positional: Option<u16>,
 
-    /// The local port to expose.
+    /// The local port to put online.
     #[arg(short, long, value_name = "PORT")]
     pub port: Option<u16>,
 
-    /// The host to forward to: an IP or a name on your network. Defaults to this machine.
+    /// Send traffic to another machine on your network, by IP or name. Defaults to this machine.
     // `--host` and not `-h`: `-h` is `--help`, which must always answer (`docs/ROADMAP.md`).
     #[arg(long, value_name = "HOST")]
     pub host: Option<String>,
 
-    /// The subdomain to claim. Omit to have one generated.
+    /// The subdomain you want. Leave it out and nport picks one.
     #[arg(short, long, value_name = "NAME")]
     pub subdomain: Option<String>,
 
-    /// The control plane to use. For a self-hosted deployment instead of the public one.
+    /// Use a self-hosted control plane instead of the public one.
     // **A doc comment on a clap field is user-facing text twice over** (defect 131). It is what
     // `--help` prints, and `cargo xtask codegen` copies it into `schema/cli.json`, which
     // `apps/web`'s `/docs/cli` renders on the public site. This one said "and for `pnpm dev:node`",
@@ -66,26 +66,26 @@ pub struct Args {
     #[arg(short, long, value_name = "URL")]
     pub backend: Option<String>,
 
-    /// The node directory to discover through. Ignored when `--backend` is given.
+    /// The node directory nport finds a node through. Ignored when `--backend` is set.
     #[arg(long, value_name = "URL")]
     pub registry: Option<String>,
 
-    /// Pin a specific node by id, instead of letting nport choose.
+    /// Use the node with this id instead of letting nport pick one.
     // `--node` and not `-n`: short flags are scarce and this is a rare option. `docs/FEATURES.md` §6
     // notes `-h <host>` is unavailable for the same class of reason — `-h` is `--help`.
     #[arg(long, value_name = "ID")]
     pub node: Option<String>,
 
-    /// Interface language: `en`, `es`, `vibe` (playful Vietnamese, the default on a Vietnamese locale), or `vi` (plain Vietnamese). Detected from the environment when omitted.
+    /// The language nport speaks: `en`, `es`, `vibe` (casual Vietnamese, used by default on a Vietnamese system) or `vi` (plain Vietnamese). Without it, nport goes by your environment.
     // `-l` and `--language` are v2's spellings, kept so muscle memory still works.
     #[arg(short, long, visible_alias = "language", value_name = "LANG")]
     pub lang: Option<String>,
 
-    /// Print the tunnel's URL and nothing else. For scripts.
+    /// Print only the tunnel's URL, for use in scripts.
     #[arg(short, long)]
     pub quiet: bool,
 
-    /// Update nport to the newest release. A Homebrew, apt, winget or npm install is told its own command.
+    /// Update nport to the latest release. If Homebrew, apt, winget or npm installed it, nport prints that tool's update command instead.
     // A flag rather than an `update` subcommand: the port is positional, and `schema/cli.json` lists
     // arguments only. It opens no tunnel, so every flag that shapes one conflicts with it (ADR-0101).
     #[arg(
