@@ -3619,8 +3619,10 @@ an operator still picks any label, and `operator.toml`'s default stays `api`.
 
 Until the sunset, v3 serves `gw.nport.link` and v2 keeps `api.nport.link`, in one account and one
 zone, and tunnels from both share `*.nport.link`. v3 already refuses a record it cannot prove is
-its own (`DNS_CONFLICT`) and its sweep only touches `nport-*` tunnels; v2 does neither, so v2's
-server is patched first (`docs/DEPLOYMENT.md` § The checklist, step 1). On the sunset day the gateway
+its own (`DNS_CONFLICT`) and its sweep only touches `nport-*` tunnels. v2 does neither: its cron can
+delete a v3 tunnel and its create path can take a v3 name. The owner chose not to touch v2 for this
+and to stop it early instead, so the overlap is kept short (`docs/DEPLOYMENT.md` § The checklist,
+step 1). On the sunset day the gateway
 takes `api.nport.link` as a second route, and every 2.x client gets the `426` from then on. `api`
 stays on the reserved list.
 

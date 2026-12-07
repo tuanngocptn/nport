@@ -387,17 +387,17 @@ in shape, which is the mistake worth catching there.
 Written on 2026-12-07, when `nport-production` held only the CLI's release credentials and the
 **[P] - Nport** account had no account token at all.
 
-1. **v2's server first.** v3 production runs beside v2 until the sunset (ADR-0108): v3 on
-   `gw.nport.link`, v2 on `api.nport.link`, one account, one zone, tunnels from both under
-   `*.nport.link`. v2's server is not safe beside it as it stands. Its 30-minute cron deletes every
-   tunnel in the account that is down, inactive or degraded, and every healthy one older than four
-   hours, with no name filter, so v3's `nport-*` tunnels too. Its create path deletes whatever record
-   already holds the requested name, so a v2 user can take a live v3 subdomain. Patch
-   `server/src/index.ts` on `main-v2` (the cron skips `nport-*` tunnels, create refuses a name whose
-   record points at a live tunnel, v2 refuses names that start `nport-`) and deploy it with a token
-   of its own (Workers Scripts: Edit) **before the first v3 production tunnel exists**.
+1. **Keep the overlap short; v2 is not patched for it.** v3 production runs beside v2 until the
+   cut-over (ADR-0108): v3 on `gw.nport.link`, v2 on `api.nport.link`, one account, one zone,
+   tunnels from both under `*.nport.link`. v2's server (`server/src/index.ts` on `main-v2`) is not
+   safe beside v3, and the owner chose on 2026-12-07 to leave it untouched and stop v2 early instead.
+   Until then:
+   - its 30-minute cron deletes every tunnel in the account that is down, inactive or degraded, with
+     no name filter, so a v3 tunnel caught mid-reconnect (`degraded`) can vanish;
+   - its create path deletes whatever record already holds the requested name, so a v2 user who
+     picks a name a v3 user holds takes that URL over.
 
-   After that, setting `account_id` in `nport-production` before the sunset is fine. The zone
+   Setting `account_id` in `nport-production` before the sunset is fine. The zone
    settings Terraform applies were checked against live v2 on 2026-12-07: IPv6 goes off (v2 and its
    visitors already reach it over IPv4), the TLS floor goes from 1.0 to 1.2 (v2's client is Node,
    TLS 1.2+), always-HTTPS goes on (v2 prints `https://` URLs), TLS 1.3 was already on. The
