@@ -1,133 +1,216 @@
-# NPort
+<p align="center">
+  <a href="https://nport.link">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/nport-logo-dark.png">
+      <img src="apps/web/public/nport-logo-light.png" alt="NPort logo" width="96" height="96">
+    </picture>
+  </a>
+</p>
 
-> Free ngrok alternative — tunnel localhost to the internet via Cloudflare's edge
+<h1 align="center">NPort</h1>
 
-[![NPM](https://img.shields.io/npm/v/nport?color=red&logo=npm)](https://www.npmjs.com/package/nport)
-[![Website](https://img.shields.io/website?url=https%3A%2F%2Fnport.link&up_message=nport.link&up_color=blue)](https://nport.link)
-[![License](https://img.shields.io/badge/license-Apache--2.0%20%2B%20Commons%20Clause-lightgrey.svg)](LICENSE)
+<p align="center">
+  Put localhost online with one command.<br>
+  A public HTTPS URL for your local port, served from Cloudflare's network. No account needed.
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/nport"><img src="https://img.shields.io/npm/v/nport?color=cb3837&logo=npm" alt="npm version"></a>
+  <a href="https://github.com/tuanngocptn/nport/actions/workflows/ci.yml"><img src="https://github.com/tuanngocptn/nport/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/tuanngocptn/nport/stargazers"><img src="https://img.shields.io/github/stars/tuanngocptn/nport?style=flat&logo=github" alt="GitHub stars"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0%20%2B%20Commons%20Clause-lightgrey" alt="License"></a>
+</p>
+
+<p align="center">
+  <a href="https://nport.link">Website</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="apps/web/src/content/docs">Docs</a> ·
+  <a href="#contributing">Contributing</a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/app-dark.png">
+    <img src=".github/assets/app-light.png" alt="The NPort desktop app showing two live tunnels" width="860">
+  </picture>
+</p>
 
 ```bash
-npm i -g nport
-nport 3000 -s myapp     # → https://myapp.nport.link
+nport 3000 -s myapp
+# https://myapp.nport.link  →  localhost:3000
 ```
 
-No account. No config. No paywall.
+## Why NPort
 
----
+- **No signup.** No account, no API key, no dashboard. Install it and run it.
+- **Your own subdomain.** Pick `myapp.nport.link` with `-s`, or get a random one.
+- **HTTPS by default.** TLS ends at Cloudflare's edge. WebSocket and Server-Sent Events work.
+- **Three tunnels at once.** Your app, a webhook receiver and a preview, side by side.
+- **One native binary.** Written in Rust. Nothing to download at runtime, no `cloudflared` to install.
+- **Desktop app and CLI.** macOS, Windows and Linux, on Apple silicon, Intel and ARM.
+- **Works with AI assistants.** `nport --mcp` lets Claude, Cursor or any MCP client open a tunnel for you.
+- **Run your own server.** Deploy the backend to your own Cloudflare account and domain.
 
-## ⚠️ This branch is v3: backend, CLI, desktop app and site
+Good for sharing work in progress, receiving webhooks from Stripe or GitHub, testing on a real phone,
+and showing a client something without deploying it.
 
-This branch holds the **backend** (TypeScript on Cloudflare Workers), the **CLI** (Rust), the **desktop app** (Rust, egui, being ported, see `docs/DESKTOP_PORT.md`) and the **site** at nport.link (`apps/web`, Next.js App Router source built by vinext). v3 is deployed to staging (`gw.nport.online`) and is not released yet.
+## Install
 
-**For the working version, use v2 on the `main-v2` branch**, which is what `npm i -g nport` installs today.
+> [!NOTE]
+> NPort 3.0 (this repository) is in final testing. Until it is released, `npm install -g nport`
+> gives you 2.x, which runs the same commands. The other channels below open with 3.0.
 
-| | v2 (`main-v2`, shipping) | v3 (this branch) |
-| --- | --- | --- |
-| CLI | Node + TypeScript, wraps the `cloudflared` binary | native Rust, single binary |
-| Data plane | downloads and supervises `cloudflared` | native Rust connector implementation |
-| Backend | one Cloudflare Worker | three Workers (gateway, node, registry) on Hono + Durable Objects, joined by service bindings |
-| Desktop app | — | native Rust (egui), being ported, not released |
-| Website | — | `apps/web`: vinext on Workers, prerendered |
+| Platform | Command |
+| --- | --- |
+| Any, with Node.js | `npm install -g nport` |
+| macOS, Linux | `brew install tuanngocptn/tap/nport` |
+| Windows | `winget install Tuanngocptn.NPort` |
+| Debian, Ubuntu | apt repository, see the [install guide](apps/web/src/content/docs/install.mdx#linux) |
+| Desktop app | one button on [nport.link](https://nport.link) |
 
-Progress and phases: [`docs/ROADMAP.md`](docs/ROADMAP.md). The v3 CLI will still install with `npm i -g nport`, and additionally via Cargo, Homebrew, Scoop, and GitHub Releases.
+Every release is also on [GitHub Releases](https://github.com/tuanngocptn/nport/releases) with
+checksums and build attestations. Updating, removing and verifying a download are in the
+[install guide](apps/web/src/content/docs/install.mdx).
 
-## What NPort does
+## Usage
 
-Exposes a local port at a public HTTPS URL, routed over Cloudflare's global network. Useful for sharing work in progress, receiving webhooks from GitHub or Stripe, testing on real mobile devices, and demoing to clients without deploying.
+```bash
+nport 3000                    # random subdomain
+nport 3000 -s myapp           # https://myapp.nport.link
+nport 8080 --host 192.168.1.20  # forward to another machine on your network
+nport --update                # update a binary you installed by hand
+```
 
-**From an AI assistant**, `nport --mcp` is an MCP server that opens and closes tunnels itself ([ADR-0105](docs/DECISIONS.md)). In Claude Code:
+Each tunnel has a lifetime set by the server, and `nport` shows the time left. Every flag is in the
+[CLI reference](apps/web/src/content/docs/cli.mdx).
+
+### The desktop app
+
+Start and stop tunnels, watch every request as it arrives, and reopen yesterday's tunnel from
+history. It lives in the menu bar when the window is closed.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/inspector-dark.png">
+    <img src=".github/assets/inspector-light.png" alt="The request inspector in the NPort desktop app" width="860">
+  </picture>
+</p>
+
+### From an AI assistant
+
+In Claude Code:
 
 ```
 /plugin install nport --marketplace tuanngocptn/nport
 ```
 
-Tunnel traffic goes from Cloudflare's edge to your machine. The control plane creates and cleans up tunnels; it is not in the path of a request.
+Any other MCP client takes this entry:
 
-**NPort is for development and demos, not production.** Your URL is served by the Cloudflare account that provisioned it, which from 3.x may be run by someone other than us ([ADR-0031](docs/DECISIONS.md)). Whoever operates it can see and modify traffic through that URL, the same as any hosting provider you do not control. Do not put credentials, personal data, or anything you would mind a stranger reading through a tunnel.
+```json
+{ "mcpServers": { "nport": { "command": "nport", "args": ["--mcp"] } } }
+```
 
-## How the backend runs
+Then ask for it in plain words: *"share my dev server on port 3000"*. More in the
+[MCP guide](apps/web/src/content/docs/mcp.mdx).
 
-Three Workers, one public door ([ADR-0049](docs/DECISIONS.md)):
+## How it works
 
-| Worker | Path | What it does |
+```mermaid
+flowchart LR
+    V(["Visitor"]) -->|https://myapp.nport.link| E["Cloudflare edge"]
+    E -->|tunnel| C["nport on your machine"]
+    C --> L(["localhost:3000"])
+    C -.->|create and clean up| A["NPort API<br/>(Cloudflare Workers)"]
+```
+
+The `nport` binary speaks Cloudflare's tunnel protocol directly. Requests go from Cloudflare's edge
+straight to your machine. The NPort API only creates the tunnel and its DNS record, and removes them
+when you stop. It never sees your traffic.
+
+## Before you use it
+
+- **For development and demos, not production.** A tunnel is served by the Cloudflare account that
+  created it, and anyone running that account could read the traffic, like any host you do not
+  control. Do not send passwords or personal data through a tunnel.
+- **The tunnel protocol is Cloudflare's, and it is undocumented.** NPort implements it in Rust
+  instead of shipping `cloudflared`. If Cloudflare changes it, clients can break until we ship a fix.
+  Background and the risks we accepted are in
+  [DECISIONS](docs/DECISIONS.md) (ADR-0002 and ADR-0017).
+
+## The website
+
+[nport.link](https://nport.link) has the download button, the user docs and one page for every
+error code the CLI can show. Its source is in [`apps/web`](apps/web).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/site-dark.png">
+    <img src=".github/assets/site-light.png" alt="The nport.link home page" width="860">
+  </picture>
+</p>
+
+## Repository
+
+| Path | What it is | Built with |
 | --- | --- | --- |
-| `nport-gateway` | `apps/gateway` | the only one with a hostname (`gw.nport.link`). Rate limit, client gate, caller identity, then dispatch: `/v1/nodes*` → registry, the rest of `/v1/*` → node |
-| `nport-node` | `apps/node` | creates and cleans up tunnels. Holds the Cloudflare credentials. No route |
-| `nport-registry` | `apps/registry` | the directory of nodes. No credentials, no route |
+| [`apps/cli`](apps/cli), [`crates/cli`](crates/cli) | the `nport` command | Rust |
+| [`apps/desktop`](apps/desktop), [`crates/ui`](crates/ui) | the desktop app | Rust, egui |
+| [`crates/core`](crates/core), [`crates/protocol`](crates/protocol) | tunnel lifecycle and the connector protocol | Rust, quinn, Cap'n Proto |
+| [`apps/gateway`](apps/gateway) | the public API: rate limits, then routing | TypeScript, Hono, Workers |
+| [`apps/node`](apps/node) | creates and cleans up tunnels | Workers, Durable Objects |
+| [`apps/registry`](apps/registry) | the list of servers a client can use | Workers |
+| [`apps/web`](apps/web) | nport.link | vinext on Workers |
+| [`packages/contract`](packages/contract) | the API contract and error codes | zod, OpenAPI |
 
-**Locally it is one app on one port.** `pnpm dev` starts all three in a single `wrangler dev` on `:8787`, and the service bindings resolve inside that process ([ADR-0083](docs/DECISIONS.md)).
+## Contributing
 
-**In production they are three separate Workers.** The deploy workflow pushes the node and the registry first, then the gateway, whose service bindings call them directly with no public hop in between ([CI](docs/CI.md), [DEPLOYMENT](docs/DEPLOYMENT.md)).
+You need Node 24 and [rustup](https://rustup.rs). No Cloudflare account is needed: `pnpm dev` runs
+against an in-memory Cloudflare.
 
-## Documentation
+```bash
+corepack enable && pnpm install   # dependencies and git hooks
+pnpm dev                          # the whole backend on :8787
+pnpm dev:cli                      # second terminal: tunnel localhost:3000 through it
+cargo run -p nport-desktop        # the desktop app
+```
 
-User documentation lives at [nport.link](https://nport.link). This repository's `docs/` is for contributors:
+Before a pull request:
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test
+cargo clippy --all-targets -- -D warnings && cargo test
+```
+
+Start with [CONTRIBUTING](docs/CONTRIBUTING.md). The rest of [`docs/`](docs) is for contributors:
 
 | | |
 | --- | --- |
 | [ARCHITECTURE](docs/ARCHITECTURE.md) | components, request paths, state, failure modes |
-| [PROTOCOL](docs/PROTOCOL.md) | the connector wire specification |
-| [API](docs/API.md) · [ERRORS](docs/ERRORS.md) | control-plane contract and error registry |
+| [PROTOCOL](docs/PROTOCOL.md) | the connector wire format |
+| [API](docs/API.md) · [ERRORS](docs/ERRORS.md) | the API contract and the error registry |
 | [DECISIONS](docs/DECISIONS.md) | why it is built this way |
-| [ROADMAP](docs/ROADMAP.md) · [FEATURES](docs/FEATURES.md) | phases and gates; the feature inventory they schedule |
-| [CONTRIBUTING](docs/CONTRIBUTING.md) · [TESTING](docs/TESTING.md) | prerequisites, **running the whole stack locally**, and how to help |
-| [CI](docs/CI.md) · [DEPLOYMENT](docs/DEPLOYMENT.md) | workflows, runners, and how staging and production are deployed |
-| [DESKTOP_PORT](docs/DESKTOP_PORT.md) · [DESKTOP_SPEC](docs/DESKTOP_SPEC.md) | the egui desktop app: port tracker and behaviour spec |
-| [SELF_HOSTING](docs/SELF_HOSTING.md) | run your own control plane on your own domain |
+| [ROADMAP](docs/ROADMAP.md) · [TASKS](docs/TASKS.md) | what is done and what is next |
+| [TESTING](docs/TESTING.md) · [CI](docs/CI.md) | test tiers and workflows |
+| [SELF_HOSTING](docs/SELF_HOSTING.md) · [DEPLOYMENT](docs/DEPLOYMENT.md) | running your own server |
 | [OPERATIONS](docs/OPERATIONS.md) · [RELEASE](docs/RELEASE.md) | running and shipping it |
-
-## Development
-
-Node 24 and [rustup](https://rustup.rs) — full prerequisites and dev loop in [CONTRIBUTING](docs/CONTRIBUTING.md).
-
-```bash
-corepack enable && pnpm install    # dependencies and the git hooks
-pnpm dev                           # gateway + node + registry, one process on :8787
-pnpm dev:cli                       # second terminal: tunnel localhost:3000 through the local gateway
-```
-
-**No Cloudflare account is needed to run the stack.** `pnpm dev` provisions against an in-memory
-Cloudflare, so everything up to the edge works offline — what that covers and where it stops is in
-[CONTRIBUTING](docs/CONTRIBUTING.md#dev-loop).
-
-| Command | What it does |
-| --- | --- |
-| `pnpm dev` | **the whole backend in one `wrangler dev`**: gateway, node and registry on :8787 |
-| `pnpm dev:cli` · `pnpm staging:cli` | tunnel localhost:3000 through the local gateway · through deployed staging (a real tunnel) |
-| `pnpm dev:web` · `pnpm test:e2e` | the site on :3000 · Playwright against its built Worker |
-| `cargo run -p nport -- 3000 -s test` · `cargo run -p nport-desktop` | the CLI · the desktop app |
-| `pnpm lint && pnpm typecheck && pnpm test` | the TypeScript half of "done" |
-| `cargo clippy --all-targets -- -D warnings && cargo test` | the Rust half; add `-- --ignored` to `cargo test` for the live-edge tests |
-| `pnpm codegen && cargo xtask codegen` | regenerate everything generated; must leave the tree clean |
-| `pnpm smoke` | the local stack end to end with the real `nport` binary |
-
-CI also runs `pnpm deploy:check`, `cargo xtask verify-docs` and `cargo deny`; run them locally only when you touch what they guard.
-
-`pnpm install` installs the git hooks, so committing runs Biome and `cargo fmt` on what you staged and checks the commit subject. Full script list: root [`package.json`](package.json).
-
-## A note on the native connector
-
-v3 implements Cloudflare's tunnel connector protocol directly in Rust rather than shipping the `cloudflared` binary. That is what makes NPort a single static binary with no runtime dependency, no download at install time, and a traffic inspector that comes almost for free.
-
-Two things contributors should know up front:
-
-- **`cloudflared` is Apache-2.0**, which permits reimplementation and reuse of its Cap'n Proto schema with attribution. The *edge service*, however, is governed by [Cloudflare's terms](https://www.cloudflare.com/terms/), and that licence does not by itself authorize connecting a non-Cloudflare client to Cloudflare's network. This is a knowingly accepted risk, recorded in [ADR-0002](docs/DECISIONS.md).
-- **The protocol is undocumented and can change without notice.** If it does, every installed client breaks at once. Mitigations — a 6-hourly canary, an HTTP/2 fallback transport, and a `cloudflared` escape hatch — are in [ADR-0017](docs/DECISIONS.md).
-
-If either is a dealbreaker for your use case, v2 (`main-v2`, the version on npm today) will keep working for the foreseeable future.
-
-## Built with
-
-[Cloudflare](https://www.cloudflare.com) (Tunnels, DNS, Workers, Durable Objects) · [Rust](https://www.rust-lang.org) · [Hono](https://hono.dev) · [quinn](https://github.com/quinn-rs/quinn) · [Cap'n Proto](https://capnproto.org)
-
-Prior art and reference: [`cloudflare/cloudflared`](https://github.com/cloudflare/cloudflared), Apache-2.0.
 
 ## Security
 
-Please do not open public issues for vulnerabilities — see [SECURITY.md](.github/SECURITY.md).
+Please do not open a public issue for a vulnerability. See [SECURITY.md](.github/SECURITY.md).
 
 ## License
 
-© [Nick Pham](https://github.com/tuanngocptn). Apache License 2.0 with the Commons Clause — use, change and run it freely, but do not sell it or a service built on it. Source-available — see [LICENSE](LICENSE). · Made with ❤️ in Vietnam
+Apache License 2.0 with the Commons Clause. You can use, change and run NPort freely, but you cannot
+sell it or a service built on it. See [LICENSE](LICENSE).
 
-If NPort is useful to you, a ⭐ helps, and [a coffee](https://www.buymeacoffee.com/tuanngocptn) is always welcome.
+Built on [Cloudflare](https://www.cloudflare.com), [Rust](https://www.rust-lang.org),
+[Hono](https://hono.dev), [quinn](https://github.com/quinn-rs/quinn) and
+[Cap'n Proto](https://capnproto.org). The connector follows
+[`cloudflare/cloudflared`](https://github.com/cloudflare/cloudflared) (Apache-2.0).
+
+<p align="center">
+  Made with ❤️ in Vietnam by <a href="https://github.com/tuanngocptn">Nick Pham</a>.<br>
+  If NPort saves you time, a ⭐ helps, and
+  <a href="https://www.buymeacoffee.com/tuanngocptn">a coffee</a> pays for the servers.
+</p>
