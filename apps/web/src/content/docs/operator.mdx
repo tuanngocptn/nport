@@ -28,12 +28,9 @@ be given a URL on your domain.
 - A Cloudflare account **that does not run another NPort node**. One node per account: a node treats
   every NPort tunnel in its account as its own and cleans up the ones it does not know.
 - The free plan is enough. Node 24, pnpm 10, and git.
-- Two **account API tokens** (Manage Account → Account API Tokens):
-
-| Token | Permissions, all **Edit** |
-| --- | --- |
-| Node | Cloudflare Tunnel on the account, DNS on your zone |
-| Updater | Workers Scripts on the account, nothing else |
+- Two **account API tokens** (Manage Account → Account API Tokens), every permission set to **Edit**:
+  - **Node**: Cloudflare Tunnel on the account, and DNS on your zone.
+  - **Updater**: Workers Scripts on the account, and nothing else.
 
 The updater installs each signed NPort release over your node, so you never redeploy by hand. It
 also means whoever holds NPort's release key can run code in that account. Set `updater = false` and
