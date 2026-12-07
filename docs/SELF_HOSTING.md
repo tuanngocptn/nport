@@ -10,11 +10,29 @@ Reasons to: you want your own domain instead of `*.nport.link`; you need tunnels
 
 Self-hosting replaces **only the control plane**. The data plane is still Cloudflare's edge, so you still get global anycast, TLS, and DDoS protection. NPort's connector talks to Cloudflare directly either way (`docs/ARCHITECTURE.md` §3b).
 
-**This is the only route, and the deployment it produces is private.** There was a shorter one — fork
-the repository, set five values, run one workflow — for listing a *public* node in our directory. It is
-retired (ADR-0059): the directory is the project owner's alone (ADR-0055), so an automated path for
-strangers to join it had nothing left to do. What you get by following this page and setting no
-`NPORT_*` values is a private deployment, which is what it was always right for.
+**One route, two endings.** Follow § Setup and you have a private node. Add three vars and a TXT
+record (§ Becoming a public node) and it is listed in the public directory, which anyone may join by
+proving their domain (ADR-0076). The fork-and-workflow shortcut ADR-0059 deleted stays deleted; listing
+is those few lines, done by hand.
+
+## How it fits together
+
+```
+your node (gateway + node)  ──POST /v1/nodes every 5 min──▶  registry   (the directory)
+client  ──GET /v1/nodes──▶  registry                          picks a node from the list
+client  ──POST /v1/tunnels, heartbeat, DELETE──▶  your node   directly, never through the registry
+visitor ──▶  Cloudflare's edge  ──▶  the client's connector    neither the node nor the registry
+```
+
+- **The node announces itself.** Its cron checks its own `PUBLIC_URL/v1/health`, then registers, and
+  that registration is also its heartbeat. The registry never fetches a node (ADR-0049).
+- **The registry is a directory with a door.** It stores each node's id, URL, version, capacity and
+  last-seen time, and admits a node only with a proof of work and the `_nport-node` TXT record on its
+  domain. A node that stops registering shows as `down` and then drops off the list.
+- **Clients talk to your node directly.** They read the list (and cache it, so a registry outage does
+  not stop tunnels), measure up to four nodes, and send every tunnel request to the one they pick.
+- **Visitor traffic touches neither.** It goes from Cloudflare's edge to the user's own connector. Your
+  node only creates the Cloudflare tunnel and its DNS record, and removes them when the lease ends.
 
 **You deploy two Workers, not one** (ADR-0049), plus an optional third. `apps/gateway` owns your hostname and applies the cross-cutting concerns; `apps/node` provisions tunnels and has no hostname at all; `apps/updater` installs each NPort release over those two (§ Upgrading). You do **not** deploy `apps/registry` — that is the public directory, one deployment in the world, and its code never needs to reach your account.
 
@@ -68,6 +86,24 @@ provision anything.
 git clone https://github.com/tuanngocptn/nport.git
 cd nport && corepack enable && pnpm install
 ```
+
+**Then one file and one command.** `pnpm operator` does everything below this paragraph for you, with
+wrangler and nothing else — no GitHub Actions, no Terraform:
+
+```bash
+cp operator.example.toml operator.toml     # domain, account_id, zone_id; public = true to be listed
+pnpm --dir apps/node exec wrangler login   # once, as that account
+NPORT_NODE_TOKEN=… NPORT_UPDATER_TOKEN=… pnpm operator     # the two tokens from § 1
+```
+
+It deploys node → gateway → updater from the repo's own `wrangler.jsonc` files re-aimed at your
+account, generates `POW_SECRET` and `IP_HASH_SECRET`, publishes the `_nport-node` TXT record when
+`public = true`, and waits until `/v1/health` and `/v1/meta` answer. `operator.toml` is gitignored and
+is the only file you edit; the configs it produces land in `.wrangler/operator/`. Run it again after a
+change; the generated secrets are kept, and the tokens are needed again only to rotate them.
+`pnpm operator --dry-run` builds all three Workers and uploads nothing.
+
+**By hand**, which is what that command does and what to read when it fails:
 
 In `apps/node/wrangler.jsonc`: set `name` to your own Worker name and leave `durable_objects` and
 `migrations` untouched. **Do not add `routes`, and leave `workers_dev: false`** — that Worker is meant
@@ -195,12 +231,14 @@ Two things worth doing early:
 
 ## Becoming a public node
 
-Optional, and only if you want strangers' tunnels on your Cloudflare account and your bill. Four vars in `apps/node/wrangler.jsonc` § vars, and one DNS record:
+Optional, and only if you want strangers' tunnels on your Cloudflare account and your bill. With
+`pnpm operator` it is `public = true` in `operator.toml`, and the rest of this section is what that
+line does. By hand, it is three vars in `apps/node/wrangler.jsonc` § vars, and one DNS record:
 
 | Var | What it is |
 | --- | --- |
 | `PUBLIC_URL` | where clients reach you — your **gateway's** hostname, any one label under your `CF_DOMAIN`. Must match the gateway's `routes` |
-| `REGISTRY_URL` | the directory. `https://api.nport.link` for the public one |
+| `REGISTRY_URL` | the directory. `https://api.nport.link` for the public one, once production is live — until then it answers no `/v1/nodes` |
 | `NODE_VERSION` | display-only, and never verified |
 
 Then publish a TXT record proving you control the domain, which is what stands in for an account. **On
@@ -254,8 +292,8 @@ the intended shape.
 4. **Deploy the two Workers** to account #2 exactly as § 2 does for the first: gateway, node, and
    **no registry**. The registry is master-deployments-only (`apps/registry/CLAUDE.md`) — a second one
    would be a second directory, which is the opposite of federation.
-6. **Wait one cron tick** (five minutes). The node registers itself; the registry never fetches it.
-7. **Verify from the outside**, not from the dashboard: `curl https://<registry>/v1/nodes` should list
+5. **Wait one cron tick** (five minutes). The node registers itself; the registry never fetches it.
+6. **Verify from the outside**, not from the dashboard: `curl https://<registry>/v1/nodes` should list
    both ids. If node #2 is absent, the order to check is TXT record → `PUBLIC_URL/v1/health` answering
    → the id matching in both places.
 

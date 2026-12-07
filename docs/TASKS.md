@@ -104,7 +104,9 @@ Each blocks real work. None can be unblocked by writing code.
 - [ ] **PUB-1 — A way to delist a node** (ADR-0076). Third parties may now list themselves; the owner
       has no tool to remove one that misbehaves beyond waiting for the sweep.
 - [ ] **PUB-2 — Rewrite `docs/SELF_HOSTING.md` as an invitation** (ADR-0076): how to set `REGISTRY_URL`,
-      publish the `_nport-node` TXT record and appear in `GET /v1/nodes`.
+      publish the `_nport-node` TXT record and appear in `GET /v1/nodes`. **`pnpm operator` does all
+      three from one `operator.toml`** (2026-12-07); still open: nobody outside has run it on a second
+      account, and `registry` defaults to staging's directory until production is live.
 - [x] **PUB-3 — Give `tuanngocptn/nport` what CI and deploys need** (ADR-0080). Done 2026-12-04:
       the `staging` Environment already held all four secrets and they work — `Release` → `test`
       deployed staging end to end, `Prove a tunnel` included. Outside collaborators need approval,

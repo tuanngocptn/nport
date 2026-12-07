@@ -19,6 +19,7 @@ The strategy spans two languages, three runtimes (Node, `workerd`, native), and 
 | Integration (Workers) | `apps/node/test` | Vitest + `@cloudflare/vitest-pool-workers` | ~s | every commit |
 | Integration (Workers) | `apps/registry/test` | same pool | ~s | every commit |
 | Integration (Workers) | `apps/gateway/test` | same pool, services stubbed | ~s | every commit |
+| Unit (repo scripts) | `scripts/lib/*.test.mjs` | `node --test`, the tail of `pnpm test` (`turbo` only sees workspace packages) | ms | every commit |
 | Unit (Rust) | inline `#[cfg(test)]` | `cargo test` | ms | every commit |
 | Snapshot (Rust) | `crates/protocol/src`, inline | `cargo test` + `insta` | ms | every commit |
 | Property (Rust) | `crates/protocol/src/connect.rs` | `proptest` | ~s | every commit |

@@ -16,7 +16,7 @@
   "scripts": {
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
+    "test": "turbo run test && node --test scripts/lib/*.test.mjs",
     "codegen": "turbo run codegen",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
@@ -37,7 +37,8 @@
     "deploy:check": "node scripts/deploy-check.mjs",
     "licence:check": "node scripts/licence-claims.mjs",
     "cli:output": "node scripts/cli-output.mjs",
-    "test:e2e": "pnpm --filter @nport/web test:e2e"
+    "test:e2e": "pnpm --filter @nport/web test:e2e",
+    "operator": "node scripts/operator.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.6",
