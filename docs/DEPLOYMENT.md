@@ -391,8 +391,10 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    `nport-production` is what makes Terraform manage the zone: IPv6 off, the TLS floor, the
    rate-limit rule, the `_nport-node` TXT record, the `nport-apt` bucket and `apt.nport.link`. Under
    v2 every one of those changes live traffic.
-2. **v2's credentials are already gone** (2026-12-07, `docs/RELEASE.md` § v2 sunset). If v2's old
-   Cloudflare token still exists under **User API tokens**, delete it; nothing uses it.
+2. **v2's credentials.** Its GitHub secrets and its CI token (`nport-github-actions`, a user token)
+   went on 2026-12-07 (`docs/RELEASE.md` § v2 sunset). **One user token stays until the cut-over:**
+   `[PRO] Nport Link` (DNS + Cloudflare Tunnel) is the running v2 backend's own credential, in use
+   every minute. Delete it the day v3 takes over `api.nport.link`, not before.
 3. **Step 2 in [P], account tokens only:** `nport-ci` and `nport-worker`, with exactly the
    permissions listed there. Never a user token.
 4. **Step 4 in `nport-production`:** `account_id`, `CLOUDFLARE_API_TOKEN`, `WORKER_CF_API_TOKEN`.
