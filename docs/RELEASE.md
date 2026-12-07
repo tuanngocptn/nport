@@ -132,17 +132,18 @@ sunset). In order:
    to publish without 2FA, stored as `NPM_TOKEN` in `nport-production`, then start a run. npm caps
    such a token's life; note its expiry. Once all seven packages exist, trusted publishing (this
    repository, `release-cli.yml`) can replace it, configured per package on npmjs.com. v2's own
-   `NPM_TOKEN` in `main-v2`'s repository secrets is retired separately (`docs/DEPLOYMENT.md` §
-   Adding production).
+   `NPM_TOKEN` was deleted with `main-v2`'s other secrets on 2026-12-07, so this is a new one.
 3. **A pre-release first:** `cli-v3.0.0-rc.1`. It goes to npm's `next` tag, so `latest` stays v2 and
    nobody is moved yet. Then on a real Mac, Windows PC and Linux machine, each:
    `npm i -g nport@next`, `nport --version`, one real tunnel and a request through it, one Ctrl+C
    (`--backend https://api.nport.online` until production is v3: `api.nport.link` is still v2),
    `nport --update`, and the same again with `--ignore-scripts`. Windows is the one that matters:
    nothing has tried the shim there.
-4. **`cli-v3.0.0`**, which goes to `latest`. Check `npm view nport dist-tags` shows `latest: 3.0.0`,
-   then `npm i -g nport@latest` over a v2 install on one machine.
-5. **Then** Z-1: `npm deprecate nport@"<3" "v2 is retired. Update: npm install -g nport@latest"`.
+4. **`cli-v3.0.0` on 2026-12-18, just before production**, which goes to `latest`. The order and
+   why: `docs/DEPLOYMENT.md` § The checklist, in order, steps 8–9. Check `npm view nport dist-tags`
+   shows `latest: 3.0.0`, then `npm i -g nport@latest` over a v2 install on one machine.
+5. **Production, then `pnpm cli:release`** on the release Mac, so installed copies hear about it.
+6. **Then** Z-1: `npm deprecate nport@"<3" "v2 is retired. Update: npm install -g nport@latest"`.
 
 A broken publish cannot be unpublished after 72 h: the § Rollback line for npm is the plan.
 
