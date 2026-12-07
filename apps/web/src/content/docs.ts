@@ -29,6 +29,7 @@ export const DOC_PAGES: readonly DocPage[] = [
   { slug: "install", label: "Install" },
   { slug: "configuration", label: "Configuration" },
   { slug: "troubleshooting", label: "Troubleshooting" },
+  { slug: "mcp", label: "AI assistants" },
   { slug: "operator", label: "Run a node" },
   { slug: "cli", label: "CLI reference" },
 ]
@@ -50,6 +51,8 @@ export async function loadDoc(slug: string) {
       return import("./docs/configuration.mdx")
     case "troubleshooting":
       return import("./docs/troubleshooting.mdx")
+    case "mcp":
+      return import("./docs/mcp.mdx")
     case "operator":
       return import("./docs/operator.mdx")
     case "cli":

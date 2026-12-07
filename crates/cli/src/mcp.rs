@@ -4,14 +4,20 @@
 //! `initialize`, `tools/list`, `tools/call` and `ping` — a few dozen lines on the `serde_json` this
 //! crate already has, where an SDK would be a dependency tree for the same four methods.
 //!
-//! Tunnels live as long as this process. When the client closes stdin, every one is shut down and
-//! its lease released; if the client kills the process instead, the leases expire on their own,
-//! which `docs/API.md` guarantees is safe.
+//! Tunnels live as long as this process. When the client closes stdin, or stops it with SIGTERM,
+//! SIGHUP or Ctrl+C, every one is shut down and its lease released. Only a SIGKILL leaves leases to
+//! expire on their own, which `docs/API.md` guarantees is safe.
+//!
+//! **Requests are answered concurrently**, so a `ping` does not wait behind an `open_tunnel` that is
+//! holding its URL for the connections to register (up to ~15 s, defect 205). A cancelled request
+//! gets no reply, and a cancelled `open_tunnel` shuts its tunnel down rather than leaving one nobody
+//! was told about.
 //!
 //! **stdout is the protocol.** Nothing else may write to it while this runs — a stray line is a
 //! parse error on the client's side.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use nport_contract::{ClientKind, ErrorCode};
 use nport_core::event::TunnelEvent;
@@ -20,6 +26,8 @@ use nport_core::tunnel::Tunnel;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufRead, AsyncBufReadExt as _, AsyncWrite, AsyncWriteExt as _};
 use tokio::sync::broadcast::{self, error::TryRecvError};
+use tokio::sync::mpsc;
+use tokio::task::JoinSet;
 
 use crate::render::{COFFEE_URL, GITHUB_URL, Renderer};
 
@@ -41,7 +49,7 @@ fn support_line() -> String {
 
 /// Builds a tunnel's config from what the tool call asked for, filling the rest the way a plain
 /// `nport` run would (`apps/cli/src/main.rs`).
-pub type ConfigFor = Box<dyn Fn(u16, Option<String>, Option<String>) -> TunnelConfig + Send>;
+pub type ConfigFor = Box<dyn Fn(u16, Option<String>, Option<String>) -> TunnelConfig + Send + Sync>;
 
 struct Open {
     tunnel: Tunnel,
@@ -50,11 +58,23 @@ struct Open {
     events: broadcast::Receiver<TunnelEvent>,
 }
 
-/// The server's state: the tunnels it opened, by URL.
+#[derive(Default)]
+struct State {
+    /// By URL.
+    tunnels: BTreeMap<String, Open>,
+    /// Request ids the client cancelled, as their JSON text, so `1` and `"1"` stay distinct.
+    cancelled: HashSet<String>,
+    /// Set once input has ended or a signal arrived: an `open_tunnel` finishing after this shuts its
+    /// tunnel down instead of keeping one `shutdown_all` has already passed over.
+    closing: bool,
+}
+
+/// The server: the tunnels it opened and the requests in flight.
 pub struct Server {
     renderer: Renderer,
     config_for: ConfigFor,
-    tunnels: BTreeMap<String, Open>,
+    // A std mutex, never held across an `.await` (crates/CLAUDE.md rule 6).
+    state: Mutex<State>,
 }
 
 impl Server {
@@ -63,54 +83,103 @@ impl Server {
         Self {
             renderer,
             config_for,
-            tunnels: BTreeMap::new(),
+            state: Mutex::new(State::default()),
         }
     }
 
-    /// Serves until `input` ends, then shuts every tunnel down.
+    fn state(&self) -> MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Serves until `input` ends or `stop` resolves, then answers what is still in flight and shuts
+    /// every tunnel down.
     ///
     /// # Errors
     ///
-    /// Only when `output` cannot be written — the client is gone, and so is the point of going on.
-    // shortcut: one request at a time, so a `ping` waits behind an `open_tunnel` (up to ~15 s while
-    // the connections register); answer concurrently if a client ever times out on that.
+    /// When `input` cannot be read or `output` cannot be written — the client is gone. The tunnels
+    /// are shut down either way.
     pub async fn serve(
-        mut self,
+        self,
         input: impl AsyncBufRead + Unpin,
         mut output: impl AsyncWrite + Unpin,
+        stop: impl Future<Output = ()>,
     ) -> std::io::Result<()> {
+        let server = Arc::new(self);
+        let (replies, mut outbox) = mpsc::unbounded_channel::<Value>();
+        let mut running = JoinSet::new();
         let mut lines = input.lines();
-        let result = async {
-            while let Some(line) = lines.next_line().await? {
-                if line.trim().is_empty() {
-                    continue;
+        let mut stop = std::pin::pin!(stop);
+        let ended = loop {
+            tokio::select! {
+                () = &mut stop => {
+                    // Asked to stop, so nobody is waiting for answers: drop what is in flight
+                    // rather than hold the signal up behind a slow `open_tunnel`. A lease it had
+                    // already claimed expires on its own.
+                    running.abort_all();
+                    break Ok(());
                 }
-                if let Some(reply) = self.handle(&line).await {
-                    output.write_all(reply.to_string().as_bytes()).await?;
-                    output.write_all(b"\n").await?;
-                    output.flush().await?;
+                line = lines.next_line() => match line {
+                    Ok(Some(line)) if line.trim().is_empty() => {}
+                    Ok(Some(line)) => {
+                        let server = Arc::clone(&server);
+                        let replies = replies.clone();
+                        running.spawn(async move {
+                            if let Some(reply) = server.handle(&line).await {
+                                // Fails only once `serve` has stopped reading replies.
+                                let _ = replies.send(reply);
+                            }
+                        });
+                    }
+                    Ok(None) => break Ok(()),
+                    Err(error) => break Err(error),
+                },
+                Some(reply) = outbox.recv() => {
+                    if !server.was_cancelled(&reply)
+                        && let Err(error) = write_line(&mut output, &reply).await
+                    {
+                        break Err(error);
+                    }
                 }
+                // Reaps finished requests, so the set does not grow for the life of the process.
+                Some(_) = running.join_next(), if !running.is_empty() => {}
             }
-            Ok(())
+        };
+
+        server.state().closing = true;
+        while running.join_next().await.is_some() {}
+        drop(replies);
+        // `printf '…' | nport --mcp` closes stdin before the replies exist; they are still owed.
+        let mut result = ended;
+        while let Some(reply) = outbox.recv().await {
+            if result.is_ok() && !server.was_cancelled(&reply) {
+                result = write_line(&mut output, &reply).await;
+            }
         }
-        .await;
-        self.shutdown_all().await;
+        server.shutdown_all().await;
         result
     }
 
     /// One line in, at most one line out. `None` for a notification, which gets no reply.
-    pub async fn handle(&mut self, line: &str) -> Option<Value> {
+    pub async fn handle(&self, line: &str) -> Option<Value> {
         let Ok(message) = serde_json::from_str::<Value>(line) else {
             return Some(failure(&Value::Null, -32700, "parse error"));
         };
-        // A notification has no `id`: `notifications/initialized`, `notifications/cancelled`.
-        let id = message.get("id")?.clone();
+        let method = message.get("method").and_then(Value::as_str);
         let params = message.get("params").cloned().unwrap_or(Value::Null);
-        let reply = match message.get("method").and_then(Value::as_str) {
+        // A notification has no `id`: `notifications/initialized`, `notifications/cancelled`.
+        let Some(id) = message.get("id").cloned() else {
+            if method == Some("notifications/cancelled")
+                && let Some(request) = params.get("requestId")
+            {
+                self.state().cancelled.insert(request.to_string());
+            }
+            return None;
+        };
+        let reply = match method {
             Some("initialize") => Ok(initialize(&params)),
             Some("ping") => Ok(json!({})),
             Some("tools/list") => Ok(json!({ "tools": tools() })),
-            Some("tools/call") => Ok(self.call(&params).await),
+            Some("tools/call") => Ok(self.call(&params, &id.to_string()).await),
             _ => Err((-32601, "method not found")),
         };
         Some(match reply {
@@ -119,18 +188,25 @@ impl Server {
         })
     }
 
-    async fn call(&mut self, params: &Value) -> Value {
+    /// Whether the client cancelled the request `reply` answers, forgetting the id either way.
+    fn was_cancelled(&self, reply: &Value) -> bool {
+        reply
+            .get("id")
+            .is_some_and(|id| self.state().cancelled.remove(&id.to_string()))
+    }
+
+    async fn call(&self, params: &Value, request: &str) -> Value {
         self.prune();
         let arguments = params.get("arguments").cloned().unwrap_or(Value::Null);
         match params.get("name").and_then(Value::as_str) {
-            Some("open_tunnel") => self.open(&arguments).await,
+            Some("open_tunnel") => self.open(&arguments, request).await,
             Some("list_tunnels") => self.list(),
             Some("close_tunnel") => self.close(&arguments).await,
             _ => tool_error("unknown tool".to_owned()),
         }
     }
 
-    async fn open(&mut self, arguments: &Value) -> Value {
+    async fn open(&self, arguments: &Value, request: &str) -> Value {
         // `u16::try_from` refuses 70000 rather than wrapping it to 4464; 0 is refused with the CLI's
         // code below.
         let port = arguments
@@ -153,29 +229,46 @@ impl Server {
             Ok(tunnel) => tunnel,
             Err(error) => return tool_error(self.renderer.error(error.code())),
         };
+        let url = tunnel.url().to_owned();
         let reply = format!(
-            "{} → {origin} ({})\n{}",
-            tunnel.url(),
+            "{url} → {origin} ({})\n{}",
             expiry(tunnel.expires_at()),
             support_line()
         );
-        let events = tunnel.events();
-        self.tunnels.insert(
-            tunnel.url().to_owned(),
-            Open {
-                tunnel,
-                origin,
-                events,
-            },
-        );
-        tool_text(reply, false)
+        let unwanted = {
+            let mut state = self.state();
+            if state.closing || state.cancelled.contains(request) {
+                Some(tunnel)
+            } else {
+                let events = tunnel.events();
+                state.tunnels.insert(
+                    url.clone(),
+                    Open {
+                        tunnel,
+                        origin,
+                        events,
+                    },
+                );
+                None
+            }
+        };
+        match unwanted {
+            Some(tunnel) => {
+                tunnel.shutdown().await;
+                tool_error(format!(
+                    "Stopped before it was handed over; {url} was closed."
+                ))
+            }
+            None => tool_text(reply, false),
+        }
     }
 
     fn list(&self) -> Value {
-        if self.tunnels.is_empty() {
+        let state = self.state();
+        if state.tunnels.is_empty() {
             return tool_text("No tunnels open.".to_owned(), false);
         }
-        let lines: Vec<String> = self
+        let lines: Vec<String> = state
             .tunnels
             .iter()
             .map(|(url, open)| {
@@ -189,15 +282,19 @@ impl Server {
         tool_text(lines.join("\n"), false)
     }
 
-    async fn close(&mut self, arguments: &Value) -> Value {
+    async fn close(&self, arguments: &Value) -> Value {
         let url = arguments.get("url").and_then(Value::as_str).unwrap_or("");
-        // The URL as given, or just its subdomain: `myapp` closes `https://myapp.nport.link`.
-        let key = self
-            .tunnels
-            .iter()
-            .find(|(open, tunnel)| *open == url || tunnel.tunnel.subdomain() == url)
-            .map(|(key, _)| key.clone());
-        let Some(open) = key.and_then(|key| self.tunnels.remove(&key)) else {
+        let open = {
+            let mut state = self.state();
+            // The URL as given, or just its subdomain: `myapp` closes `https://myapp.nport.link`.
+            let key = state
+                .tunnels
+                .iter()
+                .find(|(open, tunnel)| *open == url || tunnel.tunnel.subdomain() == url)
+                .map(|(key, _)| key.clone());
+            key.and_then(|key| state.tunnels.remove(&key))
+        };
+        let Some(open) = open else {
             return tool_error(format!("No open tunnel matches `{url}`. Try list_tunnels."));
         };
         let url = open.tunnel.url().to_owned();
@@ -206,17 +303,26 @@ impl Server {
     }
 
     /// Forgets tunnels that ended on their own — expired, or every connection gave up.
-    fn prune(&mut self) {
-        self.tunnels.retain(|_, open| !ended(&mut open.events));
+    fn prune(&self) {
+        self.state()
+            .tunnels
+            .retain(|_, open| !ended(&mut open.events));
     }
 
-    async fn shutdown_all(&mut self) {
-        let mut stopping = tokio::task::JoinSet::new();
-        for (_, open) in std::mem::take(&mut self.tunnels) {
+    async fn shutdown_all(&self) {
+        let tunnels = std::mem::take(&mut self.state().tunnels);
+        let mut stopping = JoinSet::new();
+        for (_, open) in tunnels {
             stopping.spawn(open.tunnel.shutdown());
         }
         while stopping.join_next().await.is_some() {}
     }
+}
+
+async fn write_line(output: &mut (impl AsyncWrite + Unpin), reply: &Value) -> std::io::Result<()> {
+    output.write_all(reply.to_string().as_bytes()).await?;
+    output.write_all(b"\n").await?;
+    output.flush().await
 }
 
 fn ended(events: &mut broadcast::Receiver<TunnelEvent>) -> bool {
@@ -322,14 +428,14 @@ mod tests {
         )
     }
 
-    async fn ask(server: &mut Server, request: Value) -> Value {
+    async fn ask(server: &Server, request: Value) -> Value {
         server
             .handle(&request.to_string())
             .await
             .expect("a request with an id gets a reply")
     }
 
-    async fn call(server: &mut Server, name: &str, arguments: Value) -> Value {
+    async fn call(server: &Server, name: &str, arguments: Value) -> Value {
         let reply = ask(
             server,
             json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call",
@@ -341,9 +447,9 @@ mod tests {
 
     #[tokio::test]
     async fn initialize_echoes_a_known_version_and_falls_back_to_the_newest() {
-        let mut server = server();
+        let server = server();
         let known = ask(
-            &mut server,
+            &server,
             json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize",
                     "params": { "protocolVersion": "2025-06-18" } }),
         )
@@ -352,7 +458,7 @@ mod tests {
         assert_eq!(known["result"]["serverInfo"]["name"], "nport");
 
         let unknown = ask(
-            &mut server,
+            &server,
             json!({ "jsonrpc": "2.0", "id": 2, "method": "initialize",
                     "params": { "protocolVersion": "1999-01-01" } }),
         )
@@ -362,7 +468,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_notification_gets_no_reply() {
-        let mut server = server();
+        let server = server();
         let reply = server
             .handle(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#)
             .await;
@@ -371,11 +477,11 @@ mod tests {
 
     #[tokio::test]
     async fn garbage_and_unknown_methods_get_json_rpc_errors() {
-        let mut server = server();
+        let server = server();
         let garbage = server.handle("not json").await.expect("replies");
         assert_eq!(garbage["error"]["code"], -32700);
         let unknown = ask(
-            &mut server,
+            &server,
             json!({ "jsonrpc": "2.0", "id": 7, "method": "resources/list" }),
         )
         .await;
@@ -385,9 +491,9 @@ mod tests {
 
     #[tokio::test]
     async fn lists_the_three_tools() {
-        let mut server = server();
+        let server = server();
         let reply = ask(
-            &mut server,
+            &server,
             json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }),
         )
         .await;
@@ -402,9 +508,9 @@ mod tests {
 
     #[tokio::test]
     async fn open_refuses_port_zero_and_out_of_range_with_the_cli_code() {
-        let mut server = server();
+        let server = server();
         for port in [json!(0), json!(70_000), json!("3000"), Value::Null] {
-            let result = call(&mut server, "open_tunnel", json!({ "port": port })).await;
+            let result = call(&server, "open_tunnel", json!({ "port": port })).await;
             assert_eq!(result["isError"], true, "port {port}");
             let text = result["content"][0]["text"].as_str().expect("text");
             assert!(
@@ -422,8 +528,8 @@ mod tests {
             .local_addr()
             .expect("has an address")
             .port();
-        let mut server = server();
-        let result = call(&mut server, "open_tunnel", json!({ "port": port })).await;
+        let server = server();
+        let result = call(&server, "open_tunnel", json!({ "port": port })).await;
         assert_eq!(result["isError"], true);
         let text = result["content"][0]["text"].as_str().expect("text");
         assert!(
@@ -434,12 +540,105 @@ mod tests {
 
     #[tokio::test]
     async fn close_of_an_unknown_tunnel_is_a_tool_error_and_list_is_empty() {
-        let mut server = server();
-        let closed = call(&mut server, "close_tunnel", json!({ "url": "nope" })).await;
+        let server = server();
+        let closed = call(&server, "close_tunnel", json!({ "url": "nope" })).await;
         assert_eq!(closed["isError"], true);
-        let listed = call(&mut server, "list_tunnels", json!({})).await;
+        let listed = call(&server, "list_tunnels", json!({})).await;
         assert_eq!(listed["isError"], false);
         assert_eq!(listed["content"][0]["text"], "No tunnels open.");
+    }
+
+    #[tokio::test]
+    async fn a_cancelled_request_is_remembered_once() {
+        let server = server();
+        let note = json!({ "jsonrpc": "2.0", "method": "notifications/cancelled",
+                           "params": { "requestId": 5 } });
+        assert!(server.handle(&note.to_string()).await.is_none());
+        assert!(
+            !server.was_cancelled(&json!({ "id": "5" })),
+            "\"5\" is not 5"
+        );
+        assert!(server.was_cancelled(&json!({ "id": 5 })));
+        assert!(
+            !server.was_cancelled(&json!({ "id": 5 })),
+            "forgotten once suppressed"
+        );
+    }
+
+    /// Accepts connections and never answers: a backend that hangs.
+    async fn silent_listener() -> (tokio::net::TcpListener, u16) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("binds");
+        let port = listener.local_addr().expect("has an address").port();
+        (listener, port)
+    }
+
+    #[tokio::test]
+    async fn a_ping_is_answered_while_an_open_hangs_and_a_signal_still_stops_it() {
+        // The local port must answer the probe; the backend must never answer at all.
+        let (_local, local_port) = silent_listener().await;
+        let (backend, backend_port) = silent_listener().await;
+        let hold = tokio::spawn(async move {
+            let mut held = Vec::new();
+            while let Ok((socket, _)) = backend.accept().await {
+                held.push(socket);
+            }
+        });
+        let server = Server::new(
+            Renderer::new(Lang::En, Verbosity::Quiet),
+            Box::new(move |port, host, subdomain| TunnelConfig {
+                local_port: port,
+                local_host: host,
+                subdomain,
+                backend: format!("http://127.0.0.1:{backend_port}"),
+                registry: None,
+                nodes_cache: None,
+                node: None,
+                shutdown_grace: std::time::Duration::from_secs(1),
+            }),
+        );
+
+        let (mut client, input) = tokio::io::duplex(4096);
+        let (output, replies) = tokio::io::duplex(4096);
+        let (signal, stopped) = tokio::sync::oneshot::channel::<()>();
+        let serving = tokio::spawn(
+            server.serve(tokio::io::BufReader::new(input), output, async {
+                let _ = stopped.await;
+            }),
+        );
+
+        let open = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                           "params": { "name": "open_tunnel", "arguments": { "port": local_port } } });
+        let ping = json!({ "jsonrpc": "2.0", "id": 2, "method": "ping" });
+        client
+            .write_all(format!("{open}\n{ping}\n").as_bytes())
+            .await
+            .expect("writes");
+
+        let mut replies = tokio::io::BufReader::new(replies).lines();
+        let first = tokio::time::timeout(std::time::Duration::from_secs(5), replies.next_line())
+            .await
+            .expect("the ping is not stuck behind the open")
+            .expect("reads")
+            .expect("a line");
+        let first: Value = serde_json::from_str(&first).expect("JSON");
+        assert_eq!(first["id"], 2);
+        // Proves the open really is in flight — otherwise this test shows nothing about ordering.
+        assert!(
+            tokio::time::timeout(std::time::Duration::from_millis(300), replies.next_line())
+                .await
+                .is_err(),
+            "the open answered, so it was not hanging"
+        );
+
+        signal.send(()).expect("still serving");
+        tokio::time::timeout(std::time::Duration::from_secs(5), serving)
+            .await
+            .expect("a signal does not wait for the hanging open")
+            .expect("joins")
+            .expect("serves");
+        hold.abort();
     }
 
     #[test]
@@ -460,7 +659,7 @@ mod tests {
         );
         let mut output = Vec::new();
         server()
-            .serve(input.as_bytes(), &mut output)
+            .serve(input.as_bytes(), &mut output, std::future::pending())
             .await
             .expect("serves");
         let lines: Vec<Value> = String::from_utf8(output)

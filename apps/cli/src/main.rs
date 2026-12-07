@@ -80,7 +80,12 @@ fn main() -> ExitCode {
         }
     };
 
-    runtime.block_on(run(args))
+    let code = runtime.block_on(run(args));
+    // Not a plain drop: that waits for every blocking thread, and `--mcp`'s stdin reader is one,
+    // parked in a read that only the client closing stdin ends. After a SIGTERM it never would.
+    // `run` has already released every lease by the time it returns.
+    runtime.shutdown_background();
+    code
 }
 
 async fn run(args: Args) -> ExitCode {
@@ -304,8 +309,8 @@ impl Upstream {
     }
 }
 
-/// `nport --mcp`: serves MCP on stdio until the client closes stdin (ADR-0105). **Prints nothing to
-/// stdout** — stdout is the protocol.
+/// `nport --mcp`: serves MCP on stdio until the client closes stdin or stops it (ADR-0105). **Prints
+/// nothing to stdout** — stdout is the protocol.
 async fn mcp(args: Args, configured: config::Config, lang: Lang) -> ExitCode {
     let upstream = Upstream::resolve(args.backend, args.registry, args.node, &configured);
     let server = nport_cli::mcp::Server::new(
@@ -313,10 +318,54 @@ async fn mcp(args: Args, configured: config::Config, lang: Lang) -> ExitCode {
         Box::new(move |port, host, subdomain| upstream.config(port, host, subdomain)),
     );
     let stdin = tokio::io::BufReader::new(tokio::io::stdin());
-    match server.serve(stdin, tokio::io::stdout()).await {
+    match server.serve(stdin, tokio::io::stdout(), stopped()).await {
         Ok(()) => ExitCode::SUCCESS,
         // The client went away mid-reply; the tunnels are already shut down.
         Err(_) => ExitCode::FAILURE,
+    }
+}
+
+/// Resolves when the client asks this process to stop rather than closing stdin: SIGTERM, SIGHUP or
+/// Ctrl+C, and on Windows the console closing. The npm shim forwards SIGTERM and SIGHUP (ADR-0102).
+async fn stopped() {
+    /// A signal that cannot be listened for never arrives — it must not count as having arrived.
+    async fn or_never<T>(signal: impl std::future::Future<Output = std::io::Result<T>>) {
+        if signal.await.is_err() {
+            std::future::pending::<()>().await;
+        }
+    }
+
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{SignalKind, signal};
+        let listen = |kind| async move {
+            match signal(kind) {
+                Ok(mut stream) => {
+                    stream.recv().await;
+                }
+                Err(_) => std::future::pending::<()>().await,
+            }
+        };
+        tokio::select! {
+            () = listen(SignalKind::terminate()) => {}
+            () = listen(SignalKind::hangup()) => {}
+            () = or_never(tokio::signal::ctrl_c()) => {}
+        }
+    }
+    #[cfg(windows)]
+    {
+        let close = async {
+            match tokio::signal::windows::ctrl_close() {
+                Ok(mut stream) => {
+                    stream.recv().await;
+                }
+                Err(_) => std::future::pending::<()>().await,
+            }
+        };
+        tokio::select! {
+            () = close => {}
+            () = or_never(tokio::signal::ctrl_c()) => {}
+        }
     }
 }
 
