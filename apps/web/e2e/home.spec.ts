@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test"
 import { expect, test } from "@playwright/test"
+import { downloadUrl, PLATFORMS } from "../src/content/site"
 
 /**
  * The marketing page: the sections, their order, and the copy that must not appear.
@@ -131,37 +132,46 @@ test("the FAQ answers are in the HTML whether or not they are open", async ({ pa
 
 /**
  * `#download` is one button for the visitor's own build and a menu holding every other choice: six
- * app builds and four CLIs (owner, 2026-12-04). Walked through every option, so a build whose link or a
- * CLI whose command went missing fails here rather than for the visitors on it.
+ * app builds and four CLIs (owner, 2026-12-04). Every option is its own test, so a build whose link or
+ * a CLI whose command went missing fails here rather than for the visitors on it, and no single test
+ * walks the whole menu against one timeout (it took 25–31 s of 30 as one test).
  */
-test("the download menu reaches every build and every CLI", async ({ page }) => {
+async function pickDownload(page: Page, id: string) {
   await page.goto("/")
   const download = page.locator("#download")
   const trigger = download.getByRole("button", { name: "Other downloads" })
-  const { PLATFORMS, downloadUrl } = await import("../src/content/site")
-  const pick = async (id: string) => {
-    await openMenu(trigger)
-    await download.locator(`[data-choice="${id}"]`).click()
-    await expect(trigger).toHaveAttribute("aria-expanded", "false")
-  }
+  await openMenu(trigger)
+  await download.locator(`[data-choice="${id}"]`).click()
+  await expect(trigger).toHaveAttribute("aria-expanded", "false")
+  return download
+}
 
-  for (const platform of PLATFORMS) {
-    for (const build of platform.builds) {
-      await pick(build.target)
+for (const platform of PLATFORMS) {
+  for (const build of platform.builds) {
+    test(`the download menu offers ${platform.os} ${build.label}`, async ({ page }) => {
+      const download = await pickDownload(page, build.target)
       await expect(
         download.getByRole("link", { name: `Download for ${platform.os}` }),
       ).toHaveAttribute("href", downloadUrl(build.target))
       await expect(download).toContainText(build.label)
-    }
-    for (const cli of platform.clis) {
-      await pick(`cli-${platform.os.toLowerCase()}-${cli.manager.toLowerCase()}`)
+    })
+  }
+  for (const cli of platform.clis) {
+    const id = `cli-${platform.os.toLowerCase()}-${cli.manager.toLowerCase()}`
+    test(`the download menu offers the ${platform.os} CLI with ${cli.manager}`, async ({
+      page,
+    }) => {
+      const download = await pickDownload(page, id)
       await expect(
         download.getByRole("button", { name: `Install with ${cli.manager}` }),
       ).toBeVisible()
       await expect(download.locator("pre")).toContainText(cli.install)
-    }
+    })
   }
-  // The page offers no npm path.
+}
+
+test("the page offers no npm path", async ({ page }) => {
+  await page.goto("/")
   await expect(page.locator("body")).not.toContainText("npx")
 })
 
