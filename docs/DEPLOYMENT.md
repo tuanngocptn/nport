@@ -352,35 +352,21 @@ that reason.
 
 ## Adding production
 
-No new Terraform and no new pipeline. A caller beside `deploy.yml`:
-
-```yaml
-# .github/workflows/deploy-production.yml
-name: Deploy production
-on:
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: "A v3.x.y tag that has already run on staging"
-        required: true
-        type: string
-jobs:
-  production:
-    uses: ./.github/workflows/deploy.yml
-    with:
-      environment: production
-      zone: nport.link
-      sha: ${{ inputs.tag }}
-    secrets: inherit
-```
+No new Terraform and no new pipeline. `.github/workflows/deploy-production.yml` is a caller beside
+`deploy.yml`, run by hand with two inputs: `tag`, a `v3.x.y` that already ran on staging, and
+`site`, off by default. Off, the site job is skipped and `nport.link` keeps serving the old site
+(step 6). The smoke job (`Prove a tunnel`) runs on staging only; step 9 does that by hand.
 
 **Promotion takes a tag, not a bump.** The version was decided when the release was cut; production
 deploys the artifact staging already proved rather than rebuilding one. That is the whole reason
 `Release` tags at all — a continuous deploy leaves nothing named to promote.
 
-Plus steps 1–4 against the production account, and an `env.production` block in both
-`wrangler.jsonc` files. `pnpm deploy:check` refuses a block whose `vars` do not match the top level
-in shape, which is the mistake worth catching there.
+Plus steps 1–4 against the production account, and an `env.production` block in every
+`wrangler.jsonc` that `deploy.yml` deploys. They exist and repeat the top level, which already is
+production's config, with one difference: `MIN_CLIENT_VERSION` is `0.0.0` in the gateway, node and
+registry until the launch, because every client before it is a pre-release and the gate sorts
+`3.0.0-rc.1` below `3.0.0`. `pnpm deploy:check` refuses a block whose `vars` do not match the top
+level in shape, which is the mistake worth catching there.
 
 ### The checklist, in order
 
@@ -401,6 +387,11 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    Both reach real users the moment v3 is launched, so the cut-over (step 10) follows the launch
    (step 8) on the same day.
 
+   **The zone is nearly full.** On 2026-12-07 it held 182 of the Free plan's 200 records, with 94
+   live v2 tunnels. Production's first run adds three (`gw`, the `_nport-node` TXT, `apt`), and every
+   tunnel is one more, shared with v2's users: rehearse with a handful at a time. A full zone fails
+   v3 with `CAPACITY_EXHAUSTED` and v2's users with no message at all.
+
    Setting `account_id` in `nport-production` before the sunset is fine. The zone
    settings Terraform applies were checked against live v2 on 2026-12-07: IPv6 goes off (v2 and its
    visitors already reach it over IPv4), the TLS floor goes from 1.0 to 1.2 (v2's client is Node,
@@ -412,18 +403,20 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    `[PRO] Nport Link` (DNS + Cloudflare Tunnel) is the running v2 backend's own credential, in use
    every minute. Delete it on the cut-over (step 10), not before.
 3. **Step 2 in [P], account tokens only:** `nport-ci` and `nport-worker`, with exactly the
-   permissions listed there. Never a user token.
+   permissions listed there, the zone policies on `nport.link`. Never a user token. Done 2026-12-07.
 4. **Step 4 in `nport-production`:** `account_id`, `CLOUDFLARE_API_TOKEN`, `WORKER_CF_API_TOKEN`.
-   `zone_name` (`nport.link`), the release credentials and the HMAC keys are already there. Start a
+   `zone_name` (`nport.link`), the release credentials and the HMAC keys are already there. All three
+   set 2026-12-07. On that day the zone had no `http_ratelimit` ruleset, so the rule is created rather
+   than conflicting with one, and the settings read as in step 1. Start a
    run and read the plan: Cloudflare objects created, nothing destroyed. On the Free plan it fails
    on the rate-limit period, see § When it fails.
 5. **apt:** once that run has made the bucket, an R2 token with Object Read & Write on `nport-apt`,
    stored as `APT_R2_ACCESS_KEY_ID` and `APT_R2_SECRET_ACCESS_KEY` (`docs/RELEASE.md` § CLI channels),
    then another run.
-6. **The repository side:** `env.production` in every `wrangler.jsonc`, the caller above, and
-   required reviewers on the `production` GitHub Environment (step 4).
-   `deploy.yml` also deploys `apps/web` to `nport.link` and `www`, which replaces the site v2 users
-   see today. Decide before the first run whether that happens now or at the cut-over.
+6. **The repository side:** `env.production` in every `wrangler.jsonc` and the caller above, both
+   done 2026-12-07; required reviewers on the `production` GitHub Environment (step 4) are optional
+   and not set. Run the caller with `site` off until the launch: `nport.link` and `www` are the old
+   site's, which v2's users read, and they are not Workers custom domains yet.
 7. **The canary stays in staging.** `nport-updater-canary` over `nport-node-canary` and
    `nport-gateway-canary` lives only in the staging account, and `CANARY_CF_API_TOKEN` only in
    `nport-staging`. Production gets no updater, no canary and no such token (ADR-0098, ADR-0100);
@@ -431,7 +424,10 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    take from it: the canary is set up (`docs/RELEASE.md` § Operators' nodes) and the tag you promote
    has passed `node-canary.yml` `mode=verify`, so our own production node never runs code that
    operators' nodes have not already installed by themselves.
-8. **The launch: the first CLI release, on 2026-12-18.** The `rc` comes first
+8. **The launch: the first CLI release, on 2026-12-18.** Before it, set `MIN_CLIENT_VERSION` back to
+   `3.0.0` in the `env.production` blocks of the gateway, node and registry, and run the caller with
+   `site` on. `nport.link` and `www` belong to the old site until then: move them off it first, or
+   the site's custom domains are expected to fail on records that already exist. The `rc` comes first
    (`docs/RELEASE.md` § npm: the first release, steps 1–3). Run `Release` with `mode=release` (it
    writes `3.0.0` everywhere; § CLI release → Pre-flight), push `cli-v3.0.0` on its commit and wait
    for `release-cli.yml` to finish, npm included (`npm view nport dist-tags` says `latest: 3.0.0`).

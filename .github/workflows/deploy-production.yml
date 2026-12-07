@@ -1,0 +1,33 @@
+name: Deploy production
+
+# Promotes a tag that already ran on staging to production, through the same `deploy.yml` (ADR-0038,
+# ADR-0060). `docs/DEPLOYMENT.md` § Adding production is the checklist this belongs to.
+#
+# By hand only, and never on a `pull_request` trigger: the jobs it calls hold the production account's
+# credentials (ADR-0080).
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "A v3.x.y tag that has already run on staging"
+        required: true
+        type: string
+      site:
+        description: "Deploy the site to nport.link too. Off until the launch"
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  production:
+    name: Deploy production
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: production
+      zone: nport.link
+      sha: ${{ inputs.tag }}
+      site: ${{ inputs.site }}
+    secrets: inherit

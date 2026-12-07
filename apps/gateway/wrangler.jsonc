@@ -57,6 +57,29 @@
     // A separate Cloudflare account, selected by `CLOUDFLARE_ACCOUNT_ID` in CI (ADR-0038). `vars` are
     // `notInheritable`, so every key is repeated rather than merged — `pnpm deploy:check` diffs the
     // resolved names between environments and fails on a key that exists in one and not the other.
+    // Production, in the [P] account. The top level already is production's config; this block
+    // repeats it because `deploy.yml` deploys with `--env production` and `vars` do not inherit.
+    "production": {
+      "name": "nport-gateway",
+      "routes": [{ "pattern": "gw.nport.link", "custom_domain": true }],
+      "workers_dev": false,
+      "services": [
+        { "binding": "NODE", "service": "nport-node" },
+        { "binding": "REGISTRY", "service": "nport-registry" }
+      ],
+      "ratelimits": [
+        {
+          "name": "RATE_LIMITER",
+          "namespace_id": "1003",
+          "simple": { "limit": 60, "period": 60 }
+        }
+      ],
+      "vars": {
+        // Until the launch, not 3.0.0: the only clients before it are pre-releases, which the gate
+        // sorts below their release. `docs/DEPLOYMENT.md` § The checklist, step 8 raises it.
+        "MIN_CLIENT_VERSION": "0.0.0"
+      }
+    },
     "staging": {
       "name": "nport-gateway",
       "routes": [{ "pattern": "gw.nport.online", "custom_domain": true }],
