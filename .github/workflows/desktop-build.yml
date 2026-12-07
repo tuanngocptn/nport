@@ -100,17 +100,82 @@ jobs:
             (cd target/release && 7z a "$GITHUB_WORKSPACE/out/$name-$version-$TARGET.zip" nport-desktop.exe)
           else
             tar -czf "out/$name-$version-$TARGET.tar.gz" -C target/release nport-desktop
+            bash apps/desktop/packaging/linux/deb.sh "$TARGET" "$version" target/release/nport-desktop out \
+              "$([ "$name" = NPort-Staging ] && echo staging)"
           fi
           ls -l out
+      - name: Installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          BACKEND: ${{ inputs.backend }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Select-String -Path apps/desktop/Cargo.toml -Pattern '^version = "(.*)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          $staging = if ($env:BACKEND -and $env:BACKEND -ne 'https://api.nport.link') { '1' } else { '0' }
+          $arch = if ($env:TARGET -eq 'windows-aarch64') { 'arm64' } else { 'x64compatible' }
+          $stage = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\installer"
+          Copy-Item target/release/nport-desktop.exe $stage
+          ./apps/desktop/packaging/windows/make-art.ps1 apps/desktop/icon.png $stage
+          # Preinstalled on both Windows images (Inno Setup 6.6+).
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "Inno Setup is not on this runner image: $iscc" }
+          & $iscc /Q "/DVersion=$version" "/DArch=$arch" "/DTarget=$env:TARGET" "/DStaging=$staging" "/DSource=$stage" apps/desktop/packaging/windows/nport.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC exited with $LASTEXITCODE" }
+          Move-Item "$stage\*-Setup-*.exe" out/
+          Get-ChildItem out
       - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.target }}
           path: out/*
           if-no-files-found: error
 
+  # The installer as a user meets it: install silently, find the shortcuts, start the app, install
+  # again over the running copy (an upgrade), then uninstall with the app hidden in the tray and the
+  # "open at login" value set. Each step checks what it promises rather than the exit code alone.
+  windows-installs:
+    name: Installs on ${{ matrix.target }}
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: windows-x86_64 }
+          - { os: windows-11-arm, target: windows-aarch64 }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          sparse-checkout: apps/desktop/packaging
+      - uses: actions/download-artifact@v8
+        with:
+          name: desktop-${{ matrix.target }}
+          path: dist
+      # x64 only: the wizard is one script for both, and windows-11-arm boots into Windows' first-run
+      # privacy screen, which sits on top and takes the keystrokes meant for setup.
+      - name: The wizard, page by page
+        if: matrix.target == 'windows-x86_64'
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist/*-Setup-*.exe).FullName
+          foreach ($lang in 'en', 'vi') { ./apps/desktop/packaging/windows/wizard-shots.ps1 $setup wizard $lang }
+      - shell: pwsh
+        run: ./apps/desktop/packaging/windows/test-install.ps1 (Get-ChildItem dist/*-Setup-*.exe).FullName
+      # Last and always, so a stuck step still leaves its screenshot to look at.
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: wizard-${{ matrix.target }}
+          path: wizard/*.png
+
   # Every Linux build has to start on the oldest distribution it claims and on the newest one, with
-  # only the libraries named below. `ldd` lists none of them: winit and wgpu load X11, xkbcommon and
-  # EGL with dlopen at runtime, so a missing one is a crash on launch that no build step can see.
+  # only the libraries its package names. `ldd` lists none of them: winit and wgpu load X11,
+  # xkbcommon and EGL with dlopen at runtime, so a missing one is a crash on launch that no build
+  # step can see.
   linux-runs:
     name: Runs on ${{ matrix.image }} (${{ matrix.target }})
     needs: build
@@ -128,29 +193,48 @@ jobs:
           - { os: ubuntu-24.04-arm, target: linux-aarch64, image: "ubuntu:22.04" }
           - { os: ubuntu-24.04-arm, target: linux-aarch64, image: "ubuntu:latest" }
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          sparse-checkout: |
+            apps/desktop/packaging
+            scripts/release
       - uses: actions/download-artifact@v8
         with:
           name: desktop-${{ matrix.target }}
-      - name: Runtime libraries and a virtual display
+      - name: Install it as a user would
         run: |
-          # The minimum, found by starting the app on a bare image until it stayed up: X11 cursor,
-          # input and keyboard, and EGL (or Vulkan) for wgpu. Everything else came with these.
           if command -v apt-get >/dev/null; then
+            # The .deb, so its Depends line is what is tested: a library it forgot is a crash here.
+            # The display server first: once the package is in, its postinst points apt at
+            # apt.nport.link, which an `apt-get update` in this job should not depend on.
             export DEBIAN_FRONTEND=noninteractive
             apt-get -o Acquire::Retries=3 update -qq
-            apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends \
-              xvfb xauth libxcursor1 libxi6 libxkbcommon-x11-0 libegl1
+            apt-get -o Acquire::Retries=3 install -y -qq --no-install-recommends xvfb xauth
+            apt-get install -y -qq --no-install-recommends ./nport-desktop*.deb
+            exe=$(dpkg -L "$(dpkg-deb -f ./nport-desktop*.deb Package)" | grep '^/usr/bin/')
+            entry=$(dpkg -L "$(dpkg-deb -f ./nport-desktop*.deb Package)" | grep '\.desktop$')
+            grep -q "^Exec=$(basename "$exe")$" "$entry"
+            echo "launcher $entry runs $exe"
           else
-            dnf install -y -q xorg-x11-server-Xvfb xorg-x11-xauth libXcursor libXi libxkbcommon-x11 mesa-libEGL
+            # Fedora takes the tarball. The same libraries, by Fedora's names.
+            dnf install -y -q xorg-x11-server-Xvfb xorg-x11-xauth which libXcursor libXi libxkbcommon-x11 mesa-libEGL
+            tar -xzf ./*.tar.gz
+            exe=$PWD/nport-desktop
           fi
+          echo "EXE=$exe" >>"$GITHUB_ENV"
       - name: Start it and see it stay up
         run: |
-          tar -xzf ./*.tar.gz
           mkdir -p "$RUNNER_TEMP/home"
           # 124 is timeout's own code: the app was still running when it was stopped.
-          code=0; HOME="$RUNNER_TEMP/home" timeout 15 xvfb-run -a ./nport-desktop >out.log 2>&1 || code=$?
+          code=0; HOME="$RUNNER_TEMP/home" timeout 15 xvfb-run -a "$EXE" >out.log 2>&1 || code=$?
           if [ "$code" != 124 ]; then cat out.log; echo "::error::exited with $code before 15 s"; exit 1; fi
           echo "still running after 15 s on ${{ matrix.image }}"
+      - name: Its apt repository, in the orders people install things
+        if: matrix.image != 'fedora:latest'
+        run: bash apps/desktop/packaging/linux/test-apt.sh ./nport-desktop*.deb
+
 
   # Ad-hoc signed, so a downloaded copy needs its quarantine cleared before it opens. Fine for
   # staging testers; production's macOS builds are notarised by desktop-release.mjs instead.
@@ -182,8 +266,11 @@ jobs:
           if [ -n "$BACKEND" ]; then set -- "$@" --backend "$BACKEND"; fi
           if [ -n "$CHANNEL" ]; then set -- "$@" --channel "$CHANNEL"; fi
           node scripts/desktop-package.mjs "$@"
+      - run: bash apps/desktop/packaging/macos/test-dmg.sh target/package/*.dmg
       - uses: actions/upload-artifact@v7
         with:
           name: desktop-macos-${{ matrix.arch }}
-          path: target/package/*.zip
+          path: |
+            target/package/*.zip
+            target/package/*.dmg
           if-no-files-found: error

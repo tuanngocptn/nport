@@ -1,0 +1,94 @@
+name: apt repository
+
+# Publishes a release's .debs into apt.nport.link (ADR-0086, ADR-0107). Two callers:
+#
+#   release-cli.yml        after a `cli-v*` release: the `nport` package
+#   desktop-release.mjs    after a `desktop-v*` release (`gh workflow run`): `nport-desktop`
+#
+# It runs here rather than on the release Mac because the signing key and the bucket's token live in
+# HCP, which only CI reads. The bucket's pool is synced down first and the whole pool is indexed, so
+# publishing one package never drops the other from the index.
+#
+# To withdraw a bad version: delete its .deb from s3://nport-apt/pool, then run this on any release
+# that has .debs. The index is rebuilt from what is left, and apt offers the newest of that.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release whose .debs to add, e.g. desktop-v3.1.0 or cli-v3.1.0
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  # Two publishes at once would each index the pool without the other's .deb.
+  group: apt-repository
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: apt repository
+    runs-on: ubuntu-latest
+    # The bucket lives in the production account, next to nport.link (infra/terraform/apt.tf).
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
+      - name: Credentials from HCP
+        id: hcp
+        run: scripts/ci/hcp-secrets.sh nport-production APT_GPG_PRIVATE_KEY APT_R2_ACCESS_KEY_ID APT_R2_SECRET_ACCESS_KEY CLOUDFLARE_ACCOUNT_ID
+        env:
+          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      - name: Build and sign
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          APT_GPG_PRIVATE_KEY: ${{ steps.hcp.outputs.APT_GPG_PRIVATE_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ steps.hcp.outputs.APT_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ steps.hcp.outputs.APT_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          ENDPOINT: https://${{ steps.hcp.outputs.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.deb' --dir debs
+          # What is already published, so the index lists it too.
+          aws s3 sync s3://nport-apt/pool repo/pool --endpoint-url "$ENDPOINT" --no-progress
+          echo "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
+          key=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')
+          # nport-desktop ships the public half and trusts only it, so a re-keyed repository would
+          # fail every desktop user's `apt update`. Rotating means shipping the new key first.
+          shipped=$(gpg --show-keys --with-colons apps/desktop/packaging/linux/nport-archive-keyring.asc | awk -F: '/^fpr/ { print $10; exit }')
+          if [ "$key" != "$shipped" ]; then
+            echo "::error::signing key $key is not the one nport-desktop ships ($shipped)"
+            exit 1
+          fi
+          bash scripts/release/apt-repo.sh debs repo "$key"
+          grep -h '^Package:\|^Version:' repo/dists/stable/main/binary-amd64/Packages | paste - -
+      - name: Upload to R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ steps.hcp.outputs.APT_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ steps.hcp.outputs.APT_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          # R2 does not take the newer CLI's default checksum headers.
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          ENDPOINT: https://${{ steps.hcp.outputs.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          s3() { aws s3 "$@" --endpoint-url "$ENDPOINT" --no-progress; }
+          # Packages before the index that lists them, and the index before the signed Release that
+          # names its hash, so a client mid-update never sees a file that is not there yet.
+          s3 sync repo/pool s3://nport-apt/pool --cache-control "public, max-age=31536000, immutable"
+          s3 sync repo/dists s3://nport-apt/dists --cache-control "no-cache" --exclude "*Release*"
+          s3 sync repo/dists s3://nport-apt/dists --cache-control "no-cache" --exclude "*" --include "*Release*"
+          s3 cp repo/nport.gpg s3://nport-apt/nport.gpg --cache-control "public, max-age=3600"
+          s3 cp repo/nport.asc s3://nport-apt/nport.asc --cache-control "public, max-age=3600"

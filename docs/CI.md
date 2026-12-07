@@ -18,8 +18,9 @@ minutes are free on all three operating systems. Before ADR-0080, CI ran in a se
 | `release.yml` | by hand, with a mode | `GITHUB_TOKEN` (contents write) | computes the version, commits and tags it, then calls `deploy.yml` and `desktop-build.yml` with the tag |
 | `deploy.yml` | called by `release.yml`, or by hand | `staging` Environment | gate → terraform → node ∥ registry ∥ web → gateway (after node and registry) → verify → `Prove a tunnel` |
 | `nightly-tunnel.yml` | 03:20 UTC, or by hand | none | a real tunnel on each OS against the deployed staging control plane, then the same binary as `nport --mcp` (`scripts/smoke-mcp.mjs`) |
-| `release-cli.yml` | push of a `cli-v*` tag | `HOMEBREW_TAP_DEPLOY_KEY`, `FULL_PAT`, the apt keys, from HCP (ADR-0091) | builds the CLI for six targets, creates the GitHub Release, then updates the Homebrew tap, winget and the apt repository (ADR-0086) |
-| `desktop-build.yml` | called by `release.yml`; by hand, from `pnpm desktop:release` | none | builds the desktop app at a tag and uploads the archives as the run's artifacts: all six targets for staging, Windows and Linux for a production release (ADR-0082) |
+| `release-cli.yml` | push of a `cli-v*` tag | `HOMEBREW_TAP_DEPLOY_KEY`, `FULL_PAT`, from HCP (ADR-0091) | builds the CLI for six targets, creates the GitHub Release, then updates the Homebrew tap, winget and, through `apt-repo.yml`, the apt repository (ADR-0086) |
+| `apt-repo.yml` | called by `release-cli.yml`; by hand, from `pnpm desktop:release` | the apt keys, from HCP | adds a release's `.deb`s to the bucket's pool, indexes the whole pool, signs and uploads it (ADR-0107) |
+| `desktop-build.yml` | called by `release.yml`; by hand, from `pnpm desktop:release` | none | builds the desktop app at a tag and uploads the archives and installers as the run's artifacts: all six targets for staging, Windows and Linux for a production release (ADR-0082, ADR-0107). Then installs each one as a user would: Windows install, upgrade and uninstall; the `.deb` on Ubuntu 22.04 and latest and Debian stable, with its apt handling; the tarball on Fedora; the DMG's contents |
 
 A push to `main` deploys nothing. Deploying is the `Release` button (ADR-0060); `docs/DEPLOYMENT.md`
 § Releasing has the modes.

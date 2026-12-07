@@ -165,6 +165,7 @@ fn a_tunnel_started_from_the_window_serves_a_visitor_and_is_drained_on_quit() {
             data_dir: Some(data.clone()),
             update: None,
             login: None,
+            moving: None,
         },
     )
     .unwrap();

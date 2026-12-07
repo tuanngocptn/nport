@@ -90,6 +90,11 @@ pub enum Request {
     LaunchAtLogin,
     /// Turns it on or off. Answered by `LaunchAtLogin` with what is there afterwards.
     SetLaunchAtLogin(bool),
+    /// Whether the app runs from its disk image or translocated, so moving it to Applications is
+    /// offered. Answered by `OfferMove`.
+    OfferMove,
+    /// Copies the app to Applications and starts the copy. Answered by `Moved`.
+    MoveToApplications,
 }
 
 /// What comes back. Errors are registry codes, never prose (spec §4.1).
@@ -126,6 +131,10 @@ pub enum Msg {
     Update(crate::update::Status),
     /// `None`: this build cannot launch at login — not an installed app, or the web demo.
     LaunchAtLogin(Option<bool>),
+    OfferMove(bool),
+    /// `true`: the copy in Applications has been started, so this window closes. `false`: it could
+    /// not be moved, and this copy keeps running.
+    Moved(bool),
 }
 
 /// The control plane when the config names none. **Chosen at build time**: `NPORT_DESKTOP_BACKEND`

@@ -256,6 +256,32 @@ fn shots() {
         h.run_steps(6);
         save(&mut h, &format!("onboarding-{name}"));
     }
+    // "Move to Applications?", offered and after a failed move, in each theme and language.
+    for (theme, name) in [(Theme::Dark, "dark"), (Theme::Light, "light")] {
+        for lang in Lang::ALL {
+            let fake = Fake::new();
+            fake.state().offer_move = true;
+            fake.state().moves = false;
+            let mut h = harness(theme, &fake);
+            h.state_mut().shell.lang = lang;
+            h.run_steps(6);
+            save(&mut h, &format!("move-offer-{name}-{}", lang.tag()));
+            crate::click(&mut h, "move:go");
+            h.run_steps(6);
+            save(&mut h, &format!("move-failed-{name}-{}", lang.tag()));
+        }
+    }
+    // The sidebar of a copy apt owns, with a newer version out.
+    for lang in Lang::ALL {
+        let fake = seeded();
+        fake.state().update = nport_ui::update::Status::Managed {
+            version: "3.1.0".into(),
+        };
+        let mut h = harness(Theme::Dark, &fake);
+        h.state_mut().shell.lang = lang;
+        open(&mut h, Screen::Tunnels);
+        save(&mut h, &format!("update-managed-dark-{}", lang.tag()));
+    }
 }
 
 /// The menu bar icon in each state, on a dark and a light bar, 4× so the dot can be judged.

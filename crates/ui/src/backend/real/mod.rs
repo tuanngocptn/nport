@@ -47,6 +47,8 @@ pub struct Options {
     pub update: Option<crate::update::Target>,
     /// This app's launch-at-login entry. `None`: this build cannot launch at login.
     pub login: Option<LoginItem>,
+    /// The bundle, when it runs from its disk image or translocated: moving it is offered.
+    pub moving: Option<PathBuf>,
 }
 
 impl Options {
@@ -55,10 +57,18 @@ impl Options {
         let env = |key: &str| std::env::var(key).ok();
         let mut options = Options::resolve(&env, std::env::consts::OS);
         // Not in `resolve`, which tests call: this one reads the running executable.
-        options.login = std::env::current_exe()
+        let app = std::env::current_exe()
             .ok()
-            .and_then(|exe| install::installed(&exe, install::OS))
-            .and_then(|app| LoginItem::resolve(&env, install::OS, &app));
+            .and_then(|exe| install::installed(&exe, install::OS));
+        match app {
+            // A login item would name a path that is gone once the disk image is ejected, so the
+            // switch is unavailable until the app is moved.
+            Some(app) if install::OS == install::Os::Mac && install::needs_move(&app) => {
+                options.moving = Some(app);
+            }
+            Some(app) => options.login = LoginItem::resolve(&env, install::OS, &app),
+            None => {}
+        }
         options
     }
 
@@ -68,6 +78,7 @@ impl Options {
             data_dir: data_dir(env, os),
             update: crate::update::Target::from_env(),
             login: None,
+            moving: None,
         }
     }
 }
@@ -391,6 +402,22 @@ impl Shared {
                 }
                 out.send(Msg::LaunchAtLogin(self.launch_at_login()));
             }
+            Request::OfferMove => out.send(Msg::OfferMove(self.options.moving.is_some())),
+            Request::MoveToApplications => {
+                let Some(app) = self.options.moving.clone() else {
+                    out.send(Msg::Moved(false));
+                    return;
+                };
+                let home = std::env::var_os("HOME").map(PathBuf::from);
+                let task = rt.spawn(async move {
+                    let moved = tokio::task::spawn_blocking(move || {
+                        install::move_to_applications(&app, home.as_deref())
+                    })
+                    .await;
+                    out.send(Msg::Moved(matches!(moved, Ok(Ok(_)))));
+                });
+                self.track(task);
+            }
             Request::ListHistory => {
                 let sessions = data_file(self.data_dir(), "history.json")
                     .map(|path| history::load(&path))
@@ -528,6 +555,10 @@ impl Shared {
             return Status::Failed;
         };
         let version = found.version.clone();
+        // Announced only once it is signed for this platform, and never downloaded: apt installs it.
+        if install::managed(&target.installed, install::OS) {
+            return Status::Managed { version };
+        }
         self.outbox.send(Msg::Update(Status::Downloading {
             version: version.clone(),
         }));

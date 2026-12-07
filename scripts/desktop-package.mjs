@@ -9,7 +9,8 @@
  *
  * Builds `nport-desktop` in release, wraps it in `NPort.app` (or `NPort Staging.app`) with an
  * `Info.plist` and an `.icns` made from `apps/desktop/icon.png`, signs it, and zips it with
- * `ditto` so the bundle's metadata survives. Output lands in `target/package/`.
+ * `ditto` so the bundle's metadata survives, then makes the disk image people download: the app, an
+ * Applications link and an arrow (`apps/desktop/packaging/macos`). Output lands in `target/package/`.
  *
  * **`--backend` is compiled in, not configured**: it sets `NPORT_DESKTOP_BACKEND` for the build,
  * which `nport_ui::backend::DEFAULT_BACKEND` reads with `option_env!`. A `backend` in
@@ -163,6 +164,7 @@ const identity = /"(Developer ID Application: [^"]+)"/.exec(
   quiet("security", ["find-identity", "-v", "-p", "codesigning"]) ?? "",
 )?.[1]
 const profile = "nport"
+const DMGBUILD = ["dmgbuild==1.6.7", "ds_store==1.3.4", "mac_alias==2.2.4"]
 
 const zip = join(out, `${name.replace(" ", "-")}-${version}-macos-${arch}.zip`)
 const pack = () => {
@@ -210,6 +212,80 @@ if (!identity) {
   }
 }
 
+// The disk image people download (the zip stays: it is what installed copies update from). The app,
+// an Applications link and a background with an arrow, laid out by dmgbuild, which writes Finder's
+// .DS_Store itself instead of scripting Finder, so CI gets the same window as this Mac.
+const dmg = zip.replace(/\.zip$/, ".dmg")
+{
+  const venv = join(out, ".dmgbuild")
+  const python = join(venv, "bin", "python3")
+  if (quiet(python, ["-c", "import dmgbuild"]) === undefined) {
+    run("python3", ["-m", "venv", venv])
+    // Pinned: dmgbuild writes a binary Finder format, and a change there moves icons, not builds.
+    run(python, ["-m", "pip", "install", "-q", ...DMGBUILD])
+  }
+  const packaging = join(ROOT, "apps/desktop/packaging/macos")
+  const art = join(out, ".dmg-background")
+  mkdirSync(art, { recursive: true })
+  run("swift", [join(packaging, "background.swift"), art])
+  const background = join(art, "background.tiff")
+  run("tiffutil", [
+    "-cathidpicheck",
+    join(art, "background.png"),
+    join(art, "background@2x.png"),
+    "-out",
+    background,
+  ])
+  rmSync(dmg, { force: true })
+  run(python, [
+    "-m",
+    "dmgbuild",
+    "-s",
+    join(packaging, "dmg-settings.py"),
+    "-D",
+    `app=${app}`,
+    "-D",
+    `background=${background}`,
+    name,
+    dmg,
+  ])
+  if (identity) {
+    run("codesign", ["--force", "--timestamp", "--sign", identity, dmg])
+    if (signed.includes("notarised and stapled")) {
+      const result = JSON.parse(
+        execFileSync(
+          "xcrun",
+          [
+            "notarytool",
+            "submit",
+            dmg,
+            "--keychain-profile",
+            profile,
+            "--wait",
+            "--output-format",
+            "json",
+          ],
+          { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
+        ),
+      )
+      if (result.status !== "Accepted") {
+        run("xcrun", ["notarytool", "log", result.id, "--keychain-profile", profile])
+        throw new Error(`notarising the disk image: ${result.status ?? "failed"} (${result.id})`)
+      }
+      run("xcrun", ["stapler", "staple", dmg])
+      run("spctl", [
+        "--assess",
+        "--type",
+        "open",
+        "--context",
+        "context:primary-signature",
+        "--verbose=2",
+        dmg,
+      ])
+    }
+  }
+}
+
 console.log(
-  `\n${app}\n${zip}\ncontrol plane: ${backend ?? "production (api.nport.link)"}\nupdates: ${channel ? `channel ${channel}` : "off"}\nsigned: ${signed}`,
+  `\n${app}\n${zip}\n${dmg}\ncontrol plane: ${backend ?? "production (api.nport.link)"}\nupdates: ${channel ? `channel ${channel}` : "off"}\nsigned: ${signed}`,
 )

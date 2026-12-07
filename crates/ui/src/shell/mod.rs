@@ -1,5 +1,6 @@
 //! The window chrome (spec §2): sidebar | (toolbar / content), and the first-run overlay above all.
 
+mod move_offer;
 mod onboarding;
 mod sidebar;
 mod toolbar;
@@ -61,7 +62,10 @@ pub fn frame(
                 .show(ui, |ui| content(ui, cx));
         });
 
-    if cx.shell.onboarding {
+    // One panel at a time, the move first: a moved copy restarts and shows onboarding itself.
+    if cx.shell.moving != crate::Moving::No {
+        move_offer::show(ui.ctx(), cx);
+    } else if cx.shell.onboarding {
         onboarding::show(ui.ctx(), cx);
     }
 }

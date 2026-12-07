@@ -89,6 +89,7 @@ fn the_saved_node_reaches_the_tunnel_config() {
             data_dir: Some(dir.join("data")),
             update: None,
             login: None,
+            moving: None,
         },
         tunnels: Registry::default(),
         counters: Counters::default(),

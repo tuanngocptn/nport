@@ -95,6 +95,7 @@ fn a_desktop_tunnel_serves_every_request_with_the_inspector_attached() {
             data_dir: Some(dir.join("data")),
             update: None,
             login: None,
+            moving: None,
         },
     )
     .unwrap();

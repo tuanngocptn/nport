@@ -135,6 +135,18 @@ fn the_manifest_reads_the_shape_the_publisher_writes() {
     assert_eq!(manifest.platforms["linux-x86_64"].sha256, "ab");
 }
 
+/// The publisher adds `installer` (the DMG, setup or .deb the site links to) beside the signed
+/// archive. The app has no use for it and must still read the manifest, or one publish with the
+/// field would stop every installed copy from updating.
+#[test]
+fn a_field_the_app_does_not_know_is_ignored() {
+    let json = r#"{"version":"3.1.0","page":"https://x","platforms":{"windows-x86_64":
+        {"url":"https://x/a.zip","sha256":"ab","signature":"cd",
+         "installer":"https://x/NPort-Setup-3.1.0-windows-x86_64.exe"}}}"#;
+    let manifest: Manifest = serde_json::from_str(json).expect("parses");
+    assert_eq!(manifest.platforms["windows-x86_64"].url, "https://x/a.zip");
+}
+
 /// Signed by Node's `crypto.sign(null, …)` with a throwaway ed25519 key, as
 /// `scripts/desktop-release.mjs` signs: the publisher and this verifier agree on bytes, not just
 /// in theory.

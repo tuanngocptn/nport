@@ -195,11 +195,19 @@ pub enum Key {
     UpdateInstalling,
     UpdateManual,
     UpdateFailed,
+    UpdateManaged,
+    UpdateManagedHow,
+    MoveTitle,
+    MoveBody,
+    MoveCta,
+    MoveLater,
+    MoveWorking,
+    MoveFailed,
 }
 
 impl Key {
     /// Every key, in source order.
-    pub const ALL: [Key; 188] = [
+    pub const ALL: [Key; 196] = [
         Key::NavTunnels,
         Key::NavInspector,
         Key::NavNodes,
@@ -388,6 +396,14 @@ impl Key {
         Key::UpdateInstalling,
         Key::UpdateManual,
         Key::UpdateFailed,
+        Key::UpdateManaged,
+        Key::UpdateManagedHow,
+        Key::MoveTitle,
+        Key::MoveBody,
+        Key::MoveCta,
+        Key::MoveLater,
+        Key::MoveWorking,
+        Key::MoveFailed,
     ];
 
     /// The old catalogue's camelCase name, for test messages.
@@ -581,6 +597,14 @@ impl Key {
             Key::UpdateInstalling => "updateInstalling",
             Key::UpdateManual => "updateManual",
             Key::UpdateFailed => "updateFailed",
+            Key::UpdateManaged => "updateManaged",
+            Key::UpdateManagedHow => "updateManagedHow",
+            Key::MoveTitle => "moveTitle",
+            Key::MoveBody => "moveBody",
+            Key::MoveCta => "moveCta",
+            Key::MoveLater => "moveLater",
+            Key::MoveWorking => "moveWorking",
+            Key::MoveFailed => "moveFailed",
         }
     }
 }
@@ -816,6 +840,16 @@ pub const fn en(key: Key) -> Phrase {
         Key::UpdateInstalling => Phrase::One("Installing {version}…"),
         Key::UpdateManual => Phrase::One("Get {version}"),
         Key::UpdateFailed => Phrase::One("Couldn't check for updates"),
+        Key::UpdateManaged => Phrase::One("{version} is out"),
+        Key::UpdateManagedHow => Phrase::One("Install it from your system's software updates"),
+        Key::MoveTitle => Phrase::One("Move NPort to Applications?"),
+        Key::MoveBody => Phrase::One(
+            "NPort is running from a temporary place, so it can't update itself or open at login. Moving it takes a second.",
+        ),
+        Key::MoveCta => Phrase::One("Move to Applications"),
+        Key::MoveLater => Phrase::One("Not now"),
+        Key::MoveWorking => Phrase::One("Moving…"),
+        Key::MoveFailed => Phrase::One("Couldn't move it. Drag NPort into Applications yourself."),
     }
 }
 
@@ -1052,6 +1086,16 @@ pub const fn vi(key: Key) -> Phrase {
         Key::UpdateInstalling => Phrase::One("Đang cài {version}…"),
         Key::UpdateManual => Phrase::One("Tải {version}"),
         Key::UpdateFailed => Phrase::One("Không kiểm tra được bản cập nhật"),
+        Key::UpdateManaged => Phrase::One("Đã có {version}"),
+        Key::UpdateManagedHow => Phrase::One("Cài bản này qua phần cập nhật phần mềm của hệ thống"),
+        Key::MoveTitle => Phrase::One("Chuyển NPort vào Applications?"),
+        Key::MoveBody => Phrase::One(
+            "NPort đang chạy từ một chỗ tạm nên không tự cập nhật hay mở cùng máy được. Chuyển vào chỉ mất một giây.",
+        ),
+        Key::MoveCta => Phrase::One("Chuyển vào Applications"),
+        Key::MoveLater => Phrase::One("Để sau"),
+        Key::MoveWorking => Phrase::One("Đang chuyển…"),
+        Key::MoveFailed => Phrase::One("Không chuyển được. Hãy tự kéo NPort vào Applications."),
     }
 }
 
@@ -1290,6 +1334,18 @@ pub const fn es(key: Key) -> Phrase {
         Key::UpdateInstalling => Phrase::One("Instalando {version}…"),
         Key::UpdateManual => Phrase::One("Descargar {version}"),
         Key::UpdateFailed => Phrase::One("No se pudo buscar actualizaciones"),
+        Key::UpdateManaged => Phrase::One("Ya salió {version}"),
+        Key::UpdateManagedHow => {
+            Phrase::One("Instálala desde las actualizaciones de software del sistema")
+        }
+        Key::MoveTitle => Phrase::One("¿Mover NPort a Aplicaciones?"),
+        Key::MoveBody => Phrase::One(
+            "NPort se está ejecutando desde una ubicación temporal, así que no puede actualizarse ni abrirse al iniciar sesión. Moverla tarda un segundo.",
+        ),
+        Key::MoveCta => Phrase::One("Mover a Aplicaciones"),
+        Key::MoveLater => Phrase::One("Ahora no"),
+        Key::MoveWorking => Phrase::One("Moviendo…"),
+        Key::MoveFailed => Phrase::One("No se pudo mover. Arrastra NPort a Aplicaciones tú mismo."),
     }
 }
 
@@ -1526,5 +1582,17 @@ pub const fn vibe(key: Key) -> Phrase {
         Key::UpdateInstalling => Phrase::One("Đang lên đời {version}…"),
         Key::UpdateManual => Phrase::One("Tải {version}"),
         Key::UpdateFailed => Phrase::One("Không check được bản mới"),
+        Key::UpdateManaged => Phrase::One("Có {version} rồi nè"),
+        Key::UpdateManagedHow => Phrase::One("Vô phần update phần mềm của hệ thống mà cài nha"),
+        Key::MoveTitle => Phrase::One("Dời NPort vô Applications nha?"),
+        Key::MoveBody => Phrase::One(
+            "NPort đang chạy ké ở chỗ tạm nên không tự lên đời hay mở cùng máy được. Dời vô cái là xong.",
+        ),
+        Key::MoveCta => Phrase::One("Dời vô liền"),
+        Key::MoveLater => Phrase::One("Thôi để sau"),
+        Key::MoveWorking => Phrase::One("Đang dời…"),
+        Key::MoveFailed => {
+            Phrase::One("Dời không được rồi, kéo tay NPort vô Applications giùm nha.")
+        }
     }
 }
