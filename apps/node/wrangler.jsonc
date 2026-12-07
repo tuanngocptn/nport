@@ -103,7 +103,7 @@
     "REGISTRY_URL": "https://api.nport.link",
     // Display-only and never verified. CI can overwrite it at deploy time; a stale value costs one
     // confusing line in a node list and nothing else.
-    "NODE_VERSION": "3.0.0-dev",
+    "NODE_VERSION": "3.0.0-test.gbbdc182",
     // What the directory shows (ADR-0104). Empty means unset and is not sent. Empty here, not
     // ours, because `pnpm operator` copies these top-level vars to every self-hoster's node.
     "NODE_NAME": "",
@@ -175,7 +175,7 @@
         // public list would hand real users a tunnel on a deployment that gets wiped.
         "PUBLIC_URL": "https://api.nport.online",
         "REGISTRY_URL": "https://api.nport.online",
-        "NODE_VERSION": "3.0.0-dev",
+        "NODE_VERSION": "3.0.0-test.gbbdc182",
         // What the directory shows (ADR-0104).
         "NODE_NAME": "NPort staging",
         "NODE_REGION": "global",
