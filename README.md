@@ -1,3 +1,7 @@
+<p align="right">
+  <b>English</b> · <a href="README.vi.md">Tiếng Việt</a>
+</p>
+
 <p align="center">
   <a href="https://nport.link">
     <picture>
@@ -27,10 +31,6 @@
   <a href="#usage">Usage</a> ·
   <a href="apps/web/src/content/docs">Docs</a> ·
   <a href="#contributing">Contributing</a>
-</p>
-
-<p align="center">
-  <b>English</b> · <a href="README.vi.md">Tiếng Việt</a>
 </p>
 
 <p align="center">
