@@ -29,9 +29,9 @@ import { GitHubMark } from "../marks"
  * on a white page. `--np-window` is §2's glass for exactly this surface and moves with the
  * theme — the same call defect 95 made about the backdrop's blooms.
  */
-/** `locale` is set on the home page only, which is the one page that has other languages to switch to. */
-export function Navbar({ locale }: { readonly locale?: Locale } = {}) {
-  const lang = locale ?? "en"
+/** `locale` is the page's language; docs and error pages are English and leave it unset (ADR-0104). */
+export function Navbar({ locale = "en" }: { readonly locale?: Locale } = {}) {
+  const lang = locale
   return (
     <header className="sticky top-0 z-50 flex justify-center px-5 py-3.5">
       <nav
@@ -123,7 +123,7 @@ export function Navbar({ locale }: { readonly locale?: Locale } = {}) {
         </ul>
 
         <div className="flex items-center gap-2">
-          {locale && <LanguageSwitch locale={locale} />}
+          <LanguageSwitch locale={lang} />
           {/* §5: solid, not glass — the coffee pill is a true accent button. Cookie at 22px with the
               cup glyph, per §8's rule that a Buy Me a Coffee label is never set in the UI face.
 

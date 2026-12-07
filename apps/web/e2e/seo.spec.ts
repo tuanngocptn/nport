@@ -226,3 +226,14 @@ test("a language picked in the switcher is remembered on the next visit to /", a
   await page.goto("/")
   await expect(page).toHaveURL(/\/$/)
 })
+
+for (const path of ["/docs", "/docs/operator", "/errors"]) {
+  test(`${path} has the language switcher, and it leads to the home page in that language`, async ({
+    page,
+  }) => {
+    await page.goto(path)
+    await page.getByLabel("Main").locator("summary", { hasText: "EN" }).click()
+    await page.getByRole("link", { name: "Español" }).click()
+    await expect(page).toHaveURL(/\/es$/)
+  })
+}

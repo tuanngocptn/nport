@@ -2,7 +2,8 @@ import type { Locale } from "../content/i18n"
 import { homePath, LOCALE_INFO, LOCALES, t } from "../content/i18n"
 
 /**
- * The language menu in the navbar: a `<details>` of plain links, so it needs no client JS (rule 5).
+ * The language menu in the navbar, on every page: a `<details>` of plain links, so it needs no client
+ * JS (rule 5). Each links to the home page in that language, the one page that has them all.
  *
  * Opaque `bg-page` rather than the download menu's glass: it sits over the navbar's own backdrop
  * filter, where a second blur does nothing and the headline shows through.

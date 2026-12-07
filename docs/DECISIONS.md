@@ -3447,7 +3447,8 @@ is prerendered HTML.
 - **`hreflang`**: `en` → `/`, `vi` → `/vibe`, `es` → `/es`, `x-default` → `/`. Plain `/vi` is a real,
   self-canonical page outside the set, because one tag gets one URL and Vietnamese defaults to the
   launch voice.
-- **A switcher in the navbar**, a `<details>` of plain links with no client JS. On `/` only, an inline
+- **A switcher in the navbar on every page**, a `<details>` of plain links with no client JS. Each
+  option is the home page in that language, so on an English-only page it leads there. On `/` only, an inline
   script sends a visitor to the language they picked before, or else to their browser's first
   language. Crawlers and English browsers stay on `/`.
 - **The embedded demo is told the language** with `?lang=` on its iframe, so it matches the page.
