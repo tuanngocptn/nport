@@ -1,6 +1,7 @@
 use super::*;
 
-/// A fresh, empty directory under the system temp dir.
+/// A fresh, empty directory under the system temp dir. Only the Unix-only test below needs one.
+#[cfg(unix)]
 fn scratch(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("nport-update-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
