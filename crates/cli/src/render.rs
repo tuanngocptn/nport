@@ -42,9 +42,9 @@ const YELLOW: &str = "\x1b[33m";
 const CYAN: &str = "\x1b[36m";
 const GRAY: &str = "\x1b[90m";
 
-const GITHUB_URL: &str = env!("CARGO_PKG_REPOSITORY");
+pub(crate) const GITHUB_URL: &str = env!("CARGO_PKG_REPOSITORY");
 const WEBSITE_URL: &str = env!("CARGO_PKG_HOMEPAGE");
-const COFFEE_URL: &str = "https://buymeacoffee.com/tuanngocptn";
+pub(crate) const COFFEE_URL: &str = "https://buymeacoffee.com/tuanngocptn";
 const AUTHOR: &str = "Nick Pham (https://github.com/tuanngocptn)";
 
 /// Where a rendered line belongs.

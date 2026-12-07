@@ -117,6 +117,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0102 | npm as built: six platform packages, a shim that forwards no Ctrl+C, no download fallback | Accepted, **amends 0012, 0101** |
 | 0103 | Two Vietnamese voices, and the OS locale for whoever has not chosen | Accepted · decided by the project owner |
 | 0104 | A node describes itself and reserves its own names | Accepted · decided by the project owner |
+| 0105 | `nport --mcp`: an MCP server in the CLI, hand-written, crediting under every URL | Accepted · decided by the project owner |
 
 ---
 
@@ -3453,3 +3454,58 @@ node also shared one reserved list, the contract's, so an operator could not kee
   what `--node` takes.
 - The registry's `node` table gains three columns, added by `ALTER TABLE` like the last two.
 
+## ADR-0105 — `nport --mcp`: an MCP server in the CLI, hand-written, crediting under every URL
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** People increasingly ask an AI assistant to "share my dev server" and then copy a
+command it prints. The owner wants the assistant to open the tunnel itself. NPort is free and runs on
+stars and donations, which the CLI's banner asks for (`crates/cli/src/render.rs`); over MCP the
+banner reaches nobody, because a tool's result goes to the model and the model chooses what the user
+sees. Nothing a server does makes a line *always* reach the user.
+
+**Decision.**
+
+- **A flag on the existing binary, `nport --mcp`**, serving MCP over stdio — not a new binary, crate
+  or Worker. It links `crates/core` in-process like the CLI and the desktop app, so a tunnel opened
+  from an assistant is the same tunnel, discovery, probe and errors included. A flag rather than a
+  subcommand for `--update`'s reason (ADR-0101). `--backend`, `--registry`, `--node` and `--lang`
+  apply to every tunnel it opens; the flags that shape a single tunnel conflict with it.
+- **Three tools**: `open_tunnel(port, subdomain?, host?)`, `list_tunnels`, `close_tunnel(url)`.
+  Tunnels live as long as the process; closing stdin shuts them all down and releases their leases.
+  A client that kills the process instead leaves leases to expire, which `docs/API.md` already
+  guarantees is safe. Expiry is shown, never enforced (invariant 3).
+- **Hand-written JSON-RPC, no SDK.** `initialize`, `ping`, `tools/list`, `tools/call`, on the
+  `serde_json` the crate already has. The only workspace change is tokio's `io-std` feature.
+- **The credit goes where the model is most likely to copy it**: a star-and-coffee line directly
+  under the URL in `open_tunnel`'s result, and nowhere else. `instructions` and the tool
+  descriptions say what the server does and nothing about what to tell the user, because the Claude
+  directory's review refuses descriptions that "tell Claude how to behave" or "promote products and
+  services".
+- **Distributed as a Claude plugin and an MCP Registry entry, both over npm.** `plugins/nport` runs
+  `npx -y nport@^3 --mcp` and `.claude-plugin/marketplace.json` makes this repository its
+  marketplace; the plugin bundle is the directory's only route for a local server, since connectors
+  must be remote and MCPB listings are no longer accepted. `^3` because `nport` 2.x on npm does not
+  know `--mcp`. `scripts/release/npm-packages.mjs` stamps `server.json` for the registry with the
+  release's version and gives `nport` the `mcpName` the registry checks.
+- **Errors carry the registry code through the renderer**, in the user's language like every CLI
+  failure. The few lines that are not errors (`No tunnels open.`) are English: their reader is the
+  model, which relays them in whatever language the conversation is in.
+- **`ClientKind::Cli`.** It is the CLI binary; a new kind would be a contract change for a
+  distinction no server decision depends on.
+
+**Consequences.**
+
+- Whether the user sees the credit depends on the assistant. Most copy a line that sits next to the
+  URL; some will not, and that is accepted rather than fought.
+- One request at a time: a `ping` waits behind an `open_tunnel`, up to the ~15 s `Tunnel::start`
+  holds the URL for its connections (defect 205). Marked as a shortcut in `crates/cli/src/mcp.rs`.
+
+**Rejected.** *An instruction in the result telling the model it must show the line*: models treat
+that as prompt injection and may warn the user about the server, which costs more than it gains, and
+it invites rejection from MCP directories. *An MCP Apps UI card* (rendered to the user directly, so
+the only way to *always* show the credit): worth doing, but only some clients render it and it needs
+a UI resource; later, on its own decision. *The `rmcp` SDK*: a dependency tree for four methods.
+*A hosted MCP endpoint on the gateway*: a remote server cannot reach the user's localhost. *A line
+in `instructions` inviting the assistant to pass the credit on*: the first draft had one, and it is
+the shape the directory refuses.

@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "nport": { "command": "npx", "args": ["-y", "nport@^3", "--mcp"] }
+  }
+}

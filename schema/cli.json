@@ -93,6 +93,16 @@
       "valueName": null
     },
     {
+      "builtin": false,
+      "help": "Run as an MCP server on stdin and stdout, so an AI assistant can open and close tunnels itself",
+      "id": "mcp",
+      "long": "mcp",
+      "required": false,
+      "short": null,
+      "takesValue": false,
+      "valueName": null
+    },
+    {
       "builtin": true,
       "help": "Print version",
       "id": "version",

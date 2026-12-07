@@ -17,6 +17,20 @@ both, `-p` wins.
 
 <CliTable />
 
+## Use it from an AI assistant
+
+`nport --mcp` runs nport as an [MCP](https://modelcontextprotocol.io) server, so an assistant such as
+Claude Code, Claude Desktop or Cursor can open a tunnel for you. Add it to the assistant's MCP
+servers:
+
+```json
+{ "mcpServers": { "nport": { "command": "nport", "args": ["--mcp"] } } }
+```
+
+In Claude Code, `claude mcp add nport -- nport --mcp` does the same. Then ask for it in plain words:
+*"share my dev server on port 3000"*. The assistant gets three tools: `open_tunnel`, `list_tunnels`
+and `close_tunnel`. Tunnels stay up while the assistant keeps nport running and close when it stops.
+
 ## This page is generated
 
 The table above comes from `nport`'s own argument definitions, not from prose someone keeps in step with
