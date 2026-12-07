@@ -376,6 +376,8 @@ impl Shared {
             Request::FinishOnboarding => finish_onboarding(self.data_dir()),
             Request::ReadKeepMenuBar => out.send(Msg::KeepMenuBar(keeps_menu_bar(self.data_dir()))),
             Request::KeepMenuBar(on) => keep_menu_bar(self.data_dir(), on),
+            Request::ReadTheme => out.send(Msg::Theme(theme(self.data_dir()))),
+            Request::SetTheme(choice) => set_theme(self.data_dir(), choice),
             Request::ReadSettings => out.send(Msg::Settings(read_settings(self.config_path()))),
             Request::WriteSettings(config) => out.send(Msg::SettingsWritten(write_settings(
                 self.config_path(),
@@ -689,6 +691,26 @@ fn keep_menu_bar(dir: Option<&Path>, on: bool) {
             std::fs::remove_file(marker)
         } else {
             std::fs::write(marker, b"")
+        };
+    }
+}
+
+/// The `theme` file holds `light` or `dark`; anything else, or no file, follows the OS (ADR-0106).
+fn theme(dir: Option<&Path>) -> egui::ThemePreference {
+    let saved = data_file(dir, "theme").and_then(|f| std::fs::read_to_string(f).ok());
+    match saved.as_deref().map(str::trim) {
+        Some("light") => egui::ThemePreference::Light,
+        Some("dark") => egui::ThemePreference::Dark,
+        _ => egui::ThemePreference::System,
+    }
+}
+
+fn set_theme(dir: Option<&Path>, choice: egui::ThemePreference) {
+    if let Some(file) = data_file(dir, "theme") {
+        let _ = match choice {
+            egui::ThemePreference::System => std::fs::remove_file(file),
+            egui::ThemePreference::Light => std::fs::write(file, b"light"),
+            egui::ThemePreference::Dark => std::fs::write(file, b"dark"),
         };
     }
 }

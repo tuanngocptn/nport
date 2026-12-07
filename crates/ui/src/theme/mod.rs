@@ -83,6 +83,8 @@ pub struct Tokens {
     pub idle: Color32,
     pub text: Color32,
     pub muted: Color32,
+    /// An empty field's hint. The only grey text in light; everything else reads near black.
+    pub placeholder: Color32,
     pub track: Color32,
     pub rail: Color32,
     pub selected: Color32,
@@ -130,6 +132,7 @@ impl Tokens {
         idle: rgba(255, 255, 255, 0.12),
         text: rgba(255, 255, 255, 0.94),
         muted: rgba(235, 235, 245, 0.54),
+        placeholder: rgba(235, 235, 245, 0.54),
         track: rgba(120, 120, 128, 0.34),
         rail: rgba(120, 120, 128, 0.20),
         selected: rgba(48, 209, 88, 0.26),
@@ -151,45 +154,57 @@ impl Tokens {
 
     pub const LIGHT: Tokens = Tokens {
         dark: false,
-        page: hex(0xF2F2F6),
+        page: hex(0xE9E9EE),
         window: rgba(250, 250, 252, 0.70),
         sidebar: rgba(255, 255, 255, 0.34),
         content: rgba(255, 255, 255, 0.55),
         detail: rgba(255, 255, 255, 0.42),
         toolbar: rgba(255, 255, 255, 0.50),
-        card: rgba(255, 255, 255, 0.72),
+        card: rgba(255, 255, 255, 0.92),
         field: rgba(255, 255, 255, 0.90),
-        chip: rgba(120, 120, 128, 0.14),
-        seg: rgba(120, 120, 128, 0.14),
+        chip: rgba(120, 120, 128, 0.20),
+        seg: rgba(120, 120, 128, 0.20),
         seg_on: Color32::WHITE,
-        hair: rgba(0, 0, 0, 0.10),
+        hair: rgba(0, 0, 0, 0.16),
         rim: rgba(255, 255, 255, 0.65),
         spec: rgba(255, 255, 255, 0.85),
-        dash: rgba(0, 0, 0, 0.18),
+        dash: rgba(0, 0, 0, 0.28),
         sheet: rgba(248, 248, 250, 0.92),
         popover: Color32::WHITE,
-        popover_edge: rgba(0, 0, 0, 0.12),
-        idle: rgba(0, 0, 0, 0.14),
-        text: rgba(0, 0, 0, 0.88),
-        muted: rgba(60, 60, 67, 0.58),
-        track: rgba(120, 120, 128, 0.22),
-        rail: rgba(120, 120, 128, 0.20),
-        selected: rgba(48, 209, 88, 0.22),
-        selected_ring: rgba(48, 209, 88, 0.42),
+        popover_edge: rgba(0, 0, 0, 0.18),
+        idle: rgba(0, 0, 0, 0.22),
+        text: rgba(0, 0, 0, 0.92),
+        muted: rgba(0, 0, 0, 0.80),
+        placeholder: rgba(60, 60, 67, 0.58),
+        track: rgba(120, 120, 128, 0.32),
+        rail: rgba(120, 120, 128, 0.28),
+        selected: rgba(48, 209, 88, 0.26),
+        selected_ring: rgba(48, 209, 88, 0.60),
         selected_spec: rgba(255, 255, 255, 0.80),
-        radio_bd: rgba(0, 0, 0, 0.24),
+        radio_bd: rgba(0, 0, 0, 0.36),
         hover_fill: rgba(120, 120, 128, 0.26),
         hover_strong: rgba(120, 120, 128, 0.32),
-        hover_row: rgba(0, 0, 0, 0.05),
+        hover_row: rgba(0, 0, 0, 0.07),
         hover_spec: rgba(255, 255, 255, 0.60),
         hover_row_spec: None,
-        hover_text: rgba(0, 0, 0, 0.92),
-        hover_dash: rgba(0, 0, 0, 0.32),
+        hover_text: rgba(0, 0, 0, 0.96),
+        hover_dash: rgba(0, 0, 0, 0.44),
         hover_dash_fill: rgba(0, 0, 0, 0.04),
         hover_danger: rgba(255, 69, 58, 0.16),
         hover_danger_text: hex(0xC8281C),
         field_inset: rgba(0, 0, 0, 0.06),
     };
+
+    /// An accent used as text. The accents are tuned for dark glass; on light surfaces the green
+    /// reads at under 2:1, so light darkens them to about 4.5:1. Dots, fills and strokes keep the
+    /// accent as is.
+    pub fn ink(&self, accent: Color32) -> Color32 {
+        if self.dark {
+            return accent;
+        }
+        let k = |c: u8| (f32::from(c) * 0.62) as u8;
+        Color32::from_rgba_unmultiplied(k(accent.r()), k(accent.g()), k(accent.b()), accent.a())
+    }
 
     pub const fn for_theme(theme: Theme) -> Tokens {
         match theme {
@@ -245,3 +260,42 @@ pub fn set_reduced_motion(ctx: &Context, on: bool) {
 
 /// The focus ring colour (spec §1.6).
 pub const FOCUS_RING: Color32 = rgba(48, 209, 88, 0.28);
+
+#[cfg(test)]
+mod tests {
+    use super::{Color32, Tokens, accent};
+
+    /// WCAG relative luminance of an opaque colour.
+    fn luminance(c: Color32) -> f32 {
+        let ch = |v: u8| {
+            let s = f32::from(v) / 255.0;
+            if s <= 0.04045 {
+                s / 12.92
+            } else {
+                ((s + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * ch(c.r()) + 0.7152 * ch(c.g()) + 0.0722 * ch(c.b())
+    }
+
+    fn contrast(a: Color32, b: Color32) -> f32 {
+        let (x, y) = (luminance(a), luminance(b));
+        (x.max(y) + 0.05) / (x.min(y) + 0.05)
+    }
+
+    /// Light mode was hard to read: green text on white sat under 2:1.
+    #[test]
+    fn accent_text_reads_on_a_white_card_in_light() {
+        for c in [
+            accent::GREEN,
+            accent::BLUE,
+            accent::ORANGE,
+            accent::RED,
+            accent::PURPLE,
+        ] {
+            let ink = Tokens::LIGHT.ink(c);
+            assert!(contrast(ink, Color32::WHITE) >= 4.0, "{c:?} → {ink:?}");
+            assert_eq!(Tokens::DARK.ink(c), c);
+        }
+    }
+}

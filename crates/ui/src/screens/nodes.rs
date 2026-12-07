@@ -333,7 +333,7 @@ fn badge(ui: &mut Ui, text: &str) {
     let galley = ui.painter().layout_no_wrap(
         text.to_uppercase(),
         ui_font(9.0, Weight::Semibold),
-        accent::GREEN,
+        theme::tokens(ui.ctx()).ink(accent::GREEN),
     );
     let (rect, response) = ui.allocate_exact_size(galley.size() + vec2(12.0, 6.0), Sense::hover());
     response.widget_info(|| WidgetInfo::labeled(Role::Label, true, text));

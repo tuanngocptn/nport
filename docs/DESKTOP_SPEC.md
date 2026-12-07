@@ -57,30 +57,31 @@ composites over it in the order the layout nests them. No OS vibrancy.
 
 | Token | Dark | Light |
 |---|---|---|
-| page (opaque base) | `#07070A` | `#F2F2F6` |
+| page (opaque base) | `#07070A` | `#E9E9EE` |
 | window | `rgba(30,30,34,.62)` | `rgba(250,250,252,.70)` |
 | sidebar | `rgba(255,255,255,.045)` | `rgba(255,255,255,.34)` |
 | content | `rgba(20,20,24,.40)` | `rgba(255,255,255,.55)` |
 | detail | `rgba(255,255,255,.035)` | `rgba(255,255,255,.42)` |
 | toolbar | `rgba(255,255,255,.05)` | `rgba(255,255,255,.50)` |
-| card | `rgba(255,255,255,.07)` | `rgba(255,255,255,.72)` |
+| card | `rgba(255,255,255,.07)` | `rgba(255,255,255,.92)` |
 | field | `rgba(0,0,0,.26)` | `rgba(255,255,255,.90)` |
-| chip | `rgba(120,120,128,.22)` | `rgba(120,120,128,.14)` |
-| seg (segmented track) | `rgba(0,0,0,.24)` | `rgba(120,120,128,.14)` |
+| chip | `rgba(120,120,128,.22)` | `rgba(120,120,128,.20)` |
+| seg (segmented track) | `rgba(0,0,0,.24)` | `rgba(120,120,128,.20)` |
 | seg-on (active segment) | `rgba(255,255,255,.22)` | `#FFFFFF` |
-| hair (hairline border) | `rgba(255,255,255,.11)` | `rgba(0,0,0,.10)` |
+| hair (hairline border) | `rgba(255,255,255,.11)` | `rgba(0,0,0,.16)` |
 | rim | `rgba(255,255,255,.18)` | `rgba(255,255,255,.65)` |
 | spec (specular edge) | `rgba(255,255,255,.22)` | `rgba(255,255,255,.85)` |
-| dash (dashed slot border) | `rgba(255,255,255,.18)` | `rgba(0,0,0,.18)` |
+| dash (dashed slot border) | `rgba(255,255,255,.18)` | `rgba(0,0,0,.28)` |
 | sheet | `rgba(24,24,28,.88)` | `rgba(248,248,250,.92)` |
 | tray | `rgba(34,34,38,.72)` | `rgba(252,252,254,.80)` |
-| idle (inactive dot/ring) | `rgba(255,255,255,.12)` | `rgba(0,0,0,.14)` |
-| text | `rgba(255,255,255,.94)` | `rgba(0,0,0,.88)` |
-| muted | `rgba(235,235,245,.54)` | `rgba(60,60,67,.58)` |
-| track (switch off) | `rgba(120,120,128,.34)` | `rgba(120,120,128,.22)` |
-| rail (lease bar track) | `rgba(120,120,128,.20)` | same |
-| selected (tinted glass) | `rgba(48,209,88,.26)` | `rgba(48,209,88,.22)` |
-| radio-bd | `rgba(255,255,255,.26)` | `rgba(0,0,0,.24)` |
+| idle (inactive dot/ring) | `rgba(255,255,255,.12)` | `rgba(0,0,0,.22)` |
+| text | `rgba(255,255,255,.94)` | `rgba(0,0,0,.92)` |
+| muted | `rgba(235,235,245,.54)` | `rgba(0,0,0,.80)` |
+| placeholder (empty field hint) | same as muted | `rgba(60,60,67,.58)` |
+| track (switch off) | `rgba(120,120,128,.34)` | `rgba(120,120,128,.32)` |
+| rail (lease bar track) | `rgba(120,120,128,.20)` | `rgba(120,120,128,.28)` |
+| selected (tinted glass) | `rgba(48,209,88,.26)` | `rgba(48,209,88,.26)` |
+| radio-bd | `rgba(255,255,255,.26)` | `rgba(0,0,0,.36)` |
 | headline-echo | `rgba(255,255,255,.42)` | `rgba(0,0,0,.42)` (unused in app) |
 
 Hover tokens:
@@ -89,18 +90,22 @@ Hover tokens:
 |---|---|---|
 | hover-fill | `rgba(255,255,255,.18)` | `rgba(120,120,128,.26)` |
 | hover-strong | `rgba(255,255,255,.20)` | `rgba(120,120,128,.32)` |
-| hover-row | `rgba(255,255,255,.08)` | `rgba(0,0,0,.05)` |
+| hover-row | `rgba(255,255,255,.08)` | `rgba(0,0,0,.07)` |
 | hover-spec (edge) | inset top `0 .5px 0 rgba(255,255,255,.32)` | `rgba(255,255,255,.60)` |
 | hover-row-spec | inset top `0 .5px 0 rgba(255,255,255,.20)` | **none** |
-| hover-text | `rgba(255,255,255,.98)` | `rgba(0,0,0,.92)` |
-| hover-dash (border) | `rgba(255,255,255,.36)` | `rgba(0,0,0,.32)` |
+| hover-text | `rgba(255,255,255,.98)` | `rgba(0,0,0,.96)` |
+| hover-dash (border) | `rgba(255,255,255,.36)` | `rgba(0,0,0,.44)` |
 | hover-dash-fill | `rgba(255,255,255,.08)` | `rgba(0,0,0,.04)` |
 | hover-danger (fill) | `rgba(255,69,58,.24)` | `rgba(255,69,58,.16)` |
 | hover-danger-text | `#FF9A90` | `#C8281C` |
 
 Selected recipe (sidebar nav active row, selected inspector row): fill `selected` + inset top edge
-`0 .5px 0 rgba(255,255,255,.32)` (light `.8`) + inset 0.5px ring `rgba(48,209,88,.40)` (light `.42`).
+`0 .5px 0 rgba(255,255,255,.32)` (light `.8`) + inset 0.5px ring `rgba(48,209,88,.40)` (light `.60`).
 Text colour unchanged. Semantic colours (method, status) survive selection.
+
+**Accent as text in light** (`Tokens::ink`): an accent used for text (method, status, error lines,
+green labels) is darkened to 62% of its RGB in light, which puts every accent at ≥4:1 on a white card
+— the raw green is under 2:1. Dots, fills, strokes and dark mode keep the accent unchanged.
 
 Gradients:
 - Filled green button: vertical, top `#3ADB63` → bottom `#28B84C`, ink `#FFF`.
@@ -226,9 +231,10 @@ TTF/OTF**: decompress the WOFF2 to TTF once (e.g. `woff2_decompress`) and embed 
 
 ### 2.2 Theme
 
-- **Follows the OS only. No in-window control, nothing persisted** (ADR-0061). Fallback when the OS
-  cannot answer: **dark**. Must follow live changes while running.
-- egui: `ThemePreference::System`; read `ctx.theme()` each frame; map to the §1.2 table.
+- **Settings' Appearance: System / Light / Dark, default System** (ADR-0106, superseding ADR-0061's
+  OS-only rule). System follows the OS live; when the OS cannot answer, **dark**. A choice applies at
+  once and is saved as the data dir's `theme` file.
+- egui: `ThemePreference`, synced from the shell each frame; read `ctx.theme()`; map to the §1.2 table.
 - The mockup's Dark/Light buttons are stage chrome, not product.
 
 ### 2.3 Sidebar (`old:src/components/sidebar.tsx`), top to bottom
@@ -725,12 +731,15 @@ max width 576, gap 24, padding 24. Sections gap 8:
      [Cloudflare mark 16 in `#F6821F`] "Powered by Cloudflare" · "Free forever" · "Created by Nick — Ngoc
      Pham" · "Made with ❤️ in Vietnam", separators `·` at 50% opacity. (The mockup's licence line is removed,
      ADR-0068: never print a licence claim.) Emoji ❤️ needs an emoji-capable font.
-5. **Language** — eyebrow `language`; segmented (pill, `seg`, padding 2, no border, fit width) segments
+5. **Appearance** — eyebrow `theme`; the same segmented control as Language: `themeSystem` /
+   `themeLight` / `themeDark` (translated). Active = the saved choice, System when none. Select →
+   `SetTheme` and the window's theme changes at once (ADR-0106). No hint, no status line.
+6. **Language** — eyebrow `language`; segmented (pill, `seg`, padding 2, no border, fit width) segments
    padding 4×12, 11.5: `English` / `Tiếng Việt` / `Español` (codes en/vi/es; labels never translated).
    Active = `settings.lang ?? "en"` compared **as a raw string**. Select → save `{…settings, lang:code}`
    and switch the whole window's language immediately. Hint `languageHint` with `{cmd}`,`{cmd2}` =
    mono `nport`.
-6. Status line (fixed height 16, 11.5 muted): error in red, or `saved` "Saved" for 1400ms after a
+7. Status line (fixed height 16, 11.5 muted): error in red, or `saved` "Saved" for 1400ms after a
    successful write, else empty.
 - `save(next)`: set local state, clear error, `write_settings(next)` (whole file) → "Saved"; error →
   show code.

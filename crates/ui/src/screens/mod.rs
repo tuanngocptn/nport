@@ -91,7 +91,7 @@ pub fn error_card(ui: &mut Ui, lang: crate::i18n::Lang, code: crate::backend::Er
                 egui::Label::new(rich(
                     crate::i18n::errors::describe(lang, code),
                     ui_font(12.5, Weight::Medium),
-                    accent::RED,
+                    t.ink(accent::RED),
                 ))
                 .wrap(),
             );

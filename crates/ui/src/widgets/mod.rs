@@ -485,7 +485,7 @@ pub fn input(
     let edit = egui::TextEdit::singleline(text)
         .id_salt(id)
         .frame(Frame::NONE.inner_margin(Margin::symmetric(padding.x as i8, padding.y as i8)))
-        .hint_text(RichText::new(hint).font(font.clone()).color(t.muted))
+        .hint_text(RichText::new(hint).font(font.clone()).color(t.placeholder))
         .font(font)
         .text_color(t.text)
         .desired_width(width.unwrap_or(f32::INFINITY));

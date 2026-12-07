@@ -270,8 +270,12 @@ fn update_status(ui: &mut Ui, cx: &Cx<'_>, muted: Color32) {
         }
         Status::Manual { version, page } => {
             let link = ui.add(
-                egui::Label::new(rich(said(Key::UpdateManual, version), font, accent::BLUE))
-                    .sense(Sense::click()),
+                egui::Label::new(rich(
+                    said(Key::UpdateManual, version),
+                    font,
+                    crate::theme::tokens(ui.ctx()).ink(accent::BLUE),
+                ))
+                .sense(Sense::click()),
             );
             if link
                 .on_hover_cursor(egui::CursorIcon::PointingHand)

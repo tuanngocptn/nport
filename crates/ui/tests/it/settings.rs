@@ -32,7 +32,7 @@ fn writes(fake: &Fake) -> usize {
         .count()
 }
 
-fn choose_language(h: &mut Harness<'static, App>, label: &str) {
+fn choose(h: &mut Harness<'static, App>, label: &str) {
     h.get_by_label(label).scroll_to_me();
     settle(h);
     h.get_by_label(label).click();
@@ -126,7 +126,7 @@ fn an_invalid_backend_shows_why_and_is_never_written_even_by_a_language_change()
     h.get_by_label(&format!("{} — not saved", Rejection::NoScheme.reason()));
     assert_eq!(writes(&fake), 0);
 
-    choose_language(&mut h, "Español");
+    choose(&mut h, "Español");
     assert_eq!(writes(&fake), 1);
     let saved = fake.state().settings.clone();
     assert_eq!(saved.lang.as_deref(), Some("es"));
@@ -138,7 +138,7 @@ fn the_language_switch_rerenders_the_window_and_saves_lang() {
     let fake = Fake::new();
     fake.state().settings.backend = Some("http://localhost:8787".into());
     let mut h = opened(&fake);
-    choose_language(&mut h, "Tiếng Việt");
+    choose(&mut h, "Tiếng Việt");
     assert_eq!(h.state().shell.lang, Lang::Vi);
     // A support pill and the save status, both in Vietnamese now.
     h.get_by_label("Báo lỗi");
@@ -262,4 +262,37 @@ fn closing_goes_to_the_menu_bar_only_when_kept_and_never_after_quit() {
     h.state_mut().shell.keep_menu_bar = true;
     h.state_mut().quit(&egui::Context::default());
     assert!(!h.state().closes_to_menu_bar());
+}
+
+#[test]
+fn appearance_follows_the_os_until_dark_is_chosen_then_saves_it() {
+    let fake = Fake::new();
+    let mut h = opened(&fake);
+    let on = |h: &Harness<'static, App>, label: &str| {
+        h.get_by_label(label).accesskit_node().toggled() == Some(Toggled::True)
+    };
+    assert!(on(&h, "System"), "follows the OS by default");
+    choose(&mut h, "Dark");
+    assert!(on(&h, "Dark"));
+    assert_eq!(
+        h.ctx.options(|o| o.theme_preference),
+        egui::ThemePreference::Dark
+    );
+    assert_eq!(fake.state().theme, egui::ThemePreference::Dark);
+    assert!(
+        fake.state()
+            .sent
+            .contains(&Request::SetTheme(egui::ThemePreference::Dark))
+    );
+}
+
+#[test]
+fn a_saved_theme_is_applied_at_startup() {
+    let fake = Fake::new();
+    fake.state().theme = egui::ThemePreference::Light;
+    let h = harness(&fake);
+    assert_eq!(
+        h.ctx.options(|o| o.theme_preference),
+        egui::ThemePreference::Light
+    );
 }

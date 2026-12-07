@@ -51,7 +51,7 @@ pub struct Session {
 }
 
 /// What the window asks for. Each has exactly one answering [`Msg`], except `FinishOnboarding` and
-/// `KeepMenuBar` (fire-and-forget) and `StartTunnel`, which also produces the tunnel's events.
+/// `KeepMenuBar` and `SetTheme` (fire-and-forget) and `StartTunnel`, which also produces the tunnel's events.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Request {
     ListTunnels,
@@ -73,6 +73,10 @@ pub enum Request {
     /// Settings' "Keep the menu bar icon", which lives in the data dir: the CLI has no window.
     ReadKeepMenuBar,
     KeepMenuBar(bool),
+    /// Settings' Appearance, in the data dir beside it (ADR-0106). Answered by `Theme`.
+    ReadTheme,
+    /// Fire-and-forget, like `KeepMenuBar`.
+    SetTheme(egui::ThemePreference),
     ReadSettings,
     WriteSettings(Config),
     ListHistory,
@@ -111,6 +115,8 @@ pub enum Msg {
     Nodes(Result<NodeListResponse, ErrorCode>),
     Onboarding(bool),
     KeepMenuBar(bool),
+    /// `System` unless a choice was saved.
+    Theme(egui::ThemePreference),
     Settings(Result<Config, ErrorCode>),
     SettingsWritten(Result<(), ErrorCode>),
     History(Vec<Session>),

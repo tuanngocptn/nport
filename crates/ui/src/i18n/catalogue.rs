@@ -176,6 +176,10 @@ pub enum Key {
     NoAnalytics,
     Language,
     LanguageHint,
+    Theme,
+    ThemeSystem,
+    ThemeLight,
+    ThemeDark,
     Support,
     SupportTitle,
     SupportBody,
@@ -195,7 +199,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in source order.
-    pub const ALL: [Key; 184] = [
+    pub const ALL: [Key; 188] = [
         Key::NavTunnels,
         Key::NavInspector,
         Key::NavNodes,
@@ -365,6 +369,10 @@ impl Key {
         Key::NoAnalytics,
         Key::Language,
         Key::LanguageHint,
+        Key::Theme,
+        Key::ThemeSystem,
+        Key::ThemeLight,
+        Key::ThemeDark,
         Key::Support,
         Key::SupportTitle,
         Key::SupportBody,
@@ -554,6 +562,10 @@ impl Key {
             Key::NoAnalytics => "noAnalytics",
             Key::Language => "language",
             Key::LanguageHint => "languageHint",
+            Key::Theme => "theme",
+            Key::ThemeSystem => "themeSystem",
+            Key::ThemeLight => "themeLight",
+            Key::ThemeDark => "themeDark",
             Key::Support => "support",
             Key::SupportTitle => "supportTitle",
             Key::SupportBody => "supportBody",
@@ -783,6 +795,10 @@ pub const fn en(key: Key) -> Phrase {
         Key::LanguageHint => Phrase::One(
             "The same languages the {cmd} command speaks, because the window offering fewer would be a step back. This also sets the language {cmd2} uses.",
         ),
+        Key::Theme => Phrase::One("Appearance"),
+        Key::ThemeSystem => Phrase::One("System"),
+        Key::ThemeLight => Phrase::One("Light"),
+        Key::ThemeDark => Phrase::One("Dark"),
         Key::Support => Phrase::One("Support"),
         Key::SupportTitle => Phrase::One("No paid tier. Coffees cover the server bill."),
         Key::SupportBody => Phrase::One(
@@ -1015,6 +1031,10 @@ pub const fn vi(key: Key) -> Phrase {
         Key::LanguageHint => Phrase::One(
             "Đúng những ngôn ngữ mà lệnh {cmd} nói, vì cửa sổ mà ít hơn thì là một bước lùi. Đây cũng là ngôn ngữ mà {cmd2} sẽ dùng.",
         ),
+        Key::Theme => Phrase::One("Giao diện"),
+        Key::ThemeSystem => Phrase::One("Theo hệ thống"),
+        Key::ThemeLight => Phrase::One("Sáng"),
+        Key::ThemeDark => Phrase::One("Tối"),
         Key::Support => Phrase::One("Ủng hộ"),
         Key::SupportTitle => Phrase::One("Không có bản trả phí. Cà phê trả tiền máy chủ."),
         Key::SupportBody => {
@@ -1249,6 +1269,10 @@ pub const fn es(key: Key) -> Phrase {
         Key::LanguageHint => Phrase::One(
             "Los mismos idiomas que habla el comando {cmd}, porque que la ventana ofreciera menos sería un paso atrás. Esto también fija el idioma que usa {cmd2}.",
         ),
+        Key::Theme => Phrase::One("Apariencia"),
+        Key::ThemeSystem => Phrase::One("Sistema"),
+        Key::ThemeLight => Phrase::One("Claro"),
+        Key::ThemeDark => Phrase::One("Oscuro"),
         Key::Support => Phrase::One("Apoyo"),
         Key::SupportTitle => Phrase::One("Sin plan de pago. Los cafés pagan el servidor."),
         Key::SupportBody => {
@@ -1483,6 +1507,10 @@ pub const fn vibe(key: Key) -> Phrase {
         Key::LanguageHint => Phrase::One(
             "Lệnh {cmd} nói được bao nhiêu thứ tiếng thì cửa sổ này cũng vậy. Chọn ở đây là {cmd2} xài theo luôn — muốn nghiêm túc thì chọn Tiếng Việt.",
         ),
+        Key::Theme => Phrase::One("Giao diện"),
+        Key::ThemeSystem => Phrase::One("Theo máy"),
+        Key::ThemeLight => Phrase::One("Sáng"),
+        Key::ThemeDark => Phrase::One("Tối"),
         Key::Support => Phrase::One("Ủng hộ"),
         Key::SupportTitle => Phrase::One("Không có bản trả phí. Cà phê nuôi server."),
         Key::SupportBody => Phrase::One("Một mình dev làm NPort và tự móc túi trả tiền hạ tầng."),

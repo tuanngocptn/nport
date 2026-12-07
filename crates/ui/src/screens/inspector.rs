@@ -202,7 +202,7 @@ impl State {
         let lang = shell.lang;
         let zone = format::local_zone();
         let method = exchange.method.to_ascii_uppercase();
-        let tint = method_color(&method, t.muted);
+        let tint = t.ink(method_color(&method, t.muted));
         let ms = duration_ms(exchange);
 
         Frame::new()
@@ -440,14 +440,14 @@ fn row(
         ui,
         status,
         small,
-        status_color(exchange.status),
+        t.ink(status_color(exchange.status)),
         f32::INFINITY,
     );
     let method_galley = single_line(
         ui,
         method.clone(),
         mono(10.5, Weight::Semibold),
-        method_color(&method, t.muted),
+        t.ink(method_color(&method, t.muted)),
         48.0,
     );
     let gap = 10.0;
@@ -551,7 +551,8 @@ fn replay(ui: &mut Ui, shell: &Shell) {
         Stroke::new(HAIRLINE, accent::GREEN.gamma_multiply(0.45)),
         StrokeKind::Inside,
     );
-    painter.galley(rect.center() - galley.size() / 2.0, galley, accent::GREEN);
+    let ink = crate::theme::tokens(ui.ctx()).ink(accent::GREEN);
+    painter.galley(rect.center() - galley.size() / 2.0, galley, ink);
 }
 
 /// One header (or timing) row: key muted at 130 wide, value `text`; stacked when too narrow.
