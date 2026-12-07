@@ -421,9 +421,9 @@ pub fn describe(lang: Lang, code: ErrorCode) -> Option<&'static str> {
             "nport couldn't update itself. The installed copy is unchanged"
         }
         (Lang::En, E::NoNodeAvailable) => {
-            "no NPort node is available right now. Try again shortly, or use --backend"
+            "no NPort server is available right now. Try again shortly, or use --backend"
         }
-        (Lang::En, E::NodeUnreachable) => "that NPort node didn't answer",
+        (Lang::En, E::NodeUnreachable) => "that NPort server didn't answer",
 
         (Lang::Vi, E::SubdomainInUse) => {
             "tên này đã có người dùng. Chọn tên khác, hoặc bỏ -s để nport tự đặt tên"
@@ -470,9 +470,9 @@ pub fn describe(lang: Lang, code: ErrorCode) -> Option<&'static str> {
         }
         (Lang::Vi, E::UpdateFailed) => "nport không tự cập nhật được. Bản đang cài vẫn giữ nguyên",
         (Lang::Vi, E::NoNodeAvailable) => {
-            "hiện không có node NPort nào sẵn sàng. Thử lại sau ít phút, hoặc dùng --backend"
+            "hiện không có server NPort nào sẵn sàng. Thử lại sau ít phút, hoặc dùng --backend"
         }
-        (Lang::Vi, E::NodeUnreachable) => "node NPort đó không trả lời",
+        (Lang::Vi, E::NodeUnreachable) => "server NPort đó không trả lời",
 
         (Lang::Vibe, E::SubdomainInUse) => {
             "tên này có người xài rồi. Chọn tên khác, hoặc bỏ -s cho nport đặt giùm"
@@ -519,9 +519,9 @@ pub fn describe(lang: Lang, code: ErrorCode) -> Option<&'static str> {
         }
         (Lang::Vibe, E::UpdateFailed) => "lên đời không được. Bản đang cài vẫn y nguyên, đừng lo",
         (Lang::Vibe, E::NoNodeAvailable) => {
-            "giờ không có node NPort nào rảnh. Lát thử lại, hoặc xài --backend"
+            "giờ không có server NPort nào rảnh. Lát thử lại, hoặc xài --backend"
         }
-        (Lang::Vibe, E::NodeUnreachable) => "node NPort đó gọi hoài không bắt máy",
+        (Lang::Vibe, E::NodeUnreachable) => "server NPort đó gọi hoài không bắt máy",
 
         (Lang::Es, E::SubdomainInUse) => {
             "ese nombre ya está en uso. Elige otro, o quita -s y nport elige uno"
@@ -574,9 +574,9 @@ pub fn describe(lang: Lang, code: ErrorCode) -> Option<&'static str> {
         }
         (Lang::Es, E::UpdateFailed) => "nport no pudo actualizarse. La copia instalada sigue igual",
         (Lang::Es, E::NoNodeAvailable) => {
-            "no hay ningún node de NPort disponible ahora. Inténtalo en un rato, o usa --backend"
+            "no hay ningún server de NPort disponible ahora. Inténtalo en un rato, o usa --backend"
         }
-        (Lang::Es, E::NodeUnreachable) => "ese node de NPort no respondió",
+        (Lang::Es, E::NodeUnreachable) => "ese server de NPort no respondió",
 
         _ => return None,
     })
@@ -696,6 +696,36 @@ mod tests {
                     "{word:?} should stay English in: {sentence}"
                 );
             }
+        }
+    }
+
+    /// Users read "server", never "node" (ADR-0105). The `--node` flag and code spans are
+    /// identifiers a user types, so they are the only place the word may appear.
+    #[test]
+    fn no_sentence_says_node() {
+        let langs = [Lang::En, Lang::Vi, Lang::Es, Lang::Vibe];
+        let sentences = all_messages()
+            .into_iter()
+            .flat_map(|message| langs.map(|lang| text(lang, message)))
+            .chain(ErrorCode::ALL.into_iter().flat_map(|code| {
+                langs
+                    .into_iter()
+                    .filter_map(move |lang| describe(lang, code))
+            }));
+        for sentence in sentences {
+            let prose: String = sentence
+                .replace("--node", "")
+                .split('`')
+                .step_by(2)
+                .collect::<Vec<_>>()
+                .join(" ");
+            let word = prose
+                .split(|c: char| !c.is_alphanumeric())
+                .find(|w| ["node", "nodes", "nodo", "nodos"].contains(&w.to_lowercase().as_str()));
+            assert!(
+                word.is_none(),
+                "{word:?} should read \"server\" in: {sentence}"
+            );
         }
     }
 

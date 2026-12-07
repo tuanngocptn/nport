@@ -42,10 +42,10 @@ Four consumers reference these codes, which is why they live in one registry rat
 | `INVALID_SUBDOMAIN` | 400 | no | `reason` | The name breaks one of the subdomain rules | Use 3–63 characters from `a-z`, `0-9` and `-`, starting and ending with a letter or digit. `details.reason` names the rule the name broke |
 | `POW_INVALID` | 400 | no | — | The nonce does not solve the challenge, or the challenge's HMAC does not match | Fetch a new challenge and solve it again. If this keeps happening, the client has a bug |
 | `INVALID_OWNER_TOKEN` | 403 | no | — | The request had no owner token for this tunnel, or had the wrong one | Only the client that created a tunnel can change or close it. Use that client, or wait for the tunnel to expire |
-| `REGISTRATION_REFUSED` | 403 | no | `reason` | The node's domain proof is missing or wrong, or the registry could not reach the node's `/v1/meta` | Publish the `_nport-node` TXT record that proves you control the node's domain. `docs/SELF_HOSTING.md` in the NPort repository shows how. `details.reason` says which check failed |
+| `REGISTRATION_REFUSED` | 403 | no | `reason` | Your server's domain proof is missing or wrong, or the server list could not reach your server's `/v1/meta` | Publish the `_nport-node` TXT record that proves you control your server's domain. `docs/SELF_HOSTING.md` in the NPort repository shows how. `details.reason` says which check failed |
 | `SUBDOMAIN_RESERVED` | 403 | no | — | The name is on the reserved list | Choose another name |
 | `TUNNEL_NOT_FOUND` | 404 | no | — | No tunnel with that name exists | Nothing to do. It may have expired already |
-| `DNS_CONFLICT` | 409 | no | — | The name already has a DNS record that NPort did not create. NPort never overwrites a record it cannot prove is its own | Choose another name. If you run this node, remove the conflicting record |
+| `DNS_CONFLICT` | 409 | no | — | The name already has a DNS record that NPort did not create. NPort never overwrites a record it cannot prove is its own | Choose another name. If you run this NPort server, remove the conflicting record |
 | `SUBDOMAIN_IN_USE` | 409 | no | `expiresAt` | Someone else has a tunnel on that name right now | Choose another name, or wait until it is free. `details.expiresAt` says when the current tunnel's lease ends |
 | `LEASE_EXPIRED` | 410 | no | — | The tunnel existed, but its lease ran out | Start a new tunnel |
 | `CLIENT_TOO_OLD` | 426 | no | `minimumVersion` | Your nport is older than the oldest version this server accepts | Upgrade with `npm i -g nport@latest`. `details.minimumVersion` is the oldest version accepted |
@@ -82,8 +82,8 @@ Four consumers reference these codes, which is why they live in one registry rat
 | `LOCAL_PORT_CLOSED` | no | `port` | No local server is accepting connections on the port you gave | Start your local server first. The port is checked before a tunnel is created, so none was wasted |
 | `LOCAL_PORT_INVALID` | no | — | The port is not in `1..=65535` | Pass a port between 1 and 65535 |
 | `LOCAL_REQUEST_FAILED` | no | — | The local server refused or reset a proxied request | The tunnel is working. Check your local app |
-| `NO_NODE_AVAILABLE` | yes | — | Discovery found no listed node that answered and had capacity | Try again shortly, or pass `--backend <url>` to use a node directly |
-| `NODE_UNREACHABLE` | yes | `nodeId` | The client's check of the node's `GET /v1/meta` failed or timed out | Usually temporary: nport moves on to the next node. It only fails when `--node` pinned this node |
+| `NO_NODE_AVAILABLE` | yes | — | Discovery found no listed server that answered and had capacity | Try again shortly, or pass `--backend <url>` to use an NPort server directly |
+| `NODE_UNREACHABLE` | yes | `nodeId` | The client's check of the server's `GET /v1/meta` failed or timed out | Usually temporary: nport moves on to the next server. It only fails when `--node` pinned this server |
 | `SHUTDOWN_TIMEOUT` | no | — | Shutting down cleanly took longer than its deadline | Nothing to do. The lease still expires on the server |
 | `TUNNEL_LOST` | no | — | Every edge connection dropped, and nport ran out of reconnect attempts | Check your network. The CLI exits with a non-zero status |
 | `UPDATE_FAILED` | yes | — | The newest release could not be fetched, did not match its signature, or could not replace the installed binary | Try again later, or download the newest release yourself. The binary you have was not changed |

@@ -118,11 +118,11 @@ export const ERRORS = {
     origin: "server",
     status: 403,
     retryable: false,
-    message: "The registry refused to register this node.",
+    message: "The server list refused to add your server.",
     cause:
-      "The node's domain proof is missing or wrong, or the registry could not reach the node's `/v1/meta`",
+      "Your server's domain proof is missing or wrong, or the server list could not reach your server's `/v1/meta`",
     action:
-      "Publish the `_nport-node` TXT record that proves you control the node's domain. `docs/SELF_HOSTING.md` in the NPort repository shows how. `details.reason` says which check failed",
+      "Publish the `_nport-node` TXT record that proves you control your server's domain. `docs/SELF_HOSTING.md` in the NPort repository shows how. `details.reason` says which check failed",
     details: ["reason"],
   },
 
@@ -152,7 +152,7 @@ export const ERRORS = {
     message: "Another DNS record already uses that subdomain.",
     cause:
       "The name already has a DNS record that NPort did not create. NPort never overwrites a record it cannot prove is its own",
-    action: "Choose another name. If you run this node, remove the conflicting record",
+    action: "Choose another name. If you run this NPort server, remove the conflicting record",
   },
   LEASE_EXPIRED: {
     origin: "server",
@@ -321,18 +321,18 @@ export const ERRORS = {
     origin: "client",
     status: null,
     retryable: true,
-    message: "No NPort node is available right now.",
-    cause: "Discovery found no listed node that answered and had capacity",
-    action: "Try again shortly, or pass `--backend <url>` to use a node directly",
+    message: "No NPort server is available right now.",
+    cause: "Discovery found no listed server that answered and had capacity",
+    action: "Try again shortly, or pass `--backend <url>` to use an NPort server directly",
   },
   NODE_UNREACHABLE: {
     origin: "client",
     status: null,
     retryable: true,
-    message: "That NPort node did not answer.",
-    cause: "The client's check of the node's `GET /v1/meta` failed or timed out",
+    message: "That NPort server did not answer.",
+    cause: "The client's check of the server's `GET /v1/meta` failed or timed out",
     action:
-      "Usually temporary: nport moves on to the next node. It only fails when `--node` pinned this node",
+      "Usually temporary: nport moves on to the next server. It only fails when `--node` pinned this server",
     details: ["nodeId"],
   },
   EDGE_DISCOVERY_FAILED: {

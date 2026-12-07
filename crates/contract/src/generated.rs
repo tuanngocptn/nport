@@ -76,10 +76,10 @@ pub enum ErrorCode {
     /// Your local server refused or reset the request.
     #[serde(rename = "LOCAL_REQUEST_FAILED")]
     LocalRequestFailed,
-    /// That NPort node did not answer.
+    /// That NPort server did not answer.
     #[serde(rename = "NODE_UNREACHABLE")]
     NodeUnreachable,
-    /// No NPort node is available right now.
+    /// No NPort server is available right now.
     #[serde(rename = "NO_NODE_AVAILABLE")]
     NoNodeAvailable,
     /// The proof-of-work solution is not valid.
@@ -94,7 +94,7 @@ pub enum ErrorCode {
     /// You are sending requests too fast.
     #[serde(rename = "RATE_LIMITED")]
     RateLimited,
-    /// The registry refused to register this node.
+    /// The server list refused to add your server.
     #[serde(rename = "REGISTRATION_REFUSED")]
     RegistrationRefused,
     /// Shutdown took longer than expected.

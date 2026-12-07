@@ -44,7 +44,7 @@
     },
     {
       "builtin": false,
-      "help": "The node directory nport finds a node through. Ignored when `--backend` is set",
+      "help": "The server list nport picks a server from. Ignored when `--backend` is set",
       "id": "registry",
       "long": "registry",
       "required": false,
@@ -54,7 +54,7 @@
     },
     {
       "builtin": false,
-      "help": "Use the node with this id instead of letting nport pick one",
+      "help": "Use the NPort server with this id instead of letting nport pick one",
       "id": "node",
       "long": "node",
       "required": false,

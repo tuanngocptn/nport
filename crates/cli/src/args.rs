@@ -66,11 +66,11 @@ pub struct Args {
     #[arg(short, long, value_name = "URL")]
     pub backend: Option<String>,
 
-    /// The node directory nport finds a node through. Ignored when `--backend` is set.
+    /// The server list nport picks a server from. Ignored when `--backend` is set.
     #[arg(long, value_name = "URL")]
     pub registry: Option<String>,
 
-    /// Use the node with this id instead of letting nport pick one.
+    /// Use the NPort server with this id instead of letting nport pick one.
     // `--node` and not `-n`: short flags are scarce and this is a rare option. `docs/FEATURES.md` §6
     // notes `-h <host>` is unavailable for the same class of reason — `-h` is `--help`.
     #[arg(long, value_name = "ID")]

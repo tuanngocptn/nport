@@ -56,7 +56,7 @@
       "status": 403,
       "retryable": false,
       "slug": "registration-refused",
-      "message": "The registry refused to register this node.",
+      "message": "The server list refused to add your server.",
       "details": [
         "reason"
       ]
@@ -236,7 +236,7 @@
       "status": null,
       "retryable": true,
       "slug": "no-node-available",
-      "message": "No NPort node is available right now.",
+      "message": "No NPort server is available right now.",
       "details": []
     },
     "NODE_UNREACHABLE": {
@@ -244,7 +244,7 @@
       "status": null,
       "retryable": true,
       "slug": "node-unreachable",
-      "message": "That NPort node did not answer.",
+      "message": "That NPort server did not answer.",
       "details": [
         "nodeId"
       ]
