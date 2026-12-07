@@ -119,6 +119,12 @@ pub fn nodes_path(env: impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
     Some(home(env)?.join("nodes.json"))
 }
 
+/// Where the CLI remembers its last update check: `~/.nport/update.json`. Beside `config.toml`.
+#[must_use]
+pub fn update_path(env: impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
+    Some(home(env)?.join("update.json"))
+}
+
 fn home(env: impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
     let home = env("NPORT_HOME")
         .or_else(|| env("HOME"))

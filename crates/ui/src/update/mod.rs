@@ -11,28 +11,18 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-// Downloading, verifying and swapping a build: desktop only (ADR-0084).
+// Downloading, verifying and swapping a build: desktop only (ADR-0084). The signature check and
+// the swap are `nport_core::update`'s, shared with the CLI (ADR-0101).
 #[cfg(feature = "native")]
 pub mod install;
 #[cfg(feature = "native")]
-pub mod manifest;
-
-/// Where every desktop build is published.
-pub const RELEASES: &str = "https://github.com/tuanngocptn/nport/releases";
+pub use nport_core::update as manifest;
 
 /// The channel this build follows; `None` in a build that does not update itself.
 pub const CHANNEL: Option<&str> = option_env!("NPORT_DESKTOP_CHANNEL");
 
 /// How often a running app looks again. It also looks once at every launch.
 pub const CHECK_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
-
-/// The manifest is a few hundred bytes; anything near this is not one.
-pub const MAX_MANIFEST: usize = 1024 * 1024;
-
-/// The channel's manifest. A fixed URL: each publish replaces the asset on the channel's release.
-pub fn manifest_url(channel: &str) -> String {
-    format!("{RELEASES}/download/desktop-{channel}/latest.json")
-}
 
 /// What this process would update, when it updates at all.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -34,7 +34,7 @@ import { ACCOUNT, readUpdateKey, SERVICE } from "./lib/update-key.mjs"
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
 const REPO = "tuanngocptn/nport"
 const args = process.argv.slice(2)
-/** Every build a release must carry; `target()` in `crates/ui/src/update/manifest.rs` names the same. */
+/** Every build a release must carry; `target()` in `crates/core/src/update/mod.rs` names the same. */
 const TARGETS = [
   "macos-aarch64",
   "macos-x86_64",
@@ -48,7 +48,7 @@ const sh = (cmd, argv, options = {}) =>
   execFileSync(cmd, argv, { cwd: ROOT, encoding: "utf8", ...options })
 const run = (cmd, argv) => execFileSync(cmd, argv, { cwd: ROOT, stdio: "inherit" })
 
-/** Exactly what `crates/ui/src/update/manifest.rs` verifies. */
+/** Exactly what `crates/core/src/update/mod.rs` verifies. */
 export const signedMessage = (version, target, sha256) =>
   `nport-desktop-update\n${version}\n${target}\n${sha256}\n`
 
@@ -67,7 +67,7 @@ function keygen() {
   })
   const raw = Buffer.from(publicKey.export({ format: "jwk" }).x, "base64url").toString("base64")
   console.log(`Stored ${SERVICE} in the login Keychain. Back it up — it cannot be recovered.`)
-  console.log(`\nPUBLIC_KEY for crates/ui/src/update/manifest.rs:\n${raw}`)
+  console.log(`\nPUBLIC_KEY for crates/core/src/update/mod.rs:\n${raw}`)
 }
 
 const cargoVersion = () =>

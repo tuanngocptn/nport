@@ -54,6 +54,12 @@ pub fn nodes_path(env: impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
     nport_core::config::nodes_path(env)
 }
 
+/// Where the last update check is cached: `~/.nport/update.json`.
+#[must_use]
+pub fn update_path(env: impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
+    nport_core::config::update_path(env)
+}
+
 /// Loads the config, if there is one.
 ///
 /// # Errors

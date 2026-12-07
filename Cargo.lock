@@ -2608,8 +2608,10 @@ dependencies = [
  "clap",
  "nport-contract",
  "nport-core",
+ "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]
@@ -2627,12 +2629,14 @@ name = "nport-core"
 version = "3.0.0-dev"
 dependencies = [
  "aws-lc-rs",
+ "base64",
  "capnp",
  "nport-contract",
  "nport-protocol",
  "quinn",
  "rustls",
  "rustls-native-certs",
+ "semver",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -2687,7 +2691,6 @@ name = "nport-ui"
 version = "3.0.0-dev"
 dependencies = [
  "aws-lc-rs",
- "base64",
  "eframe",
  "egui",
  "egui_kittest",
@@ -2695,7 +2698,6 @@ dependencies = [
  "nport-contract",
  "nport-core",
  "png",
- "semver",
  "serde",
  "serde_json",
  "thiserror 2.0.21",

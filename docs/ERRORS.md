@@ -68,7 +68,7 @@ Four consumers reference these codes, which is why they live in one registry rat
 
 ## Client errors
 
-14 codes. Raised locally by `apps/cli` and `crates/core`. They never cross the network, but they share the registry so every failure the user can see has a stable code, a translation key, and a docs anchor.
+15 codes. Raised locally by `apps/cli` and `crates/core`. They never cross the network, but they share the registry so every failure the user can see has a stable code, a translation key, and a docs anchor.
 
 | Code | Retry | `details` | Cause | What the user should do |
 | --- | --- | --- | --- | --- |
@@ -86,6 +86,7 @@ Four consumers reference these codes, which is why they live in one registry rat
 | `NODE_UNREACHABLE` | yes | `nodeId` | The client's own probe of a node's `GET /v1/meta` failed or timed out | Usually transient, and nport moves on to the next node. Only fatal when `--node` pinned this one |
 | `SHUTDOWN_TIMEOUT` | no | — | Graceful shutdown exceeded its deadline | Informational; the lease still expires server-side |
 | `TUNNEL_LOST` | no | — | All edge connections dropped and reconnection was exhausted | Check the network; the CLI exits non-zero |
+| `UPDATE_FAILED` | yes | — | The newest release could not be fetched, did not match its signature, or could not replace the installed binary | Try again later, or download the newest release by hand; the binary you have is unchanged |
 
 `EDGE_PROTOCOL_ERROR` is the one to watch. It is the user-visible symptom of the highest-blast-radius failure in the system (`docs/ARCHITECTURE.md` §5) and is worded to send people to the issue tracker rather than to their own network configuration.
 

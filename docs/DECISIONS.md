@@ -113,6 +113,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0098 | A node release reaches `node-stable` only through a staging canary | Accepted, **amends 0097** · decided by the project owner |
 | 0099 | One HCP workspace per environment, in remote execution mode | Accepted, **refines 0042, 0091** · decided by the project owner |
 | 0100 | The updater is a Worker of its own, and never updates itself | Accepted, **amends 0097, 0098** · decided by the project owner |
+| 0101 | The CLI updates from a signed manifest, and replaces itself only where no package manager owns it | Accepted · decided by the project owner |
 
 ---
 
@@ -3298,3 +3299,52 @@ so that a dead node is repaired by publishing the next release.
 operator, which is the failure this ADR removes. *The node updating the updater and the updater the
 node*: either could repair the other, but the update code would live in both and a release breaking
 both at once would strand everyone anyway.
+
+## ADR-0101 — The CLI updates from a signed manifest, and replaces itself only where no package manager owns it
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** The owner asked for the CLI to update the way the desktop app does (ADR-0082). Most
+copies of the CLI are not the desktop's kind of copy: Homebrew, apt and winget installed them
+(ADR-0086), into folders those managers own. A binary that overwrote itself there would leave the
+manager recording a version that is not on disk, and the next `brew upgrade` or `apt upgrade` would
+fight it. ADR-0085 also dropped v2's check on `--version`, because a network call there is the hang
+CLI rule 2 exists for.
+
+**Decision.**
+
+- **One signature check, in `crates/core`.** The manifest, its ed25519 check and the file swap move
+  from `crates/ui/src/update/` to `nport_core::update`, behind `runtime`, which gains `base64` and
+  `semver` (already in the lockfile through `nport-ui`). The signed message is
+  `nport-{desktop|cli}-update\n{version}\n{target}\n{sha256}\n`, so a signature for one product
+  never verifies as the other; the desktop's message is unchanged. Same key, same six target names.
+- **Channel compiled in.** `release-cli.yml` builds with `NPORT_CLI_CHANNEL=stable`; a build without
+  it never checks. The manifest is `cli-stable/latest.json`.
+- **Signing stays on the release Mac.** `pnpm cli:release` downloads the published archives, signs
+  them and replaces `latest.json`. The key never reaches CI, as for the desktop and the node.
+- **A notice, not an install, during a tunnel.** After the URL banner, at most once a day
+  (`~/.nport/update.json`), never under `--quiet`, a released `nport` prints one stderr line naming
+  the newer version and the command for how it was installed — `brew upgrade nport`,
+  `apt install --only-upgrade`, `winget upgrade`, or `nport --update` — judged from the resolved
+  executable path (`Cellar`, `/usr/bin/nport`, `WinGet`). Only a signed version is announced. Any
+  failure is silent.
+- **`nport --update`** replaces a downloaded binary: signature before download, hash after, unpacked
+  beside it, two renames with rollback. On a managed copy it prints that manager's command and
+  changes nothing. A flag rather than a subcommand: the port is positional, and `schema/cli.json`
+  lists arguments only. One new client code, `UPDATE_FAILED`.
+
+**Consequences.**
+
+- A release is announced only once someone runs `pnpm cli:release`; forgetting it is safe and silent.
+- winget users can be told about a version before its winget-pkgs pull request merges.
+- A binary someone copied into `/usr/bin` by hand is taken for apt's and told apt's command.
+- On Windows the replaced binary stays beside the new one as `.nport.exe.old` until the next
+  `--update`, since a running executable cannot be deleted.
+- Lose the update key and neither the desktop nor the CLI accepts another update.
+
+**Rejected.** *Updating every copy in place, as the desktop does*: fights the package managers.
+*Signing in CI with the key in HCP*: a second home for the one key that can push code to every
+install. *The GitHub releases API for the newest version*: 60 unauthenticated requests an hour per
+IP, and `releases/latest` may be a desktop or node release. *Checking on `--version`*: ADR-0085.
+*An `nport update` subcommand*: clap would need it to coexist with a positional port, and the flag
+reference on the site would miss it.

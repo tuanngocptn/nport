@@ -21,11 +21,3 @@ fn installs_only_a_staged_update_and_only_with_no_tunnel_running() {
         assert!(!should_install(&status, false), "{status:?}");
     }
 }
-
-#[test]
-fn the_manifest_lives_on_the_channels_release() {
-    assert_eq!(
-        manifest_url("stable"),
-        "https://github.com/tuanngocptn/nport/releases/download/desktop-stable/latest.json"
-    );
-}

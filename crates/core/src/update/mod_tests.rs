@@ -19,7 +19,11 @@ fn sha256_hex(bytes: &[u8]) -> String {
 /// A manifest for `build` on `target`, signed by `key` as the publisher would.
 fn signed(key: &Ed25519KeyPair, version: &str, target: &str, build: &[u8]) -> Manifest {
     let sha256 = sha256_hex(build);
-    let signature = key.sign(signed_message(version, target, &sha256).as_bytes());
+    let signature = key.sign(
+        Product::Desktop
+            .signed_message(version, target, &sha256)
+            .as_bytes(),
+    );
     Manifest {
         version: version.to_owned(),
         page: "https://github.com/tuanngocptn/nport/releases/tag/desktop-v3.1.0".to_owned(),
@@ -39,7 +43,7 @@ fn a_build_signed_by_the_key_verifies_and_its_bytes_match() {
     let key = keypair();
     let manifest = signed(&key, "3.1.0", "macos-aarch64", b"the build");
     let artifact = manifest
-        .verified("macos-aarch64", key.public_key().as_ref())
+        .verified(Product::Desktop, "macos-aarch64", key.public_key().as_ref())
         .expect("verifies");
     assert_eq!(check_bytes(artifact, b"the build"), Ok(()));
 }
@@ -48,7 +52,11 @@ fn a_build_signed_by_the_key_verifies_and_its_bytes_match() {
 fn another_key_is_refused() {
     let manifest = signed(&keypair(), "3.1.0", "macos-aarch64", b"the build");
     assert_eq!(
-        manifest.verified("macos-aarch64", keypair().public_key().as_ref()),
+        manifest.verified(
+            Product::Desktop,
+            "macos-aarch64",
+            keypair().public_key().as_ref()
+        ),
         Err(Rejected::Signature)
     );
 }
@@ -59,7 +67,7 @@ fn a_signature_cannot_be_moved_to_another_version_or_platform() {
     let mut bumped = signed(&key, "3.0.0", "macos-aarch64", b"old build");
     bumped.version = "9.9.9".into();
     assert_eq!(
-        bumped.verified("macos-aarch64", key.public_key().as_ref()),
+        bumped.verified(Product::Desktop, "macos-aarch64", key.public_key().as_ref()),
         Err(Rejected::Signature)
     );
 
@@ -67,7 +75,11 @@ fn a_signature_cannot_be_moved_to_another_version_or_platform() {
     let entry = moved.platforms.remove("macos-aarch64").expect("entry");
     moved.platforms.insert("windows-x86_64".into(), entry);
     assert_eq!(
-        moved.verified("windows-x86_64", key.public_key().as_ref()),
+        moved.verified(
+            Product::Desktop,
+            "windows-x86_64",
+            key.public_key().as_ref()
+        ),
         Err(Rejected::Signature)
     );
 }
@@ -77,7 +89,7 @@ fn a_download_that_differs_from_the_signed_hash_is_refused() {
     let key = keypair();
     let manifest = signed(&key, "3.1.0", "linux-x86_64", b"the build");
     let artifact = manifest
-        .verified("linux-x86_64", key.public_key().as_ref())
+        .verified(Product::Desktop, "linux-x86_64", key.public_key().as_ref())
         .expect("verifies");
     assert_eq!(
         check_bytes(artifact, b"a swapped build"),
@@ -90,7 +102,11 @@ fn a_platform_with_no_build_is_named_as_such() {
     let key = keypair();
     let manifest = signed(&key, "3.1.0", "linux-x86_64", b"the build");
     assert_eq!(
-        manifest.verified("windows-x86_64", key.public_key().as_ref()),
+        manifest.verified(
+            Product::Desktop,
+            "windows-x86_64",
+            key.public_key().as_ref()
+        ),
         Err(Rejected::NoBuild)
     );
 }
@@ -141,7 +157,33 @@ fn a_signature_from_the_publish_script_verifies() {
         )]),
     };
     let artifact = manifest
-        .verified("linux-x86_64", &public_key)
+        .verified(Product::Desktop, "linux-x86_64", &public_key)
         .expect("verifies");
     assert_eq!(check_bytes(artifact, b"the build"), Ok(()));
+}
+
+#[test]
+fn a_signature_for_one_product_never_verifies_as_the_other() {
+    let key = keypair();
+    let desktop = signed(&key, "3.1.0", "linux-x86_64", b"the build");
+    assert_eq!(
+        desktop.verified(Product::Cli, "linux-x86_64", key.public_key().as_ref()),
+        Err(Rejected::Signature)
+    );
+}
+
+#[test]
+fn each_product_reads_its_own_channel_release() {
+    assert_eq!(
+        Product::Desktop.manifest_url("stable"),
+        "https://github.com/tuanngocptn/nport/releases/download/desktop-stable/latest.json"
+    );
+    assert_eq!(
+        Product::Cli.manifest_url("stable"),
+        "https://github.com/tuanngocptn/nport/releases/download/cli-stable/latest.json"
+    );
+    assert_eq!(
+        Product::Cli.signed_message("3.1.0", "linux-x86_64", "ab"),
+        "nport-cli-update\n3.1.0\nlinux-x86_64\nab\n"
+    );
 }

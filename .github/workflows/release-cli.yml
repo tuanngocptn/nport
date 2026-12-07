@@ -6,6 +6,9 @@ name: Release CLI
 #
 # A pre-release version (`3.1.0-rc.1`) stops at the GitHub Release: the three package managers only
 # ever see a version meant for everyone.
+#
+# Installed copies hear about a release only once `pnpm cli:release` signs it on the release Mac and
+# replaces `cli-stable/latest.json` (ADR-0101): the update key never reaches CI.
 
 on:
   push:
@@ -76,7 +79,11 @@ jobs:
           key: ${{ matrix.target }}
       # No --locked, as in desktop-build.yml: the release commit bumps the members' versions and leaves
       # Cargo.lock to cargo.
+      # The channel makes this a build that checks for updates (ADR-0101); a `cargo build` without it
+      # never does. Every channel package (Homebrew, apt, winget) ships this same binary.
       - run: cargo build --release -p nport --target ${{ matrix.target }}
+        env:
+          NPORT_CLI_CHANNEL: stable
       - name: Package
         shell: bash
         env:

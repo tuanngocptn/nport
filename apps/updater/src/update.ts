@@ -43,7 +43,7 @@ import type { Env } from "./types"
 export const manifestUrl = (env: Pick<Env, "UPDATE_CHANNEL">): string =>
   `https://github.com/tuanngocptn/nport/releases/download/node-${env.UPDATE_CHANNEL === "staging" ? "staging" : "stable"}/latest.json`
 
-/** NPort's update public key, the desktop's too (`crates/ui/src/update/manifest.rs`). */
+/** NPort's update public key, the desktop's too (`crates/core/src/update/mod.rs`). */
 export const UPDATE_PUBLIC_KEY = "0kAPoUIBqu9fICsQpjTY/xtqRGBVAvTf1aETlQCkccc="
 
 /** Exactly what `scripts/node-release.mjs` signs. */

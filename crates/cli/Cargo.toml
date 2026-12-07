@@ -20,10 +20,10 @@ workspace = true
 # reports carries a registry code (`crates/CLAUDE.md` rule 3) and a code is what `render` needs.
 clap = { workspace = true }
 nport-contract = { workspace = true }
-nport-core = { workspace = true }
-thiserror = { workspace = true }
-
-[dev-dependencies]
-# Reads `tests/fixtures/lang-tags.json`, the corpus `crates/ui` checks its own parser against too
-# (UI-23). A dev-dependency because the CLI has no reason to parse JSON — it reads TOML.
+nport-core = { workspace = true, features = ["runtime"] }
+# The release manifest and `~/.nport/update.json` are JSON (`update`, ADR-0101); the update's file
+# work runs off the async workers.
+serde = { workspace = true }
 serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }

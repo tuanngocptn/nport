@@ -85,6 +85,15 @@ pub struct Args {
     #[arg(short, long)]
     pub quiet: bool,
 
+    /// Update nport to the newest release. A Homebrew, apt or winget install is told its own command.
+    // A flag rather than an `update` subcommand: the port is positional, and `schema/cli.json` lists
+    // arguments only. It opens no tunnel, so every flag that shapes one conflicts with it (ADR-0101).
+    #[arg(
+        long,
+        conflicts_with_all = ["port_positional", "port", "host", "subdomain", "backend", "registry", "node"]
+    )]
+    pub update: bool,
+
     /// Print version
     #[arg(short = 'v', short_alias = 'V', long, action = clap::ArgAction::Version)]
     pub version: Option<bool>,
@@ -134,6 +143,14 @@ mod tests {
         let args = parse(&["-s", "app", "3000"]).expect("parses");
         assert_eq!(args.resolved_port(), Some(3000));
         assert_eq!(args.subdomain.as_deref(), Some("app"));
+    }
+
+    #[test]
+    fn update_opens_no_tunnel_so_it_refuses_a_port() {
+        assert!(parse(&["--update"]).expect("parses").update);
+        assert!(parse(&["--update", "--lang", "vi"]).expect("parses").update);
+        assert!(parse(&["--update", "3000"]).is_err());
+        assert!(parse(&["--update", "-s", "app"]).is_err());
     }
 
     #[test]

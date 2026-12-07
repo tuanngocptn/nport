@@ -298,6 +298,20 @@ export const ERRORS = {
     details: ["path"],
   },
   /**
+   * `nport --update` could not replace the binary (ADR-0101). Only a copy installed by download
+   * updates itself; Homebrew, apt and winget copies are told their own command and never get here.
+   */
+  UPDATE_FAILED: {
+    origin: "client",
+    status: null,
+    retryable: true,
+    message: "The nport CLI could not update itself.",
+    cause:
+      "The newest release could not be fetched, did not match its signature, or could not replace the installed binary",
+    action:
+      "Try again later, or download the newest release by hand; the binary you have is unchanged",
+  },
+  /**
    * Discovery ran and produced nothing usable. Distinct from `NODE_UNREACHABLE`, which is about
    * one node: this one says the *whole* list was exhausted, so failing over has nowhere left to go.
    */

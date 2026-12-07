@@ -505,9 +505,11 @@ impl Shared {
                 version: staged.version.clone(),
             };
         }
-        let Ok(body) =
-            nport_core::api::download(&update::manifest_url(&target.channel), update::MAX_MANIFEST)
-                .await
+        let Ok(body) = nport_core::api::download(
+            &manifest::Product::Desktop.manifest_url(&target.channel),
+            manifest::MAX_MANIFEST,
+        )
+        .await
         else {
             return Status::Failed;
         };
@@ -520,7 +522,7 @@ impl Shared {
         let (Some(platform), Some(key)) = (manifest::target(), manifest::public_key()) else {
             return Status::Failed;
         };
-        let Ok(artifact) = found.verified(platform, &key) else {
+        let Ok(artifact) = found.verified(manifest::Product::Desktop, platform, &key) else {
             return Status::Failed;
         };
         let version = found.version.clone();

@@ -9,7 +9,7 @@ The Rust workspace: the connector, the tunnel manager, and the two apps over the
 | Crate | Lib name | Responsibility |
 | --- | --- | --- |
 | `protocol` | `nport_protocol` | Cloudflare connector wire protocol. See `crates/protocol/CLAUDE.md` |
-| `core` | `nport_core` | `TunnelManager`: discover → provision → connect → proxy → teardown. Connection pool, reconnect, local proxy, event stream, optional inspector, **the config file's schema** (ADR-0051 — the shape, never the I/O). **Headless.** |
+| `core` | `nport_core` | `TunnelManager`: discover → provision → connect → proxy → teardown. Connection pool, reconnect, local proxy, event stream, optional inspector, signed self-update for the CLI and desktop (`update`, ADR-0101), **the config file's schema** (ADR-0051 — the shape, never the I/O). **Headless.** |
 | `cli` | `nport_cli` | Argument parsing, config file, i18n, terminal rendering. `xtask` reads `Args`'s clap definition from here. Its binary is `apps/cli` (package `nport`): `main`, the runtime, signals and printing, nothing else (ADR-0087) |
 | `contract` | `nport_contract` | API types and `ErrorCode`, **generated** from `packages/contract` into `src/generated.rs` — never hand-edit that file. `src/lib.rs` and `src/subdomain.rs` are hand-written; see the crate README |
 | `ui` | `nport_ui` | The desktop app's UI: theme, screens, i18n, the bridge to `core`. `apps/desktop` is the thin binary over it. A consumer of `core` like `cli`, never a dependency of it |

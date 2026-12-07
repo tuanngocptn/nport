@@ -133,6 +133,17 @@ pub enum Message {
     Website,
     Author,
     Language,
+    // Self-update (ADR-0101). `{version}` and `{command}` are filled in by the renderer.
+    /// Contains `{version}` and `{command}`.
+    UpdateAvailable,
+    /// Contains `{command}`. `nport --update` on a copy Homebrew, apt or winget owns.
+    UpdateManaged,
+    /// `nport --update` on a build that was not released, such as a `cargo run`.
+    UpdateUnreleased,
+    /// Contains `{version}`.
+    UpToDate,
+    /// Contains `{version}`.
+    Updated,
 }
 
 /// The word for `message` in `lang`.
@@ -169,6 +180,15 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         (Lang::En, M::Website) => "🌐 Website:     ",
         (Lang::En, M::Author) => "👤 Author:      ",
         (Lang::En, M::Language) => "🌍 Language:    ",
+        (Lang::En, M::UpdateAvailable) => "nport {version} is out — update with: {command}",
+        (Lang::En, M::UpdateManaged) => {
+            "this nport is managed by a package manager — update with: {command}"
+        }
+        (Lang::En, M::UpdateUnreleased) => {
+            "this build was not installed from a release, so it does not update itself"
+        }
+        (Lang::En, M::UpToDate) => "nport {version} is the newest version",
+        (Lang::En, M::Updated) => "updated to nport {version}",
 
         (Lang::Vi, M::Forwarding) => "chuyển tiếp tới",
         (Lang::Vi, M::Expires) => "hết hạn",
@@ -199,6 +219,15 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         (Lang::Vi, M::Website) => "🌐 Sân chơi chính: ",
         (Lang::Vi, M::Author) => "👤 Nhà tài trợ:    ",
         (Lang::Vi, M::Language) => "🌍 Đổi ngôn ngữ:   ",
+        (Lang::Vi, M::UpdateAvailable) => "đã có nport {version} — cập nhật bằng: {command}",
+        (Lang::Vi, M::UpdateManaged) => {
+            "bản nport này do trình quản lý gói cài — cập nhật bằng: {command}"
+        }
+        (Lang::Vi, M::UpdateUnreleased) => {
+            "bản build này không cài từ bản phát hành nên không tự cập nhật"
+        }
+        (Lang::Vi, M::UpToDate) => "nport {version} là bản mới nhất",
+        (Lang::Vi, M::Updated) => "đã cập nhật lên nport {version}",
 
         (Lang::Es, M::Forwarding) => "reenviando a",
         (Lang::Es, M::Expires) => "caduca",
@@ -231,6 +260,15 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         (Lang::Es, M::Website) => "🌐 Sitio web:     ",
         (Lang::Es, M::Author) => "👤 Autor:         ",
         (Lang::Es, M::Language) => "🌍 Idioma:        ",
+        (Lang::Es, M::UpdateAvailable) => "ya salió nport {version} — actualiza con: {command}",
+        (Lang::Es, M::UpdateManaged) => {
+            "este nport lo gestiona un gestor de paquetes — actualiza con: {command}"
+        }
+        (Lang::Es, M::UpdateUnreleased) => {
+            "esta compilación no se instaló desde una versión publicada, así que no se actualiza sola"
+        }
+        (Lang::Es, M::UpToDate) => "nport {version} es la versión más reciente",
+        (Lang::Es, M::Updated) => "actualizado a nport {version}",
     }
 }
 
@@ -304,6 +342,9 @@ pub fn describe(lang: Lang, code: ErrorCode) -> Option<&'static str> {
         (Lang::En, E::ShutdownTimeout) => "some requests were still in flight when time ran out",
         (Lang::En, E::ConfigUnreadable) => "~/.nport/config.toml could not be read",
         (Lang::En, E::ConfigUnwritable) => "~/.nport/config.toml could not be written",
+        (Lang::En, E::UpdateFailed) => {
+            "nport could not update itself — the installed copy is unchanged"
+        }
         (Lang::En, E::NoNodeAvailable) => {
             "no NPort node is available right now — try again shortly, or use --backend"
         }
@@ -338,6 +379,7 @@ pub fn describe(lang: Lang, code: ErrorCode) -> Option<&'static str> {
         (Lang::Vi, E::ShutdownTimeout) => "vẫn còn một số yêu cầu đang dở khi hết thời gian",
         (Lang::Vi, E::ConfigUnreadable) => "không đọc được ~/.nport/config.toml",
         (Lang::Vi, E::ConfigUnwritable) => "không ghi được ~/.nport/config.toml",
+        (Lang::Vi, E::UpdateFailed) => "nport không tự cập nhật được — bản đang cài vẫn giữ nguyên",
         (Lang::Vi, E::NoNodeAvailable) => {
             "hiện không có node NPort nào khả dụng — hãy thử lại sau, hoặc dùng --backend"
         }
@@ -374,6 +416,7 @@ pub fn describe(lang: Lang, code: ErrorCode) -> Option<&'static str> {
         }
         (Lang::Es, E::ConfigUnreadable) => "no se pudo leer ~/.nport/config.toml",
         (Lang::Es, E::ConfigUnwritable) => "no se pudo escribir ~/.nport/config.toml",
+        (Lang::Es, E::UpdateFailed) => "nport no pudo actualizarse — la copia instalada no cambió",
         (Lang::Es, E::NoNodeAvailable) => {
             "ningún nodo de NPort está disponible ahora — inténtalo pronto, o usa --backend"
         }
@@ -438,6 +481,11 @@ mod tests {
             M::GoodbyeTitle,
             M::GoodbyeMessage,
             M::Website,
+            M::UpdateAvailable,
+            M::UpdateManaged,
+            M::UpdateUnreleased,
+            M::UpToDate,
+            M::Updated,
             M::Author,
             M::Language,
         ];
