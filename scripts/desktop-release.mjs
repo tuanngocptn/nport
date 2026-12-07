@@ -20,7 +20,7 @@
  *
  * **The update key never leaves the Keychain except into this process.** It goes in through
  * `security -i` on stdin, not argv (invariant 4), and nothing prints it. **Lose it and no installed
- * copy will accept another update**, so back it up: Keychain Access → `nport-desktop-update`.
+ * copy will accept another update**, so back it up: Keychain Access → `nport-update-signing`.
  */
 
 import { execFileSync } from "node:child_process"

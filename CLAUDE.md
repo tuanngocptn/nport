@@ -17,6 +17,7 @@ NPort tunnels HTTP/HTTPS from localhost to a public `*.nport.link` URL over Clou
 | `apps/gateway` | `@nport/gateway` | Hono on Workers | Worker `nport-gateway` → api.nport.link | **The only public backend Worker.** Shared middleware, dispatch by path |
 | `apps/node` | `@nport/node` | Hono on Workers | Worker `nport-node`, service binding `NODE` | A **node**: provisions tunnels. No route of its own |
 | `apps/registry` | `@nport/registry` | Hono on Workers | Worker `nport-registry`, service binding `REGISTRY` | The node directory. No credentials, no route, fetches no node. Master deployments only |
+| `apps/updater` | `@nport/updater` | Workers cron | Worker `nport-updater`, operators' accounts only | Installs each signed node release over the node and gateway. Never updates itself (ADR-0100) |
 | `apps/web` | `@nport/web` | vinext (Next.js API on Vite) | Worker `nport-web` → nport.link | The site: marketing page, user docs, one page per error code |
 | `apps/cli` + `crates/cli` | `nport`, `nport-cli` | native Rust binary | GitHub Releases, Homebrew tap, winget, apt (ADR-0086) | The CLI everyone uses: a thin binary over the CLI library, which links `crates/core` in-process (ADR-0087) |
 | `apps/desktop` + `crates/ui` | `nport-desktop`, `nport-ui` | native Rust, egui + eframe | not yet released | The desktop app: a thin binary over the UI library, which links `crates/core` in-process |
@@ -40,6 +41,7 @@ Do not violate these without adding an ADR to `docs/DECISIONS.md` first.
 apps/gateway/      the public front door; the only routed Worker → apps/gateway/CLAUDE.md
 apps/node/          a node: one Cloudflare account + zone   → apps/node/CLAUDE.md
 apps/registry/     the node directory, no credentials      → apps/registry/CLAUDE.md
+apps/updater/      installs node releases, operators only   → apps/updater/CLAUDE.md
 apps/web/          the site, vinext on Workers             → apps/web/CLAUDE.md
 apps/cli/ + crates/cli/  the `nport` binary over its library → crates/CLAUDE.md
 crates/core/       TunnelManager, headless     → crates/CLAUDE.md
@@ -105,7 +107,7 @@ pnpm codegen       cargo xtask codegen   # regenerate; must leave the tree clean
 @docs/conventions/typescript.md
 @docs/conventions/rust.md
 
-Commits are conventional: `type(scope): description` with types `feat|fix|docs|refactor|test|chore` and scopes `gateway|node|registry|web|cli|core|protocol|contract|worker-kit|desktop|ci|docs`. The first three arrived with ADR-0049; `desktop` (both `apps/desktop` and `crates/ui`) with the Rust port. **`api`, `edge` and `relay` are not scopes** — retired names (the node before its rename; the relay, removed by ADR-0077) that appear in history and in no new commit. Branches are prefixed `feature/`, `fix/`, `docs/`, `refactor/`, `protocol/`.
+Commits are conventional: `type(scope): description` with types `feat|fix|docs|refactor|test|chore` and scopes `gateway|node|registry|updater|web|cli|core|protocol|contract|worker-kit|desktop|ci|docs`. The first three arrived with ADR-0049; `desktop` (both `apps/desktop` and `crates/ui`) with the Rust port. **`api`, `edge` and `relay` are not scopes** — retired names (the node before its rename; the relay, removed by ADR-0077) that appear in history and in no new commit. Branches are prefixed `feature/`, `fix/`, `docs/`, `refactor/`, `protocol/`.
 
 Every user-visible failure carries a code from the registry in `packages/contract`. Never match on an error message string — that was v2's central design mistake (see ADR-0018).
 
@@ -119,10 +121,8 @@ Every user-visible failure carries a code from the registry in `packages/contrac
 
 ## Prior implementation
 
-**v2's source is not in this repository any more.** This section used to say it lived on `main` and
-gave three `git show main:…` commands; `v3-new-architect` has since been retired into `main`, so
-`main` is v3, it is the only branch, and all three commands fail with *"does not exist in 'main'"* —
-verified 2026-08-14. Do not go looking for `server/src/index.ts`.
+**v2's source is not in this repository any more.** `main` is v3 and the only branch, so the old
+`git show main:…` commands fail (verified 2026-08-14). Do not go looking for `server/src/index.ts`.
 
 What survives is the part worth having: `docs/DECISIONS.md` records what v2 got wrong and what was
 rejected because of it, and `docs/ARCHITECTURE.md` §8 has the R1–R11 defect list in prose. Treat

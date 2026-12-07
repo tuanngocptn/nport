@@ -9,17 +9,16 @@
  * Runs in `node-canary.yml`, with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` for the
  * staging account, plus `CANARY_CF_API_TOKEN` for setup.
  *
- * **The canary is an operator's node in everything but the channel.** It is deployed once, from
- * git, and from then on changes only by updating itself, exactly like a node in a stranger's
- * account. It follows `node-staging` (`UPDATE_CHANNEL`), so `pnpm node:release` publishes there
- * first, waits for this script's `verify`, and promotes to `node-stable` only when the canary has
- * installed the release. A release that cannot update the canary is a release that would not
- * update anyone else.
+ * **The canary is an operator's deployment in everything but the channel**: a node, its gateway and
+ * the updater beside them (ADR-0100). It is deployed once, from git, and from then on changes only
+ * through its updater, exactly like a deployment in a stranger's account. The updater follows
+ * `node-staging` (`UPDATE_CHANNEL`), so `pnpm node:release` publishes there first, waits for this
+ * script's `verify`, and promotes to `node-stable` only when the canary has installed the release. A
+ * release the canary cannot install is a release nobody else could either.
  *
- * **Its token may edit Workers and must not touch tunnels.** The canary runs the reconciliation
- * cron like any node. With tunnel permission, in the staging account, the cron would treat every
- * staging tunnel as an orphan of its own (it holds no leases) and delete it. `setup` refuses a
- * token that can list tunnels.
+ * **Only the updater holds a real token**, `CANARY_CF_API_TOKEN`, and it needs Workers Scripts: Edit
+ * alone. The canary node gets a dummy one and no cron: it provisions nothing, and a node with a real
+ * tunnel token in the staging account would reap staging's tunnels as orphans of its own.
  */
 
 import { execFileSync } from "node:child_process"
@@ -33,12 +32,14 @@ import { loadWranglerConfig, ROOT, varsFor } from "./lib/wrangler-config.mjs"
 const REPO = "tuanngocptn/nport"
 export const NODE = "nport-node-canary"
 export const GATEWAY = "nport-gateway-canary"
+export const UPDATER = "nport-updater-canary"
 const VERIFY_MINUTES = 15
 
 /** Wrangler configs for the canary pair, derived from the real ones so they cannot drift. */
 export function canaryConfigs() {
   const node = loadWranglerConfig("apps/node/wrangler.jsonc")
   const gateway = loadWranglerConfig("apps/gateway/wrangler.jsonc")
+  const updater = loadWranglerConfig("apps/updater/wrangler.jsonc")
   const vars = { ...varsFor(node, "staging") }
   // Private: no listing, so no id, no public URL, no registry.
   for (const name of ["NODE_ID", "PUBLIC_URL", "REGISTRY_URL"]) delete vars[name]
@@ -51,14 +52,9 @@ export function canaryConfigs() {
       routes: undefined,
       workers_dev: false,
       env: undefined,
-      vars: {
-        ...vars,
-        // Older than any release, so the first one published is an update.
-        NODE_VERSION: "0.0.0",
-        UPDATE_CHANNEL: "staging",
-        NODE_SCRIPT_NAME: NODE,
-        GATEWAY_SCRIPT_NAME: GATEWAY,
-      },
+      // Nothing to reconcile, and the one cron slot it would take is the updater's.
+      triggers: { crons: [] },
+      vars: { ...vars, NODE_VERSION: "0.0.0" },
     },
     gateway: {
       ...gateway,
@@ -72,6 +68,13 @@ export function canaryConfigs() {
       // Its own namespace, so canary traffic (there is none) never shares a bucket with staging.
       ratelimits: (gateway.ratelimits ?? []).map((r) => ({ ...r, namespace_id: "1098" })),
       vars: varsFor(gateway, "staging"),
+    },
+    updater: {
+      ...updater,
+      $schema: undefined,
+      name: UPDATER,
+      main: join(ROOT, "apps/updater", updater.main),
+      vars: { UPDATE_CHANNEL: "staging", NODE_SCRIPT_NAME: NODE, GATEWAY_SCRIPT_NAME: GATEWAY },
     },
   }
 }
@@ -99,11 +102,6 @@ async function setup() {
     fetch(`https://api.cloudflare.com/client/v4/accounts/${account}${path}`, {
       headers: { authorization: `Bearer ${token}` },
     })
-  if ((await as("/cfd_tunnel?per_page=1")).ok) {
-    throw new Error(
-      "CANARY_CF_API_TOKEN can list tunnels. Give it Workers Scripts: Edit and nothing else, or its reconciliation cron deletes staging's tunnels",
-    )
-  }
   if (!(await as("/workers/scripts")).ok) {
     throw new Error("CANARY_CF_API_TOKEN cannot read Workers: it needs Workers Scripts: Edit")
   }
@@ -114,16 +112,18 @@ async function setup() {
     const secrets = {
       node: {
         POW_SECRET: randomBytes(32).toString("hex"),
-        CF_API_TOKEN: token,
+        // Present because the node requires them, and useless on purpose: it provisions nothing.
+        CF_API_TOKEN: "canary-provisions-nothing",
         CF_ACCOUNT_ID: account,
-        // Nothing to provision: the canary only ever updates itself.
         CF_ZONE_ID: "0".repeat(32),
         CF_DOMAIN: "canary.invalid",
       },
       gateway: { IP_HASH_SECRET: randomBytes(32).toString("hex") },
+      updater: { CF_API_TOKEN: token, CF_ACCOUNT_ID: account },
     }
-    // Node first: the gateway's service binding must resolve at deploy time.
-    for (const app of ["node", "gateway"]) {
+    // Node first: the gateway's service binding must resolve at deploy time. Updater last, so its
+    // first tick finds both.
+    for (const app of ["node", "gateway", "updater"]) {
       const config = join(dir, `${app}.json`)
       const secretFile = join(dir, `${app}-secrets.json`)
       writeFileSync(config, JSON.stringify(configs[app]))
@@ -139,7 +139,7 @@ async function setup() {
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
-  console.log(`\nCanary deployed at 0.0.0, following node-staging: ${NODE} + ${GATEWAY}`)
+  console.log(`\nCanary deployed, following node-staging: ${NODE} + ${GATEWAY} + ${UPDATER}`)
 }
 
 async function verify(version) {
@@ -171,7 +171,7 @@ async function verify(version) {
   }
   console.error(
     `\nThe canary did not install ${version} within ${VERIFY_MINUTES} minutes. node-stable was not touched.\n` +
-      `Read why: wrangler tail ${NODE} (staging account). "needs a manual deploy" means the release adds a\n` +
+      `Read why: wrangler tail ${UPDATER} (staging account). "needs a manual deploy" means the release adds a\n` +
       "binding or a migration: run node-canary.yml with mode=setup, then publish again, and tell operators.",
   )
   process.exit(1)
@@ -179,10 +179,14 @@ async function verify(version) {
 
 const [mode, version] = process.argv.slice(2)
 if (mode === "--selftest") {
-  const { node, gateway } = canaryConfigs()
+  const { node, gateway, updater } = canaryConfigs()
   const problems = [
-    node.routes || gateway.routes ? "a canary has routes" : "",
-    node.vars.UPDATE_CHANNEL !== "staging" ? "the node does not follow node-staging" : "",
+    node.routes || gateway.routes || updater.routes ? "a canary has routes" : "",
+    updater.vars.UPDATE_CHANNEL !== "staging" ? "the updater does not follow node-staging" : "",
+    updater.vars.NODE_SCRIPT_NAME !== NODE || updater.vars.GATEWAY_SCRIPT_NAME !== GATEWAY
+      ? "the updater would update the wrong scripts"
+      : "",
+    node.triggers.crons.length ? "the canary node has a cron" : "",
     node.vars.REGISTRY_URL || node.vars.PUBLIC_URL ? "the node would register" : "",
     gateway.services.length !== 1 || gateway.services[0].service !== NODE
       ? "gateway not bound to the canary node"

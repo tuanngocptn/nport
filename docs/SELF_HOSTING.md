@@ -16,7 +16,7 @@ retired (ADR-0059): the directory is the project owner's alone (ADR-0055), so an
 strangers to join it had nothing left to do. What you get by following this page and setting no
 `NPORT_*` values is a private deployment, which is what it was always right for.
 
-**You deploy two Workers, not one** (ADR-0049). `apps/gateway` owns your hostname and applies the cross-cutting concerns; `apps/node` provisions tunnels and has no hostname at all. You do **not** deploy `apps/registry` — that is the public directory, one deployment in the world, and its code never needs to reach your account.
+**You deploy two Workers, not one** (ADR-0049), plus an optional third. `apps/gateway` owns your hostname and applies the cross-cutting concerns; `apps/node` provisions tunnels and has no hostname at all; `apps/updater` installs each NPort release over those two (§ Upgrading). You do **not** deploy `apps/registry` — that is the public directory, one deployment in the world, and its code never needs to reach your account.
 
 You become responsible for: your Cloudflare bill, your own abuse controls and caps, your API token's security, and keeping the deployment current when the protocol changes (`docs/OPERATIONS.md`).
 
@@ -33,18 +33,17 @@ You become responsible for: your Cloudflare bill, your own abuse controls and ca
 
 ### 1. API token
 
-Create a scoped token with exactly three permissions, all set to **Edit**:
+Create a scoped token with exactly two permissions, both set to **Edit**:
 
 | Permission group | Policy resource |
 | --- | --- |
 | Cloudflare Tunnel | Entire Account |
-| Workers Scripts | Entire Account |
 | DNS | your zone |
 
-**Workers Scripts is what lets your node update itself** (ADR-0097, § Upgrading). With it, NPort
-releases run on your account without you doing anything, and **whoever holds NPort's update key can
-run code in your account, using this token**. Leave it out, or set `AUTO_UPDATE` to `"false"`, and
-you upgrade by hand.
+**And a second token for the updater**, with **Workers Scripts: Edit** on the account and nothing
+else (ADR-0100, § Upgrading). The updater is the third Worker you deploy, and with it NPort releases
+run on your account without you doing anything. **Whoever holds NPort's update key can then run code
+in your account.** Skip the updater and you upgrade by hand.
 
 They sit in **different policies**, because a policy's resource selector decides which groups it
 offers: an Entire Account policy lists no zone permissions at all. Add the account one, then
@@ -59,8 +58,7 @@ account it belongs to, so `CF_ACCOUNT_ID` below is not optional.
 **Do not use the Global API Key.** It grants full account control, and unlike v2, v3 does not accept it.
 
 Tunnel and DNS are the permissions this project's own deployment gives the Worker
-(`docs/DEPLOYMENT.md` § 2b), which updates only through `deploy.yml` and so has no Workers Scripts
-permission. If the Tunnel and DNS part of one list changes, the other is wrong. **Only `apps/node` gets the token**; the gateway holds no Cloudflare
+(`docs/DEPLOYMENT.md` § 2b). If one list changes, the other is wrong. **Only `apps/node` gets the token**; the gateway holds no Cloudflare
 credential, which is the point of putting it in front — it terminates every public request and cannot
 provision anything.
 
@@ -104,8 +102,18 @@ pnpm wrangler deploy
 pnpm wrangler secret put IP_HASH_SECRET   # openssl rand -hex 32
 ```
 
+Then the updater, last, so its first tick finds the other two. It installs the current release over
+them straight away, so deploying from `main` or from a tag converges on the same code:
+
+```bash
+cd ../updater
+pnpm wrangler deploy
+pnpm wrangler secret put CF_API_TOKEN     # the Workers Scripts token, not the node's
+pnpm wrangler secret put CF_ACCOUNT_ID
+```
+
 `IP_HASH_SECRET` belongs to the gateway and nowhere else: it is the only Worker that sees an address,
-and the other two receive the hash.
+and the node receives the hash.
 
 Verify — the hostname is the gateway's, and health is answered there without reaching the node:
 
@@ -267,18 +275,23 @@ not been tested for the case that actually happens.
 
 ## Upgrading
 
-**Your node does it by itself.** Every five minutes it checks NPort's `node-stable` release. When
-there is a newer version, the node verifies its signature and uploads the new gateway and node over
-your two Workers. Your vars, secrets and Durable Objects stay as they are. Logs say `node updated`, or
-why the node did not update:
+**The updater does it.** Every five minutes it checks NPort's `node-stable` release. When there is a
+newer version, it verifies the signature and uploads the new gateway and node over your two Workers.
+Your vars, secrets and Durable Objects stay as they are. It is a Worker of its own, so a release that
+broke your node is repaired by the next one, with nothing for you to do. `wrangler tail nport-updater`
+says `node updated`, or why it did not update:
 
 | Log line | What to do |
 | --- | --- |
-| `the API token lacks Workers Scripts: Edit` | Add it (§ 1), or set `AUTO_UPDATE` to `"false"` |
-| `scripts are not this node and its gateway` | You renamed the Workers: set `NODE_SCRIPT_NAME` and `GATEWAY_SCRIPT_NAME` in `apps/node/wrangler.jsonc` § vars |
+| `the API token lacks Workers Scripts: Edit` | Give the updater's token that permission (§ 1) |
+| `CF_API_TOKEN and CF_ACCOUNT_ID must be set` | Set both on the updater (§ 2) |
+| `scripts are not this node and its gateway` | You renamed the Workers: set `NODE_SCRIPT_NAME` and `GATEWAY_SCRIPT_NAME` in `apps/updater/wrangler.jsonc` § vars |
 | `release needs a manual deploy` | The release adds a binding or a Durable Object migration. Upgrade by hand, below |
 
-**By hand**, when a release needs it or you have turned updates off:
+To stop updates, `pnpm wrangler delete` in `apps/updater`. **The updater never updates itself**, so
+a release that changes it says so in its notes and needs `pnpm wrangler deploy` there.
+
+**By hand**, when a release needs it or you run no updater:
 
 ```bash
 git pull && pnpm install
@@ -287,6 +300,6 @@ cd ../gateway && pnpm wrangler deploy
 ```
 
 Node first, gateway second — the same order as the first deploy, for the same reason. After that the
-node updates itself again.
+updater takes over again.
 
 Read the changelog for `api` and `protocol` scopes first. A `protocol` change may require your users to upgrade their CLI, and raising `MIN_CLIENT_VERSION` is how you tell them.

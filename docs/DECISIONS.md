@@ -112,6 +112,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0097 | Nodes update themselves from a signed release, on by default | Accepted · decided by the project owner |
 | 0098 | A node release reaches `node-stable` only through a staging canary | Accepted, **amends 0097** · decided by the project owner |
 | 0099 | One HCP workspace per environment, in remote execution mode | Accepted, **refines 0042, 0091** · decided by the project owner |
+| 0100 | The updater is a Worker of its own, and never updates itself | Accepted, **amends 0097, 0098** · decided by the project owner |
 
 ---
 
@@ -2716,7 +2717,7 @@ public (ADR-0080), so GitHub Releases is already free hosting with stable downlo
   `linux-x86_64`) an archive URL, its SHA-256 and an ed25519 signature over
   `nport-desktop-update\n{version}\n{target}\n{sha256}\n`. Builds live in `desktop-v{version}`.
 - **Trust.** The public key is in `crates/ui/src/update/manifest.rs`; the private key is in the
-  release Mac's Keychain (`nport-desktop-update`) and nowhere else. The signature is checked before
+  release Mac's Keychain (`nport-update-signing` since ADR-0100) and nowhere else. The signature is checked before
   downloading, the hash after. Not the Apple Team ID: the signer can change without breaking updates.
 - **Install.** At launch and every 6 h, the app downloads a newer build and unpacks it beside the
   installed copy. It swaps (rename old aside, new in, rolled back on failure) and relaunches **only
@@ -3146,7 +3147,7 @@ one in ten million across a few hundred nodes; the registry refuses a collision 
 
 ## ADR-0097 — Nodes update themselves from a signed release, on by default
 
-**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · **Amended by** ADR-0098
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · **Amended by** ADR-0098, ADR-0100
 
 **Context.** Anyone may run a node (ADR-0076), in their own Cloudflare account. The only upgrade
 path was `git pull && wrangler deploy` by hand (`docs/SELF_HOSTING.md` § Upgrading), so every
@@ -3194,7 +3195,7 @@ HCP could then push code into every node. *Applying migrations automatically*: t
 
 ## ADR-0098 — A node release reaches `node-stable` only through a staging canary
 
-**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · amends ADR-0097
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · amends ADR-0097 · **Amended by** ADR-0100
 
 **Context.** ADR-0097 left one gate in front of every operator's node: "staging is the only gate",
 written in a doc and remembered by whoever releases. A release that breaks self-update breaks it
@@ -3257,3 +3258,43 @@ which has no account yet, still carries the release credentials.
 
 **Rejected.** *Gathering the four workspaces under one HCP Project*: tidier in the UI, but still four.
 *Keeping local mode and passing the credentials from CI*: CI has no other place to read them from.
+
+## ADR-0100 — The updater is a Worker of its own, and never updates itself
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner** · amends ADR-0097 and ADR-0098
+
+**Context.** ADR-0097 put the updater inside the node, in its cron. A release that broke the node's
+cron, its Durable Objects or its boot would therefore also break the one thing able to install the
+fix, and every operator would have to redeploy by hand. The owner asked for the updater to live apart,
+so that a dead node is repaired by publishing the next release.
+
+**Decision.**
+
+- **`apps/updater`, Worker `nport-updater`**, deployed by operators beside their node and gateway. It
+  has a cron, one Durable Object (the update runs there for its CPU, and records the version it
+  installed), no route and no binding to either Worker. It uploads the gateway and the node exactly
+  as ADR-0097 describes, with the same checks.
+- **It never replaces its own code.** It is the piece that repairs the others, so no release can be
+  allowed to break it. A change to it is a manual deploy for every operator, so it stays small.
+- **Its own token**, Workers Scripts: Edit and nothing else. The node's token is back to Tunnel and
+  DNS. "Turned off" is not deploying it, or deleting it; `AUTO_UPDATE` is gone, and so is
+  `deploy.yml`'s `--var AUTO_UPDATE:false`, since NPort's own deployments never deploy an updater.
+- **It compares against what it installed, not what the node claims.** Nothing installed yet means
+  the channel's release is installed, so a deployment from `main` or from a tag converges on it.
+- **The canary is three Workers.** `nport-updater-canary` holds `CANARY_CF_API_TOKEN`; the canary
+  node gets a dummy token and no cron, so it can no longer touch staging's tunnels whatever that
+  token is allowed.
+- **The signing key's Keychain item is `nport-update-signing`**, not `nport-desktop-update`: it signs
+  the desktop's and the node's releases, and the CLI's will follow. Only the item's name changed. The
+  key and the signed message prefixes are untouched, so shipped apps and nodes verify as before.
+
+**Consequences.**
+
+- One more Worker, secret pair and cron per operator. A free account allows five crons; a deployment
+  now uses two.
+- A bug in the updater itself is fixed only by operators redeploying it.
+
+**Rejected.** *The updater updating itself, last*: a broken updater release would then strand every
+operator, which is the failure this ADR removes. *The node updating the updater and the updater the
+node*: either could repair the other, but the update code would live in both and a release breaking
+both at once would strand everyone anyway.

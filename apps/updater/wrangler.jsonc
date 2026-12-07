@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+
+  // The updater (ADR-0100): installs each signed node release over the node and gateway beside it.
+  // **Operators' deployments only.** NPort's own staging and production never deploy it — they run
+  // what `deploy.yml` ships — so it has no `env` blocks.
+  //
+  // No secret belongs in this file. CF_API_TOKEN (Workers Scripts: Edit, nothing else) and
+  // CF_ACCOUNT_ID are set with `wrangler secret put` (docs/SELF_HOSTING.md).
+  "name": "nport-updater",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "observability": { "enabled": true },
+
+  // Reached by nothing: a cron and nothing else.
+  "workers_dev": false,
+
+  // The update runs in this object, off the cron's 10 ms CPU budget, and it remembers which release
+  // it installed. SQLite-backed, so free-plan eligible (ADR-0011).
+  "durable_objects": { "bindings": [{ "name": "UPDATER", "class_name": "Updater" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Updater"] }],
+
+  "triggers": { "crons": ["*/5 * * * *"] }
+
+  // Optional vars, all absent by default: NODE_SCRIPT_NAME and GATEWAY_SCRIPT_NAME when the node
+  // and gateway were deployed under other names, and UPDATE_CHANNEL ("staging" on NPort's canary
+  // only, ADR-0098).
+}

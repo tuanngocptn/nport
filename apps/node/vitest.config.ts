@@ -60,9 +60,6 @@ export default defineConfig({
           PUBLIC_URL: "",
           REGISTRY_URL: "",
           NODE_VERSION: "",
-          // Self-update off for the same reason: the real `scheduled` handler would fetch GitHub.
-          // `test/update.test.ts` turns it on with its own fake.
-          AUTO_UPDATE: "false",
         },
       },
     }),
