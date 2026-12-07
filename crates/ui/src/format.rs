@@ -12,7 +12,7 @@ pub fn group(n: u64, lang: Lang) -> String {
     let digits = n.to_string();
     let (sep, min) = match lang {
         Lang::En => (',', 4),
-        Lang::Vi => ('.', 4),
+        Lang::Vi | Lang::Vibe => ('.', 4),
         Lang::Es => ('.', 5),
     };
     if digits.len() < min {
@@ -71,7 +71,7 @@ pub fn short_date(at_ms: i64, lang: Lang, tz: &TimeZone) -> String {
     let m = month.clamp(1, 12) - 1;
     match lang {
         Lang::En => format!("{} {day}", MONTHS_EN[m]),
-        Lang::Vi => format!("{day} thg {month}"),
+        Lang::Vi | Lang::Vibe => format!("{day} thg {month}"),
         Lang::Es => format!("{day} {}", MONTHS_ES[m]),
     }
 }
@@ -93,7 +93,7 @@ pub fn time(at_ms: i64, lang: Lang, tz: &TimeZone) -> String {
             };
             format!("{h12}:{m:02}:{s:02} {half}")
         }
-        Lang::Vi | Lang::Es => format!("{h:02}:{m:02}:{s:02}"),
+        Lang::Vi | Lang::Vibe | Lang::Es => format!("{h:02}:{m:02}:{s:02}"),
     }
 }
 
@@ -106,7 +106,7 @@ pub fn date_time(at_ms: i64, lang: Lang, tz: &TimeZone) -> String {
     let clock = time(at_ms, lang, tz);
     match lang {
         Lang::En => format!("{}/{}/{}, {clock}", d.month(), d.day(), d.year()),
-        Lang::Vi => format!("{clock} {}/{}/{}", d.day(), d.month(), d.year()),
+        Lang::Vi | Lang::Vibe => format!("{clock} {}/{}/{}", d.day(), d.month(), d.year()),
         Lang::Es => format!("{}/{}/{}, {clock}", d.day(), d.month(), d.year()),
     }
 }

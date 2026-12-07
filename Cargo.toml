@@ -122,6 +122,9 @@ rustls = "0.23"
 rustls-native-certs = "0.8"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+# The OS locale, for a first run with no language chosen (ADR-0103). The CLI otherwise sees only
+# `LANG`, which Windows does not set and a macOS terminal often sets to `C.UTF-8`.
+sys-locale = "0.3"
 thiserror = "2.0"
 # `~/.nport/config.toml`, whose format `crates/CLAUDE.md` rule 8 already settled. Parsing only.
 # `display` is what renders TOML back out — `apps/desktop`'s Settings screen writes this file,

@@ -64,7 +64,7 @@
     },
     {
       "builtin": false,
-      "help": "Interface language: `en`, `vi`, or `es`. Detected from the environment when omitted",
+      "help": "Interface language: `en`, `es`, `vibe` (playful Vietnamese, the default on a Vietnamese locale), or `vi` (plain Vietnamese). Detected from the environment when omitted",
       "id": "lang",
       "long": "lang",
       "required": false,

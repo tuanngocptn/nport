@@ -20,12 +20,17 @@ pub fn describe(lang: Lang, code: ErrorCode) -> &'static str {
         Lang::En => en(code),
         Lang::Vi => vi(code),
         Lang::Es => es(code),
+        Lang::Vibe => vibe(code),
     }
 }
 
 /// The fallback: true of any code, and specific about none of them.
-pub(crate) const GENERIC: [&str; 3] =
-    ["Something went wrong.", "Đã xảy ra lỗi.", "Algo salió mal."];
+pub(crate) const GENERIC: [&str; 4] = [
+    "Something went wrong.",
+    "Đã xảy ra lỗi.",
+    "Algo salió mal.",
+    "Toang rồi, có gì đó trục trặc.",
+];
 
 fn en(code: ErrorCode) -> &'static str {
     use ErrorCode as E;
@@ -255,6 +260,78 @@ fn es(code: ErrorCode) -> &'static str {
             "Cloudflare devolvió un error al configurar el túnel. Inténtalo de nuevo en un momento."
         }
         _ => GENERIC[2],
+    }
+}
+
+/// The same facts as [`vi`], in the launch-day voice. Screens are named as the vibe catalogue names
+/// them (`Chỉnh chọt`, not `Cài đặt`), because that is what this reader sees in the sidebar.
+fn vibe(code: ErrorCode) -> &'static str {
+    use ErrorCode as E;
+    match code {
+        E::BackendInvalid => "Địa chỉ server trong Chỉnh chọt hông phải URL http(s) xịn.",
+        E::CapacityExhausted => {
+            "NPort đang đông như hội, hết suất đào hầm rồi. Vài phút nữa quay lại nha."
+        }
+        E::ChallengeExpired => "Khâu kiểm tra bảo mật chậm quá trời. Thử lại phát nữa nha.",
+        E::ClientTooOld => "Bản NPort này cổ lỗ sĩ quá, server chê rồi. Lên đời app đi nè.",
+        E::ConcurrencyLimit => {
+            "Bạn mở đủ số hầm tối đa rồi, tham quá à. Tắt bớt một cái rồi thử lại."
+        }
+        E::ConfigUnreadable => {
+            "Đọc file cài đặt (~/.nport/config.toml) hông được. Coi lại file có đúng chuẩn TOML không nha."
+        }
+        E::ConfigUnwritable => {
+            "Lưu cài đặt vô ~/.nport/config.toml hông được. Coi lại quyền ghi của thư mục nha."
+        }
+        E::UpdateFailed => "Lên đời thất bại. Bản đang cài vẫn y nguyên, đừng lo.",
+        E::CreateQuotaExceeded => {
+            "Giờ này bạn đào hầm hơi bị nhiều rồi. Nghỉ xíu rồi quay lại nha."
+        }
+        E::DnsConflict => "Tên này đang trỏ chỗ khác rồi. Chọn tên khác nha.",
+        E::EdgeConnectFailed => {
+            "Với hoài không tới mạng Cloudflare. Coi lại internet, hoặc tường lửa đang chặn cổng UDP 7844."
+        }
+        E::EdgeDiscoveryFailed => {
+            "Lạc trôi, tìm hông ra mạng Cloudflare. Coi lại internet với DNS nha."
+        }
+        E::EdgeProtocolError => {
+            "Cloudflare trả lời kiểu gì app nghe hông hiểu. Thử lại phát nữa; vẫn vậy thì lên đời app nha."
+        }
+        E::EdgeRegistrationRefused => "Cloudflare không cho hầm này vô cửa. Đào hầm mới đi nha.",
+        E::Internal => "Server NPort đang dỗi. Đợi xíu rồi thử lại nha.",
+        E::InvalidOwnerToken => {
+            "Server không nhận ra chìa khoá chủ của hầm này. Đào hầm mới đi nha."
+        }
+        E::InvalidRequest => {
+            "Server không chịu request của app. Lên đời app đi; vẫn vậy thì báo bug giùm tụi mình."
+        }
+        E::InvalidSubdomain => {
+            "Subdomain này sai luật rồi. Chỉ xài chữ thường, số với dấu gạch ngang thôi."
+        }
+        E::LeaseExpired => "Hầm này hết giờ quẩy rồi. Đào hầm mới đi nha.",
+        E::LocalPortClosed => {
+            "Port này vắng tanh, chưa ai chạy server hết. Bật server local lên rồi thử lại nha."
+        }
+        E::LocalPortInvalid => "Port này hông xài được. Nhập số từ 1 tới 65535 nha.",
+        E::LocalRequestFailed => "Server local của bạn vừa phũ một request.",
+        E::NodeUnreachable => "Trạm NPort gọi hoài không bắt máy. Thử lại hoặc chọn trạm khác nha.",
+        E::NoNodeAvailable => "Giờ không có trạm NPort nào rảnh. Vài phút nữa thử lại nha.",
+        E::PowInvalid => {
+            "Server chê bài kiểm tra bảo mật của app. Thử lại phát nữa; vẫn vậy thì lên đời app nha."
+        }
+        E::PowRequired => "Server đòi bài kiểm tra bảo mật mà app chưa nộp. Lên đời app đi nha.",
+        E::ProvisionFailed => "Đào hầm không nổi, toang. Đợi xíu rồi thử lại nha.",
+        E::RateLimited => "Spam dữ quá rồi. Hít thở sâu, đợi chút rồi thử lại.",
+        E::RegistrationRefused => "Danh bạ trạm không chịu ghi tên trạm này vô.",
+        E::ShutdownTimeout => "Hầm tắt rồi mà vẫn còn vài request chạy dở.",
+        E::SubdomainInUse => {
+            "Tên này có chủ rồi bạn ơi. Chọn tên khác, hoặc để trống cho máy đặt giùm."
+        }
+        E::SubdomainReserved => "Tên này có người đặt gạch rồi. Chọn tên khác nha.",
+        E::TunnelLost => "Toang, đứt kết nối với hầm này rồi.",
+        E::TunnelNotFound => "Hầm này bay màu rồi, hết còn.",
+        E::UpstreamCloudflareError => "Cloudflare báo lỗi lúc dựng hầm. Đợi xíu rồi thử lại nha.",
+        _ => GENERIC[3],
     }
 }
 

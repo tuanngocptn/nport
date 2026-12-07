@@ -76,7 +76,7 @@ pub struct Args {
     #[arg(long, value_name = "ID")]
     pub node: Option<String>,
 
-    /// Interface language: `en`, `vi`, or `es`. Detected from the environment when omitted.
+    /// Interface language: `en`, `es`, `vibe` (playful Vietnamese, the default on a Vietnamese locale), or `vi` (plain Vietnamese). Detected from the environment when omitted.
     // `-l` and `--language` are v2's spellings, kept so muscle memory still works.
     #[arg(short, long, visible_alias = "language", value_name = "LANG")]
     pub lang: Option<String>,

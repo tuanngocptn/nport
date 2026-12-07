@@ -28,7 +28,14 @@ fn main() -> eframe::Result {
                 cc.egui_ctx.clone(),
                 nport_ui::backend::Options::from_env(),
             )?;
-            let app = nport_ui::App::boot(cc, Box::new(backend));
+            let mut app = nport_ui::App::boot(cc, Box::new(backend));
+            // Until the config names a language, the machine's (ADR-0103).
+            if let Some(lang) = sys_locale::get_locale()
+                .as_deref()
+                .and_then(nport_ui::i18n::Lang::from_locale)
+            {
+                app.shell.lang = lang;
+            }
             #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
             return Ok(menu_bar::Desktop::wrap(
                 &cc.egui_ctx,

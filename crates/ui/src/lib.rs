@@ -201,13 +201,12 @@ impl Shell {
             Msg::Update(status) => self.update = status.clone(),
             Msg::Onboarding(show) => self.onboarding = *show,
             Msg::KeepMenuBar(on) => self.keep_menu_bar = *on,
-            // Language comes from the config only (spec §9 item 17).
+            // A language in the config wins. Without one, the window keeps what it started with: the
+            // OS locale the binary set, or English (ADR-0103).
             Msg::Settings(Ok(config)) => {
-                self.lang = config
-                    .lang
-                    .as_deref()
-                    .and_then(Lang::parse)
-                    .unwrap_or_default()
+                if let Some(lang) = config.lang.as_deref().and_then(Lang::parse) {
+                    self.lang = lang;
+                }
             }
             _ => {}
         }

@@ -148,6 +148,41 @@ fn the_language_switch_rerenders_the_window_and_saves_lang() {
     assert_eq!(saved.backend.as_deref(), Some("http://localhost:8787"));
 }
 
+/// The app as the binary starts it on a machine whose OS locale gave `lang` (ADR-0103).
+fn booted_in(fake: &Fake, lang: Lang) -> Harness<'static, App> {
+    let mut app = App::new(Box::new(fake.clone()));
+    app.shell.lang = lang;
+    let mut h = Harness::builder()
+        .with_size([1200.0, 756.0])
+        .with_context_setup(|ctx| {
+            nport_ui::theme::install(ctx, &nport_ui::theme::fonts::FontSource::bundled());
+            nport_ui::theme::set_reduced_motion(ctx, true);
+        })
+        .build_ui_state(|ui, app: &mut App| app.ui(ui), app);
+    settle(&mut h);
+    h
+}
+
+#[test]
+fn a_first_run_keeps_the_machines_language_until_one_is_chosen() {
+    // Nothing in the config: the OS locale's language stays, and Settings highlights it.
+    let fake = Fake::new();
+    let mut h = booted_in(&fake, Lang::Vibe);
+    click(&mut h, "screen:settings");
+    assert_eq!(h.state().shell.lang, Lang::Vibe);
+    let on = h.get_by_label("VN Viber").accesskit_node().toggled() == Some(Toggled::True);
+    assert!(on, "the picker should show the language the window is in");
+}
+
+#[test]
+fn a_language_already_chosen_beats_the_machines() {
+    // Someone who picked English before an update still gets English on a Vietnamese machine.
+    let fake = Fake::new();
+    fake.state().settings.lang = Some("en".into());
+    let h = booted_in(&fake, Lang::Vibe);
+    assert_eq!(h.state().shell.lang, Lang::En);
+}
+
 #[test]
 fn a_regional_tag_highlights_its_language() {
     let fake = Fake::new();

@@ -8,9 +8,16 @@
 //!
 //! ## Detection order
 //!
-//! `--lang` → `NPORT_LANG` → config file → `LC_ALL` / `LC_MESSAGES` / `LANG` → `en`
+//! `--lang` → `NPORT_LANG` → config file → `LC_ALL` / `LC_MESSAGES` / `LANG` → the OS locale → `en`
 //! (`crates/CLAUDE.md`, CLI rule 5). Explicit beats ambient, and the fallback is always English
 //! rather than an error: an unrecognised locale is a reason to pick a default, not to refuse to run.
+//!
+//! The OS locale is the one source `main` reads for us (`sys-locale`, ADR-0103): Windows sets no `LANG`
+//! and a macOS terminal often says `C.UTF-8`, so without it a first run on either is English whatever
+//! the machine is set to. Anyone who has chosen a language never reaches it.
+//!
+//! **A Vietnamese locale gets [`Lang::Vibe`], not [`Lang::Vi`].** The playful voice is what NPort is
+//! known for at home, so it is the default; the plain one is there for whoever asks for `vi` by name.
 
 use std::fmt;
 
@@ -27,6 +34,9 @@ pub enum Lang {
     En,
     Vi,
     Es,
+    /// Vietnamese in the launch-day voice on every line, errors included: the default for a
+    /// Vietnamese locale. Plain [`Lang::Vi`] is only ever chosen by name.
+    Vibe,
 }
 
 impl Lang {
@@ -50,6 +60,7 @@ impl Lang {
             "en" => Some(Self::En),
             "vi" => Some(Self::Vi),
             "es" => Some(Self::Es),
+            "vibe" | "viber" => Some(Self::Vibe),
             _ => None,
         }
     }
@@ -57,12 +68,14 @@ impl Lang {
     /// Resolves the language from every source, in the documented order.
     ///
     /// `env` is a lookup rather than a direct read so the tests can drive the whole chain without
-    /// touching the process environment — which is global, and makes tests order-dependent.
+    /// touching the process environment — which is global, and makes tests order-dependent. `system`
+    /// is the OS locale, passed in for the same reason.
     #[must_use]
     pub fn detect(
         flag: Option<&str>,
         configured: Option<&str>,
         env: impl Fn(&str) -> Option<String>,
+        system: Option<&str>,
     ) -> Self {
         // An explicit `--lang xx` that is not understood still falls through rather than failing:
         // being unable to read the interface is not a reason to refuse to open a tunnel.
@@ -73,6 +86,8 @@ impl Lang {
                 ["LC_ALL", "LC_MESSAGES", "LANG"]
                     .iter()
                     .find_map(|key| env(key).as_deref().and_then(Self::parse))
+                    .or_else(|| system.and_then(Self::parse))
+                    .map(|lang| if lang == Self::Vi { Self::Vibe } else { lang })
             })
             .unwrap_or_default()
     }
@@ -84,6 +99,7 @@ impl fmt::Display for Lang {
             Self::En => "en",
             Self::Vi => "vi",
             Self::Es => "es",
+            Self::Vibe => "vibe",
         })
     }
 }
@@ -228,6 +244,45 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         }
         (Lang::Vi, M::UpToDate) => "nport {version} là bản mới nhất",
         (Lang::Vi, M::Updated) => "đã cập nhật lên nport {version}",
+
+        (Lang::Vibe, M::Forwarding) => "đang ship request tới",
+        (Lang::Vibe, M::Expires) => "hết giờ lúc",
+        (Lang::Vibe, M::ConnectionUp) => "lên sóng ngon lành, line",
+        (Lang::Vibe, M::ConnectionLost) => "toang line",
+        (Lang::Vibe, M::Retrying) => "đang cứu line",
+        (Lang::Vibe, M::StopHint) => "quẩy mệt thì Ctrl+C để nghỉ nha",
+        (Lang::Vibe, M::ShuttingDown) => "đang tắt đèn đóng cửa",
+        (Lang::Vibe, M::Stopped) => "nghỉ khỏe rồi nha",
+        (Lang::Vibe, M::LeaseEnded) => "hết giờ quẩy rồi bạn ơi, hầm về nghỉ",
+        (Lang::Vibe, M::PressAgainToForce) => "gấp quá thì Ctrl+C phát nữa là đi luôn",
+        (Lang::Vibe, M::SeeMore) => "đọc thêm",
+        (Lang::Vibe, M::PortRequired) => {
+            "ủa port đâu? thử `nport 3000` coi, hoặc `nport --help` nè"
+        }
+        (Lang::Vibe, M::Tagline) => "Free, khum cần đăng ký · Made in VN ❤️",
+        (Lang::Vibe, M::CreatingTunnel) => "🛠️ Đang đào hầm cho port {port}... ngồi im xíu nha!",
+        (Lang::Vibe, M::TunnelLive) => "🚀 LÊN SÓNG RỒI CẢ NHÀ ƠI! ĐỈNH NÓC KỊCH TRẦN!",
+        (Lang::Vibe, M::TimeRemaining) => "⏱️  Còn {time} để flex, quẩy lẹ đi!",
+        (Lang::Vibe, M::FooterTitle) => "🔥 THẤY XỊN THÌ CHO XIN TÍ TINH THẦN NHA!",
+        (Lang::Vibe, M::FooterSubtitle) => "(Made in Việt Nam, uy tín hơn người yêu cũ ❤️)",
+        (Lang::Vibe, M::DropStar) => "⭐️  Thả sao lấy vía: ",
+        (Lang::Vibe, M::BuyCoffee) => "☕️  Bao ly cà phê:   ",
+        (Lang::Vibe, M::TunnelShutdown) => "🛑 THÔI CHỐT ĐƠN, ĐÓNG HẦM NHA CẢ NHÀ!",
+        (Lang::Vibe, M::CleaningUp) => "Dọn rác trước khi về, văn minh lắm nè... 🧹 ",
+        (Lang::Vibe, M::CleanupDone) => "Sạch bong kin kít!",
+        (Lang::Vibe, M::SubdomainReleased) => "Subdomain...   Trả lại giang hồ rồi nha 🗑️✨",
+        (Lang::Vibe, M::GoodbyeTitle) => "👋 BYE BYE, HẸN GẶP LẠI Ở KÈO SAU...",
+        (Lang::Vibe, M::GoodbyeMessage) => "Cảm ơn đã quẩy cùng NPort! Iu bạn 3000 😘",
+        (Lang::Vibe, M::Website) => "🌐 Đất diễn:      ",
+        (Lang::Vibe, M::Author) => "👤 Chính chủ:     ",
+        (Lang::Vibe, M::Language) => "🌍 Đổi giọng:     ",
+        (Lang::Vibe, M::UpdateAvailable) => "nport {version} mới cứng nè, lên đời liền: {command}",
+        (Lang::Vibe, M::UpdateManaged) => {
+            "bản nport này do trình quản lý gói nuôi, muốn lên đời thì: {command}"
+        }
+        (Lang::Vibe, M::UpdateUnreleased) => "bản build tự nấu nên khum tự lên đời được nha",
+        (Lang::Vibe, M::UpToDate) => "nport {version} là bản xịn nhất rồi, khỏi lo",
+        (Lang::Vibe, M::Updated) => "lên đời nport {version} thành công, quá đã!",
 
         (Lang::Es, M::Forwarding) => "reenviando a",
         (Lang::Es, M::Expires) => "caduca",
@@ -385,6 +440,47 @@ pub fn describe(lang: Lang, code: ErrorCode) -> Option<&'static str> {
         }
         (Lang::Vi, E::NodeUnreachable) => "node NPort đó không trả lời",
 
+        (Lang::Vibe, E::SubdomainInUse) => {
+            "tên này có chủ rồi bạn ơi — chọn tên khác, hoặc bỏ -s cho nport đặt giùm"
+        }
+        (Lang::Vibe, E::SubdomainReserved) => "tên này đặt gạch giữ chỗ rồi, khum xài được",
+        (Lang::Vibe, E::InvalidSubdomain) => "tên này sai luật subdomain rồi, sửa xíu nha",
+        (Lang::Vibe, E::LocalPortClosed) => {
+            "port đó vắng tanh, chưa ai chạy server hết — bật server lên đã nha"
+        }
+        (Lang::Vibe, E::LocalPortInvalid) => "port này khum xài được đâu",
+        (Lang::Vibe, E::BackendInvalid) => "địa chỉ backend này hông phải URL http(s) xịn",
+        (Lang::Vibe, E::LocalRequestFailed) => "server local của bạn vừa phũ một request",
+        (Lang::Vibe, E::RateLimited) => "spam dữ quá rồi — hít thở sâu, đợi chút nha",
+        (Lang::Vibe, E::ConcurrencyLimit) => "bạn mở đủ số hầm được phép rồi, tham quá à",
+        (Lang::Vibe, E::CreateQuotaExceeded) => {
+            "giờ này đào hầm hơi bị nhiều rồi, nghỉ xíu rồi quay lại"
+        }
+        (Lang::Vibe, E::CapacityExhausted) => "NPort đang đông như hội, full slot rồi",
+        (Lang::Vibe, E::ClientTooOld) => "nport này cổ lỗ sĩ quá rồi — lên đời bản mới đi",
+        (Lang::Vibe, E::EdgeConnectFailed) => "với hoài khum tới biên Cloudflare",
+        (Lang::Vibe, E::EdgeDiscoveryFailed) => "lạc trôi, tìm hông ra biên Cloudflare",
+        (Lang::Vibe, E::EdgeProtocolError) => {
+            "biên Cloudflare nói gì nport nghe khum hiểu — lên đời bản mới rồi báo lỗi giùm nha"
+        }
+        (Lang::Vibe, E::EdgeRegistrationRefused) => {
+            "biên Cloudflare từ chối giấy thông hành của hầm này — chắc hết hạn hoặc bị thu hồi rồi"
+        }
+        (Lang::Vibe, E::TunnelLost) => "toang, đứt kết nối hầm rồi",
+        (Lang::Vibe, E::LeaseExpired) => "hầm hết giờ chơi rồi",
+        (Lang::Vibe, E::ProvisionFailed) => "đào hầm khum nổi, toang",
+        (Lang::Vibe, E::DnsConflict) => "tên này đang trỏ chỗ khác rồi — chọn tên khác nha",
+        (Lang::Vibe, E::TunnelNotFound) => "hầm đó bay màu rồi, hết còn",
+        (Lang::Vibe, E::ChallengeExpired) => "lâu quá trời — để nport tự thử lại liền",
+        (Lang::Vibe, E::ShutdownTimeout) => "hết giờ mà vẫn còn vài request chạy dở",
+        (Lang::Vibe, E::ConfigUnreadable) => "đọc ~/.nport/config.toml hông được",
+        (Lang::Vibe, E::ConfigUnwritable) => "ghi ~/.nport/config.toml hông được",
+        (Lang::Vibe, E::UpdateFailed) => "lên đời thất bại — bản đang cài vẫn y nguyên, đừng lo",
+        (Lang::Vibe, E::NoNodeAvailable) => {
+            "giờ hông có node NPort nào rảnh — lát thử lại, hoặc xài --backend"
+        }
+        (Lang::Vibe, E::NodeUnreachable) => "node NPort đó gọi hoài khum bắt máy",
+
         (Lang::Es, E::SubdomainInUse) => "ese nombre ya está en uso — prueba otro, u omite -s",
         (Lang::Es, E::SubdomainReserved) => "ese nombre está reservado",
         (Lang::Es, E::InvalidSubdomain) => "ese nombre no es un subdominio válido",
@@ -490,7 +586,7 @@ mod tests {
             M::Language,
         ];
         for message in messages {
-            let langs = [Lang::En, Lang::Vi, Lang::Es];
+            let langs = [Lang::En, Lang::Vi, Lang::Es, Lang::Vibe];
             let rendered: Vec<&str> = langs.iter().map(|lang| text(*lang, message)).collect();
             let distinct: std::collections::BTreeSet<&&str> = rendered.iter().collect();
             assert_eq!(
@@ -507,7 +603,7 @@ mod tests {
             if UNTRANSLATED.contains(&code) {
                 continue;
             }
-            for lang in [Lang::En, Lang::Vi, Lang::Es] {
+            for lang in [Lang::En, Lang::Vi, Lang::Es, Lang::Vibe] {
                 assert!(
                     describe(lang, code).is_some(),
                     "{code:?} has no {lang:?} sentence — translate it, or add it to UNTRANSLATED \
@@ -521,7 +617,7 @@ mod tests {
     #[test]
     fn the_untranslated_list_says_what_is_true() {
         for code in UNTRANSLATED {
-            for lang in [Lang::En, Lang::Vi, Lang::Es] {
+            for lang in [Lang::En, Lang::Vi, Lang::Es, Lang::Vibe] {
                 assert!(
                     describe(lang, code).is_none(),
                     "{code:?} is translated but still listed as UNTRANSLATED — remove it from the list"
@@ -536,7 +632,7 @@ mod tests {
         // `docs/ERRORS.md` owns the code and the renderer appends it; a sentence repeating it would
         // print it twice, and one that *is* it would defeat translating at all.
         for code in ErrorCode::ALL {
-            for lang in [Lang::En, Lang::Vi, Lang::Es] {
+            for lang in [Lang::En, Lang::Vi, Lang::Es, Lang::Vibe] {
                 if let Some(sentence) = describe(lang, code) {
                     assert!(
                         !sentence.contains(code.as_str()),
@@ -590,6 +686,7 @@ mod tests {
                 Lang::En => "en",
                 Lang::Vi => "vi",
                 Lang::Es => "es",
+                Lang::Vibe => "vibe",
             });
 
             assert_eq!(got_str, want, "tag {tag:?}: {why}");
@@ -602,6 +699,10 @@ mod tests {
         assert_eq!(Lang::parse("vi_VN.UTF-8"), Some(Lang::Vi));
         assert_eq!(Lang::parse("es-ES"), Some(Lang::Es));
         assert_eq!(Lang::parse("en_GB.UTF-8@euro"), Some(Lang::En));
+        // Not a locale anyone has, so only an explicit setting reaches it — and `vi-vibe` stays Vietnamese.
+        assert_eq!(Lang::parse("vibe"), Some(Lang::Vibe));
+        assert_eq!(Lang::parse("viber"), Some(Lang::Vibe));
+        assert_eq!(Lang::parse("vi-vibe"), Some(Lang::Vi));
         assert_eq!(
             Lang::parse("de"),
             None,
@@ -615,6 +716,7 @@ mod tests {
             Some("es"),
             Some("vi"),
             env(&[("NPORT_LANG", "vi"), ("LANG", "vi_VN.UTF-8")]),
+            None,
         );
         assert_eq!(detected, Lang::Es);
     }
@@ -624,34 +726,75 @@ mod tests {
         // NPORT_LANG over the config file, the config file over the ambient locale, and English when
         // nothing says otherwise.
         assert_eq!(
-            Lang::detect(None, Some("es"), env(&[("NPORT_LANG", "vi")])),
+            Lang::detect(None, Some("es"), env(&[("NPORT_LANG", "vi")]), None),
             Lang::Vi
         );
         assert_eq!(
-            Lang::detect(None, Some("es"), env(&[("LANG", "vi_VN.UTF-8")])),
+            Lang::detect(None, Some("es"), env(&[("LANG", "vi_VN.UTF-8")]), None),
             Lang::Es
         );
         assert_eq!(
             Lang::detect(
                 None,
                 None,
-                env(&[("LC_ALL", "es_ES.UTF-8"), ("LANG", "vi_VN")])
+                env(&[("LC_ALL", "es_ES.UTF-8"), ("LANG", "vi_VN")]),
+                None
             ),
             Lang::Es,
             "LC_ALL outranks LANG"
         );
-        assert_eq!(Lang::detect(None, None, env(&[])), Lang::En);
+        assert_eq!(Lang::detect(None, None, env(&[]), None), Lang::En);
     }
 
     #[test]
     fn an_unreadable_language_setting_does_not_stop_the_tunnel() {
         // Being unable to read the interface is a reason to fall back, never a reason to refuse to
         // open a tunnel — and `--lang klingon` is a typo, not an emergency.
-        assert_eq!(Lang::detect(Some("klingon"), None, env(&[])), Lang::En);
         assert_eq!(
-            Lang::detect(Some("klingon"), None, env(&[("LANG", "vi_VN")])),
-            Lang::Vi,
+            Lang::detect(Some("klingon"), None, env(&[]), None),
+            Lang::En
+        );
+        assert_eq!(
+            Lang::detect(Some("klingon"), None, env(&[("LANG", "es_ES")]), None),
+            Lang::Es,
             "an unusable flag keeps looking rather than short-circuiting to English"
+        );
+    }
+
+    #[test]
+    fn a_vietnamese_machine_gets_the_vibe_and_plain_vietnamese_is_asked_for() {
+        assert_eq!(
+            Lang::detect(None, None, env(&[("LANG", "vi_VN.UTF-8")]), None),
+            Lang::Vibe
+        );
+        for explicit in [
+            Lang::detect(Some("vi"), None, env(&[("LANG", "vi_VN.UTF-8")]), None),
+            Lang::detect(
+                None,
+                None,
+                env(&[("NPORT_LANG", "vi"), ("LANG", "vi_VN")]),
+                None,
+            ),
+            Lang::detect(None, Some("vi"), env(&[("LANG", "vi_VN")]), None),
+        ] {
+            assert_eq!(explicit, Lang::Vi, "`vi` by name is the plain voice");
+        }
+    }
+
+    #[test]
+    fn the_os_locale_is_the_last_word_before_english() {
+        // `LANG=C.UTF-8` is what a macOS terminal often has: no language, so the OS gets asked.
+        let c = env(&[("LANG", "C.UTF-8")]);
+        assert_eq!(Lang::detect(None, None, &c, Some("vi-VN")), Lang::Vibe);
+        assert_eq!(Lang::detect(None, None, &c, Some("es-ES")), Lang::Es);
+        assert_eq!(Lang::detect(None, None, &c, None), Lang::En);
+        // A language once chosen is kept, whatever the machine says.
+        assert_eq!(Lang::detect(None, Some("en"), &c, Some("vi-VN")), Lang::En);
+        assert_eq!(Lang::detect(None, Some("vi"), &c, Some("vi-VN")), Lang::Vi);
+        // And the shell's own locale still outranks the OS's.
+        assert_eq!(
+            Lang::detect(None, None, env(&[("LANG", "es_ES")]), Some("vi-VN")),
+            Lang::Es
         );
     }
 
@@ -674,7 +817,7 @@ mod tests {
         ];
 
         for message in all {
-            for lang in [Lang::En, Lang::Vi, Lang::Es] {
+            for lang in [Lang::En, Lang::Vi, Lang::Es, Lang::Vibe] {
                 assert!(!text(lang, message).is_empty(), "{lang} {message:?}");
             }
             assert_ne!(
@@ -696,7 +839,7 @@ mod tests {
             ErrorCode::RateLimited,
             ErrorCode::EdgeProtocolError,
         ] {
-            for lang in [Lang::En, Lang::Vi, Lang::Es] {
+            for lang in [Lang::En, Lang::Vi, Lang::Es, Lang::Vibe] {
                 assert!(describe(lang, code).is_some(), "{lang} {code}");
             }
         }

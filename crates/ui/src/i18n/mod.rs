@@ -1,4 +1,4 @@
-//! The window's own words, in the three languages the CLI speaks (spec §5).
+//! The window's own words, in the languages the CLI speaks (spec §5).
 //!
 //! `catalogue.rs` holds the strings; a missing translation is a compile error because each language
 //! is an exhaustive `match` over [`Key`]. `{name}` placeholders and a `{one, other}` plural are the
@@ -19,18 +19,20 @@ pub enum Phrase {
     },
 }
 
-/// A language NPort speaks. The same three as `apps/cli`, because the Language control writes the
-/// config file the CLI reads.
+/// A language NPort speaks. The same ones as `apps/cli`, because the Language control writes the
+/// config file the CLI reads. [`Lang::Vibe`] is the playful Vietnamese and [`Lang::Vi`] the plain one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Lang {
     #[default]
     En,
     Vi,
     Es,
+    Vibe,
 }
 
 impl Lang {
-    pub const ALL: [Lang; 3] = [Lang::En, Lang::Vi, Lang::Es];
+    /// In the Language control's order: the playful Vietnamese first, the plain one beside it.
+    pub const ALL: [Lang; 4] = [Lang::En, Lang::Vibe, Lang::Vi, Lang::Es];
 
     /// The bare BCP-47 tag, as written to `config.toml`.
     pub const fn tag(self) -> &'static str {
@@ -38,6 +40,7 @@ impl Lang {
             Lang::En => "en",
             Lang::Vi => "vi",
             Lang::Es => "es",
+            Lang::Vibe => "vibe",
         }
     }
 
@@ -53,8 +56,16 @@ impl Lang {
             "en" => Some(Lang::En),
             "vi" => Some(Lang::Vi),
             "es" => Some(Lang::Es),
+            "vibe" | "viber" => Some(Lang::Vibe),
             _ => None,
         }
+    }
+
+    /// The language for an OS locale (`vi-VN`, `es-ES`), used only when the config names none
+    /// (ADR-0103). A Vietnamese machine gets the playful voice, as the CLI's does; plain `vi` is only
+    /// ever chosen by name.
+    pub fn from_locale(tag: &str) -> Option<Lang> {
+        Lang::parse(tag).map(|lang| if lang == Lang::Vi { Lang::Vibe } else { lang })
     }
 
     fn phrase(self, key: Key) -> Phrase {
@@ -62,6 +73,7 @@ impl Lang {
             Lang::En => catalogue::en(key),
             Lang::Vi => catalogue::vi(key),
             Lang::Es => catalogue::es(key),
+            Lang::Vibe => catalogue::vibe(key),
         }
     }
 }

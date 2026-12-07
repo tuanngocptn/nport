@@ -191,7 +191,7 @@ fn shots() {
     }
     let fake = seeded();
     let mut h = harness(Theme::Dark, &fake);
-    for lang in [Lang::Vi, Lang::Es] {
+    for lang in [Lang::Vibe, Lang::Vi, Lang::Es] {
         // The language is the config's (D10): Settings re-reads it on open.
         fake.state().settings.lang = Some(lang.tag().into());
         h.state_mut().shell.lang = lang;

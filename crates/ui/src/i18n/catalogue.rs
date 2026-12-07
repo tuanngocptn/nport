@@ -3,7 +3,7 @@
 
 use super::Phrase;
 
-/// Every string the window draws. Adding a key without adding it to all three languages is a
+/// Every string the window draws. Adding a key without adding it to every language is a
 /// compile error — the property the old TypeScript catalogue had and the CLI's has.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Key {
@@ -783,7 +783,7 @@ pub const fn en(key: Key) -> Phrase {
         ),
         Key::Language => Phrase::One("Language"),
         Key::LanguageHint => Phrase::One(
-            "Three, not two: the {cmd} command already speaks all three, and the window offering fewer would be a step back. This also sets the language {cmd2} uses.",
+            "The same languages the {cmd} command speaks, because the window offering fewer would be a step back. This also sets the language {cmd2} uses.",
         ),
         Key::Support => Phrase::One("Support"),
         Key::SupportTitle => Phrase::One("No paid tier. Coffees cover the server bill."),
@@ -1017,7 +1017,7 @@ pub const fn vi(key: Key) -> Phrase {
         ),
         Key::Language => Phrase::One("Ngôn ngữ"),
         Key::LanguageHint => Phrase::One(
-            "Ba chứ không phải hai: lệnh {cmd} đã nói cả ba thứ tiếng, và cửa sổ mà ít hơn thì là một bước lùi. Đây cũng là ngôn ngữ mà {cmd2} sẽ dùng.",
+            "Đúng những ngôn ngữ mà lệnh {cmd} nói, vì cửa sổ mà ít hơn thì là một bước lùi. Đây cũng là ngôn ngữ mà {cmd2} sẽ dùng.",
         ),
         Key::Support => Phrase::One("Ủng hộ"),
         Key::SupportTitle => Phrase::One("Không có bản trả phí. Cà phê trả tiền máy chủ."),
@@ -1253,7 +1253,7 @@ pub const fn es(key: Key) -> Phrase {
         ),
         Key::Language => Phrase::One("Idioma"),
         Key::LanguageHint => Phrase::One(
-            "Tres, no dos: el comando {cmd} ya habla los tres, y que la ventana ofreciera menos sería un paso atrás. Esto también fija el idioma que usa {cmd2}.",
+            "Los mismos idiomas que habla el comando {cmd}, porque que la ventana ofreciera menos sería un paso atrás. Esto también fija el idioma que usa {cmd2}.",
         ),
         Key::Support => Phrase::One("Apoyo"),
         Key::SupportTitle => Phrase::One("Sin plan de pago. Los cafés pagan el servidor."),
@@ -1272,5 +1272,239 @@ pub const fn es(key: Key) -> Phrase {
         Key::UpdateInstalling => Phrase::One("Instalando {version}…"),
         Key::UpdateManual => Phrase::One("Descargar {version}"),
         Key::UpdateFailed => Phrase::One("No se pudo buscar actualizaciones"),
+    }
+}
+
+/// Vietnamese in the voice NPort launched with — what a Vietnamese user sees unless they pick plain
+/// [`vi`]. Same facts as `vi`, said like a friend would; buttons stay short enough to read at a glance.
+pub const fn vibe(key: Key) -> Phrase {
+    match key {
+        Key::NavTunnels => Phrase::One("Hầm"),
+        Key::NavInspector => Phrase::One("Soi"),
+        Key::NavNodes => Phrase::One("Trạm"),
+        Key::NavHistory => Phrase::One("Kỷ niệm"),
+        Key::NavSettings => Phrase::One("Chỉnh chọt"),
+        Key::NewTunnel => Phrase::One("Đào hầm mới"),
+        Key::CoffeeTitle => Phrase::One("Bao tui ly cà phê"),
+        Key::CoffeeBody => {
+            Phrase::One("NPort free 100%. Bạn ủng hộ là có tiền nuôi server, hầm chạy phà phà.")
+        }
+        Key::CoffeeCta => Phrase::One("Ủng hộ liền →"),
+        Key::NetworkCapacity => Phrase::One("Độ đông của mạng lưới"),
+        Key::NetworkNote => Phrase::One("Cộng hết các trạm relay đang online."),
+        Key::TitleNodes => Phrase::One("Trạm"),
+        Key::SubtitleNodes => {
+            Phrase::One("Có tên trong control plane · im re lâu quá là coi như bay màu")
+        }
+        Key::NodesOnline => Phrase::One("Trạm đang online"),
+        Key::SlotsAvailable => Phrase::One("Chỗ còn trống"),
+        Key::BestLatency => Phrase::One("Ping ngon nhất"),
+        Key::RelayNodes => Phrase::One("Dàn trạm relay"),
+        Key::RecheckAll => Phrase::One("Điểm danh lại"),
+        Key::Rechecking => Phrase::One("Đang điểm danh…"),
+        Key::NodesLoading => Phrase::One("Đang hỏi thăm control plane…"),
+        Key::NodesNone => Phrase::One(
+            "Chưa có trạm nào điểm danh hết. Hầm vẫn chạy bình thường nha — control plane tự lo đường đi.",
+        ),
+        Key::NodesUnreachable => Phrase::One(
+            "Danh bạ trạm đang seen không rep. Coi lại địa chỉ trong Chỉnh chọt nha — hầm thì vẫn chạy ngon.",
+        ),
+        Key::Region => Phrase::One("Khu vực"),
+        Key::Latency => Phrase::One("Ping"),
+        Key::Tunnels => Phrase::One("Hầm"),
+        Key::OnboardHeadline => Phrase::One("Free trọn đời. Khỏi tài khoản luôn."),
+        Key::OnboardBody => Phrase::One(
+            "NPort chạy trên hạ tầng biên của Cloudflare. Khỏi đăng ký, khỏi trả tiền — đào một cái hầm rồi quăng link cho cả thế giới.",
+        ),
+        Key::OnboardCard => Phrase::One("Đào hầm thôi"),
+        Key::OnboardCardNote => {
+            Phrase::One("Free, khỏi tài khoản, khỏi đăng ký. Mỗi hầm quẩy được 4 tiếng.")
+        }
+        Key::OnboardSkip => Phrase::One("Để sau"),
+        Key::PreferNode => Phrase::One("Chọn mặt gửi vàng"),
+        Key::UnpreferNode => Phrase::One("Đang là chân ái"),
+        Key::NodeOffline => Phrase::One("Đi ngủ rồi"),
+        Key::Preferred => Phrase::One("Chân ái"),
+        Key::HowNodesWork => Phrase::One("Trạm được chọn kiểu gì?"),
+        Key::HowNodesWorkBody => Phrase::One(
+            "Mỗi trạm relay là một tài khoản Cloudflare riêng, sức chứa riêng. Control plane giữ danh bạ và tự quyết trạm nào gánh hầm của bạn, nên ở đây khỏi chọn, khỏi đo gì hết.",
+        ),
+        Key::Version => Phrase::One("Phiên bản"),
+        Key::Live => Phrase::One("đang lên sóng"),
+        Key::TitleTunnels => Phrase::One("Hầm"),
+        Key::TitleNew => Phrase::One("Đào hầm mới"),
+        Key::TitleInspector => Phrase::One("Soi traffic"),
+        Key::TitleHistory => Phrase::One("Kỷ niệm"),
+        Key::TitleSettings => Phrase::One("Chỉnh chọt"),
+        Key::SubtitlePooled => Phrase::One("Gom chung trên dàn trạm relay"),
+        Key::SubtitleTunnelsUnknown => Phrase::One("hết giờ là server tự đóng hầm"),
+        Key::SubtitleNew => Phrase::One("Port, tên, quẩy"),
+        Key::SubtitleInspector => Phrase::One("Traffic đang chạy qua hầm của bạn"),
+        Key::SubtitleHistory => Phrase::One("Mở lại hầm cũ, y chang thiết lập"),
+        Key::AutoCleanup => Phrase::Plural {
+            one: "{hours} tiếng sau tự dọn",
+            other: "{hours} tiếng sau tự dọn",
+        },
+        Key::StartFirstTunnel => Phrase::One("Đào hầm đầu tiên"),
+        Key::StartAnotherTunnel => Phrase::One("Đào thêm hầm nữa"),
+        Key::SlotsRemaining => Phrase::One("Còn {free} trên {total} suất"),
+        Key::PortNameGo => Phrase::One("Port, tên, quẩy"),
+        Key::RequestsToday => Phrase::One("Request hôm nay"),
+        Key::RequestsTodayHint => Phrase::One("Đếm qua hầm của app này từ nửa đêm tới giờ"),
+        Key::MedianLatency => Phrase::One("Ping trung vị"),
+        Key::MedianLatencyHint => {
+            Phrase::One("Thời gian đi rồi về thường gặp, tính luôn phần server của bạn")
+        }
+        Key::EdgeRegion => Phrase::One("Khu vực edge"),
+        Key::EdgeRegionHint => Phrase::One("Cửa Cloudflare mà kết nối của bạn chui vào"),
+        Key::StatusStarting => Phrase::One("đang khởi động"),
+        Key::StatusLive => Phrase::One("đang lên sóng"),
+        Key::StatusDegraded => Phrase::One("hơi lag"),
+        Key::StatusStopping => Phrase::One("đang tắt"),
+        Key::Copy => Phrase::One("Copy"),
+        Key::Copied => Phrase::One("Copy rồi nè"),
+        Key::SelectIt => Phrase::One("Bôi đen giùm nha"),
+        Key::EdgeLocation => Phrase::One("Cửa edge"),
+        Key::Connections => Phrase::One("{up} trên {total} line ngon"),
+        Key::Inspect => Phrase::One("Soi"),
+        Key::Stop => Phrase::One("Tắt"),
+        Key::Stopping => Phrase::One("Đang tắt…"),
+        Key::TimeLeft => Phrase::One("còn {time} để quẩy"),
+        Key::Expired => Phrase::One("hết giờ rồi"),
+        Key::SlotsCount => Phrase::One("{used} trên {total}"),
+        Key::PinnedPresets => Phrase::One("Hầm ruột"),
+        Key::Recent => Phrase::One("Mới quẩy"),
+        Key::NothingPinned => Phrase::One(
+            "Chưa ghim hầm ruột nào. Tính năng ghim đang nấu — khi xong, mấy cái hầm hay xài sẽ nằm đây, một cú click là chạy.",
+        ),
+        Key::NoTunnelsYet => Phrase::One(
+            "Chưa đào cái hầm nào hết. Đào cái nào là nó nằm đây cái đó, muốn mở lại y chang lúc nào cũng được.",
+        ),
+        Key::Reopen => Phrase::One("Mở lại"),
+        Key::RunningNow => Phrase::One("Đang quẩy"),
+        Key::Today => Phrase::One("Hôm nay"),
+        Key::Yesterday => Phrase::One("Hôm qua"),
+        Key::Reqs => Phrase::One("{n} request"),
+        Key::FilterAll => Phrase::One("Tất tần tật"),
+        Key::FilterApi => Phrase::One("API"),
+        Key::FilterErrors => Phrase::One("Toang"),
+        Key::FilterMutations => Phrase::One("Có sửa đổi"),
+        Key::LiveToggle => Phrase::One("Xem trực tiếp"),
+        Key::PausedToggle => Phrase::One("Đứng hình"),
+        Key::NothingMatches => Phrase::One("Hông có gì khớp với {filter} hết."),
+        Key::NoTrafficYet => Phrase::One("Chưa có ai ghé hết."),
+        Key::NoTrafficBody => Phrase::One(
+            "Request nào chạy qua hầm đang mở cũng hiện ở đây — method, đường dẫn, status, thời gian, có luôn body với header.",
+        ),
+        Key::Failed => Phrase::One("toang"),
+        Key::TabRequest => Phrase::One("Request"),
+        Key::TabResponse => Phrase::One("Response"),
+        Key::TabTiming => Phrase::One("Bấm giờ"),
+        Key::Replay => Phrase::One("Bắn lại"),
+        Key::VisitorIpUncaptured => Phrase::One("Chưa ghi lại được IP của khách ghé chơi"),
+        Key::StreamCutShort => Phrase::One("Response bị cắt ngang khi chưa gửi xong."),
+        Key::ReplayDeferred => Phrase::One("Để sau nha"),
+        Key::NoHeaders => Phrase::One("Không có header nào."),
+        Key::BodyTruncated => Phrase::One("… cắt bớt rồi · tổng {total}"),
+        Key::TimingTotal => Phrase::One("tổng cộng"),
+        Key::TimingRequestBody => Phrase::One("body request"),
+        Key::TimingResponseBody => Phrase::One("body response"),
+        Key::TimingStarted => Phrase::One("bắt đầu lúc"),
+        Key::ForwardTo => Phrase::One("Ship tới"),
+        Key::ForwardHost => Phrase::One("Máy đích"),
+        Key::ForwardHostHint => {
+            Phrase::One("localhost, một IP, hoặc tên máy mà máy này với tới được")
+        }
+        Key::TargetThisMachine => Phrase::One("Máy nhà"),
+        Key::TargetLoopback => Phrase::One("Loopback"),
+        Key::TargetLan => Phrase::One("Máy hàng xóm trong mạng LAN"),
+        Key::PublicSubdomain => Phrase::One("Subdomain công khai"),
+        Key::AutoGenerated => Phrase::One("để máy đặt tên"),
+        Key::PortOutOfRange => Phrase::One("Port phải từ 1 tới 65535 nha"),
+        Key::PortNotANumber => Phrase::One("Cái này đâu phải số port"),
+        Key::NameWillBeGenerated => Phrase::One("Để trống là máy đặt tên giùm"),
+        Key::DomainUnpublished => {
+            Phrase::One("Trạm này giấu không nói nó cấp hầm trên tên miền nào")
+        }
+        Key::WillBeClaimedAs => Phrase::One("Sẽ xí chỗ với tên"),
+        Key::ServerDecidesIfFree => Phrase::One("— còn trống hay không là server phán"),
+        Key::NotAValidName => Phrase::One("Tên này hông hợp lệ"),
+        Key::RejectEmpty => Phrase::One("Nhập tên đi, hoặc để trống cho máy đặt giùm"),
+        Key::RejectTooShort => Phrase::One("Ngắn quá — ít nhất 3 ký tự nha"),
+        Key::RejectTooLong => Phrase::One("Dài quá — tối đa 63 ký tự thôi"),
+        Key::RejectInvalidCharacters => Phrase::One("Chỉ xài chữ, số với dấu gạch ngang thôi"),
+        Key::RejectLeadingOrTrailingHyphen => {
+            Phrase::One("Đừng mở đầu hay kết thúc bằng dấu gạch ngang nha")
+        }
+        Key::RejectDoubleHyphenPrefix => {
+            Phrase::One("Ký tự thứ ba và thứ tư đừng là hai dấu gạch ngang nha")
+        }
+        Key::RejectReserved => Phrase::One("Tên này có người đặt gạch rồi"),
+        Key::RejectReservedPrefix => Phrase::One("Tiền tố này có người đặt gạch rồi"),
+        Key::Options => Phrase::One("Tuỳ chọn thêm"),
+        Key::OptCopyUrl => Phrase::One("Tự copy URL vào clipboard"),
+        Key::OptCopyUrlBody => Phrase::One("Dán thẳng vào Stripe hay GitHub, khỏi gõ."),
+        Key::OptOpenInspector => Phrase::One("Mở Soi ngay khi lên sóng"),
+        Key::OptOpenInspectorBody => Phrase::One("Nhảy thẳng vô xem traffic trực tiếp."),
+        Key::OptOpenInspectorSoon => Phrase::One("Ra mắt cùng phần Soi"),
+        Key::OptBasicAuth => Phrase::One("Khoá cửa bằng basic auth"),
+        Key::OptBasicAuthBody => Phrase::One("Khách ghé phải nhập tên đăng nhập với mật khẩu."),
+        Key::OptBasicAuthSoon => Phrase::One("Bản 3.0 chưa có đâu"),
+        Key::StartTunnel => Phrase::One("Quẩy thôi"),
+        Key::Starting => Phrase::One("Đang đào…"),
+        Key::Cancel => Phrase::One("Thôi"),
+        Key::EquivalentCommand => Phrase::One("Lệnh y chang"),
+        Key::EquivalentCommandBody => Phrase::One(
+            "Mỗi tuỳ chọn là một cờ dòng lệnh. Copy bỏ vô CI, Makefile, hay máy đồng nghiệp là chạy.",
+        ),
+        Key::Connection => Phrase::One("Kết nối"),
+        Key::StepClaiming => Phrase::One("Đang xí chỗ subdomain"),
+        Key::StepLocating => Phrase::One("Đang tìm cửa Cloudflare"),
+        Key::StepRegistering => Phrase::One("Đang làm thủ tục kết nối"),
+        Key::StepEstablished => Phrase::One("Thông hầm rồi!"),
+        Key::ReadingSettings => Phrase::One("Đang đọc cài đặt…"),
+        Key::Backend => Phrase::One("Tổng đài điều khiển"),
+        Key::BackendHint => Phrase::One(
+            "Control plane giữ danh bạ trạm relay với hạn mức của tụi nó. Muốn xài instance riêng thì trỏ vô đây. Lưu ở {file} — cũng là file mà lệnh {cmd} đọc luôn.",
+        ),
+        Key::Registry => Phrase::One("Danh bạ trạm"),
+        Key::RegistryHint => Phrase::One(
+            "Chỗ app hỏi xem đang có trạm relay nào. Thường trùng địa chỉ control plane — để trống là xài địa chỉ mặc định, mà cái đó không phải địa chỉ phía trên đâu nha.",
+        ),
+        Key::NotSaved => Phrase::One("chưa lưu nè"),
+        Key::Preferences => Phrase::One("Sở thích"),
+        Key::PrefLaunchAtLogin => Phrase::One("Mở máy là có NPort"),
+        Key::PrefLaunchAtLoginBody => Phrase::One("Đăng nhập xong là NPort tự bật."),
+        Key::PrefKeepMenuBar => Phrase::One("Giữ icon trên thanh menu"),
+        Key::PrefKeepMenuBarBody => Phrase::One("Đóng cửa sổ mà hầm vẫn chạy."),
+        Key::PrefNotify => Phrase::One("Nhắc trước khi tự dọn"),
+        Key::PrefNotifyBody => Phrase::One("Báo trước khi hết giờ quẩy."),
+        Key::ArrivesWithMenuBar => Phrase::One("Ra mắt cùng thanh menu"),
+        Key::ArrivesWithNotifications => Phrase::One("Ra mắt cùng phần thông báo"),
+        Key::MenuBarOpen => Phrase::One("Mở NPort"),
+        Key::MenuBarQuit => Phrase::One("Tắt NPort"),
+        Key::MenuBarNone => Phrase::One("Chưa có hầm nào đang quẩy"),
+        Key::NoAnalytics => Phrase::One(
+            "Bản thiết kế có vẽ công tắc thống kê ẩn danh. Không có, và sẽ không bao giờ có: app này không gửi gì đi đâu hết (ADR-0015).",
+        ),
+        Key::Language => Phrase::One("Ngôn ngữ"),
+        Key::LanguageHint => Phrase::One(
+            "Lệnh {cmd} nói được bao nhiêu thứ tiếng thì cửa sổ này cũng vậy. Chọn ở đây là {cmd2} xài theo luôn — muốn nghiêm túc thì chọn Tiếng Việt.",
+        ),
+        Key::Support => Phrase::One("Ủng hộ"),
+        Key::SupportTitle => Phrase::One("Không có bản trả phí. Cà phê nuôi server."),
+        Key::SupportBody => Phrase::One("Một mình dev làm NPort và tự móc túi trả tiền hạ tầng."),
+        Key::StarOnGithub => Phrase::One("Thả sao trên GitHub"),
+        Key::ReportIssue => Phrase::One("Báo bug"),
+        Key::Saved => Phrase::One("Lưu rồi nè"),
+        Key::Star => Phrase::One("Thả sao"),
+        Key::StarOnGithubTitle => Phrase::One("Thả sao cho NPort trên GitHub"),
+        Key::UpdateStatusUnknown => Phrase::One("Bản này không tự lên đời được"),
+        Key::UpdateUpToDate => Phrase::One("Đang là bản xịn nhất rồi"),
+        Key::UpdateDownloading => Phrase::One("Đang kéo {version} về…"),
+        Key::UpdateWaiting => Phrase::One("Tắt hết hầm là cài {version} liền"),
+        Key::UpdateInstalling => Phrase::One("Đang lên đời {version}…"),
+        Key::UpdateManual => Phrase::One("Tải {version}"),
+        Key::UpdateFailed => Phrase::One("Không check được bản mới"),
     }
 }

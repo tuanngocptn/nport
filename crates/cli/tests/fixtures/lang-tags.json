@@ -13,13 +13,20 @@
     "what the tag *should* resolve to, decided from the rule, not from a run.",
     "",
     "The rule: take everything before the first `.` or `@`, then everything before the first `-` or",
-    "`_`, trim it, lowercase it, and match it against exactly en / vi / es. Anything else is null —",
+    "`_`, trim it, lowercase it, and match it against exactly en / vi / es / vibe / viber (the last two both mean vibe). Anything else is null —",
     "which is 'not understood', not 'English'. Both implementations must return an absent value rather",
     "than a default, because the caller distinguishes 'unset' from 'set to something unknown' to keep",
     "walking the detection chain."
   ],
   "cases": [
     { "tag": "en", "lang": "en", "why": "the bare tag" },
+    { "tag": "vibe", "lang": "vibe", "why": "the playful Vietnamese, by name" },
+    { "tag": "Viber", "lang": "vibe", "why": "the longer spelling, any case" },
+    {
+      "tag": "vi-vibe",
+      "lang": "vi",
+      "why": "the primary subtag is vi; vibe is a tag of its own, not a variant"
+    },
     { "tag": "vi", "lang": "vi", "why": "the bare tag" },
     { "tag": "es", "lang": "es", "why": "the bare tag" },
 
