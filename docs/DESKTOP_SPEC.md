@@ -377,16 +377,20 @@ running tunnel** (`shutdown_all`): for each tunnel, write its request count into
 Shown iff `needs_onboarding()` is true (marker file `onboarded` absent in the app data dir; if the dir
 cannot be resolved → **not shown**). Covers the **whole window** (sidebar included), blocks all input
 behind it.
-- Fill `sheet`, padding 60, column centred, gap 32, entrance `np-in`.
-- Head (max width 520, centred text, gap 14): logo 64×64 radius 14 with `np-ring` pulse; headline
-  `onboardHeadline` "Free forever. No account." 30/1.12/590/−.03em `text`; body `onboardBody` 14/1.6 muted.
-- One card (grid max width 303, single column): button, column gap 7, radius 16, border `green` @50%,
-  fill `green` @12%, padding 20, left-aligned; hover lift −2px and fill green @20% (220ms spring).
-  Title `onboardCard` "Start a tunnel" 14/590; note `onboardCardNote` 12/1.5 muted.
+- Backdrop `sheet`. Content sits in a **panel**: width 420, padding 36, radius 20, `popover` fill,
+  hairline `popover_edge`, shadow `0 24 64` black @55% (dark) / @16% (light). Column centred.
+- Logo: the mark 38×38 on a 64×64 tile radius 18, `card` fill, hairline `rim`, green glow
+  `0 6 36` green @27% (dark) / @20% (light), and the `np-ring` pulse as a 1.5pt green ring drifting
+  0 → 14pt out and fading. Headline `onboardHeadline` "Free forever. No account." 24/590/−.6pt `text`;
+  body `onboardBody` 13.5 muted.
+- Primary: a full-width **green button** (`Button::green`, padding 16×11) labelled `onboardCard`
+  "Start a tunnel"; under it `onboardCardNote` 11.5 muted, centred.
 - Below: text button `onboardSkip` "Skip for now" 12/510 muted, transparent.
-- Card **and** Skip both: hide overlay immediately, then write the marker (fire-and-forget; failure =
+- Start **and** Skip both: hide overlay immediately, then write the marker (fire-and-forget; failure =
   overlay again next launch). Neither navigates.
 - Deviations from mockup (deliberate, ADR-0055): one card not two; headline/body/card copy changed.
+  Since 2026-12-07 the card is a green button inside a floating panel; the old floating text and
+  green-tinted card read as unfinished over the dimmed app.
 
 ---
 
@@ -1191,7 +1195,7 @@ Placeholders in `{braces}`. Plural entries show `one:`/`other:`. Order = source 
 | `onboardHeadline` | Free forever. No account. | Miễn phí mãi mãi. Không cần tài khoản. | Gratis para siempre. Sin cuenta. |
 | `onboardBody` | NPort runs on Cloudflare's edge. Nothing to sign up for, nothing to pay for — start a tunnel and share the URL. | NPort chạy trên hạ tầng biên của Cloudflare. Không phải đăng ký, không phải trả phí — tạo một tunnel và chia sẻ đường dẫn. | NPort funciona sobre la red de Cloudflare. Nada que registrar, nada que pagar — crea un túnel y comparte la URL. |
 | `onboardCard` | Start a tunnel | Tạo tunnel | Crear un túnel |
-| `onboardCardNote` | Free, no account, no signup. Tunnels expire after 4 hours. | Miễn phí, không tài khoản, không đăng ký. Tunnel hết hạn sau 4 giờ. | Gratis, sin cuenta, sin registro. Los túneles caducan a las 4 horas. |
+| `onboardCardNote` | Free, no account, no signup. | Miễn phí, không tài khoản, không đăng ký. | Gratis, sin cuenta, sin registro. |
 | `onboardSkip` | Skip for now | Bỏ qua | Ahora no |
 | `preferNode` | Prefer | Ưu tiên | Preferir |
 | `unpreferNode` | Preferred | Đang ưu tiên | Preferido |
