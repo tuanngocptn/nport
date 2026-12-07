@@ -19,11 +19,15 @@
   // CLOUDFLARE_ACCOUNT_ID — `scripts/inspect-tunnel-config.mjs`, which reads the ingress rule a
   //                         tunnel was given (defect 205). Not a secret, and listed here rather than
   //                         in `globalEnv` for the same caching reason as the rest.
+  // NPORT_NODE_TOKEN,     — `scripts/operator.mjs`: an operator's node and updater tokens, set as
+  // NPORT_UPDATER_TOKEN     Worker secrets. Credentials, so pass-through for the reason above.
   "globalPassThroughEnv": [
     "NPORT_KNOWN_STALE_NODE",
     "NPORT_VISUAL",
     "CLOUDFLARE_API_TOKEN",
-    "CLOUDFLARE_ACCOUNT_ID"
+    "CLOUDFLARE_ACCOUNT_ID",
+    "NPORT_NODE_TOKEN",
+    "NPORT_UPDATER_TOKEN"
   ],
   "tasks": {
     "build": {

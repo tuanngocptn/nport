@@ -1,0 +1,75 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { nodeIdFor, parseToml, validate, wranglerConfigs } from "./operator-config.mjs"
+
+const GOOD = {
+  domain: "Tunnels.Example.com",
+  account_id: "0123456789abcdef0123456789abcdef",
+  zone_id: "fedcba9876543210fedcba9876543210",
+  registry: "https://api.nport.online",
+  public: true,
+}
+
+test("reads strings, booleans and comments", () => {
+  const parsed = parseToml('# c\ndomain = "a.b" # trailing\npublic = false\n\nupdater = true\n')
+  assert.deepEqual(parsed, { domain: "a.b", public: false, updater: true })
+})
+
+test("refuses a line it cannot read rather than guessing", () => {
+  assert.throws(() => parseToml("domain = a.b"), /line 1/)
+})
+
+test("fills defaults and lowercases the domain", () => {
+  const config = validate(GOOD)
+  assert.equal(config.domain, "tunnels.example.com")
+  assert.equal(config.api, "api")
+  assert.equal(config.updater, true)
+  assert.equal(validate({ ...GOOD, public: undefined }).public, false, "listing is never a default")
+})
+
+test("names every problem at once", () => {
+  assert.throws(
+    () => validate({ domain: "nope", account_id: "x", zone_id: "", public: true }),
+    (error) =>
+      ["domain", "account_id", "zone_id", "registry"].every((f) => error.message.includes(f)),
+  )
+})
+
+test("a private node needs no registry", () => {
+  assert.doesNotThrow(() => validate({ ...GOOD, registry: "", public: false }))
+})
+
+test("the node id matches the contract's (nport.link is a0635adf, ADR-0096)", () => {
+  assert.equal(nodeIdFor("nport.link"), "a0635adf")
+  assert.equal(nodeIdFor("NPORT.link"), "a0635adf")
+})
+
+test("a public node points at its own gateway and the directory", () => {
+  const { node, gateway, updater } = wranglerConfigs(validate(GOOD))
+  assert.equal(node.vars.PUBLIC_URL, "https://api.tunnels.example.com")
+  assert.equal(node.vars.REGISTRY_URL, "https://api.nport.online")
+  assert.deepEqual(gateway.routes, [{ pattern: "api.tunnels.example.com", custom_domain: true }])
+  assert.deepEqual(
+    gateway.services.map((s) => s.binding),
+    ["NODE"],
+  )
+  for (const config of [node, gateway, updater]) {
+    assert.equal(config.account_id, GOOD.account_id)
+    assert.equal(config.env, undefined, "our staging block must not reach an operator")
+    assert.ok(
+      config.main.startsWith("/"),
+      "main is absolute so the generated file can live anywhere",
+    )
+  }
+  // Untouched: no route on the node, ever (apps/node/CLAUDE.md).
+  assert.equal(node.routes, undefined)
+  assert.equal(node.workers_dev, false)
+})
+
+test("a private node never registers, and no updater means no updater config", () => {
+  const configs = wranglerConfigs(validate({ ...GOOD, public: false, updater: false }))
+  assert.equal(configs.node.vars.REGISTRY_URL, undefined)
+  assert.equal(configs.node.vars.PUBLIC_URL, undefined)
+  assert.equal(configs.updater, undefined)
+})
