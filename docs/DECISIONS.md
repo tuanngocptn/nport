@@ -3518,8 +3518,8 @@ also how v2 ended: every 2.x client would hit the v3 gateway and get a `426` upg
 **Decision.** v3's gateway answers at `gw.<zone>`: `gw.nport.link` in production, `gw.nport.online` in
 staging. `api.nport.link` stays with v2 and nothing in v3 touches it. Every client default
 (`DEFAULT_BACKEND`, `DEFAULT_REGISTRY`), each environment's gateway route and `PUBLIC_URL`, the
-Terraform `api_subdomain` default and `deploy.yml`'s `API_HOST` move to `gw`. An operator's gateway
-defaults to `gw.<their domain>` too (`pnpm operator`'s `api` key), so the guide reads the same for
+Terraform gateway label (now `gateway_subdomain`) and `deploy.yml`'s host (now `GATEWAY_HOST`) move to `gw`. An operator's gateway
+defaults to `gw.<their domain>` too, and `pnpm operator`'s key for it is renamed from `api` to `gateway` (the old key is refused with a message saying so), so the guide reads the same for
 everyone; the label is still theirs to choose (ADR-0095).
 
 **Consequences.** v2 and v3 run side by side, so the v3 production deploy and the v2 sunset are no

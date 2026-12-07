@@ -103,7 +103,7 @@ For a fresh deployment (also the basis of `docs/SELF_HOSTING.md`):
 2. The `nport-worker` token: `Cloudflare Tunnel Write` and `DNS Write`, and nothing else.
 3. `wrangler deploy` in `apps/node`; DO migrations apply automatically on first deploy.
 4. `terraform apply` — generates the runtime secrets; the deploy merges in `WORKER_CF_API_TOKEN` and syncs the set (ADR-0040, ADR-0043).
-5. Confirm `api.<domain>` resolves to `nport-gateway` and `GET /v1/health` returns 200. **That proves the front door only** — the gateway answers health itself and never forwards it, so follow it with `GET /v1/meta`, which is the first request that crosses a service binding. A healthy `/v1/health` beside an `INTERNAL` on `/v1/meta` means a binding did not resolve, not that the node is down (ADR-0049).
+5. Confirm `gw.<domain>` resolves to `nport-gateway` and `GET /v1/health` returns 200. **That proves the front door only** — the gateway answers health itself and never forwards it, so follow it with `GET /v1/meta`, which is the first request that crosses a service binding. A healthy `/v1/health` beside an `INTERNAL` on `/v1/meta` means a binding did not resolve, not that the node is down (ADR-0049).
 6. `_nport-node.<domain>` TXT record — `infra/terraform` applies it, content `nport-node=<node id>`, the id being the first 8 hex characters of the domain's SHA-256 (ADR-0096).
    The registry resolves it on **every** registration, so deleting it delists the node within
    `NODE_DELIST_AFTER_SECONDS` rather than at the next deploy. That is the intended way to withdraw a
@@ -116,7 +116,7 @@ For a fresh deployment (also the basis of `docs/SELF_HOSTING.md`):
    `nport-*` with no live lease, so anything the old script left behind falls to `nport-node`'s sweep
    with the CNAME ownership proof intact (invariant 8). Deleting the Worker turned its leases into
    orphans that the surviving one cleans up, which is the outcome, not a leak.
-8. Zone rate-limiting rule on `api.<domain>` — `infra/terraform` applies it: 600 requests / 60 s per IP per colo, blocked for 10 minutes. Deliberately well above the **gateway's** own 60/min per-source limiter, which it sits outside rather than replaces. The node and the registry have no limiter of their own; applying one twice would charge a caller against two counters for one request.
+8. Zone rate-limiting rule on `gw.<domain>` — `infra/terraform` applies it: 600 requests / 60 s per IP per colo, blocked for 10 minutes. Deliberately well above the **gateway's** own 60/min per-source limiter, which it sits outside rather than replaces. The node and the registry have no limiter of their own; applying one twice would charge a caller against two counters for one request.
 9. Zone IPv6 is **off** — `infra/terraform` applies `cloudflare_zone_setting.ipv6` (ADR-0079), so no AAAA is published and a client cannot hop /64s to look like many sources.
 10. Verify `api` and the rest of the reserved list cannot be claimed.
 
@@ -196,7 +196,7 @@ See `docs/RELEASE.md` — differs per artifact.
 
 Workers observability is enabled on every Worker.
 
-**All three share one hostname**, so a log query scoped to `api.<domain>` sees the gateway and not the services behind it. A forwarded request appears in two Workers' logs under the same `x-nport-request-id`, which is what that header is for — the gateway prefers Cloudflare's `cf-ray`, so the id a user quotes matches Cloudflare's own logs as well.
+**All three share one hostname**, so a log query scoped to `gw.<domain>` sees the gateway and not the services behind it. A forwarded request appears in two Workers' logs under the same `x-nport-request-id`, which is what that header is for — the gateway prefers Cloudflare's `cf-ray`, so the id a user quotes matches Cloudflare's own logs as well.
 
 Alerts to configure: canary failure (**page**), API 5xx rate above baseline, `UPSTREAM_CLOUDFLARE_ERROR` rate, `CAPACITY_EXHAUSTED` occurring at all, `DNS_CONFLICT` occurring at all (it should be near-zero), DO alarm failures, smoke-test failure, and **`node registration refused` or `node self-check failed` on any node's cron** — registration swallows its failures by design, so those log lines are the only thing that says a node is quietly dropping out of the directory.
 

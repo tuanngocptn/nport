@@ -12,9 +12,9 @@ domain = "example.com"
 account_id = ""
 zone_id = ""
 
-# The server's subdomain: it answers at https://<api>.<domain>. If your domain already uses gw
+# The server's subdomain: it answers at https://<gateway>.<domain>. If your domain already uses gw
 # for something else, pick another name to avoid a conflict.
-api = "gw"
+gateway = "gw"
 
 # true lists your server in the server list, so any nport user may tunnel through it.
 # false keeps it private: only people you give --backend https://gw.<domain> to can use it.

@@ -29,7 +29,7 @@ test("refuses a line it cannot read rather than guessing", () => {
 test("fills defaults and lowercases the domain", () => {
   const config = validate(GOOD)
   assert.equal(config.domain, "example.com")
-  assert.equal(config.api, "gw")
+  assert.equal(config.gateway, "gw")
   assert.equal(config.updater, true)
   assert.equal(validate({ ...GOOD, public: undefined }).public, false, "listing is never a default")
 })
@@ -86,5 +86,12 @@ test("a domain below its zone is flagged, because the free certificate stops one
   assert.match(
     certificateProblem("tunnels.example.com", "example.com"),
     /Use domain = "example.com"/,
+  )
+})
+
+test("the old api key is refused with its new name, not silently ignored", () => {
+  assert.throws(
+    () => validate({ ...GOOD, api: "tunnel" }),
+    /api: renamed to gateway, so write gateway = "tunnel"/,
   )
 })

@@ -40,7 +40,7 @@ export function validate(raw) {
       .toLowerCase(),
     account_id: String(raw.account_id ?? "").trim(),
     zone_id: String(raw.zone_id ?? "").trim(),
-    api: String(raw.api ?? "gw")
+    gateway: String(raw.gateway ?? "gw")
       .trim()
       .toLowerCase(),
     // Listing is an opt-in someone wrote down (docs/SELF_HOSTING.md): omitted means private.
@@ -55,7 +55,10 @@ export function validate(raw) {
     problems.push("account_id: 32 hex characters, from the zone's Overview page")
   if (!HEX32.test(config.zone_id))
     problems.push("zone_id: 32 hex characters, from the zone's Overview page")
-  if (!LABEL.test(config.api)) problems.push('api: one hostname label, like "gw"')
+  if (!LABEL.test(config.gateway)) problems.push('gateway: one hostname label, like "gw"')
+  // The key was `api` until ADR-0106; ignoring it would quietly move an operator's gateway.
+  if (raw.api !== undefined)
+    problems.push(`api: renamed to gateway, so write gateway = "${raw.api}"`)
   if (typeof config.public !== "boolean") problems.push("public: true or false")
   if (typeof config.updater !== "boolean") problems.push("updater: true or false")
   if (config.public && !/^https:\/\/[^/]+$/.test(config.registry)) {
@@ -83,7 +86,7 @@ export function nodeIdFor(domain) {
 
 /** Where clients reach this node: the gateway's custom domain. */
 export function publicUrl(config) {
-  return `https://${config.api}.${config.domain}`
+  return `https://${config.gateway}.${config.domain}`
 }
 
 /**
@@ -122,7 +125,7 @@ export function wranglerConfigs(config) {
     node: { ...node, vars },
     gateway: {
       ...gateway,
-      routes: [{ pattern: `${config.api}.${config.domain}`, custom_domain: true }],
+      routes: [{ pattern: `${config.gateway}.${config.domain}`, custom_domain: true }],
       // No REGISTRY: an operator runs a node, not a directory (apps/gateway/CLAUDE.md rule 5).
       services: gateway.services.filter((service) => service.binding === "NODE"),
     },

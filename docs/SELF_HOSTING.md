@@ -115,12 +115,12 @@ In `apps/gateway/wrangler.jsonc`: set `name`, set `routes` to your hostname, and
 entry from `services` — you are not running a directory, and a binding to a Worker that does not exist
 fails the deploy.
 
-**The gateway's hostname is yours to choose** (ADR-0095). It does not have to be `api.<domain>` —
-`tunnel.example.com` works the same, which matters when `api` is already taken on your zone. It must
+**The gateway's hostname is yours to choose** (ADR-0095). It does not have to be `gw.<domain>` —
+`tunnel.example.com` works the same, which matters when `gw` is already taken on your zone. It must
 be one label directly under the zone, and it is written in two places that must agree: the gateway's
 `routes` and the node's `PUBLIC_URL` (`pnpm deploy:check` fails if they do not), plus
-`api_subdomain` if you use the Terraform in `infra/`. The node reserves that label, so no user can
-claim it as a tunnel. Tunnels themselves are always `*.<your zone>`. The examples below use `api`.
+`gateway_subdomain` if you use the Terraform in `infra/`. The node reserves that label, so no user can
+claim it as a tunnel. Tunnels themselves are always `*.<your zone>`. The examples below use `gw`.
 
 **Deploy the node first.** The gateway's `services` binding must resolve at deploy time.
 
@@ -340,4 +340,4 @@ cd ../gateway && pnpm wrangler deploy
 Node first, gateway second — the same order as the first deploy, for the same reason. After that the
 updater takes over again.
 
-Read the changelog for `api` and `protocol` scopes first. A `protocol` change may require your users to upgrade their CLI, and raising `MIN_CLIENT_VERSION` is how you tell them.
+Read the changelog for `node` and `protocol` scopes first. A `protocol` change may require your users to upgrade their CLI, and raising `MIN_CLIENT_VERSION` is how you tell them.
