@@ -223,8 +223,12 @@ fn body_plan(request: &ConnectRequest) -> Body {
 /// makes the edge substitute its own page. **503, not 502**: the edge also swaps the body of an
 /// origin's 502 for its own `error code: 502` (seen on staging, 2026-12-07), and passes a 503 through.
 /// Best effort — the exchange has already failed, and this only decides what the visitor sees.
-async fn origin_down_page<S: AsyncWrite + Unpin + Send>(send: &mut S, request: &ConnectRequest) {
-    let html = origin_down_html(request.host().unwrap_or_default());
+async fn origin_down_page<S: AsyncWrite + Unpin + Send>(
+    send: &mut S,
+    request: &ConnectRequest,
+    port: u16,
+) {
+    let html = origin_down_html(request.host().unwrap_or_default(), port);
     let headers = [
         (
             "content-type".to_owned(),
@@ -244,7 +248,7 @@ async fn origin_down_page<S: AsyncWrite + Unpin + Send>(send: &mut S, request: &
 
 /// Staging tunnels frame staging's site; every other tunnel, a self-hosted node's included, frames
 /// production's.
-fn origin_down_html(host: &str) -> String {
+fn origin_down_html(host: &str, port: u16) -> String {
     let site = if host.ends_with(".nport.online") {
         "https://nport.online"
     } else {
@@ -253,9 +257,9 @@ fn origin_down_html(host: &str) -> String {
     format!(
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
-<meta name=\"robots\" content=\"noindex\"><title>Nothing is answering here</title>\
+<meta name=\"robots\" content=\"noindex\"><title>Local app not responding</title>\
 <style>html,body{{margin:0;height:100%}}iframe{{display:block;border:0;width:100%;height:100%}}</style>\
-</head><body><iframe src=\"{site}/offline\" title=\"Nothing is answering here\"></iframe></body></html>"
+</head><body><iframe src=\"{site}/offline?port={port}\" title=\"Local app not responding\"></iframe></body></html>"
     )
 }
 
@@ -277,7 +281,7 @@ where
     let mut upstream = match TcpStream::connect(origin).await {
         Ok(upstream) => upstream,
         Err(source) => {
-            origin_down_page(&mut send, request).await;
+            origin_down_page(&mut send, request, origin.port()).await;
             return Err(ExchangeError::OriginUnreachable {
                 addr: origin,
                 source,
@@ -1538,10 +1542,15 @@ mod tests {
         );
         let page = String::from_utf8(body).expect("utf-8");
         assert!(
-            page.contains("src=\"https://nport.online/offline\""),
+            page.contains(&format!(
+                "src=\"https://nport.online/offline?port={}\"",
+                addr.port()
+            )),
             "{page}"
         );
-        assert!(origin_down_html("x.nport.link").contains("https://nport.link/offline"));
+        assert!(
+            origin_down_html("x.nport.link", 3000).contains("https://nport.link/offline?port=3000")
+        );
     }
 
     /// Only a stream that carried a request is an exchange: the edge's per-connection RPC stream
