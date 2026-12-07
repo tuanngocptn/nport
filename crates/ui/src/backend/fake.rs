@@ -28,6 +28,10 @@ pub struct FakeState {
     pub update: crate::update::Status,
     /// What `LaunchAtLogin` answers; `SetLaunchAtLogin` changes it unless it is `None`.
     pub launch_at_login: Option<bool>,
+    /// What `OfferMove` answers.
+    pub offer_move: bool,
+    /// What `MoveToApplications` answers.
+    pub moves: bool,
     pub tunnels: Vec<TunnelSummary>,
     /// Ports that fail to start with this code, as a closed local port would.
     pub refuse: Vec<(u16, ErrorCode)>,
@@ -66,6 +70,8 @@ impl Fake {
             stars: None,
             update: crate::update::Status::Off,
             launch_at_login: Some(false),
+            offer_move: false,
+            moves: true,
             tunnels: Vec::new(),
             refuse: Vec::new(),
             sent: Vec::new(),
@@ -252,6 +258,8 @@ impl Backend for Fake {
                 Msg::LaunchAtLogin(s.launch_at_login)
             }
             Request::ListHistory => Msg::History(s.history.clone()),
+            Request::OfferMove => Msg::OfferMove(s.offer_move),
+            Request::MoveToApplications => Msg::Moved(s.moves),
             Request::Stars => match s.stars {
                 Some(count) => Msg::Stars(count),
                 None => return,

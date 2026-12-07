@@ -268,6 +268,10 @@ fn update_status(ui: &mut Ui, cx: &Cx<'_>, muted: Color32) {
         Status::Installing { version } => {
             ui.label(rich(said(Key::UpdateInstalling, version), font, muted));
         }
+        Status::Managed { version } => {
+            ui.label(rich(said(Key::UpdateManaged, version), font, muted))
+                .on_hover_text(cx.shell.t(Key::UpdateManagedHow));
+        }
         Status::Manual { version, page } => {
             let link = ui.add(
                 egui::Label::new(rich(said(Key::UpdateManual, version), font, accent::BLUE))

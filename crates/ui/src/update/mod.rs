@@ -67,6 +67,11 @@ pub enum Status {
         version: String,
         page: String,
     },
+    /// A package manager owns the installed copy (the `.deb`), so this one is only announced: the
+    /// system's own updates install it.
+    Managed {
+        version: String,
+    },
     /// The last check failed. The next one tries again.
     Failed,
 }
