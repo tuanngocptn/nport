@@ -1,17 +1,17 @@
 export const meta = {
   title: "Cấu hình",
   description:
-    "Tệp cấu hình, các biến môi trường NPort đọc, và nguồn nào được ưu tiên khi chúng mâu thuẫn.",
+    "File config, các biến môi trường NPort đọc, và nguồn nào được ưu tiên khi chúng mâu thuẫn.",
 }
 
 # Cấu hình
 
-NPort không cần cấu hình. Mọi thứ dưới đây đều không bắt buộc, và tồn tại để bạn không phải gõ lại cùng
-những cờ đó mỗi lần.
+NPort không cần config. Mọi thứ dưới đây đều không bắt buộc, và tồn tại để bạn không phải gõ lại cùng
+những flag đó mỗi lần.
 
-## Tệp cấu hình
+## File config
 
-`~/.nport/config.toml`. Mỗi khóa là giá trị mặc định cho cờ tương ứng, và khóa nào cũng không bắt buộc:
+`~/.nport/config.toml`. Mỗi key là giá trị mặc định cho flag tương ứng, và key nào cũng không bắt buộc:
 
 ```toml
 port = 3000
@@ -22,35 +22,35 @@ registry = "https://api.nport.link"
 node = "nport-link-1"
 ```
 
-Sáu khóa đó là toàn bộ tệp. **Một khóa không xác định là lỗi, không phải cảnh báo** — NPort từ chối khởi
-động và cho bạn biết khóa nào nó không nhận ra, cùng các khóa nó chấp nhận. Một lỗi gõ sai âm thầm làm
+Sáu key đó là toàn bộ file. **Một key không xác định là lỗi, không phải cảnh báo** — NPort từ chối khởi
+động và cho bạn biết key nào nó không nhận ra, cùng các key nó chấp nhận. Một lỗi gõ sai âm thầm làm
 thay đổi hành vi của công cụ sẽ tệ hơn một thông báo.
 
-Điều tương tự áp dụng cho tệp sai định dạng: bạn nhận được một lỗi rõ ràng thay vì âm thầm quay về giá
-trị mặc định. Thiếu tệp thì không phải lỗi — phần lớn người dùng không bao giờ tạo tệp này.
+Điều tương tự áp dụng cho file sai định dạng: bạn nhận được một lỗi rõ ràng thay vì âm thầm quay về giá
+trị mặc định. Thiếu file thì không phải lỗi — phần lớn người dùng không bao giờ tạo file này.
 
-**Ứng dụng desktop đọc và ghi chính tệp này.** Mục **Cài đặt → Trung tâm điều khiển** của ứng dụng là
-`backend`, **Danh bạ node** là `registry`, và nút chọn ngôn ngữ là `lang` — nên lựa chọn ở bên nào cũng
+**Ứng dụng desktop đọc và ghi chính file này.** Mục **Cài đặt → Control plane** của ứng dụng là
+`backend`, **Node directory** là `registry`, và nút chọn ngôn ngữ là `lang` — nên lựa chọn ở bên nào cũng
 là mặc định ở bên kia.
 
-**Tệp không chứa thông tin xác thực, và sẽ không bao giờ chứa.** Token của đường hầm do trung tâm điều khiển cấp,
+**File không chứa thông tin xác thực, và sẽ không bao giờ chứa.** Token của tunnel do control plane cấp,
 chỉ được dùng trong bộ nhớ, và không bao giờ được ghi xuống đĩa.
 
 ## Biến môi trường
 
-Có hai biến, và không biến nào thay thế được tệp cấu hình:
+Có hai biến, và không biến nào thay thế được file config:
 
 | Biến | Tác dụng |
 | --- | --- |
 | `NPORT_HOME` | Di chuyển toàn bộ thư mục `.nport`. NPort tìm trong `$NPORT_HOME/.nport/`, nếu không có thì dùng `$HOME` rồi đến `%USERPROFILE%` |
 | `NPORT_LANG` | Ngôn ngữ giao diện, cùng các giá trị như `--lang` |
 
-Không có biến môi trường nào cho backend, tên miền con hay cổng. Hãy dùng cờ hoặc tệp cấu hình.
+Không có biến môi trường nào cho backend, subdomain hay port. Hãy dùng flag hoặc file config.
 
 ## Thứ tự ưu tiên
 
-Cờ được ưu tiên hơn tệp. Riêng với cổng, `-p` được ưu tiên hơn đối số vị trí, và cả hai đều được ưu tiên
-hơn tệp — nên `nport 8080 -p 3000` mở đường hầm cho cổng 3000, và thông báo rõ điều đó.
+Flag được ưu tiên hơn file. Riêng với port, `-p` được ưu tiên hơn argument vị trí, và cả hai đều được ưu
+tiên hơn file — nên `nport 8080 -p 3000` mở tunnel cho port 3000, và thông báo rõ điều đó.
 
 Ngôn ngữ được xác định qua một chuỗi dài hơn, vì terminal thường đã biết bạn đọc ngôn ngữ nào:
 
@@ -61,18 +61,18 @@ Ngôn ngữ được xác định qua một chuỗi dài hơn, vì terminal thư
 Có bốn ngôn ngữ: `en`, `es`, và hai bản tiếng Việt. **`vibe`** là giọng điệu vui nhộn mà NPort dùng từ
 khi ra mắt, trên mọi dòng kể cả thông báo lỗi, và là ngôn ngữ mà locale tiếng Việt nhận được. **`vi`** là
 tiếng Việt thuần, nghiêm túc, và bạn chỉ nhận được khi chủ động yêu cầu: `--lang vi`, `NPORT_LANG=vi`,
-hoặc `lang = "vi"` trong tệp. Ứng dụng desktop cung cấp cùng bốn lựa chọn trong Cài đặt và ghi vào cùng
-tệp; cho đến khi bạn chọn ở đó, ứng dụng cũng theo ngôn ngữ của hệ điều hành. Khi bạn đã chọn, bản cập
+hoặc `lang = "vi"` trong file. Ứng dụng desktop cung cấp cùng bốn lựa chọn trong Cài đặt và ghi vào cùng
+file; cho đến khi bạn chọn ở đó, ứng dụng cũng theo ngôn ngữ của hệ điều hành. Khi bạn đã chọn, bản cập
 nhật sẽ không bao giờ thay đổi lựa chọn đó.
 
 Giá trị không nhận ra sẽ được bỏ qua để chuyển sang nguồn tiếp theo thay vì gây lỗi, nên
 `--lang klingon` cho bạn ngôn ngữ của locale hiện tại, không phải một lỗi.
 
-## Bộ nhớ đệm node
+## Cache danh sách node
 
-`~/.nport/nodes.json`, nằm cạnh tệp cấu hình và cũng được di chuyển theo `NPORT_HOME`. Tệp này lưu đệm
-danh sách các node NPort đã phát hiện để lần chạy sau khởi động nhanh hơn. Xóa tệp này luôn an toàn — lần
-chạy tiếp theo sẽ phát hiện lại.
+`~/.nport/nodes.json`, nằm cạnh file config và cũng được di chuyển theo `NPORT_HOME`. File này cache
+danh sách các node NPort đã phát hiện để lần chạy sau khởi động nhanh hơn. Xóa file này luôn an toàn —
+lần chạy tiếp theo sẽ phát hiện lại.
 
-Truyền `--backend` sẽ bỏ qua hoàn toàn bước phát hiện, nên một hệ thống tự triển khai không bao giờ đọc
-hay ghi tệp này.
+Truyền `--backend` sẽ bỏ qua hoàn toàn bước phát hiện, nên một bản self-hosted không bao giờ đọc hay ghi
+file này.

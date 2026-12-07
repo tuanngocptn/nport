@@ -1,7 +1,7 @@
 export const meta = {
   title: "Referencia de la CLI",
   description:
-    "Cada opción y argumento que acepta el comando nport, generados a partir de la propia definición del binario.",
+    "Cada flag y argument que acepta el comando nport, generados a partir de la propia definición del binary.",
 }
 
 # Referencia de la CLI
@@ -10,15 +10,15 @@ export const meta = {
 nport [OPTIONS] [PORT]
 ```
 
-El puerto se puede indicar de las dos formas. `nport 3000` y `nport -p 3000` son lo mismo, y si das
+El port se puede indicar de las dos formas. `nport 3000` y `nport -p 3000` son lo mismo, y si das
 ambos, gana `-p`.
 
 <CliTable />
 
 ## Esta página se genera
 
-La tabla de arriba sale de las propias definiciones de argumentos de `nport`, no de un texto que alguien mantiene
+La tabla de arriba sale de las propias definiciones de arguments de `nport`, no de un texto que alguien mantiene
 al día a mano. `cargo xtask codegen` lee el parser compilado y escribe `schema/cli.json`; esta página muestra
-ese archivo. Una opción añadida a la CLI sin regenerar hace fallar la compilación.
+ese archivo. Un flag añadido a la CLI sin regenerar rompe el build.
 
-Así que si `nport --help` y esta página alguna vez no coinciden, la página está mal y es un error que vale la pena reportar.
+Así que si `nport --help` y esta página alguna vez no coinciden, la página está mal y es un bug que vale la pena reportar.

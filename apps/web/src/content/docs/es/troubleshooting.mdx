@@ -1,7 +1,7 @@
 export const meta = {
   title: "Solución de problemas",
   description:
-    "Qué hacer cuando un túnel no arranca, no se mantiene activo o sirve lo que no debe, según el síntoma.",
+    "Qué hacer cuando un tunnel no arranca, no se mantiene activo o sirve lo que no debe, según el síntoma.",
 }
 
 # Solución de problemas
@@ -11,12 +11,12 @@ qué hacer. Esta página va en la otra dirección: empieza por lo que estás vie
 
 Si ya tienes un código, ve directo al [índice de errores](/es/errors).
 
-## "No hay nada escuchando en ese puerto"
+## "No hay nada escuchando en ese port"
 
-`LOCAL_PORT_CLOSED`. NPort comprueba tu puerto *antes* de reclamar una URL, así que esto falla rápido en lugar de
+`LOCAL_PORT_CLOSED`. NPort comprueba tu port *antes* de reclamar una URL, así que esto falla rápido en lugar de
 darte una URL que responde 502.
 
-Arranca primero tu servidor de desarrollo y luego revisa el puerto. Un servidor enlazado a `127.0.0.1` sirve; uno enlazado solo
+Arranca primero tu dev server y luego revisa el port. Un server enlazado a `127.0.0.1` sirve; uno enlazado solo
 a la interfaz interna de un contenedor no es accesible desde tu máquina, y esa es la sorpresa habitual.
 
 Consulta [`local-port-closed`](/es/errors/local-port-closed).
@@ -25,65 +25,65 @@ Consulta [`local-port-closed`](/es/errors/local-port-closed).
 
 Tres códigos distintos, y significan cosas distintas:
 
-- [`invalid-subdomain`](/es/errors/invalid-subdomain): el nombre no puede ser un subdominio. Letras minúsculas,
+- [`invalid-subdomain`](/es/errors/invalid-subdomain): el nombre no puede ser un subdomain. Letras minúsculas,
   dígitos y guiones; sin guion al principio ni al final; sin guiones bajos. NPort lo comprueba **antes** de cualquier
   llamada de red, así que lo sabes al instante.
 - [`subdomain-in-use`](/es/errors/subdomain-in-use): alguien lo tiene ahora mismo. Los nombres se asignan por orden de
-  llegada y se liberan cuando termina el túnel de quien lo tiene.
+  llegada y se liberan cuando termina el tunnel de quien lo tiene.
 - [`subdomain-reserved`](/es/errors/subdomain-reserved): el nombre está apartado de forma permanente, porque
   pertenece a la infraestructura. `api`, `www` y similares.
 
-## La URL carga pero recibo una página de error de mi propio servidor
+## La URL carga pero recibo una página de error de mi propio server
 
-El túnel funciona. Cloudflare llegó a NPort, NPort llegó a tu puerto, y tu servidor respondió con
+El tunnel funciona. Cloudflare llegó a NPort, NPort llegó a tu port, y tu server respondió con
 lo que estás viendo.
 
-El único caso que vale la pena conocer es [`local-request-failed`](/es/errors/local-request-failed): tu servidor
-aceptó la conexión y luego rechazó o reinició la petición. Un servidor que rechaza peticiones cuya cabecera
+El único caso que vale la pena conocer es [`local-request-failed`](/es/errors/local-request-failed): tu server
+aceptó la conexión y luego rechazó o reinició el request. Un server que rechaza requests cuyo header
 `Host` no reconoce es la causa habitual: tu app ve `myapp.nport.link`, no
 `localhost`. La mayoría de los frameworks tienen un ajuste de hosts permitidos.
 
 ## Se detuvo después de unas horas
 
-Cada túnel tiene una duración que el servidor fija al crearlo, y tanto la tarjeta de la app como `nport`
-te muestran el tiempo restante. Mantener el cliente en marcha sostiene el túnel hasta entonces; no lo
+Cada tunnel tiene una duración que el server fija al crearlo, y tanto la tarjeta de la app como `nport`
+te muestran el tiempo restante. Mantener el client en marcha sostiene el tunnel hasta entonces; no lo
 alarga. Cuando termine, abre uno nuevo, con el mismo nombre si nadie lo ha reclamado entretanto.
 
-Si el cliente se cerró o se mató antes, el túnel se limpia unos dos minutos después de su
-último latido.
+Si el client se cerró o se mató antes, el tunnel se limpia unos dos minutos después de su
+último heartbeat.
 
-No hay forma de hacer un túnel permanente en la instancia pública. [Ejecuta tu propio
+No hay forma de hacer un tunnel permanente en la instancia pública. [Ejecuta tu propio
 backend](/es/docs) si necesitas otros límites.
 
 ## "Esta versión de NPort ya no es compatible"
 
-`CLIENT_TOO_OLD`. NPort implementa su propio protocolo de conector, así que cuando el borde de Cloudflare cambia, los clientes
-instalados pueden romperse de formas que solo un binario nuevo arregla, y rechazar el antiguo es la única manera de decirlo.
+`CLIENT_TOO_OLD`. NPort implementa su propio protocolo de connector, así que cuando el edge de Cloudflare cambia, los clients
+instalados pueden romperse de formas que solo un binary nuevo arregla, y rechazar el antiguo es la única manera de decirlo.
 
 Actualízalo y vuelve a funcionar: en [Instalación](/es/docs/install) está el comando para cada plataforma. Consulta
 [`client-too-old`](/es/errors/client-too-old).
 
-## Demasiados túneles, o demasiados intentos
+## Demasiados tunnels, o demasiados intentos
 
 - [`concurrency-limit`](/es/errors/concurrency-limit): ya tienes el máximo abierto a la vez. Cierra
   uno; esperar no servirá.
-- [`rate-limited`](/es/errors/rate-limited): los estás creando más rápido de lo que permite el límite. Este *sí*
+- [`rate-limited`](/es/errors/rate-limited): los estás creando más rápido de lo que permite el rate limit. Este *sí*
   vale la pena reintentarlo, tras una pausa.
-- [`create-quota-exceeded`](/es/errors/create-quota-exceeded): has creado el máximo de túneles permitidos
+- [`create-quota-exceeded`](/es/errors/create-quota-exceeded): has creado el máximo de tunnels permitidos
   en una hora. Espera; el error dice cuándo se reinicia el recuento por hora.
 - [`capacity-exhausted`](/es/errors/capacity-exhausted): no es culpa tuya. La instancia está llena; inténtalo en breve.
 
-## Ningún nodo pudo aceptar el túnel
+## Ningún node pudo aceptar el tunnel
 
-NPort funciona en varios nodos, cada uno con su propia cuenta de Cloudflare, y tu cliente elige uno que tenga sitio.
+NPort funciona en varios nodes, cada uno con su propia Cloudflare account, y tu client elige uno que tenga sitio.
 
-- [`no-node-available`](/es/errors/no-node-available): ningún nodo respondió con sitio libre. Inténtalo de nuevo
-  en breve, o apunta directamente a un nodo con `--backend`.
-- [`node-unreachable`](/es/errors/node-unreachable): un nodo no respondió. El cliente pasa al
-  siguiente por sí solo, así que solo ves esto cuando `--node` fijó ese nodo.
+- [`no-node-available`](/es/errors/no-node-available): ningún node respondió con sitio libre. Inténtalo de nuevo
+  en breve, o apunta directamente a un node con `--backend`.
+- [`node-unreachable`](/es/errors/node-unreachable): un node no respondió. El client pasa al
+  siguiente por sí solo, así que solo ves esto cuando `--node` fijó ese node.
 
 ## Cualquier otra cosa
 
 Los errores que te llegan llevan un `requestId`. Inclúyelo en un
-[reporte de error](https://github.com/tuanngocptn/nport/issues): así se rastrea un fallo sin que intervenga
+[reporte de bug](https://github.com/tuanngocptn/nport/issues): así se rastrea un fallo sin que intervenga
 ninguna cuenta ni dato personal.

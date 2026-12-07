@@ -1,20 +1,20 @@
 export const meta = {
   title: "Instalación",
   description:
-    "Instala, actualiza y desinstala la app de escritorio y la CLI de NPort en macOS, Windows y Linux, descarga un binario a mano y verifícalo.",
+    "Instala, actualiza y desinstala la app de escritorio y la CLI de NPort en macOS, Windows y Linux, descarga un binary a mano y verifícalo.",
 }
 
 # Instalación
 
 **La app de escritorio** es un botón en la [página de inicio](/es#download), que elige tu plataforma y tu chip.
-El desplegable de al lado tiene todas las demás compilaciones y todas las CLI.
+El desplegable de al lado tiene todos los demás builds y todas las CLI.
 
-**La CLI** se instala con un gestor de paquetes. Sin cuenta, sin clave, sin registro: después de cualquiera de estos,
+**La CLI** se instala con un package manager. Sin cuenta, sin clave, sin registro: después de cualquiera de estos,
 `nport 3000` te da una URL.
 
 ## macOS
 
-Apple silicon o Intel; Homebrew elige la compilación correcta.
+Apple silicon o Intel; Homebrew elige el build correcto.
 
 ```bash
 brew install tuanngocptn/tap/nport    # install
@@ -32,7 +32,7 @@ winget upgrade Tuanngocptn.NPort      # update
 winget uninstall Tuanngocptn.NPort    # remove
 ```
 
-Abre una terminal **nueva** después de instalar para que vea el `PATH` actualizado. El binario aún no está firmado,
+Abre una terminal **nueva** después de instalar para que vea el `PATH` actualizado. El binary aún no está firmado,
 así que SmartScreen puede mostrar una advertencia la primera vez que se ejecuta.
 
 ## Linux
@@ -62,7 +62,7 @@ La huella de la clave es `30F4 B95A 905A CEAC 7497 2275 95B7 F898 B05F 5588`; la
 
 ## Cualquier plataforma, con npm
 
-Si ya tienes Node.js, esto funciona en todas las anteriores. npm elige el binario nativo para tu
+Si ya tienes Node.js, esto funciona en todas las anteriores. npm elige el binary nativo para tu
 máquina; no se ejecuta ningún script de instalación.
 
 ```bash
@@ -71,9 +71,9 @@ npm install -g nport@latest     # update
 npm uninstall -g nport          # remove
 ```
 
-## Descargar un binario a mano
+## Descargar un binary a mano
 
-Cada versión de la CLI está en [GitHub](https://github.com/tuanngocptn/nport/releases?q=cli-v&expanded=true),
+Cada release de la CLI está en [GitHub](https://github.com/tuanngocptn/nport/releases?q=cli-v&expanded=true),
 con la etiqueta `cli-v<version>`. Elige el archivo para tu máquina:
 
 | Plataforma | Archivo |
@@ -86,27 +86,27 @@ con la etiqueta `cli-v<version>`. Elige el archivo para tu máquina:
 | Windows ARM64 | `nport-<version>-aarch64-pc-windows-msvc.zip` |
 | Debian/Ubuntu | `nport_<version>_amd64.deb`, `nport_<version>_arm64.deb` |
 
-Un archivo comprimido contiene `nport` (`nport.exe` en Windows) y la licencia: copia el binario a algún lugar de tu
+Un archivo comprimido contiene `nport` (`nport.exe` en Windows) y la licencia: copia el binary a algún lugar de tu
 `PATH`. Un `.deb` se instala con `sudo apt install ./nport_<version>_amd64.deb`.
 
-Un binario instalado así se actualiza solo con `nport --update`, que comprueba la firma de la nueva compilación
+Un binary instalado así se actualiza solo con `nport --update`, que comprueba la firma del nuevo build
 antes de reemplazar nada. Además, cada `nport` publicado te avisa cuando sale una versión más nueva
-(como mucho una vez al día, después de que tu túnel esté activo, nunca con `--quiet`) e indica el comando que corresponde
+(como mucho una vez al día, después de que tu tunnel esté activo, nunca con `--quiet`) e indica el comando que corresponde
 a la forma en que lo instalaste.
 
-Las versiones con `-rc` son candidatas a versión final. Están en GitHub, y en npm como
-`nport@next`, nunca en otro gestor de paquetes.
+Las releases con `-rc` en la versión son release candidates. Están en GitHub, y en npm como
+`nport@next`, nunca en otro package manager.
 
 ## Verificar una descarga
 
-Cada versión tiene un archivo `SHA256SUMS`. Con él en la misma carpeta que tu descarga:
+Cada release tiene un archivo `SHA256SUMS`. Con él en la misma carpeta que tu descarga:
 
 ```bash
 shasum -a 256 -c SHA256SUMS --ignore-missing
 ```
 
-Cada archivo lleva además una atestación de compilación, que demuestra que se compiló a partir de este repositorio con su
-flujo de publicación:
+Cada archivo lleva además una build attestation, que demuestra que se compiló a partir de este repositorio con su
+workflow de release:
 
 ```bash
 gh attestation verify nport-<version>-<target>.tar.gz --repo tuanngocptn/nport
@@ -120,4 +120,4 @@ nport 3000                 # a random subdomain
 nport 3000 -s myapp        # https://myapp.nport.link
 ```
 
-Todas las opciones están en la [referencia de la CLI](/es/docs/cli).
+Todos los flags están en la [referencia de la CLI](/es/docs/cli).

@@ -1,15 +1,15 @@
 export const meta = {
   title: "Gỡ rối",
   description:
-    "Làm gì khi hầm không chịu lên, không chịu sống, hoặc trả về sai thứ — tra theo triệu chứng.",
+    "Làm gì khi tunnel không chịu lên, không chịu sống, hoặc trả về sai thứ — tra theo triệu chứng.",
 }
 
 # Gỡ rối
 
-Lỗi nào NPort báo cũng có mã, và **mã nào cũng có trang riêng** nói rõ nguyên nhân với cách xử. Trang
-này đi chiều ngược lại: bắt đầu từ cái bạn đang thấy.
+Lỗi nào NPort báo cũng có error code, và **code nào cũng có trang riêng** nói rõ nguyên nhân với cách
+xử. Trang này đi chiều ngược lại: bắt đầu từ cái bạn đang thấy.
 
-Có mã sẵn rồi thì phi thẳng tới [danh sách lỗi](/vibe/errors).
+Có error code sẵn rồi thì phi thẳng tới [danh sách lỗi](/vibe/errors).
 
 ## "Port đó không có ai nghe hết"
 
@@ -23,19 +23,19 @@ Coi thêm [`local-port-closed`](/vibe/errors/local-port-closed).
 
 ## Tên mình xin bị từ chối
 
-Ba mã khác nhau, mỗi cái một ý:
+Ba error code khác nhau, mỗi cái một ý:
 
 - [`invalid-subdomain`](/vibe/errors/invalid-subdomain) — tên này không làm subdomain được. Chữ thường,
   số và dấu gạch ngang; không mở đầu hay kết thúc bằng gạch ngang; không gạch dưới. NPort kiểm cái này
   **trước** mọi lệnh gọi mạng, nên bạn biết liền.
 - [`subdomain-in-use`](/vibe/errors/subdomain-in-use) — có người đang xài tên này ngay lúc này. Tên thì
-  ai tới trước xài trước, hầm của người giữ đóng là tên được trả lại.
+  ai tới trước xài trước, tunnel của người giữ đóng là tên được trả lại.
 - [`subdomain-reserved`](/vibe/errors/subdomain-reserved) — tên này bị giữ vĩnh viễn, vì nó thuộc về hạ
   tầng. Kiểu `api`, `www` và mấy tên tương tự.
 
 ## Link mở được nhưng ra trang lỗi của chính server mình
 
-Hầm vẫn chạy ngon. Cloudflare tới được NPort, NPort tới được port của bạn, và server của bạn trả lời
+Tunnel vẫn chạy ngon. Cloudflare tới được NPort, NPort tới được port của bạn, và server của bạn trả lời
 bằng đúng cái bạn đang thấy.
 
 Có một trường hợp đáng biết là [`local-request-failed`](/vibe/errors/local-request-failed): server của
@@ -45,37 +45,38 @@ framework có thiết lập allowed-hosts cho vụ này.
 
 ## Chạy được vài tiếng thì tắt
 
-Hầm nào cũng có thời gian sống do server đặt lúc tạo, và cả thẻ trong app lẫn `nport` đều hiện thời gian
-còn lại. Để client chạy là hầm sống tới lúc đó; không kéo dài thêm được. Hết giờ thì đào hầm mới — vẫn
-tên cũ được, nếu chưa ai xí mất.
+Tunnel nào cũng có thời gian sống do server đặt lúc tạo, và cả thẻ trong app lẫn `nport` đều hiện thời
+gian còn lại. Để client chạy là tunnel sống tới lúc đó; không kéo dài thêm được. Hết giờ thì mở tunnel
+mới — vẫn tên cũ được, nếu chưa ai xí mất.
 
-Nếu client bị tắt hay bị kill trước đó, hầm được dọn trong khoảng hai phút sau nhịp heartbeat cuối cùng.
+Nếu client bị tắt hay bị kill trước đó, tunnel được dọn trong khoảng hai phút sau nhịp heartbeat cuối
+cùng.
 
-Trên instance công cộng thì không có cách nào cho hầm sống mãi. [Tự chạy
+Trên instance công cộng thì không có cách nào cho tunnel sống mãi. [Tự chạy
 backend](/vibe/docs) nếu bạn cần giới hạn khác.
 
 ## "Phiên bản NPort này không còn được hỗ trợ"
 
-`CLIENT_TOO_OLD`. NPort tự lo giao thức connector, nên khi biên Cloudflare đổi gì đó, client đã cài có
-thể toang theo kiểu chỉ có file chạy mới mới sửa được — và từ chối bản cũ là cách duy nhất để nói ra.
+`CLIENT_TOO_OLD`. NPort tự lo giao thức connector, nên khi edge của Cloudflare đổi gì đó, client đã cài
+có thể toang theo kiểu chỉ có binary mới mới sửa được — và từ chối bản cũ là cách duy nhất để nói ra.
 
 Lên đời là chạy lại ngon — trang [Cài đặt](/vibe/docs/install) có lệnh cho từng nền tảng. Coi thêm
 [`client-too-old`](/vibe/errors/client-too-old).
 
-## Quá nhiều hầm, hoặc thử quá nhiều lần
+## Quá nhiều tunnel, hoặc thử quá nhiều lần
 
-- [`concurrency-limit`](/vibe/errors/concurrency-limit) — bạn đang mở tối đa số hầm cùng lúc rồi. Đóng
+- [`concurrency-limit`](/vibe/errors/concurrency-limit) — bạn đang mở tối đa số tunnel cùng lúc rồi. Đóng
   bớt một cái; ngồi đợi cũng không ăn thua.
-- [`rate-limited`](/vibe/errors/rate-limited) — bạn đào nhanh hơn mức cho phép. Cái này thì *đáng* thử
-  lại, sau khi nghỉ xíu.
-- [`create-quota-exceeded`](/vibe/errors/create-quota-exceeded) — bạn đã đào tối đa số hầm cho phép trong
-  một tiếng. Đợi đi; lỗi có nói lúc nào bộ đếm theo giờ được reset.
+- [`rate-limited`](/vibe/errors/rate-limited) — bạn mở tunnel nhanh hơn rate limit cho phép. Cái này thì
+  *đáng* thử lại, sau khi nghỉ xíu.
+- [`create-quota-exceeded`](/vibe/errors/create-quota-exceeded) — bạn đã mở tối đa số tunnel cho phép
+  trong một tiếng. Đợi đi; lỗi có nói lúc nào bộ đếm theo giờ được reset.
 - [`capacity-exhausted`](/vibe/errors/capacity-exhausted) — không phải tại bạn. Instance đang full; lát
   thử lại nha.
 
-## Không node nào nhận hầm
+## Không node nào nhận tunnel
 
-NPort chạy trên nhiều node, mỗi node là một tài khoản Cloudflare riêng, và client của bạn chọn một node
+NPort chạy trên nhiều node, mỗi node là một Cloudflare account riêng, và client của bạn chọn một node
 còn chỗ.
 
 - [`no-node-available`](/vibe/errors/no-node-available) — không node nào trả lời mà còn dư chỗ. Lát thử

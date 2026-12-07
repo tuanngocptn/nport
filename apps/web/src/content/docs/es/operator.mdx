@@ -1,42 +1,42 @@
 export const meta = {
-  title: "Ejecuta un nodo",
+  title: "Ejecuta un node",
   description:
-    "Suma tu propio dominio a NPort: despliega un nodo en tu cuenta de Cloudflare con un archivo y un comando, y deja que los usuarios de nport abran túneles a través de él.",
+    "Suma tu propio domain a NPort: haz deploy de un node en tu Cloudflare account con un archivo y un comando, y deja que los usuarios de nport abran tunnels a través de él.",
 }
 
-# Ejecuta un nodo
+# Ejecuta un node
 
-Un **nodo** es lo que reparte los túneles: crea el túnel de Cloudflare y el registro DNS de cada
-uno, y los elimina cuando el túnel termina. Los nodos propios de NPort funcionan en `nport.link`. El tuyo funcionaría en
-tu dominio, en tu cuenta de Cloudflare, y daría URLs como `myapp.tunnels.example.com`.
+Un **node** es lo que reparte los tunnels: crea el tunnel de Cloudflare y el DNS record de cada
+uno, y los elimina cuando el tunnel termina. Los nodes propios de NPort funcionan en `nport.link`. El tuyo funcionaría en
+tu domain, en tu Cloudflare account, y daría URLs como `myapp.tunnels.example.com`.
 
 Puedes mantenerlo privado, para ti y tu equipo, o listarlo para que cualquiera que use `nport` pueda
-recibir una URL en tu dominio.
+recibir una URL en tu domain.
 
 ## Cómo encaja todo
 
-- **Tu nodo se anuncia solo.** Cada cinco minutos comprueba que puede alcanzarse a sí mismo y luego le dice
-  al directorio que está vivo. El directorio nunca contacta con tu nodo.
-- **Los clientes hablan directamente con tu nodo.** Leen el directorio, miden unos cuantos nodos y envían
-  sus peticiones de túnel al que eligen. El directorio solo guarda la lista.
-- **Los visitantes nunca tocan tu nodo.** Su tráfico va desde el borde de Cloudflare hasta la máquina
-  del usuario. Tu nodo solo prepara las cosas y las limpia después.
+- **Tu node se anuncia solo.** Cada cinco minutos comprueba que puede alcanzarse a sí mismo y luego le dice
+  al node directory que está vivo. El node directory nunca contacta con tu node.
+- **Los clients hablan directamente con tu node.** Leen el node directory, miden unos cuantos nodes y envían
+  sus requests de tunnel al que eligen. El node directory solo guarda la lista.
+- **Los visitantes nunca tocan tu node.** Su tráfico va desde el edge de Cloudflare hasta la máquina
+  del usuario. Tu node solo prepara las cosas y las limpia después.
 
 ## Qué necesitas
 
-- Un dominio en Cloudflare. Sirve un subdominio de una zona que ya tengas: `tunnels.example.com`.
-- Una cuenta de Cloudflare **que no ejecute otro nodo de NPort**. Un nodo por cuenta: un nodo trata
-  cada túnel de NPort de su cuenta como propio y limpia los que no conoce.
+- Un domain en Cloudflare. Sirve un subdomain de una zone que ya tengas: `tunnels.example.com`.
+- Una Cloudflare account **que no ejecute otro node de NPort**. Un node por account: un node trata
+  cada tunnel de NPort de su account como propio y limpia los que no conoce.
 - El plan gratuito basta. Node 24, pnpm 10 y git.
-- Dos **tokens de API de cuenta** (Manage Account → Account API Tokens), con todos los permisos en **Edit**:
-  - **Nodo**: Cloudflare Tunnel en la cuenta, y DNS en tu zona.
-  - **Actualizador**: Workers Scripts en la cuenta, y nada más.
+- Dos **account API tokens** (Manage Account → Account API Tokens), con todos los permisos en **Edit**:
+  - **Node**: Cloudflare Tunnel en la account, y DNS en tu zone.
+  - **Updater**: Workers Scripts en la account, y nada más.
 
-El actualizador instala cada versión firmada de NPort sobre tu nodo, así que nunca tienes que volver a desplegar a mano. También
-significa que quien tenga la clave de publicación de NPort puede ejecutar código en esa cuenta. Pon `updater = false` y
+El updater instala cada release firmada de NPort sobre tu node, así que nunca tienes que volver a hacer deploy a mano. También
+significa que quien tenga la clave de release de NPort puede ejecutar código en esa account. Pon `updater = false` y
 omite su token si prefieres actualizar tú mismo.
 
-## Despliega
+## Deploy
 
 ```bash
 git clone https://github.com/tuanngocptn/nport.git
@@ -56,16 +56,16 @@ registry = "https://api.nport.online"
 updater = true
 ```
 
-Luego inicia sesión una vez y despliega:
+Luego inicia sesión una vez y haz deploy:
 
 ```bash
 pnpm --dir apps/node exec wrangler login
 NPORT_NODE_TOKEN=… NPORT_UPDATER_TOKEN=… pnpm operator
 ```
 
-Ese único comando despliega tres Workers en tu cuenta, genera sus propios secretos, publica el
-registro TXT `_nport-node` que demuestra que el dominio es tuyo, y espera hasta que tu nodo responda. Vuelve a ejecutarlo
-cada vez que cambies `operator.toml`. `pnpm operator --dry-run` compila todo y no
+Ese único comando hace deploy de tres Workers en tu account, genera sus propios secrets, publica el
+TXT record `_nport-node` que demuestra que el domain es tuyo, y espera hasta que tu node responda. Vuelve a ejecutarlo
+cada vez que cambies `operator.toml`. `pnpm operator --dry-run` hace el build de todo y no
 sube nada.
 
 ## Compruébalo
@@ -74,20 +74,20 @@ sube nada.
 nport 3000 --backend https://api.tunnels.example.com
 ```
 
-Con `public = true`, tu nodo aparece en el directorio en menos de cinco minutos, con un id derivado de
-tu dominio:
+Con `public = true`, tu node aparece en el node directory en menos de cinco minutos, con un id derivado de
+tu domain:
 
 ```bash
 curl https://api.nport.online/v1/nodes
 ```
 
-**`api.nport.online` es el directorio de pruebas de NPort.** El público en `nport.link` se abre con la próxima
-versión, y unirse a él será el mismo archivo con otro `registry`.
+**`api.nport.online` es el node directory de pruebas de NPort.** El público en `nport.link` se abre con la próxima
+release, y unirse a él será el mismo archivo con otro `registry`.
 
 ## Qué asumes
 
-- Los túneles de desconocidos funcionan en tu zona y con cargo a tu factura de Cloudflare, dentro de los límites que fije tu nodo.
-- Quien opera un nodo puede ver el tráfico que pasa por los túneles que reparte. Listar tu
-  nodo es pedirle a la gente que confíe en que no mirarás.
-- Para irte, borra los Workers. Un nodo que deja de anunciarse aparece como caído y luego sale
+- Los tunnels de desconocidos funcionan en tu zone y con cargo a tu factura de Cloudflare, dentro de los caps que fije tu node.
+- Quien opera un node puede ver el tráfico que pasa por los tunnels que reparte. Listar tu
+  node es pedirle a la gente que confíe en que no mirarás.
+- Para irte, borra los Workers. Un node que deja de anunciarse aparece como caído y luego sale
   de la lista. No hay nada que dar de baja.

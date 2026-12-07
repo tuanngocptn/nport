@@ -1,7 +1,7 @@
 export const meta = {
   title: "Tài liệu tham khảo CLI",
   description:
-    "Mọi cờ và đối số mà lệnh nport chấp nhận, được sinh ra từ chính định nghĩa của tệp thực thi.",
+    "Mọi flag và argument mà lệnh nport chấp nhận, được sinh ra từ chính định nghĩa của binary.",
 }
 
 # Tài liệu tham khảo CLI
@@ -10,17 +10,16 @@ export const meta = {
 nport [OPTIONS] [PORT]
 ```
 
-Cổng có thể được truyền theo cả hai cách. `nport 3000` và `nport -p 3000` là như nhau, và nếu bạn truyền
+Port có thể được truyền theo cả hai cách. `nport 3000` và `nport -p 3000` là như nhau, và nếu bạn truyền
 cả hai, `-p` được ưu tiên.
 
 <CliTable />
 
 ## Trang này được sinh tự động
 
-Bảng trên được lấy từ chính các định nghĩa đối số của `nport`, không phải từ văn bản do ai đó cập nhật
-thủ công cho khớp. `cargo xtask codegen` đọc bộ phân tích cú pháp đã biên dịch và ghi ra
-`schema/cli.json`; trang này hiển thị tệp đó. Một cờ được thêm vào CLI mà không sinh lại sẽ làm bản dựng
-thất bại.
+Bảng trên được lấy từ chính các định nghĩa argument của `nport`, không phải từ văn bản do ai đó cập nhật
+thủ công cho khớp. `cargo xtask codegen` đọc parser đã biên dịch và ghi ra `schema/cli.json`; trang này
+hiển thị file đó. Một flag được thêm vào CLI mà không sinh lại sẽ làm build thất bại.
 
 Vì vậy nếu `nport --help` và trang này có lúc không khớp nhau, trang này sai, và đó là một lỗi đáng được
 báo cáo.

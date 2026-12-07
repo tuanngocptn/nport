@@ -112,10 +112,10 @@ fn en(code: ErrorCode) -> &'static str {
 fn vi(code: ErrorCode) -> &'static str {
     use ErrorCode as E;
     match code {
-        E::BackendInvalid => "Địa chỉ máy chủ trong Cài đặt không phải URL http(s) hợp lệ.",
-        E::CapacityExhausted => "NPort hiện đã hết chỗ cho tunnel mới. Hãy thử lại sau vài phút.",
+        E::BackendInvalid => "Địa chỉ server trong Cài đặt không phải URL http(s) hợp lệ.",
+        E::CapacityExhausted => "NPort hiện đã hết slot cho tunnel mới. Hãy thử lại sau vài phút.",
         E::ChallengeExpired => "Bước kiểm tra bảo mật mất quá nhiều thời gian. Hãy thử lại.",
-        E::ClientTooOld => "Phiên bản NPort này đã quá cũ so với máy chủ. Hãy cập nhật ứng dụng.",
+        E::ClientTooOld => "Phiên bản NPort này đã quá cũ so với server. Hãy cập nhật ứng dụng.",
         E::ConcurrencyLimit => "Bạn đã mở số tunnel tối đa. Hãy dừng bớt một tunnel rồi thử lại.",
         E::ConfigUnreadable => {
             "Không đọc được tệp cài đặt (~/.nport/config.toml). Hãy kiểm tra tệp có đúng định dạng TOML không."
@@ -129,7 +129,7 @@ fn vi(code: ErrorCode) -> &'static str {
         }
         E::DnsConflict => "Tên này đã trỏ tới nơi khác. Hãy chọn tên khác.",
         E::EdgeConnectFailed => {
-            "Không kết nối được tới mạng Cloudflare. Hãy kiểm tra kết nối internet, hoặc tường lửa đang chặn cổng UDP 7844."
+            "Không kết nối được tới mạng Cloudflare. Hãy kiểm tra kết nối internet, hoặc tường lửa đang chặn port UDP 7844."
         }
         E::EdgeDiscoveryFailed => {
             "Không tìm thấy mạng Cloudflare. Hãy kiểm tra kết nối internet và DNS."
@@ -140,34 +140,34 @@ fn vi(code: ErrorCode) -> &'static str {
         E::EdgeRegistrationRefused => {
             "Cloudflare từ chối kết nối của tunnel này. Hãy tạo tunnel mới."
         }
-        E::Internal => "Máy chủ NPort gặp sự cố. Hãy thử lại sau giây lát.",
+        E::Internal => "Server NPort gặp sự cố. Hãy thử lại sau giây lát.",
         E::InvalidOwnerToken => {
-            "Máy chủ không nhận ra khoá chủ sở hữu của tunnel này. Hãy tạo tunnel mới."
+            "Server không nhận ra owner token của tunnel này. Hãy tạo tunnel mới."
         }
         E::InvalidRequest => {
-            "Máy chủ từ chối yêu cầu của ứng dụng. Hãy cập nhật ứng dụng; nếu vẫn lỗi, hãy báo lại cho chúng tôi."
+            "Server từ chối request của ứng dụng. Hãy cập nhật ứng dụng; nếu vẫn lỗi, hãy báo lại cho chúng tôi."
         }
         E::InvalidSubdomain => {
-            "Tên miền phụ này không hợp lệ. Chỉ dùng chữ thường, chữ số và dấu gạch ngang."
+            "Tên này không phải subdomain hợp lệ. Chỉ dùng chữ thường, chữ số và dấu gạch ngang."
         }
         E::LeaseExpired => "Tunnel này đã hết thời gian. Hãy tạo tunnel mới.",
         E::LocalPortClosed => {
-            "Không có gì đang chạy ở cổng này. Hãy khởi động server local rồi thử lại."
+            "Không có gì đang chạy ở port này. Hãy khởi động server local rồi thử lại."
         }
-        E::LocalPortInvalid => "Cổng này không dùng được. Hãy nhập một số từ 1 đến 65535.",
-        E::LocalRequestFailed => "Server local của bạn không trả lời yêu cầu.",
+        E::LocalPortInvalid => "Port này không dùng được. Hãy nhập một số từ 1 đến 65535.",
+        E::LocalRequestFailed => "Server local của bạn không trả lời request.",
         E::NodeUnreachable => "Node NPort không phản hồi. Hãy thử lại hoặc chọn node khác.",
         E::NoNodeAvailable => "Hiện không có node NPort nào sẵn sàng. Hãy thử lại sau ít phút.",
         E::PowInvalid => {
-            "Máy chủ từ chối bước kiểm tra bảo mật của ứng dụng. Hãy thử lại; nếu vẫn lỗi, hãy cập nhật ứng dụng."
+            "Server từ chối bước kiểm tra bảo mật của ứng dụng. Hãy thử lại; nếu vẫn lỗi, hãy cập nhật ứng dụng."
         }
         E::PowRequired => {
-            "Máy chủ yêu cầu bước kiểm tra bảo mật mà ứng dụng chưa gửi. Hãy cập nhật ứng dụng."
+            "Server yêu cầu bước kiểm tra bảo mật mà ứng dụng chưa gửi. Hãy cập nhật ứng dụng."
         }
         E::ProvisionFailed => "Không tạo được tunnel. Hãy thử lại sau giây lát.",
-        E::RateLimited => "Quá nhiều yêu cầu. Hãy đợi một chút rồi thử lại.",
-        E::RegistrationRefused => "Danh bạ node từ chối đưa node này vào danh sách.",
-        E::ShutdownTimeout => "Một số yêu cầu vẫn đang chạy khi tunnel dừng.",
+        E::RateLimited => "Quá nhiều request. Hãy đợi một chút rồi thử lại.",
+        E::RegistrationRefused => "Node directory từ chối đưa node này vào danh sách.",
+        E::ShutdownTimeout => "Một số request vẫn đang chạy khi tunnel dừng.",
         E::SubdomainInUse => {
             "Tên này đã có người dùng. Hãy chọn tên khác, hoặc để trống để tự tạo tên."
         }
@@ -184,16 +184,16 @@ fn vi(code: ErrorCode) -> &'static str {
 fn es(code: ErrorCode) -> &'static str {
     use ErrorCode as E;
     match code {
-        E::BackendInvalid => "La dirección del servidor en Ajustes no es una URL http(s) válida.",
+        E::BackendInvalid => "La dirección del server en Ajustes no es una URL http(s) válida.",
         E::CapacityExhausted => {
-            "NPort no tiene túneles libres ahora mismo. Inténtalo de nuevo en unos minutos."
+            "NPort no tiene slots de tunnel libres ahora mismo. Inténtalo de nuevo en unos minutos."
         }
         E::ChallengeExpired => "La comprobación de seguridad tardó demasiado. Inténtalo de nuevo.",
         E::ClientTooOld => {
-            "Esta versión de NPort es demasiado antigua para el servidor. Actualiza la aplicación."
+            "Esta versión de NPort es demasiado antigua para el server. Actualiza la aplicación."
         }
         E::ConcurrencyLimit => {
-            "Ya tienes abiertos todos los túneles permitidos. Detén uno y vuelve a intentarlo."
+            "Ya tienes abiertos todos los tunnels permitidos. Detén uno y vuelve a intentarlo."
         }
         E::ConfigUnreadable => {
             "No se pudo leer el archivo de ajustes (~/.nport/config.toml). Comprueba que sea TOML válido."
@@ -203,11 +203,11 @@ fn es(code: ErrorCode) -> &'static str {
         }
         E::UpdateFailed => "NPort no pudo actualizarse. La copia instalada no cambió.",
         E::CreateQuotaExceeded => {
-            "Has creado demasiados túneles en esta hora. Espera un poco y vuelve a intentarlo."
+            "Has creado demasiados tunnels en esta hora. Espera un poco y vuelve a intentarlo."
         }
         E::DnsConflict => "Ese nombre ya apunta a otro sitio. Elige otro nombre.",
         E::EdgeConnectFailed => {
-            "No se pudo conectar con la red de Cloudflare. Revisa tu conexión a internet, o un cortafuegos que bloquee el puerto UDP 7844."
+            "No se pudo conectar con la red de Cloudflare. Revisa tu conexión a internet, o un cortafuegos que bloquee el port UDP 7844."
         }
         E::EdgeDiscoveryFailed => {
             "No se encontró la red de Cloudflare. Revisa tu conexión a internet y el DNS."
@@ -216,48 +216,48 @@ fn es(code: ErrorCode) -> &'static str {
             "La red de Cloudflare respondió de forma inesperada. Inténtalo de nuevo; si sigue pasando, actualiza la aplicación."
         }
         E::EdgeRegistrationRefused => {
-            "Cloudflare rechazó la conexión de este túnel. Crea un túnel nuevo."
+            "Cloudflare rechazó la conexión de este tunnel. Crea un tunnel nuevo."
         }
-        E::Internal => "Algo falló en el servidor de NPort. Inténtalo de nuevo en un momento.",
+        E::Internal => "Algo falló en el server de NPort. Inténtalo de nuevo en un momento.",
         E::InvalidOwnerToken => {
-            "El servidor no reconoció la clave de propietario de este túnel. Crea un túnel nuevo."
+            "El server no reconoció el owner token de este tunnel. Crea un tunnel nuevo."
         }
         E::InvalidRequest => {
-            "El servidor rechazó la solicitud de la aplicación. Actualízala; si no se arregla, avísanos."
+            "El server rechazó el request de la aplicación. Actualízala; si no se arregla, avísanos."
         }
         E::InvalidSubdomain => {
-            "Ese nombre no es un subdominio válido. Usa minúsculas, números y guiones."
+            "Ese nombre no es un subdomain válido. Usa minúsculas, números y guiones."
         }
-        E::LeaseExpired => "El tiempo de este túnel se agotó. Crea uno nuevo.",
+        E::LeaseExpired => "El tiempo de este tunnel se agotó. Crea uno nuevo.",
         E::LocalPortClosed => {
-            "No hay nada escuchando en ese puerto. Inicia tu servidor local y vuelve a intentarlo."
+            "No hay nada escuchando en ese port. Inicia tu server local y vuelve a intentarlo."
         }
-        E::LocalPortInvalid => "Ese puerto no se puede usar. Escribe un número del 1 al 65535.",
-        E::LocalRequestFailed => "Tu servidor local no respondió a la solicitud.",
+        E::LocalPortInvalid => "Ese port no se puede usar. Escribe un número del 1 al 65535.",
+        E::LocalRequestFailed => "Tu server local no respondió al request.",
         E::NodeUnreachable => {
-            "El nodo de NPort no respondió. Inténtalo de nuevo o elige otro nodo."
+            "El node de NPort no respondió. Inténtalo de nuevo o elige otro node."
         }
         E::NoNodeAvailable => {
-            "No hay ningún nodo de NPort disponible ahora. Inténtalo de nuevo en breve."
+            "No hay ningún node de NPort disponible ahora. Inténtalo de nuevo en breve."
         }
         E::PowInvalid => {
-            "El servidor rechazó la comprobación de seguridad de la aplicación. Inténtalo de nuevo; si sigue pasando, actualiza la aplicación."
+            "El server rechazó la comprobación de seguridad de la aplicación. Inténtalo de nuevo; si sigue pasando, actualiza la aplicación."
         }
         E::PowRequired => {
-            "El servidor pidió una comprobación de seguridad que la aplicación no envió. Actualiza la aplicación."
+            "El server pidió una comprobación de seguridad que la aplicación no envió. Actualiza la aplicación."
         }
-        E::ProvisionFailed => "No se pudo crear el túnel. Inténtalo de nuevo en un momento.",
-        E::RateLimited => "Demasiadas solicitudes. Espera un momento y vuelve a intentarlo.",
-        E::RegistrationRefused => "El directorio de nodos se negó a listar este nodo.",
-        E::ShutdownTimeout => "Algunas solicitudes seguían en curso cuando el túnel se detuvo.",
+        E::ProvisionFailed => "No se pudo crear el tunnel. Inténtalo de nuevo en un momento.",
+        E::RateLimited => "Demasiados requests. Espera un momento y vuelve a intentarlo.",
+        E::RegistrationRefused => "El node directory se negó a listar este node.",
+        E::ShutdownTimeout => "Algunos requests seguían en curso cuando el tunnel se detuvo.",
         E::SubdomainInUse => {
             "Ese nombre ya está en uso. Elige otro o déjalo vacío para generar uno."
         }
         E::SubdomainReserved => "Ese nombre está reservado. Elige otro.",
-        E::TunnelLost => "Se perdió la conexión con este túnel.",
-        E::TunnelNotFound => "Ese túnel ya no existe.",
+        E::TunnelLost => "Se perdió la conexión con este tunnel.",
+        E::TunnelNotFound => "Ese tunnel ya no existe.",
         E::UpstreamCloudflareError => {
-            "Cloudflare devolvió un error al configurar el túnel. Inténtalo de nuevo en un momento."
+            "Cloudflare devolvió un error al configurar el tunnel. Inténtalo de nuevo en un momento."
         }
         _ => GENERIC[2],
     }
@@ -270,12 +270,12 @@ fn vibe(code: ErrorCode) -> &'static str {
     match code {
         E::BackendInvalid => "Địa chỉ server trong Chỉnh chọt hông phải URL http(s) xịn.",
         E::CapacityExhausted => {
-            "NPort đang đông như hội, hết suất đào hầm rồi. Vài phút nữa quay lại nha."
+            "NPort đang đông như hội, hết slot mở tunnel rồi. Vài phút nữa quay lại nha."
         }
         E::ChallengeExpired => "Khâu kiểm tra bảo mật chậm quá trời. Thử lại phát nữa nha.",
         E::ClientTooOld => "Bản NPort này cổ lỗ sĩ quá, server chê rồi. Lên đời app đi nè.",
         E::ConcurrencyLimit => {
-            "Bạn mở đủ số hầm tối đa rồi, tham quá à. Tắt bớt một cái rồi thử lại."
+            "Bạn mở đủ số tunnel tối đa rồi, tham quá à. Tắt bớt một cái rồi thử lại."
         }
         E::ConfigUnreadable => {
             "Đọc file cài đặt (~/.nport/config.toml) hông được. Coi lại file có đúng chuẩn TOML không nha."
@@ -285,11 +285,11 @@ fn vibe(code: ErrorCode) -> &'static str {
         }
         E::UpdateFailed => "Lên đời thất bại. Bản đang cài vẫn y nguyên, đừng lo.",
         E::CreateQuotaExceeded => {
-            "Giờ này bạn đào hầm hơi bị nhiều rồi. Nghỉ xíu rồi quay lại nha."
+            "Giờ này bạn mở tunnel hơi bị nhiều rồi. Nghỉ xíu rồi quay lại nha."
         }
         E::DnsConflict => "Tên này đang trỏ chỗ khác rồi. Chọn tên khác nha.",
         E::EdgeConnectFailed => {
-            "Với hoài không tới mạng Cloudflare. Coi lại internet, hoặc tường lửa đang chặn cổng UDP 7844."
+            "Với hoài không tới mạng Cloudflare. Coi lại internet, hoặc tường lửa đang chặn port UDP 7844."
         }
         E::EdgeDiscoveryFailed => {
             "Lạc trôi, tìm hông ra mạng Cloudflare. Coi lại internet với DNS nha."
@@ -297,10 +297,12 @@ fn vibe(code: ErrorCode) -> &'static str {
         E::EdgeProtocolError => {
             "Cloudflare trả lời kiểu gì app nghe hông hiểu. Thử lại phát nữa; vẫn vậy thì lên đời app nha."
         }
-        E::EdgeRegistrationRefused => "Cloudflare không cho hầm này vô cửa. Đào hầm mới đi nha.",
+        E::EdgeRegistrationRefused => {
+            "Cloudflare không cho tunnel này vô cửa. Mở tunnel mới đi nha."
+        }
         E::Internal => "Server NPort đang dỗi. Đợi xíu rồi thử lại nha.",
         E::InvalidOwnerToken => {
-            "Server không nhận ra chìa khoá chủ của hầm này. Đào hầm mới đi nha."
+            "Server hông nhận ra owner token của tunnel này. Mở tunnel mới đi nha."
         }
         E::InvalidRequest => {
             "Server không chịu request của app. Lên đời app đi; vẫn vậy thì báo bug giùm tụi mình."
@@ -308,29 +310,31 @@ fn vibe(code: ErrorCode) -> &'static str {
         E::InvalidSubdomain => {
             "Subdomain này sai luật rồi. Chỉ xài chữ thường, số với dấu gạch ngang thôi."
         }
-        E::LeaseExpired => "Hầm này hết giờ quẩy rồi. Đào hầm mới đi nha.",
+        E::LeaseExpired => "Tunnel này hết giờ quẩy rồi. Mở tunnel mới đi nha.",
         E::LocalPortClosed => {
             "Port này vắng tanh, chưa ai chạy server hết. Bật server local lên rồi thử lại nha."
         }
         E::LocalPortInvalid => "Port này hông xài được. Nhập số từ 1 tới 65535 nha.",
         E::LocalRequestFailed => "Server local của bạn vừa phũ một request.",
-        E::NodeUnreachable => "Trạm NPort gọi hoài không bắt máy. Thử lại hoặc chọn trạm khác nha.",
-        E::NoNodeAvailable => "Giờ không có trạm NPort nào rảnh. Vài phút nữa thử lại nha.",
+        E::NodeUnreachable => "Node NPort gọi hoài không bắt máy. Thử lại hoặc chọn node khác nha.",
+        E::NoNodeAvailable => "Giờ không có node NPort nào rảnh. Vài phút nữa thử lại nha.",
         E::PowInvalid => {
             "Server chê bài kiểm tra bảo mật của app. Thử lại phát nữa; vẫn vậy thì lên đời app nha."
         }
         E::PowRequired => "Server đòi bài kiểm tra bảo mật mà app chưa nộp. Lên đời app đi nha.",
-        E::ProvisionFailed => "Đào hầm không nổi, toang. Đợi xíu rồi thử lại nha.",
+        E::ProvisionFailed => "Mở tunnel không nổi, toang. Đợi xíu rồi thử lại nha.",
         E::RateLimited => "Spam dữ quá rồi. Hít thở sâu, đợi chút rồi thử lại.",
-        E::RegistrationRefused => "Danh bạ trạm không chịu ghi tên trạm này vô.",
-        E::ShutdownTimeout => "Hầm tắt rồi mà vẫn còn vài request chạy dở.",
+        E::RegistrationRefused => "Node directory không chịu ghi tên node này vô.",
+        E::ShutdownTimeout => "Tunnel tắt rồi mà vẫn còn vài request chạy dở.",
         E::SubdomainInUse => {
             "Tên này có chủ rồi bạn ơi. Chọn tên khác, hoặc để trống cho máy đặt giùm."
         }
         E::SubdomainReserved => "Tên này có người đặt gạch rồi. Chọn tên khác nha.",
-        E::TunnelLost => "Toang, đứt kết nối với hầm này rồi.",
-        E::TunnelNotFound => "Hầm này bay màu rồi, hết còn.",
-        E::UpstreamCloudflareError => "Cloudflare báo lỗi lúc dựng hầm. Đợi xíu rồi thử lại nha.",
+        E::TunnelLost => "Toang, đứt kết nối với tunnel này rồi.",
+        E::TunnelNotFound => "Tunnel này bay màu rồi, hết còn.",
+        E::UpstreamCloudflareError => {
+            "Cloudflare báo lỗi lúc dựng tunnel. Đợi xíu rồi thử lại nha."
+        }
         _ => GENERIC[3],
     }
 }

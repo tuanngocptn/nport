@@ -88,6 +88,30 @@ describe("the site's translations", () => {
     })
   }
 
+  it("keeps technical terms in English, in the tables and in the translated docs (ADR-0104)", () => {
+    // The translations of them that were tried first and read worse than the word developers know.
+    // Whole words only: "hầm" must not trip on "âm thầm" (silently).
+    const jargon =
+      /(?<!\p{L})(đường hầm|hầm|tên miền con|tên miền phụ|máy chủ|cổng|trạm|danh bạ|túnel|túneles|subdominio|nodo|nodos|puerto|servidor|petición|cabecera|plano de control)(?!\p{L})/iu
+    const docs = LOCALES.filter((l) => l !== "en").flatMap((locale) =>
+      readdirSync(join(SRC, "content", "docs", locale)).map((file) => ({
+        where: `docs/${locale}/${file}`,
+        text: readFileSync(join(SRC, "content", "docs", locale, file), "utf8"),
+      })),
+    )
+    const tables = LOCALES.filter((l) => l !== "en").flatMap((locale) =>
+      Object.entries(TRANSLATIONS[locale]).map(([english, text]) => ({
+        where: `${locale}: ${english}`,
+        text,
+      })),
+    )
+    expect(docs.length).toBe(18)
+    const found = [...docs, ...tables]
+      .map(({ where, text }) => ({ where, hit: text.match(jargon)?.[0] }))
+      .filter(({ hit }) => hit)
+    expect(found).toEqual([])
+  })
+
   it("puts English at / and every other language under its own tag", () => {
     expect(LOCALES.map(homePath)).toEqual(["/", "/vibe", "/vi", "/es"])
   })

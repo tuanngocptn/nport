@@ -6,15 +6,15 @@ export const meta = {
 
 # Bắt đầu quẩy
 
-NPort cho một cổng trên máy bạn một link HTTPS công khai. Không có tài khoản nào phải tạo, không có gì
-phải config — đào hầm xong là có link quăng cho ai cũng được.
+NPort cho một port trên máy bạn một link HTTPS công khai. Không có tài khoản nào phải tạo, không có gì
+phải config — mở tunnel xong là có link quăng cho ai cũng được.
 
 ## Cài đặt
 
 **App desktop** nằm ở [trang chủ](/vibe#download), có cho macOS (chip Apple hoặc Intel), Windows
 và Linux (x64 hoặc ARM64).
 
-**CLI** thì lấy từ trình quản lý gói của máy bạn:
+**CLI** thì lấy từ package manager của máy bạn:
 
 ```bash
 brew install tuanngocptn/tap/nport      # macOS, or Linux with Homebrew
@@ -22,19 +22,19 @@ winget install Tuanngocptn.NPort        # Windows
 ```
 
 Trên Debian với Ubuntu thì thêm kho apt của NPort trước đã. Trang [Cài đặt](/vibe/docs/install) có
-mấy dòng đó, kèm cách cập nhật, gỡ, hoặc tự tải file chạy về.
+mấy dòng đó, kèm cách cập nhật, gỡ, hoặc tự tải binary về.
 
-## Đào hầm
+## Mở tunnel
 
-Bật dev server lên trước, rồi trong app bấm **Đào hầm mới**:
+Bật dev server lên trước, rồi trong app bấm **Mở tunnel mới**:
 
-1. Gõ cổng mà dev server đang nghe — ví dụ `3000`.
+1. Gõ port mà dev server đang nghe — ví dụ `3000`.
 2. Gõ một cái tên ở ô **Subdomain công khai**, hoặc để trống cho máy đặt tên giùm.
 3. Bấm **Quẩy thôi**.
 
-Một cái thẻ hiện ra với link, nút **Copy** và thời gian còn lại. Cái gì chạy tới link đó cũng được ship
-về `localhost:3000`, qua HTTPS, từ mạng biên của Cloudflare. Quẩy xong thì bấm **Tắt**; **Kỷ niệm** giữ
-lại mọi hầm bạn từng đào, một cú click là mở lại y chang thiết lập cũ.
+Một cái thẻ hiện ra với link, nút **Copy** và thời gian còn lại. Request nào chạy tới link đó cũng được
+ship về `localhost:3000`, qua HTTPS, từ edge network của Cloudflare. Quẩy xong thì bấm **Tắt**; **Kỷ
+niệm** giữ lại mọi tunnel bạn từng mở, một cú click là mở lại y chang thiết lập cũ.
 
 ## Từ terminal
 
@@ -49,37 +49,37 @@ nport 3000 -s myapp     # https://myapp.nport.link
 
 ## Đặt tên
 
-Tên bạn xin là của bạn chừng nào hầm còn chạy. Subdomain tự chọn free từ xưa tới giờ — không có gói
+Tên bạn xin là của bạn chừng nào tunnel còn chạy. Subdomain tự chọn free từ xưa tới giờ — không có gói
 nào phải trả tiền mới mở khoá.
 
 Nếu tên đó có chủ rồi thì bạn nhận lỗi `SUBDOMAIN_IN_USE` chứ không bị lén đổi sang tên khác, nên link
 bạn được báo luôn là link bạn đã xin.
 
-## Hầm sống bao lâu
+## Tunnel sống bao lâu
 
-Server quyết, và báo cho client lúc hầm được tạo: app hiện thời gian còn lại trên thẻ của hầm, còn
+Server quyết, và báo cho client lúc tunnel được tạo: app hiện thời gian còn lại trên thẻ của tunnel, còn
 `nport` thì in ra. Không bên nào tự chọn hết.
 
-**Đây là thời gian sống cố định, không phải hợp đồng thuê tự gia hạn.** Khi app hoặc `nport` còn chạy
-thì hầm sống tới lúc đó; hết giờ là hầm đóng, và bạn đào hầm mới — vẫn tên cũ được, nếu chưa ai xí mất.
-Tắt hay kill client sớm thì hầm được dọn trong khoảng hai phút.
+**Đây là thời gian sống cố định, không phải lease tự gia hạn.** Khi app hoặc `nport` còn chạy thì tunnel
+sống tới lúc đó; hết giờ là tunnel đóng, và bạn mở tunnel mới — vẫn tên cũ được, nếu chưa ai xí mất. Tắt
+hay kill client sớm thì tunnel được dọn trong khoảng hai phút.
 
 Chia vậy là cố ý: client mà tự áp giới hạn thì ai cũng vá client để lờ nó đi được, nên mọi giới hạn thời
 gian đều nằm trên server.
 
 ## Khi có gì toang
 
-Lỗi nào NPort báo cũng có mã, và mã nào cũng có trang riêng:
+Lỗi nào NPort báo cũng có error code, và code nào cũng có trang riêng:
 
 - Tra ở [nport.link/errors](/vibe/errors)
-- Script thì rẽ nhánh theo mã, đừng bao giờ theo nội dung câu báo lỗi — câu chữ được dịch và có thể đổi bất cứ lúc nào
+- Script thì rẽ nhánh theo code, đừng bao giờ theo nội dung câu báo lỗi — câu chữ được dịch và có thể đổi bất cứ lúc nào
 
 ## Cloudflare Worker của riêng bạn
 
-Deploy backend vào tài khoản Cloudflare của bạn rồi trỏ NPort về đó. Hạ tầng chung rút lui hẳn — hầm của
-bạn, zone của bạn, log của bạn.
+Deploy backend vào Cloudflare account của bạn rồi trỏ NPort về đó. Hạ tầng chung rút lui hẳn — tunnel
+của bạn, zone của bạn, log của bạn.
 
-Trong app, dán URL Worker của bạn vào **Chỉnh chọt → Tổng đài điều khiển**. Từ terminal:
+Trong app, dán URL Worker của bạn vào **Chỉnh chọt → Control plane**. Từ terminal:
 
 ```bash
 nport 3000 --backend https://your-worker.example.com

@@ -214,12 +214,12 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         (Lang::Vi, M::StopHint) => "nhấn Ctrl+C để dừng",
         (Lang::Vi, M::ShuttingDown) => "đang tắt",
         (Lang::Vi, M::Stopped) => "đã dừng",
-        (Lang::Vi, M::LeaseEnded) => "đường hầm của bạn đã hết thời gian",
+        (Lang::Vi, M::LeaseEnded) => "tunnel của bạn đã hết thời gian",
         (Lang::Vi, M::PressAgainToForce) => "nhấn Ctrl+C lần nữa để thoát ngay",
         (Lang::Vi, M::SeeMore) => "chi tiết",
-        (Lang::Vi, M::PortRequired) => "cần một cổng — thử `nport 3000`, hoặc `nport --help`",
+        (Lang::Vi, M::PortRequired) => "cần một port — thử `nport 3000`, hoặc `nport --help`",
         (Lang::Vi, M::Tagline) => "Việt Nam Mãi Đỉnh ❤️",
-        (Lang::Vi, M::CreatingTunnel) => "🛠️ Đang khởi động cổng {port}... Chuẩn bị bay nào!",
+        (Lang::Vi, M::CreatingTunnel) => "🛠️ Đang tạo tunnel cho port {port}... Chuẩn bị bay nào!",
         (Lang::Vi, M::TunnelLive) => "🚀 BẬT MODE TỐC HÀNH! ĐANG BAY RỒI NÈ!",
         (Lang::Vi, M::TimeRemaining) => "⏱️  Tăng tốc thần sầu: Còn {time} để quẩy!",
         (Lang::Vi, M::FooterTitle) => "🔥 LƯU DANH SỬ SÁCH! ĐỪNG QUÊN STAR ⭐️",
@@ -237,10 +237,10 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         (Lang::Vi, M::Language) => "🌍 Đổi ngôn ngữ:   ",
         (Lang::Vi, M::UpdateAvailable) => "đã có nport {version} — cập nhật bằng: {command}",
         (Lang::Vi, M::UpdateManaged) => {
-            "bản nport này do trình quản lý gói cài — cập nhật bằng: {command}"
+            "bản nport này do package manager cài — cập nhật bằng: {command}"
         }
         (Lang::Vi, M::UpdateUnreleased) => {
-            "bản build này không cài từ bản phát hành nên không tự cập nhật"
+            "bản build này không cài từ một release nên không tự cập nhật"
         }
         (Lang::Vi, M::UpToDate) => "nport {version} là bản mới nhất",
         (Lang::Vi, M::Updated) => "đã cập nhật lên nport {version}",
@@ -253,21 +253,21 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         (Lang::Vibe, M::StopHint) => "quẩy mệt thì Ctrl+C để nghỉ nha",
         (Lang::Vibe, M::ShuttingDown) => "đang tắt đèn đóng cửa",
         (Lang::Vibe, M::Stopped) => "nghỉ khỏe rồi nha",
-        (Lang::Vibe, M::LeaseEnded) => "hết giờ quẩy rồi bạn ơi, hầm về nghỉ",
+        (Lang::Vibe, M::LeaseEnded) => "hết giờ quẩy rồi bạn ơi, tunnel về nghỉ",
         (Lang::Vibe, M::PressAgainToForce) => "gấp quá thì Ctrl+C phát nữa là đi luôn",
         (Lang::Vibe, M::SeeMore) => "đọc thêm",
         (Lang::Vibe, M::PortRequired) => {
             "ủa port đâu? thử `nport 3000` coi, hoặc `nport --help` nè"
         }
         (Lang::Vibe, M::Tagline) => "Free, khum cần đăng ký · Made in VN ❤️",
-        (Lang::Vibe, M::CreatingTunnel) => "🛠️ Đang đào hầm cho port {port}... ngồi im xíu nha!",
+        (Lang::Vibe, M::CreatingTunnel) => "🛠️ Đang mở tunnel cho port {port}... ngồi im xíu nha!",
         (Lang::Vibe, M::TunnelLive) => "🚀 LÊN SÓNG RỒI CẢ NHÀ ƠI! ĐỈNH NÓC KỊCH TRẦN!",
         (Lang::Vibe, M::TimeRemaining) => "⏱️  Còn {time} để flex, quẩy lẹ đi!",
         (Lang::Vibe, M::FooterTitle) => "🔥 THẤY XỊN THÌ CHO XIN TÍ TINH THẦN NHA!",
         (Lang::Vibe, M::FooterSubtitle) => "(Made in Việt Nam, uy tín hơn người yêu cũ ❤️)",
         (Lang::Vibe, M::DropStar) => "⭐️  Thả sao lấy vía: ",
         (Lang::Vibe, M::BuyCoffee) => "☕️  Bao ly cà phê:   ",
-        (Lang::Vibe, M::TunnelShutdown) => "🛑 THÔI CHỐT ĐƠN, ĐÓNG HẦM NHA CẢ NHÀ!",
+        (Lang::Vibe, M::TunnelShutdown) => "🛑 THÔI CHỐT ĐƠN, ĐÓNG TUNNEL NHA CẢ NHÀ!",
         (Lang::Vibe, M::CleaningUp) => "Dọn rác trước khi về, văn minh lắm nè... 🧹 ",
         (Lang::Vibe, M::CleanupDone) => "Sạch bong kin kít!",
         (Lang::Vibe, M::SubdomainReleased) => "Subdomain...   Trả lại giang hồ rồi nha 🗑️✨",
@@ -278,7 +278,7 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         (Lang::Vibe, M::Language) => "🌍 Đổi giọng:     ",
         (Lang::Vibe, M::UpdateAvailable) => "nport {version} mới cứng nè, lên đời liền: {command}",
         (Lang::Vibe, M::UpdateManaged) => {
-            "bản nport này do trình quản lý gói nuôi, muốn lên đời thì: {command}"
+            "bản nport này do package manager nuôi, muốn lên đời thì: {command}"
         }
         (Lang::Vibe, M::UpdateUnreleased) => "bản build tự nấu nên khum tự lên đời được nha",
         (Lang::Vibe, M::UpToDate) => "nport {version} là bản xịn nhất rồi, khỏi lo",
@@ -292,24 +292,22 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         (Lang::Es, M::StopHint) => "pulsa Ctrl+C para detener",
         (Lang::Es, M::ShuttingDown) => "cerrando",
         (Lang::Es, M::Stopped) => "detenido",
-        (Lang::Es, M::LeaseEnded) => "se acabó el tiempo de tu túnel",
+        (Lang::Es, M::LeaseEnded) => "se acabó el tiempo de tu tunnel",
         (Lang::Es, M::PressAgainToForce) => "pulsa Ctrl+C otra vez para salir de inmediato",
         (Lang::Es, M::SeeMore) => "más",
-        (Lang::Es, M::PortRequired) => {
-            "hace falta un puerto — prueba `nport 3000`, o `nport --help`"
-        }
+        (Lang::Es, M::PortRequired) => "hace falta un port — prueba `nport 3000`, o `nport --help`",
         (Lang::Es, M::Tagline) => "Gratis y sin registro · desde Vietnam ❤️",
-        (Lang::Es, M::CreatingTunnel) => "Creando túnel para el puerto {port}...",
+        (Lang::Es, M::CreatingTunnel) => "Creando tunnel para el port {port}...",
         (Lang::Es, M::TunnelLive) => "🚀 ¡ESTAMOS EN VIVO!",
         (Lang::Es, M::TimeRemaining) => "⏱️  Tiempo:     {time} restantes",
         (Lang::Es, M::FooterTitle) => "🔥 ¿MANTENER LA VIBRA VIVA?",
         (Lang::Es, M::FooterSubtitle) => "(Hecho con ❤️  en Vietnam)",
         (Lang::Es, M::DropStar) => "⭐️  Déjanos una Estrella:   ",
         (Lang::Es, M::BuyCoffee) => "☕️  Invítanos un Café:      ",
-        (Lang::Es, M::TunnelShutdown) => "🛑 TÚNEL APAGADO.",
+        (Lang::Es, M::TunnelShutdown) => "🛑 TUNNEL APAGADO.",
         (Lang::Es, M::CleaningUp) => "Limpiando... ",
         (Lang::Es, M::CleanupDone) => "Listo.",
-        (Lang::Es, M::SubdomainReleased) => "Subdominio...   Liberado. 🗑️",
+        (Lang::Es, M::SubdomainReleased) => "Subdomain...   Liberado. 🗑️",
         (Lang::Es, M::GoodbyeTitle) => "👋 ANTES DE IRTE...",
         (Lang::Es, M::GoodbyeMessage) => "¡Gracias por usar NPort!",
         (Lang::Es, M::Website) => "🌐 Sitio web:     ",
@@ -317,10 +315,10 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         (Lang::Es, M::Language) => "🌍 Idioma:        ",
         (Lang::Es, M::UpdateAvailable) => "ya salió nport {version} — actualiza con: {command}",
         (Lang::Es, M::UpdateManaged) => {
-            "este nport lo gestiona un gestor de paquetes — actualiza con: {command}"
+            "este nport lo gestiona un package manager — actualiza con: {command}"
         }
         (Lang::Es, M::UpdateUnreleased) => {
-            "esta compilación no se instaló desde una versión publicada, así que no se actualiza sola"
+            "este build no se instaló desde un release, así que no se actualiza solo"
         }
         (Lang::Es, M::UpToDate) => "nport {version} es la versión más reciente",
         (Lang::Es, M::Updated) => "actualizado a nport {version}",
@@ -407,31 +405,31 @@ pub fn describe(lang: Lang, code: ErrorCode) -> Option<&'static str> {
 
         (Lang::Vi, E::SubdomainInUse) => "tên đó đã có người dùng — hãy thử tên khác, hoặc bỏ -s",
         (Lang::Vi, E::SubdomainReserved) => "tên đó được giữ riêng",
-        (Lang::Vi, E::InvalidSubdomain) => "tên đó không phải là tên miền phụ hợp lệ",
-        (Lang::Vi, E::LocalPortClosed) => "không có gì đang lắng nghe ở cổng đó",
-        (Lang::Vi, E::LocalPortInvalid) => "đó không phải là cổng dùng được",
+        (Lang::Vi, E::InvalidSubdomain) => "tên đó không phải là subdomain hợp lệ",
+        (Lang::Vi, E::LocalPortClosed) => "không có gì đang lắng nghe ở port đó",
+        (Lang::Vi, E::LocalPortInvalid) => "đó không phải là port dùng được",
         (Lang::Vi, E::BackendInvalid) => "địa chỉ backend đó không phải là URL http(s) hợp lệ",
-        (Lang::Vi, E::LocalRequestFailed) => "máy chủ nội bộ của bạn đã từ chối một yêu cầu",
-        (Lang::Vi, E::RateLimited) => "quá nhiều yêu cầu — hãy đợi một lát",
-        (Lang::Vi, E::ConcurrencyLimit) => "bạn đã dùng hết số đường hầm được phép",
-        (Lang::Vi, E::CreateQuotaExceeded) => "bạn đã tạo quá nhiều đường hầm trong giờ này",
+        (Lang::Vi, E::LocalRequestFailed) => "server local của bạn đã từ chối một request",
+        (Lang::Vi, E::RateLimited) => "quá nhiều request — hãy đợi một lát",
+        (Lang::Vi, E::ConcurrencyLimit) => "bạn đã dùng hết số tunnel được phép",
+        (Lang::Vi, E::CreateQuotaExceeded) => "bạn đã tạo quá nhiều tunnel trong giờ này",
         (Lang::Vi, E::CapacityExhausted) => "NPort đang quá tải",
         (Lang::Vi, E::ClientTooOld) => "phiên bản nport này quá cũ — vui lòng nâng cấp",
-        (Lang::Vi, E::EdgeConnectFailed) => "không kết nối được tới biên Cloudflare",
-        (Lang::Vi, E::EdgeDiscoveryFailed) => "không tìm được biên Cloudflare",
+        (Lang::Vi, E::EdgeConnectFailed) => "không kết nối được tới edge của Cloudflare",
+        (Lang::Vi, E::EdgeDiscoveryFailed) => "không tìm được edge của Cloudflare",
         (Lang::Vi, E::EdgeProtocolError) => {
-            "biên Cloudflare trả lời theo cách nport không hiểu — hãy nâng cấp, rồi báo lỗi"
+            "edge của Cloudflare trả lời theo cách nport không hiểu — hãy nâng cấp, rồi báo lỗi"
         }
         (Lang::Vi, E::EdgeRegistrationRefused) => {
-            "biên Cloudflare đã từ chối thông tin xác thực của đường hầm này — có thể nó đã hết hạn hoặc bị thu hồi"
+            "edge của Cloudflare đã từ chối thông tin xác thực của tunnel này — có thể nó đã hết hạn hoặc bị thu hồi"
         }
-        (Lang::Vi, E::TunnelLost) => "đã mất kết nối đường hầm",
-        (Lang::Vi, E::LeaseExpired) => "đường hầm đã hết thời gian",
-        (Lang::Vi, E::ProvisionFailed) => "không tạo được đường hầm",
+        (Lang::Vi, E::TunnelLost) => "kết nối tunnel đã bị mất",
+        (Lang::Vi, E::LeaseExpired) => "tunnel đã hết thời gian",
+        (Lang::Vi, E::ProvisionFailed) => "không tạo được tunnel",
         (Lang::Vi, E::DnsConflict) => "tên đó đã trỏ tới nơi khác — hãy thử tên khác",
-        (Lang::Vi, E::TunnelNotFound) => "đường hầm đó không còn tồn tại",
+        (Lang::Vi, E::TunnelNotFound) => "tunnel đó không còn tồn tại",
         (Lang::Vi, E::ChallengeExpired) => "việc đó mất quá nhiều thời gian — nport sẽ thử lại",
-        (Lang::Vi, E::ShutdownTimeout) => "vẫn còn một số yêu cầu đang dở khi hết thời gian",
+        (Lang::Vi, E::ShutdownTimeout) => "vẫn còn một số request đang dở khi hết thời gian",
         (Lang::Vi, E::ConfigUnreadable) => "không đọc được ~/.nport/config.toml",
         (Lang::Vi, E::ConfigUnwritable) => "không ghi được ~/.nport/config.toml",
         (Lang::Vi, E::UpdateFailed) => "nport không tự cập nhật được — bản đang cài vẫn giữ nguyên",
@@ -452,25 +450,25 @@ pub fn describe(lang: Lang, code: ErrorCode) -> Option<&'static str> {
         (Lang::Vibe, E::BackendInvalid) => "địa chỉ backend này hông phải URL http(s) xịn",
         (Lang::Vibe, E::LocalRequestFailed) => "server local của bạn vừa phũ một request",
         (Lang::Vibe, E::RateLimited) => "spam dữ quá rồi — hít thở sâu, đợi chút nha",
-        (Lang::Vibe, E::ConcurrencyLimit) => "bạn mở đủ số hầm được phép rồi, tham quá à",
+        (Lang::Vibe, E::ConcurrencyLimit) => "bạn mở đủ số tunnel được phép rồi, tham quá à",
         (Lang::Vibe, E::CreateQuotaExceeded) => {
-            "giờ này đào hầm hơi bị nhiều rồi, nghỉ xíu rồi quay lại"
+            "giờ này mở tunnel hơi bị nhiều rồi, nghỉ xíu rồi quay lại"
         }
         (Lang::Vibe, E::CapacityExhausted) => "NPort đang đông như hội, full slot rồi",
         (Lang::Vibe, E::ClientTooOld) => "nport này cổ lỗ sĩ quá rồi — lên đời bản mới đi",
-        (Lang::Vibe, E::EdgeConnectFailed) => "với hoài khum tới biên Cloudflare",
-        (Lang::Vibe, E::EdgeDiscoveryFailed) => "lạc trôi, tìm hông ra biên Cloudflare",
+        (Lang::Vibe, E::EdgeConnectFailed) => "với hoài khum tới edge của Cloudflare",
+        (Lang::Vibe, E::EdgeDiscoveryFailed) => "lạc trôi, tìm hông ra edge của Cloudflare",
         (Lang::Vibe, E::EdgeProtocolError) => {
-            "biên Cloudflare nói gì nport nghe khum hiểu — lên đời bản mới rồi báo lỗi giùm nha"
+            "edge của Cloudflare nói gì nport nghe khum hiểu — lên đời bản mới rồi báo lỗi giùm nha"
         }
         (Lang::Vibe, E::EdgeRegistrationRefused) => {
-            "biên Cloudflare từ chối giấy thông hành của hầm này — chắc hết hạn hoặc bị thu hồi rồi"
+            "edge của Cloudflare từ chối giấy thông hành của tunnel này — chắc hết hạn hoặc bị thu hồi rồi"
         }
-        (Lang::Vibe, E::TunnelLost) => "toang, đứt kết nối hầm rồi",
-        (Lang::Vibe, E::LeaseExpired) => "hầm hết giờ chơi rồi",
-        (Lang::Vibe, E::ProvisionFailed) => "đào hầm khum nổi, toang",
+        (Lang::Vibe, E::TunnelLost) => "toang, đứt kết nối tunnel rồi",
+        (Lang::Vibe, E::LeaseExpired) => "tunnel hết giờ chơi rồi",
+        (Lang::Vibe, E::ProvisionFailed) => "tạo tunnel khum nổi, toang",
         (Lang::Vibe, E::DnsConflict) => "tên này đang trỏ chỗ khác rồi — chọn tên khác nha",
-        (Lang::Vibe, E::TunnelNotFound) => "hầm đó bay màu rồi, hết còn",
+        (Lang::Vibe, E::TunnelNotFound) => "tunnel đó bay màu rồi, hết còn",
         (Lang::Vibe, E::ChallengeExpired) => "lâu quá trời — để nport tự thử lại liền",
         (Lang::Vibe, E::ShutdownTimeout) => "hết giờ mà vẫn còn vài request chạy dở",
         (Lang::Vibe, E::ConfigUnreadable) => "đọc ~/.nport/config.toml hông được",
@@ -483,40 +481,40 @@ pub fn describe(lang: Lang, code: ErrorCode) -> Option<&'static str> {
 
         (Lang::Es, E::SubdomainInUse) => "ese nombre ya está en uso — prueba otro, u omite -s",
         (Lang::Es, E::SubdomainReserved) => "ese nombre está reservado",
-        (Lang::Es, E::InvalidSubdomain) => "ese nombre no es un subdominio válido",
-        (Lang::Es, E::LocalPortClosed) => "no hay nada escuchando en ese puerto",
-        (Lang::Es, E::LocalPortInvalid) => "ese puerto no se puede usar",
+        (Lang::Es, E::InvalidSubdomain) => "ese nombre no es un subdomain válido",
+        (Lang::Es, E::LocalPortClosed) => "no hay nada escuchando en ese port",
+        (Lang::Es, E::LocalPortInvalid) => "ese port no se puede usar",
         (Lang::Es, E::BackendInvalid) => "esa dirección de backend no es una URL http(s) válida",
-        (Lang::Es, E::LocalRequestFailed) => "tu servidor local rechazó una petición",
-        (Lang::Es, E::RateLimited) => "demasiadas peticiones — espera un momento",
-        (Lang::Es, E::ConcurrencyLimit) => "ya tienes tantos túneles como se permiten",
-        (Lang::Es, E::CreateQuotaExceeded) => "has creado demasiados túneles esta hora",
+        (Lang::Es, E::LocalRequestFailed) => "tu server local rechazó un request",
+        (Lang::Es, E::RateLimited) => "demasiados requests — espera un momento",
+        (Lang::Es, E::ConcurrencyLimit) => "ya tienes tantos tunnels como se permiten",
+        (Lang::Es, E::CreateQuotaExceeded) => "has creado demasiados tunnels esta hora",
         (Lang::Es, E::CapacityExhausted) => "NPort está al límite de capacidad",
         (Lang::Es, E::ClientTooOld) => "esta versión de nport es demasiado antigua — actualiza",
-        (Lang::Es, E::EdgeConnectFailed) => "no se pudo contactar con el borde de Cloudflare",
-        (Lang::Es, E::EdgeDiscoveryFailed) => "no se pudo encontrar el borde de Cloudflare",
+        (Lang::Es, E::EdgeConnectFailed) => "no se pudo contactar con el edge de Cloudflare",
+        (Lang::Es, E::EdgeDiscoveryFailed) => "no se pudo encontrar el edge de Cloudflare",
         (Lang::Es, E::EdgeProtocolError) => {
-            "el borde de Cloudflare respondió de un modo que nport no entiende — actualiza y repórtalo"
+            "el edge de Cloudflare respondió de un modo que nport no entiende — actualiza y repórtalo"
         }
         (Lang::Es, E::EdgeRegistrationRefused) => {
-            "el borde de Cloudflare rechazó la credencial de este túnel — puede haber caducado o haber sido revocada"
+            "el edge de Cloudflare rechazó la credencial de este tunnel — puede haber caducado o haber sido revocada"
         }
-        (Lang::Es, E::TunnelLost) => "se perdió la conexión del túnel",
-        (Lang::Es, E::LeaseExpired) => "se acabó el tiempo del túnel",
-        (Lang::Es, E::ProvisionFailed) => "no se pudo crear el túnel",
+        (Lang::Es, E::TunnelLost) => "se perdió la conexión del tunnel",
+        (Lang::Es, E::LeaseExpired) => "se acabó el tiempo del tunnel",
+        (Lang::Es, E::ProvisionFailed) => "no se pudo crear el tunnel",
         (Lang::Es, E::DnsConflict) => "ese nombre ya apunta a otro sitio — prueba otro",
-        (Lang::Es, E::TunnelNotFound) => "ese túnel ya no existe",
+        (Lang::Es, E::TunnelNotFound) => "ese tunnel ya no existe",
         (Lang::Es, E::ChallengeExpired) => "eso tardó demasiado — nport lo intentará de nuevo",
         (Lang::Es, E::ShutdownTimeout) => {
-            "algunas peticiones seguían en curso cuando se agotó el tiempo"
+            "algunos requests seguían en curso cuando se agotó el tiempo"
         }
         (Lang::Es, E::ConfigUnreadable) => "no se pudo leer ~/.nport/config.toml",
         (Lang::Es, E::ConfigUnwritable) => "no se pudo escribir ~/.nport/config.toml",
         (Lang::Es, E::UpdateFailed) => "nport no pudo actualizarse — la copia instalada no cambió",
         (Lang::Es, E::NoNodeAvailable) => {
-            "ningún nodo de NPort está disponible ahora — inténtalo pronto, o usa --backend"
+            "ningún node de NPort está disponible ahora — inténtalo pronto, o usa --backend"
         }
-        (Lang::Es, E::NodeUnreachable) => "ese nodo de NPort no respondió",
+        (Lang::Es, E::NodeUnreachable) => "ese node de NPort no respondió",
 
         _ => return None,
     })
@@ -544,12 +542,23 @@ mod tests {
     /// could have seen it. It was found by running the binary in three languages and reading the
     /// output, which is what UI-50 asks for. This guards the neighbouring mistake.
     fn every_message_is_translated_in_every_language() {
-        // Listed rather than derived: `Message` has no `ALL`, and writing one only for a test would
-        // be a second place to forget a variant. A new variant that is not added here is caught by
-        // the neighbouring compile-time exhaustiveness instead — it cannot be *rendered* without an
-        // arm in `text`.
+        for message in all_messages() {
+            let langs = [Lang::En, Lang::Vi, Lang::Es, Lang::Vibe];
+            let rendered: Vec<&str> = langs.iter().map(|lang| text(*lang, message)).collect();
+            let distinct: std::collections::BTreeSet<&&str> = rendered.iter().collect();
+            assert_eq!(
+                distinct.len(),
+                langs.len(),
+                "{message:?} reads the same in two languages: {rendered:?}"
+            );
+        }
+    }
+
+    /// Listed rather than derived: `Message` has no `ALL`, and writing one only for tests would be a
+    /// second place to forget a variant; `text`'s exhaustive match catches a variant that is missing.
+    fn all_messages() -> [Message; 34] {
         use Message as M;
-        let messages = [
+        [
             M::Forwarding,
             M::Expires,
             M::ConnectionUp,
@@ -584,16 +593,47 @@ mod tests {
             M::Updated,
             M::Author,
             M::Language,
-        ];
-        for message in messages {
-            let langs = [Lang::En, Lang::Vi, Lang::Es, Lang::Vibe];
-            let rendered: Vec<&str> = langs.iter().map(|lang| text(*lang, message)).collect();
-            let distinct: std::collections::BTreeSet<&&str> = rendered.iter().collect();
-            assert_eq!(
-                distinct.len(),
-                langs.len(),
-                "{message:?} reads the same in two languages: {rendered:?}"
-            );
+        ]
+    }
+
+    /// Technical terms stay English in every language (ADR-0104): these are the translations of them
+    /// that were tried first and read worse than the word every developer already knows.
+    const TRANSLATED_JARGON: &[&str] = &[
+        "đường hầm",
+        "hầm",
+        "tên miền con",
+        "tên miền phụ",
+        "máy chủ",
+        "cổng ",
+        "yêu cầu",
+        "túnel",
+        "subdominio",
+        "nodo",
+        "puerto",
+        "servidor",
+        "petición",
+        "solicitud",
+        "plano de control",
+    ];
+
+    #[test]
+    fn technical_terms_stay_in_english() {
+        let sentences = all_messages()
+            .into_iter()
+            .flat_map(|message| [Lang::Vi, Lang::Es, Lang::Vibe].map(|lang| text(lang, message)))
+            .chain(ErrorCode::ALL.into_iter().flat_map(|code| {
+                [Lang::Vi, Lang::Es, Lang::Vibe]
+                    .into_iter()
+                    .filter_map(move |lang| describe(lang, code))
+            }));
+        for sentence in sentences {
+            let lower = sentence.to_lowercase();
+            for word in TRANSLATED_JARGON {
+                assert!(
+                    !lower.contains(word),
+                    "{word:?} should stay English in: {sentence}"
+                );
+            }
         }
     }
 

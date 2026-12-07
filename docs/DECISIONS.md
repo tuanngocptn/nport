@@ -3455,6 +3455,11 @@ is prerendered HTML.
   option is the same page in that language. On `/` only, an inline
   script sends a visitor to the language they picked before, or else to their browser's first
   language. Crawlers and English browsers stay on `/`.
+- **Technical terms stay in English in every translation** — site, CLI and desktop app, all three
+  languages: tunnel, subdomain, domain, node, control plane, request, header, lease, port, token and
+  the rest of the jargon. Only the sentence around them is translated. "Đường hầm", "tên miền con",
+  "túnel" and "subdominio" were tried first and the project owner found them harder to read than
+  the English word every developer already knows. A test per catalogue fails on those words.
 - **The embedded demo is told the language** with `?lang=` on its iframe, so it matches the page.
 - **The download button stays a client component without the table**: the server translates its few
   labels and passes them as a prop.

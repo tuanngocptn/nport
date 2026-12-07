@@ -1,17 +1,17 @@
 export const meta = {
   title: "Configuración",
   description:
-    "El archivo de configuración, las variables de entorno que lee NPort y cuál gana cuando no coinciden.",
+    "El archivo de config, las variables de entorno que lee NPort y cuál gana cuando no coinciden.",
 }
 
 # Configuración
 
 NPort no necesita configuración. Todo lo de abajo es opcional, y existe para que dejes de escribir una y otra vez
-las mismas opciones.
+los mismos flags.
 
-## El archivo de configuración
+## El archivo de config
 
-`~/.nport/config.toml`. Cada clave es el valor por defecto de la opción correspondiente, y todas son opcionales:
+`~/.nport/config.toml`. Cada clave es el valor por defecto del flag correspondiente, y todas son opcionales:
 
 ```toml
 port = 3000
@@ -29,28 +29,28 @@ lo que hace la herramienta sería peor que un mensaje.
 Lo mismo pasa con un archivo mal formado: recibes un fallo claro en lugar de una vuelta silenciosa a los
 valores por defecto. Que falte el archivo no es un fallo: la mayoría de la gente nunca lo crea.
 
-**La app de escritorio lee y escribe este mismo archivo.** Su **Ajustes → Plano de control** es `backend`,
-**Directorio de nodos** es `registry`, y el selector de idioma es `lang`, así que lo que elijas en uno es
+**La app de escritorio lee y escribe este mismo archivo.** Su **Ajustes → Control plane** es `backend`,
+**Node directory** es `registry`, y el selector de idioma es `lang`, así que lo que elijas en uno es
 el valor por defecto en el otro.
 
-**No guarda credenciales, y nunca lo hará.** Los tokens de túnel los emite el plano de control, se usan en
+**No guarda credenciales, y nunca lo hará.** Los tokens de tunnel los emite el control plane, se usan en
 memoria y nunca se escriben en disco.
 
 ## Variables de entorno
 
-Dos, y ninguna sustituye al archivo de configuración:
+Dos, y ninguna sustituye al archivo de config:
 
 | Variable | Qué hace |
 | --- | --- |
 | `NPORT_HOME` | Mueve todo el directorio `.nport`. NPort busca en `$NPORT_HOME/.nport/`, y si no, en `$HOME` y después en `%USERPROFILE%` |
 | `NPORT_LANG` | Idioma de la interfaz, con los mismos valores que `--lang` |
 
-No hay variable de entorno para el backend, el subdominio ni el puerto. Usa una opción o el archivo.
+No hay variable de entorno para el backend, el subdomain ni el port. Usa un flag o el archivo.
 
 ## Qué gana
 
-Las opciones ganan al archivo. En el caso del puerto, `-p` gana al argumento posicional, y ambos ganan al
-archivo, así que `nport 8080 -p 3000` expone el 3000, y te lo dice.
+Los flags ganan al archivo. En el caso del port, `-p` gana al argument posicional, y ambos ganan al
+archivo, así que `nport 8080 -p 3000` abre el tunnel al 3000, y te lo dice.
 
 El idioma se resuelve con una cadena más larga, porque una terminal normalmente ya sabe en qué idioma
 lees:
@@ -60,18 +60,18 @@ lees:
 ```
 
 Hay cuatro: `en`, `es` y dos de vietnamita. **`vibe`** es la voz desenfadada con la que nació NPort, en
-cada línea, errores incluidos, y es la que recibe un entorno en vietnamita. **`vi`** es vietnamita sobrio y
+cada línea, errores incluidos, y es la que recibe un locale vietnamita. **`vi`** es vietnamita sobrio y
 formal, y solo lo obtienes si lo pides: `--lang vi`, `NPORT_LANG=vi` o `lang = "vi"` en el archivo.
 La app de escritorio ofrece los mismos cuatro en Ajustes y escribe el mismo archivo; hasta que elijas uno ahí,
 también sigue el idioma de tu sistema operativo. Una vez que eliges, ninguna actualización lo cambia.
 
 Un valor no reconocido pasa a la siguiente fuente en lugar de fallar, así que `--lang klingon` te da
-el idioma de tu entorno, no un error.
+el locale de tu entorno, no un error.
 
-## La caché de nodos
+## La caché de nodes
 
-`~/.nport/nodes.json`, junto al archivo de configuración y movida por el mismo `NPORT_HOME`. Guarda la lista de
-nodos que NPort descubrió para que la siguiente ejecución arranque más rápido. Borrarla siempre es seguro: la siguiente ejecución
+`~/.nport/nodes.json`, junto al archivo de config y movida por el mismo `NPORT_HOME`. Guarda la lista de
+nodes que NPort descubrió para que la siguiente ejecución arranque más rápido. Borrarla siempre es seguro: la siguiente ejecución
 los vuelve a descubrir.
 
-Pasar `--backend` se salta por completo el descubrimiento, así que una instalación autoalojada nunca lee ni escribe este archivo.
+Pasar `--backend` se salta por completo el descubrimiento, así que una instalación self-hosted nunca lee ni escribe este archivo.

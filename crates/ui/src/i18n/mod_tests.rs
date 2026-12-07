@@ -77,11 +77,22 @@ fn parts_lets_the_translation_place_the_slots() {
 #[test]
 fn no_language_is_left_as_a_copy_of_the_english() {
     // Words that are genuinely the same, each a deliberate claim (old i18n.test.ts, UI-49, defect 148).
+    // Technical terms stay in English in every language (ADR-0104), so a label that
+    // is only the term is the English on purpose.
     let same_vi = [
         Key::NavTunnels,
         Key::TitleTunnels,
         Key::FilterApi,
         Key::TargetLoopback,
+        Key::NavInspector,
+        Key::TitleInspector,
+        Key::Region,
+        Key::Latency,
+        Key::TabRequest,
+        Key::TabResponse,
+        Key::ForwardHost,
+        Key::Backend,
+        Key::Registry,
     ];
     let same_es = [
         Key::NavInspector,
@@ -91,6 +102,18 @@ fn no_language_is_left_as_a_copy_of_the_english() {
         Key::Backend,
         Key::TargetLoopback,
         Key::Reqs,
+        Key::NavTunnels,
+        Key::TitleTunnels,
+        Key::Tunnels,
+        Key::NavNodes,
+        Key::TitleNodes,
+        Key::RelayNodes,
+        Key::Region,
+        Key::Latency,
+        Key::TabRequest,
+        Key::TabResponse,
+        Key::ForwardHost,
+        Key::Registry,
     ];
     let same_vibe = [
         Key::FilterApi,
@@ -98,6 +121,12 @@ fn no_language_is_left_as_a_copy_of_the_english() {
         Key::Copy,
         Key::TabRequest,
         Key::TabResponse,
+        Key::NavInspector,
+        Key::TitleInspector,
+        Key::Region,
+        Key::ForwardHost,
+        Key::Backend,
+        Key::Registry,
     ];
     for (lang, allowed) in [
         (Lang::Vi, &same_vi[..]),
@@ -211,4 +240,46 @@ fn an_os_locale_maps_to_a_language_and_vietnamese_to_the_vibe() {
     assert_eq!(Lang::from_locale("es-ES"), Some(Lang::Es));
     assert_eq!(Lang::from_locale("en-VN"), Some(Lang::En));
     assert_eq!(Lang::from_locale("de-DE"), None);
+}
+
+/// Technical terms stay English in every language (ADR-0104): these are the translations of them
+/// that were tried first and read worse than the word every developer already knows.
+#[test]
+fn technical_terms_stay_in_english() {
+    const TRANSLATED_JARGON: &[&str] = &[
+        "đường hầm",
+        "hầm",
+        "tên miền con",
+        "tên miền phụ",
+        "máy chủ",
+        "cổng ",
+        "trạm",
+        "danh bạ",
+        "túnel",
+        "subdominio",
+        "nodo",
+        "puerto",
+        "servidor",
+        "petición",
+        "cabecera",
+        "plano de control",
+    ];
+    let mut sentences: Vec<String> = Vec::new();
+    for lang in [Lang::Vibe, Lang::Vi, Lang::Es] {
+        sentences.extend(Key::ALL.iter().map(|key| t(lang, *key)));
+        sentences.extend(
+            nport_contract::ErrorCode::ALL
+                .iter()
+                .map(|code| super::errors::describe(lang, *code).to_owned()),
+        );
+    }
+    for sentence in sentences {
+        let lower = sentence.to_lowercase();
+        for word in TRANSLATED_JARGON {
+            assert!(
+                !lower.contains(word),
+                "{word:?} should stay English in: {sentence}"
+            );
+        }
+    }
 }

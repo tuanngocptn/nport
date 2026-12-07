@@ -229,8 +229,8 @@ test("a language picked in the switcher is remembered on the next visit to /", a
 
 for (const [path, heading] of [
   ["/docs", "Primeros pasos"],
-  ["/docs/operator", "Ejecuta un nodo"],
-  ["/errors", "Códigos de error"],
+  ["/docs/operator", "Ejecuta un node"],
+  ["/errors", "Error codes"],
   ["/errors/subdomain-in-use", "Qué pasó"],
 ] as const) {
   test(`${path} has the language switcher, and it leads to the same page translated`, async ({

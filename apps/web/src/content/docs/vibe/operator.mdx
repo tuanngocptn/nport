@@ -1,39 +1,39 @@
 export const meta = {
   title: "Chạy một node",
   description:
-    "Mang tên miền của bạn vào NPort: deploy một node lên tài khoản Cloudflare của bạn chỉ bằng một file và một lệnh, rồi cho người xài nport đào hầm qua đó.",
+    "Mang domain của bạn vào NPort: deploy một node lên Cloudflare account của bạn chỉ bằng một file và một lệnh, rồi cho người xài nport mở tunnel qua đó.",
 }
 
 # Chạy một node
 
-**Node** là thứ phát hầm: nó tạo Cloudflare tunnel với bản ghi DNS cho từng hầm, và dọn tụi nó khi hầm
-đóng. Node của chính NPort chạy trên `nport.link`. Node của bạn thì chạy trên tên miền của bạn, trong tài
-khoản Cloudflare của bạn, và phát link kiểu `myapp.tunnels.example.com`.
+**Node** là thứ phát tunnel: nó tạo Cloudflare tunnel với DNS record cho từng tunnel, và dọn tụi nó khi
+tunnel đóng. Node của chính NPort chạy trên `nport.link`. Node của bạn thì chạy trên domain của bạn,
+trong Cloudflare account của bạn, và phát link kiểu `myapp.tunnels.example.com`.
 
 Bạn có thể giữ riêng, cho mình với team xài, hoặc đưa lên danh sách để ai chạy `nport` cũng có thể được
-cấp link trên tên miền của bạn.
+cấp link trên domain của bạn.
 
 ## Mọi thứ ráp lại kiểu gì
 
 - **Node của bạn tự điểm danh.** Cứ năm phút nó tự kiểm xem mình có với tới chính mình không, rồi báo với
-  danh bạ là nó còn sống. Danh bạ không bao giờ gọi tới node của bạn.
-- **Client nói chuyện thẳng với node của bạn.** Tụi nó đọc danh bạ, đo thử vài node, rồi gửi yêu cầu đào
-  hầm tới node tụi nó chọn. Danh bạ chỉ giữ danh sách thôi.
-- **Khách ghé không bao giờ đụng tới node của bạn.** Traffic của họ đi từ biên Cloudflare thẳng về máy
-  của người dùng. Node của bạn chỉ lo dựng lên với dọn dẹp.
+  node directory là nó còn sống. Directory không bao giờ gọi tới node của bạn.
+- **Client nói chuyện thẳng với node của bạn.** Tụi nó đọc directory, đo thử vài node, rồi gửi request
+  tạo tunnel tới node tụi nó chọn. Directory chỉ giữ danh sách thôi.
+- **Khách ghé không bao giờ đụng tới node của bạn.** Traffic của họ đi từ edge của Cloudflare thẳng về
+  máy của người dùng. Node của bạn chỉ lo dựng lên với dọn dẹp.
 
 ## Cần có gì
 
-- Một tên miền trên Cloudflare. Subdomain của một zone bạn đang có cũng được: `tunnels.example.com`.
-- Một tài khoản Cloudflare **không chạy node NPort nào khác**. Mỗi tài khoản một node thôi: node coi mọi
-  hầm NPort trong tài khoản là của nó và dọn mấy cái nó không biết.
+- Một domain trên Cloudflare. Subdomain của một zone bạn đang có cũng được: `tunnels.example.com`.
+- Một Cloudflare account **không chạy node NPort nào khác**. Mỗi account một node thôi: node coi mọi
+  tunnel NPort trong account là của nó và dọn mấy cái nó không biết.
 - Gói free là đủ. Node 24, pnpm 10, và git.
 - Hai **account API token** (Manage Account → Account API Tokens), mọi quyền đều để **Edit**:
-  - **Node**: Cloudflare Tunnel trên tài khoản, và DNS trên zone của bạn.
-  - **Updater**: Workers Scripts trên tài khoản, ngoài ra không gì hết.
+  - **Node**: Cloudflare Tunnel trên account, và DNS trên zone của bạn.
+  - **Updater**: Workers Scripts trên account, ngoài ra không gì hết.
 
-Updater cài từng bản NPort đã ký đè lên node của bạn, nên bạn khỏi phải tự deploy lại. Mà vậy cũng có
-nghĩa là ai giữ key phát hành của NPort thì chạy được code trong tài khoản đó. Muốn tự lên đời thì đặt
+Updater cài từng release NPort đã ký đè lên node của bạn, nên bạn khỏi phải tự deploy lại. Mà vậy cũng
+có nghĩa là ai giữ release key của NPort thì chạy được code trong account đó. Muốn tự lên đời thì đặt
 `updater = false` và bỏ qua token của nó.
 
 ## Deploy
@@ -63,8 +63,8 @@ pnpm --dir apps/node exec wrangler login
 NPORT_NODE_TOKEN=… NPORT_UPDATER_TOKEN=… pnpm operator
 ```
 
-Một lệnh đó deploy ba Worker vào tài khoản của bạn, tự sinh secret riêng cho tụi nó, đăng bản ghi TXT
-`_nport-node` chứng minh bạn sở hữu tên miền, và đợi tới khi node của bạn trả lời. Sửa `operator.toml`
+Một lệnh đó deploy ba Worker vào account của bạn, tự sinh secret riêng cho tụi nó, đăng TXT record
+`_nport-node` chứng minh bạn sở hữu domain, và đợi tới khi node của bạn trả lời. Sửa `operator.toml`
 lúc nào thì chạy lại lúc đó. `pnpm operator --dry-run` build hết mà không upload gì.
 
 ## Kiểm tra
@@ -73,21 +73,21 @@ lúc nào thì chạy lại lúc đó. `pnpm operator --dry-run` build hết mà
 nport 3000 --backend https://api.tunnels.example.com
 ```
 
-Với `public = true`, node của bạn hiện trong danh bạ trong vòng năm phút, với một id tạo từ tên miền
+Với `public = true`, node của bạn hiện trong directory trong vòng năm phút, với một id tạo từ domain
 của bạn:
 
 ```bash
 curl https://api.nport.online/v1/nodes
 ```
 
-**`api.nport.online` là danh bạ thử nghiệm của NPort.** Danh bạ công khai trên `nport.link` sẽ mở ở bản
-phát hành tới, và gia nhập nó cũng là file y chang, chỉ khác `registry`.
+**`api.nport.online` là node directory thử nghiệm của NPort.** Directory công khai trên `nport.link` sẽ
+mở ở release tới, và gia nhập nó cũng là file y chang, chỉ khác `registry`.
 
 ## Bạn đang gánh những gì
 
-- Hầm của người lạ chạy trong zone của bạn và tính vào hoá đơn Cloudflare của bạn, trong giới hạn mà
+- Tunnel của người lạ chạy trong zone của bạn và tính vào hoá đơn Cloudflare của bạn, trong mức cap mà
   node của bạn đặt.
-- Người chạy node thấy được traffic đi qua mấy cái hầm họ phát ra. Đưa node lên danh sách là đang nhờ mọi
-  người tin rằng bạn không nhìn lén.
+- Operator của node thấy được traffic đi qua mấy cái tunnel họ phát ra. Đưa node lên danh sách là đang
+  nhờ mọi người tin rằng bạn không nhìn lén.
 - Muốn nghỉ thì xoá mấy Worker đi. Node nào thôi điểm danh thì bị hiện là sập rồi bị gạch khỏi danh
   sách. Không có gì phải huỷ đăng ký.

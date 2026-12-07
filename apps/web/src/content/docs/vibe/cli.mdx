@@ -1,7 +1,7 @@
 export const meta = {
   title: "Tham khảo CLI",
   description:
-    "Mọi flag và tham số mà lệnh nport nhận, sinh ra từ chính định nghĩa trong file chạy.",
+    "Mọi flag và argument mà lệnh nport nhận, sinh ra từ chính định nghĩa trong binary.",
 }
 
 # Tham khảo CLI
@@ -16,7 +16,7 @@ Port đưa kiểu nào cũng được. `nport 3000` với `nport -p 3000` là m�
 
 ## Trang này do máy sinh ra
 
-Cái bảng phía trên lấy từ chính định nghĩa tham số của `nport`, chứ không phải đoạn văn ai đó ngồi chép
+Cái bảng phía trên lấy từ chính định nghĩa argument của `nport`, chứ không phải đoạn văn ai đó ngồi chép
 cho khớp. `cargo xtask codegen` đọc bộ parser đã biên dịch và ghi ra `schema/cli.json`; trang này render
 từ file đó. Thêm flag vào CLI mà quên sinh lại là build toang liền.
 

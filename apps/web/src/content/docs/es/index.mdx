@@ -1,20 +1,20 @@
 export const meta = {
   title: "Primeros pasos",
   description:
-    "Instala la app de escritorio o la CLI de NPort y dale a tu servidor de desarrollo local una URL HTTPS pública. Sin cuenta, sin configuración, sin registro.",
+    "Instala la app de escritorio o la CLI de NPort y dale a tu dev server local una URL HTTPS pública. Sin cuenta, sin config, sin registro.",
 }
 
 # Primeros pasos
 
-NPort le da a un puerto de tu máquina una URL HTTPS pública. No hay cuenta que crear ni nada que
-configurar: abres un túnel y obtienes una URL que puedes enviar a cualquiera.
+NPort le da a un port de tu máquina una URL HTTPS pública. No hay cuenta que crear ni nada que
+configurar: abres un tunnel y obtienes una URL que puedes enviar a cualquiera.
 
 ## Instálalo
 
 **La app de escritorio** está en la [página de inicio](/es#download), para macOS (Apple silicon o Intel), Windows
 y Linux (x64 o ARM64).
 
-**La CLI** se instala con el gestor de paquetes de tu plataforma:
+**La CLI** se instala con el package manager de tu plataforma:
 
 ```bash
 brew install tuanngocptn/tap/nport      # macOS, or Linux with Homebrew
@@ -22,19 +22,19 @@ winget install Tuanngocptn.NPort        # Windows
 ```
 
 En Debian y Ubuntu, primero añade el repositorio apt de NPort. En [Instalación](/es/docs/install) están esas líneas,
-y cómo actualizar, desinstalar o descargar un binario a mano.
+y cómo actualizar, desinstalar o descargar un binary a mano.
 
-## Abre un túnel
+## Abre un tunnel
 
-Arranca tu servidor de desarrollo y, en la app, pulsa **Nuevo túnel**:
+Arranca tu dev server y, en la app, pulsa **Nuevo tunnel**:
 
-1. Escribe el puerto en el que escucha tu servidor de desarrollo; por ejemplo, `3000`.
-2. Escribe un nombre en **Subdominio público**, o déjalo en blanco y se generará uno por ti.
-3. Pulsa **Arrancar el túnel**.
+1. Escribe el port en el que escucha tu dev server; por ejemplo, `3000`.
+2. Escribe un nombre en **Subdomain público**, o déjalo en blanco y se generará uno por ti.
+3. Pulsa **Arrancar el tunnel**.
 
 Aparece una tarjeta con la URL, un botón **Copiar** y el tiempo restante. Todo lo que llega a la URL se
-reenvía a `localhost:3000`, por HTTPS, desde la red perimetral de Cloudflare. Pulsa **Detener** cuando
-termines; **Historial** guarda cada túnel que has abierto, a un clic de reabrirlo con los mismos ajustes.
+reenvía a `localhost:3000`, por HTTPS, desde el edge de Cloudflare. Pulsa **Detener** cuando
+termines; **Historial** guarda cada tunnel que has abierto, a un clic de reabrirlo con los mismos ajustes.
 
 ## Desde la terminal
 
@@ -45,11 +45,11 @@ nport 3000              # a generated subdomain
 nport 3000 -s myapp     # https://myapp.nport.link
 ```
 
-La [referencia de la CLI](/es/docs/cli) lista todas las opciones.
+La [referencia de la CLI](/es/docs/cli) lista todos los flags.
 
 ## Nombres
 
-Un nombre que pides es tuyo mientras el túnel esté en marcha. Los subdominios a tu medida son gratis y siempre
+Un nombre que pides es tuyo mientras el tunnel esté en marcha. Los subdomains personalizados son gratis y siempre
 lo han sido: no hay ningún plan que los desbloquee.
 
 Si el nombre ya está ocupado recibes un error `SUBDOMAIN_IN_USE` en lugar de una sustitución silenciosa, así
@@ -57,16 +57,16 @@ que la URL que te dan es siempre la URL que pediste.
 
 ## Cuánto dura
 
-Lo decide el servidor, y se lo comunica a tu cliente al crear el túnel: la app muestra el tiempo restante en
-la tarjeta del túnel, y `nport` lo imprime. Ninguno de los dos lo elige.
+Lo decide el server, y se lo comunica a tu client al crear el tunnel: la app muestra el tiempo restante en
+la tarjeta del tunnel, y `nport` lo imprime. Ninguno de los dos lo elige.
 
-**Es una duración fija, no una concesión que se renueva.** Mientras la app o `nport` estén en marcha mantienen
-el túnel vivo hasta entonces; cuando se acaba el tiempo, el túnel termina y abres uno nuevo, con el mismo nombre
-si nadie lo ha reclamado entretanto. Si cierras o matas el cliente antes, el túnel se limpia en
+**Es una duración fija, no un lease que se renueva.** Mientras la app o `nport` estén en marcha mantienen
+el tunnel vivo hasta entonces; cuando se acaba el tiempo, el tunnel termina y abres uno nuevo, con el mismo nombre
+si nadie lo ha reclamado entretanto. Si cierras o matas el client antes, el tunnel se limpia en
 unos dos minutos.
 
-Esa separación es deliberada: un cliente que aplicara su propio límite sería un cliente que podrías modificar para
-ignorarlo, así que todos los límites de tiempo viven en el servidor.
+Esa separación es deliberada: un client que aplicara su propio límite sería un client que podrías modificar para
+ignorarlo, así que todos los límites de tiempo viven en el server.
 
 ## Cuando algo sale mal
 
@@ -77,13 +77,13 @@ Cada fallo que reporta NPort lleva un código, y cada código tiene su página:
 
 ## Tu propio Cloudflare Worker
 
-Despliega el backend en tu propia cuenta de Cloudflare y apunta NPort a él. La infraestructura compartida
-queda fuera por completo: tus túneles, tu zona, tus registros.
+Haz deploy del backend en tu propia Cloudflare account y apunta NPort a él. La infraestructura compartida
+queda fuera por completo: tus tunnels, tu zone, tus logs.
 
-En la app, pon la URL de tu Worker en **Ajustes → Plano de control**. Desde la terminal:
+En la app, pon la URL de tu Worker en **Ajustes → Control plane**. Desde la terminal:
 
 ```bash
 nport 3000 --backend https://your-worker.example.com
 ```
 
-Ambos leen y escriben el mismo ajuste, en [el archivo de configuración](/es/docs/configuration).
+Ambos leen y escriben el mismo ajuste, en [el archivo de config](/es/docs/configuration).
