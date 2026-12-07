@@ -42,7 +42,7 @@ You become responsible for: your Cloudflare bill, your own abuse controls and ca
 
 ## Prerequisites
 
-- A domain on Cloudflare with nameservers delegated. A subdomain of an existing zone works — `tunnels.example.com`, with tunnels at `<name>.tunnels.example.com`.
+- A domain on Cloudflare with nameservers delegated, registered there or moved from another registrar. Use the zone itself (`example.com`, tunnels at `<name>.example.com`), not a subdomain of it: Universal SSL covers one level below the zone, so `<name>.tunnels.example.com` gets no certificate unless the zone has Advanced Certificate Manager. `pnpm operator` warns when `domain` is below its zone.
 - A Cloudflare account. **The free plan is sufficient to run a node**: Workers, Durable Objects with
   SQLite, and DNS all have free tiers, and NPort's own staging runs entirely on one.
 - Node 24, pnpm 10, and `wrangler`.
@@ -130,7 +130,7 @@ pnpm wrangler deploy          # DO migrations apply on first deploy
 pnpm wrangler secret put CF_API_TOKEN
 pnpm wrangler secret put CF_ACCOUNT_ID
 pnpm wrangler secret put CF_ZONE_ID
-pnpm wrangler secret put CF_DOMAIN        # e.g. tunnels.example.com
+pnpm wrangler secret put CF_DOMAIN        # e.g. example.com, the zone itself
 pnpm wrangler secret put POW_SECRET       # openssl rand -hex 32
 
 cd ../gateway

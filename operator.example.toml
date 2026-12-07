@@ -1,8 +1,10 @@
-# Your NPort node. Copy to operator.toml (gitignored), fill in, then `pnpm operator`.
+# Your NPort server. Copy to operator.toml (gitignored), fill in, then `pnpm operator`.
 # docs/SELF_HOSTING.md explains each step; this file is everything you edit.
 
-# The domain tunnels live under: <name>.tunnels.example.com. Must be on Cloudflare.
-domain = "tunnels.example.com"
+# The domain tunnels live under: <name>.example.com. Use the zone itself, not a subdomain of it:
+# Cloudflare's free certificate covers one level (*.example.com), so <name>.tunnels.example.com
+# would get no HTTPS.
+domain = "example.com"
 
 # Both on the zone's Overview page in the Cloudflare dashboard.
 account_id = ""
@@ -11,12 +13,12 @@ zone_id = ""
 # The gateway's hostname is <api>.<domain>. Change it if that label is taken on your zone.
 api = "api"
 
-# true lists your node in the directory, so any nport user may tunnel through it.
+# true lists your server in the server list, so any nport user may tunnel through it.
 # false keeps it private: only people you give --backend https://api.<domain> to can use it.
 public = true
 
 # The directory to join. This is NPort's staging directory until production is live.
 registry = "https://api.nport.online"
 
-# Installs every signed NPort release over your node by itself (ADR-0100). Needs its own token.
+# Installs every signed NPort release over your server by itself. Needs its own token.
 updater = true

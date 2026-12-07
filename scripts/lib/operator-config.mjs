@@ -50,7 +50,7 @@ export function validate(raw) {
   }
   const problems = []
   if (!DOMAIN.test(config.domain))
-    problems.push('domain: a domain on Cloudflare, like "tunnels.example.com"')
+    problems.push('domain: a domain on Cloudflare, like "example.com"')
   if (!HEX32.test(config.account_id))
     problems.push("account_id: 32 hex characters, from the zone's Overview page")
   if (!HEX32.test(config.zone_id))
@@ -66,6 +66,16 @@ export function validate(raw) {
   if (problems.length > 0)
     throw new Error(`operator.toml needs fixing:\n  - ${problems.join("\n  - ")}`)
   return config
+}
+
+/**
+ * Why `domain` should be the zone itself, or `null` when it is. Cloudflare's free Universal SSL
+ * certificate covers the zone and one level below it, so with `domain` a subdomain of the zone
+ * every tunnel URL and the gateway are two levels down and get no certificate.
+ */
+export function certificateProblem(domain, zoneName) {
+  if (domain === zoneName.toLowerCase()) return null
+  return `domain "${domain}" is below the zone "${zoneName}", so tunnel URLs like myapp.${domain} are two levels deep and Cloudflare's free certificate does not cover them. Use domain = "${zoneName}" unless the zone has Advanced Certificate Manager`
 }
 
 /** The node id the registry expects: `nodeIdFor` in `packages/contract/src/node.ts` (ADR-0096). */
