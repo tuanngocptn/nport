@@ -613,9 +613,7 @@ pub const fn en(key: Key) -> Phrase {
             "NPort runs on Cloudflare's edge. Nothing to sign up for, nothing to pay for — start a tunnel and share the URL.",
         ),
         Key::OnboardCard => Phrase::One("Start a tunnel"),
-        Key::OnboardCardNote => {
-            Phrase::One("Free, no account, no signup. Tunnels expire after 4 hours.")
-        }
+        Key::OnboardCardNote => Phrase::One("Free, no account, no signup."),
         Key::OnboardSkip => Phrase::One("Skip for now"),
         Key::PreferNode => Phrase::One("Prefer"),
         Key::UnpreferNode => Phrase::One("Preferred"),
@@ -845,9 +843,7 @@ pub const fn vi(key: Key) -> Phrase {
             "NPort chạy trên hạ tầng biên của Cloudflare. Không phải đăng ký, không phải trả phí — tạo một tunnel và chia sẻ đường dẫn.",
         ),
         Key::OnboardCard => Phrase::One("Tạo tunnel"),
-        Key::OnboardCardNote => {
-            Phrase::One("Miễn phí, không tài khoản, không đăng ký. Tunnel hết hạn sau 4 giờ.")
-        }
+        Key::OnboardCardNote => Phrase::One("Miễn phí, không tài khoản, không đăng ký."),
         Key::OnboardSkip => Phrase::One("Bỏ qua"),
         Key::PreferNode => Phrase::One("Ưu tiên"),
         Key::UnpreferNode => Phrase::One("Đang ưu tiên"),
@@ -1079,9 +1075,7 @@ pub const fn es(key: Key) -> Phrase {
             "NPort funciona sobre la red de Cloudflare. Nada que registrar, nada que pagar — crea un túnel y comparte la URL.",
         ),
         Key::OnboardCard => Phrase::One("Crear un túnel"),
-        Key::OnboardCardNote => {
-            Phrase::One("Gratis, sin cuenta, sin registro. Los túneles caducan a las 4 horas.")
-        }
+        Key::OnboardCardNote => Phrase::One("Gratis, sin cuenta, sin registro."),
         Key::OnboardSkip => Phrase::One("Ahora no"),
         Key::PreferNode => Phrase::One("Preferir"),
         Key::UnpreferNode => Phrase::One("Preferido"),

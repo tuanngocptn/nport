@@ -1,5 +1,5 @@
 //! The first-run overlay (spec §2.8). It covers the whole window and blocks everything behind it;
-//! the card and Skip both dismiss it at once and write the marker in the background.
+//! Start and Skip both dismiss it at once and write the marker in the background.
 
 use egui::{
     Align, Color32, Context, CornerRadius, Frame, Id, Layout, Margin, Modal, Sense, Stroke, Vec2,
@@ -9,64 +9,72 @@ use crate::Cx;
 use crate::backend::Request;
 use crate::i18n::Key;
 use crate::theme::fonts::{Weight, ui as ui_font};
-use crate::theme::{self, accent, radius};
+use crate::theme::{self, HAIRLINE, accent, radius};
 use crate::widgets::art::{self, Picture};
-use crate::widgets::{Button, ease, rich, tag};
+use crate::widgets::{Button, rich, tag};
+
+const PANEL_WIDTH: f32 = 420.0;
+const PADDING: i8 = 36;
 
 pub fn show(ctx: &Context, cx: &mut Cx<'_>) {
     let t = theme::tokens(ctx);
     let mut dismiss = false;
+    let panel = Frame::new()
+        .fill(t.popover)
+        .stroke(Stroke::new(HAIRLINE, t.popover_edge))
+        .corner_radius(CornerRadius::same(radius::SHEET))
+        .inner_margin(Margin::same(PADDING))
+        .shadow(egui::Shadow {
+            offset: [0, 24],
+            blur: 64,
+            spread: 0,
+            color: Color32::from_black_alpha(if t.dark { 140 } else { 40 }),
+        });
     let modal = Modal::new(Id::unique("nport-onboarding"))
         .backdrop_color(t.sheet)
-        .frame(Frame::NONE)
+        .frame(panel)
         .show(ctx, |ui| {
-            ui.set_max_width(520.0);
+            let inner = PANEL_WIDTH - 2.0 * f32::from(PADDING);
+            ui.set_width(inner);
             ui.with_layout(Layout::top_down(Align::Center), |ui| {
-                ui.spacing_mut().item_spacing.y = 14.0;
-                let (logo, _) = ui.allocate_exact_size(Vec2::splat(64.0), Sense::hover());
-                ring(ui, logo);
-                art::picture(ui.ctx(), ui.painter(), logo, Picture::logo(t.dark));
+                ui.spacing_mut().item_spacing.y = 0.0;
+                ui.add_space(4.0);
+                logo(ui, t.dark, t.card, t.rim);
+                ui.add_space(24.0);
                 ui.label(
                     rich(
                         cx.shell.t(Key::OnboardHeadline),
-                        ui_font(30.0, Weight::Semibold),
+                        ui_font(24.0, Weight::Semibold),
                         t.text,
                     )
-                    .extra_letter_spacing(-0.9),
+                    .extra_letter_spacing(-0.6),
                 );
+                ui.add_space(10.0);
                 ui.label(rich(
                     cx.shell.t(Key::OnboardBody),
-                    ui_font(14.0, Weight::Regular),
+                    ui_font(13.5, Weight::Regular),
                     t.muted,
                 ));
-                ui.add_space(18.0);
+                ui.add_space(28.0);
 
-                let title = cx.shell.t(Key::OnboardCard);
-                let id = ui.make_persistent_id("onboard-card");
-                let hovered = ui.ctx().read_response(id).is_some_and(|r| r.hovered());
-                let k = ease(ui, id, hovered, 0.22);
-                let inner = Frame::new()
-                    .fill(accent::GREEN.gamma_multiply(0.12 + 0.08 * k))
-                    .stroke(Stroke::new(0.5, accent::GREEN.gamma_multiply(0.5)))
-                    .corner_radius(CornerRadius::same(radius::PANEL))
-                    .inner_margin(Margin::same(20))
-                    .show(ui, |ui| {
-                        ui.set_width(303.0 - 40.0);
-                        ui.with_layout(Layout::top_down(Align::Min), |ui| {
-                            ui.spacing_mut().item_spacing.y = 7.0;
-                            ui.label(rich(&title, ui_font(14.0, Weight::Semibold), t.text));
-                            ui.label(rich(
-                                cx.shell.t(Key::OnboardCardNote),
-                                ui_font(12.0, Weight::Regular),
-                                t.muted,
-                            ));
-                        });
-                    });
-                let card = ui.interact(inner.response.rect, id, Sense::click());
-                card.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &title));
-                if card.clicked() {
+                let start_label = cx.shell.t(Key::OnboardCard);
+                let start = Button {
+                    width: Some(inner),
+                    padding: egui::vec2(16.0, 11.0),
+                    ..Button::green(&start_label)
+                }
+                .show(ui);
+                tag(&start, "onboarding:start");
+                if start.clicked() {
                     dismiss = true;
                 }
+                ui.add_space(10.0);
+                ui.label(rich(
+                    cx.shell.t(Key::OnboardCardNote),
+                    ui_font(11.5, Weight::Regular),
+                    t.muted,
+                ));
+                ui.add_space(14.0);
 
                 let skip_label = cx.shell.t(Key::OnboardSkip);
                 let skip = Button {
@@ -87,18 +95,45 @@ pub fn show(ctx: &Context, cx: &mut Cx<'_>) {
     }
 }
 
-/// `np-ring`: a green ring growing 0 → 16pt and fading out, every 2.4s.
-fn ring(ui: &egui::Ui, logo: egui::Rect) {
+/// The mark on a 64pt glass tile with a soft green glow and the `np-ring` pulse.
+fn logo(ui: &mut egui::Ui, dark: bool, fill: Color32, rim: Color32) {
+    let (tile, _) = ui.allocate_exact_size(Vec2::splat(64.0), Sense::hover());
+    let painter = ui.painter();
+    let glow = if dark { 70 } else { 50 };
+    theme::drop_shadow(
+        painter,
+        tile,
+        radius::XL,
+        6.0,
+        36.0,
+        0.0,
+        Color32::from_rgba_unmultiplied(48, 209, 88, glow),
+    );
+    ring(ui, tile);
+    let corner = CornerRadius::same(radius::XL);
+    painter.rect_filled(tile, corner, fill);
+    painter.rect_stroke(
+        tile,
+        corner,
+        Stroke::new(HAIRLINE, rim),
+        egui::StrokeKind::Inside,
+    );
+    let mark = egui::Rect::from_center_size(tile.center(), Vec2::splat(38.0));
+    art::picture(ui.ctx(), painter, mark, Picture::logo(dark));
+}
+
+/// `np-ring`: a hairline green ring drifting 0 → 14pt out and fading, every 2.4s.
+fn ring(ui: &egui::Ui, tile: egui::Rect) {
     if theme::reduced_motion(ui.ctx()) {
         return;
     }
     let phase = (ui.input(|i| i.time) % 2.4) as f32 / 2.4;
-    let grow = 16.0 * (1.0 - (1.0 - phase).powi(2));
-    let color = Color32::from_rgba_unmultiplied(48, 209, 88, ((1.0 - phase) * 128.0) as u8);
+    let grow = 14.0 * (1.0 - (1.0 - phase).powi(2));
+    let color = accent::GREEN.gamma_multiply((1.0 - phase) * 0.6);
     ui.painter().rect_stroke(
-        logo.expand(grow / 2.0),
-        CornerRadius::same(radius::LG),
-        Stroke::new(grow, color),
+        tile.expand(grow),
+        CornerRadius::same(radius::XL + grow as u8),
+        Stroke::new(1.5, color),
         egui::StrokeKind::Outside,
     );
     ui.ctx().request_repaint();

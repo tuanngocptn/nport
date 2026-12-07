@@ -93,6 +93,18 @@ fn onboarding_shows_when_needed_and_skip_dismisses_it_for_good() {
 }
 
 #[test]
+fn onboarding_start_button_dismisses_it_for_good() {
+    let fake = Fake::new();
+    fake.state().onboarding = true;
+    let mut h = harness(&fake);
+    h.get(id("onboarding:overlay"));
+    click(&mut h, "onboarding:start");
+    assert!(h.query(id("onboarding:overlay")).is_none());
+    assert!(fake.state().sent.contains(&Request::FinishOnboarding));
+    assert!(!fake.state().onboarding);
+}
+
+#[test]
 fn onboarding_is_absent_when_not_needed() {
     let fake = Fake::new();
     let h = harness(&fake);
