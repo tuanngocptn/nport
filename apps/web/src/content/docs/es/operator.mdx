@@ -11,7 +11,7 @@ dejarlo privado o ponerlo en la lista de servers para todo el mundo.
 
 ## Qué necesitas
 
-- Un domain en Cloudflare, comprado allí o traído desde otro proveedor. Usa el domain en sí
+- Un domain en Cloudflare, comprado allí o transferido desde otro proveedor. Usa el domain en sí
   (`example.com`), no un subdomain, para que el certificado gratuito de Cloudflare cubra todas las URLs
   de tunnel.
 - Node.js 24, pnpm 10 y git, en macOS o Linux. En Windows, usa WSL.
@@ -78,13 +78,13 @@ pnpm operator
 ```
 
 - Hace deploy de tres Workers, genera sus secrets y publica el TXT record `_nport-node` que demuestra que el domain es tuyo.
-- Espera hasta que tu server responde.
+- Espera hasta que tu server responda.
 - Vuelve a ejecutar `pnpm operator` cada vez que cambies `operator.toml`.
 - `pnpm operator --dry-run` lo compila todo y no sube nada.
 
 ## 4. Úsalo
 
-Pruébalo primero desde el CLI:
+Pruébalo primero desde la CLI:
 
 ```bash
 nport 3000 --backend https://api.example.com
@@ -113,7 +113,7 @@ nport 3000 --registry %SERVER_LIST% --node <id>
 
 ### Si `public = false`
 
-Tu server no está en ninguna lista, así que no aparece en **Servers** en la app de escritorio. Solo
+Tu server no está en ninguna lista, así que no aparece en la sección **Servers** de la app de escritorio. Solo
 puede usarlo quien tenga su URL.
 
 **App de escritorio:** pon **Ajustes → Control plane** en `https://api.example.com`. Tu domain pasa a
@@ -126,8 +126,8 @@ ser el primero del menú de domain en **Nuevo tunnel**.
 backend = "https://api.example.com"
 ```
 
-El CLI y la app de escritorio comparten este archivo, así que si lo cambias en uno cambia también en el
-otro.
+La CLI y la app de escritorio comparten este archivo, así que si lo cambias en una, también cambia en
+la otra.
 
 ## Cómo encaja todo
 

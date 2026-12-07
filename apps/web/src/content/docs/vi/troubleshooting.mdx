@@ -11,14 +11,14 @@ cách xử lý. Trang này đi theo chiều ngược lại: bắt đầu từ c�
 
 Nếu đã có code rồi thì vào thẳng [danh sách lỗi](/vi/errors).
 
-## "Không có gì đang chạy ở port đó"
+## "Chưa có gì chạy trên port này"
 
 `LOCAL_PORT_CLOSED`. NPort kiểm tra port *trước* khi lấy URL, nên bạn nhận lỗi này ngay, thay vì một
 URL chỉ trả về 502.
 
 Chạy dev server trước rồi kiểm tra lại port. Server bind vào `127.0.0.1` thì không sao. Server chỉ bind
-vào network interface bên trong container thì máy bạn không gọi tới được, và đây là chỗ hay làm người
-ta bất ngờ.
+vào network interface bên trong container thì máy bạn không gọi tới được. Khi đó hãy dùng `--host`
+để trỏ tới địa chỉ mà server thật sự đang nghe.
 
 Xem [`local-port-closed`](/vi/errors/local-port-closed).
 
@@ -54,14 +54,13 @@ Nếu client bị thoát hoặc bị kill trước đó, tunnel sẽ được d�
 cùng.
 
 Trên instance công khai thì không có tunnel vĩnh viễn. Nếu cần giới hạn khác, hãy
-[tự chạy backend](/vi/docs).
+[tự chạy server](/vi/docs/operator).
 
 ## "Phiên bản NPort này không còn được hỗ trợ"
 
-`CLIENT_TOO_OLD`. NPort tự viết connector protocol, nên khi edge của Cloudflare thay đổi, client đã cài
-có thể hỏng theo kiểu chỉ binary mới sửa được. Chặn binary cũ là cách duy nhất để báo cho bạn biết.
+`CLIENT_TOO_OLD`. Bản NPort bạn đang dùng đã quá cũ so với server.
 
-Cập nhật là chạy lại được. Trang [Cài đặt](/vi/docs/install) có lệnh cho từng nền tảng. Xem
+Cập nhật là chạy lại được. Trang [Cài NPort](/vi/docs/install) có lệnh cho từng nền tảng. Xem
 [`client-too-old`](/vi/errors/client-too-old).
 
 ## Quá nhiều tunnel, hoặc thử quá nhiều lần
@@ -72,8 +71,9 @@ Cập nhật là chạy lại được. Trang [Cài đặt](/vi/docs/install) c�
   thử lại sau một lúc.
 - [`create-quota-exceeded`](/vi/errors/create-quota-exceeded): bạn đã tạo hết số tunnel cho phép trong
   một giờ. Phải chờ. Lỗi có ghi lúc nào bộ đếm theo giờ được reset.
-- [`capacity-exhausted`](/vi/errors/capacity-exhausted): lỗi này không phải do bạn. Instance đã đầy,
-  chờ chút rồi thử lại.
+- [`capacity-exhausted`](/vi/errors/capacity-exhausted): server đó đã đầy. Client tự chuyển sang
+  server khác, nên bạn chỉ gặp lỗi này khi dùng `--backend`, dùng `--node`, hoặc khi mọi server đều
+  đầy. Chờ chút rồi thử lại.
 
 ## Không server NPort nào nhận tunnel
 
@@ -87,6 +87,6 @@ còn chỗ.
 
 ## Các lỗi khác
 
-Lỗi nào tới tay bạn cũng kèm một `requestId`. Khi
+Lỗi từ server luôn kèm một `requestId`. Khi
 [báo lỗi](https://github.com/tuanngocptn/nport/issues), hãy dán nó vào. Có nó là lần ra được lỗi mà
 không cần tài khoản hay dữ liệu cá nhân nào.

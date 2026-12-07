@@ -17,8 +17,8 @@ If you already have a code, go to [the error index](/errors).
 away instead of a URL that answers 502.
 
 Start your dev server first, then check the port. A server bound to `127.0.0.1` is fine. One bound
-only to a container's internal interface can't be reached from your machine, and that's the usual
-surprise.
+only to a container's internal interface can't be reached from your machine. Point
+`--host` at the address it does listen on.
 
 See [`local-port-closed`](/errors/local-port-closed).
 
@@ -54,13 +54,11 @@ If the client was quit or killed before that, the tunnel is cleaned up within ab
 its last heartbeat.
 
 You can't make a tunnel permanent on the public instance. If you need different limits,
-[run your own backend](/docs).
+[run your own server](/docs/operator).
 
 ## "This version of NPort is no longer supported"
 
-`CLIENT_TOO_OLD`. NPort owns its connector protocol, so a change on Cloudflare's edge can break
-installed clients in a way only a new binary fixes. Refusing the old binary is the only way to tell
-you.
+`CLIENT_TOO_OLD`. Your copy of NPort is too old for the server.
 
 Update and it works again. [Install](/docs/install) has the command for each platform. See
 [`client-too-old`](/errors/client-too-old).
@@ -73,8 +71,9 @@ Update and it works again. [Install](/docs/install) has the command for each pla
   one *is* worth retrying after a pause.
 - [`create-quota-exceeded`](/errors/create-quota-exceeded): you've created as many tunnels as an
   hour allows. Wait. The error tells you when the hourly count resets.
-- [`capacity-exhausted`](/errors/capacity-exhausted): this one isn't about you. The instance is
-  full, so try again shortly.
+- [`capacity-exhausted`](/errors/capacity-exhausted): that server is full. The client moves on to
+  another one by itself, so you only see this with `--backend`, with `--node`, or when every server
+  is full. Try again shortly.
 
 ## No NPort server could take the tunnel
 
@@ -88,6 +87,6 @@ room.
 
 ## Anything else
 
-Errors that reach you include a `requestId`. Put it in your
+Errors from the server include a `requestId`. Put it in your
 [bug report](https://github.com/tuanngocptn/nport/issues). It lets the failure be traced without
 any account or personal data.

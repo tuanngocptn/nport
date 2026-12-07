@@ -29,7 +29,7 @@ En Debian y Ubuntu primero tienes que añadir el repositorio apt de NPort. Los c
 Levanta tu dev server y pulsa **Nuevo tunnel** en la app:
 
 1. Escribe el port donde escucha tu dev server, por ejemplo `3000`.
-2. Pon un nombre en **Subdomain público**. Si lo dejas vacío, se genera uno.
+2. Deja el nombre que te sugiere en **Subdomain público**, o escribe el tuyo.
 3. Pulsa **Abrir el tunnel**.
 
 Aparece una tarjeta con la URL, un botón **Copiar** y el tiempo que le queda. Lo que se mande a esa
@@ -51,7 +51,7 @@ Todos los flags están en la [referencia de la CLI](/es/docs/cli).
 ## Nombres
 
 El nombre que pides es tuyo mientras el tunnel siga abierto. Los subdomains personalizados son
-gratis y siempre lo han sido. No hay ningún plan que los desbloquee.
+gratis.
 
 Si otra persona ya tiene ese nombre, te sale un error `SUBDOMAIN_IN_USE`. NPort nunca te cambia el
 nombre por otro, así que la URL que te da es siempre la que pediste.
@@ -66,9 +66,6 @@ tunnel aguanta hasta que se acaba el tiempo. Entonces se cierra y abres otro, co
 nadie lo ha ocupado mientras tanto. Si cierras o matas el client antes, el tunnel se limpia en unos
 dos minutos.
 
-Todos los límites de tiempo están en el server a propósito. Un límite que aplicara el client se
-podría quitar modificando el client.
-
 ## Cuando algo falla
 
 Cada fallo que reporta NPort tiene un código, y cada código tiene su página:
@@ -76,15 +73,7 @@ Cada fallo que reporta NPort tiene un código, y cada código tiene su página:
 - Búscalo en [nport.link/errors](/es/errors)
 - En tus scripts, decide según el código y no según el texto del mensaje. Los mensajes están traducidos y pueden cambiar.
 
-## Tu propio Cloudflare Worker
+## Tu propio server
 
-Puedes hacer deploy del backend en tu propia Cloudflare account y apuntar NPort hacia él. Así dejas
-de depender de la infraestructura compartida: los tunnels, la zone y los logs son tuyos.
-
-En la app, escribe la URL de tu Worker en **Ajustes → Control plane**. Desde la terminal:
-
-```bash
-nport 3000 --backend https://your-worker.example.com
-```
-
-La app y la CLI leen y escriben el mismo ajuste, que está en [el archivo de config](/es/docs/configuration).
+Puedes montar un server (node) de NPort en tu propia Cloudflare account y tu propio domain, y abrir
+tus tunnels a través de él. Los pasos están en [Monta tu propio server (node)](/es/docs/operator).

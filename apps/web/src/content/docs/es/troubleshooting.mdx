@@ -17,8 +17,8 @@ Si ya tienes el código, ve al [índice de errores](/es/errors).
 enseguida y no acabas con una URL que responde 502.
 
 Arranca primero tu dev server y luego revisa el port. Un server que escucha en `127.0.0.1` funciona.
-Uno que solo escucha en la interfaz interna de un contenedor no es accesible desde tu máquina, y eso
-es lo que suele pillar por sorpresa.
+Uno que solo escucha en la interfaz interna de un contenedor no es accesible desde tu máquina.
+Apunta `--host` a la dirección en la que sí escucha.
 
 Mira [`local-port-closed`](/es/errors/local-port-closed).
 
@@ -54,13 +54,11 @@ Si el client se cerró o se mató antes, el tunnel se limpia unos dos minutos de
 heartbeat.
 
 En la instancia pública no puedes tener un tunnel permanente. Si necesitas otros límites,
-[monta tu propio backend](/es/docs).
+[monta tu propio server](/es/docs/operator).
 
 ## "Esta versión de NPort ya no tiene soporte"
 
-`CLIENT_TOO_OLD`. NPort implementa su propio protocolo de connector, así que un cambio en el edge de
-Cloudflare puede romper los clients que ya están instalados, y eso solo lo arregla un binary nuevo.
-Rechazar el binary viejo es la única forma de avisarte.
+`CLIENT_TOO_OLD`. Tu versión de NPort es demasiado vieja para el server.
 
 Actualiza y vuelve a funcionar. En [Instalación](/es/docs/install) tienes el comando para cada
 plataforma. Mira [`client-too-old`](/es/errors/client-too-old).
@@ -73,21 +71,22 @@ plataforma. Mira [`client-too-old`](/es/errors/client-too-old).
   límite. Este *sí* vale la pena reintentarlo después de una pausa.
 - [`create-quota-exceeded`](/es/errors/create-quota-exceeded): ya creaste todos los tunnels que se
   permiten en una hora. Toca esperar. El error te dice cuándo se reinicia el contador.
-- [`capacity-exhausted`](/es/errors/capacity-exhausted): esto no tiene que ver contigo. La instancia
-  está llena, así que vuelve a intentarlo en un rato.
+- [`capacity-exhausted`](/es/errors/capacity-exhausted): ese server está lleno. El client pasa solo
+  a otro, así que esto solo lo ves con `--backend`, con `--node` o cuando todos los servers están
+  llenos. Vuelve a intentarlo en un rato.
 
 ## Ningún server de NPort pudo aceptar el tunnel
 
 NPort corre en varios servers (nodes), cada uno en su propia Cloudflare account, y tu client elige uno que
-tenga sitio.
+todavía acepte tunnels.
 
-- [`no-node-available`](/es/errors/no-node-available): ningún server de NPort respondió con sitio libre.
+- [`no-node-available`](/es/errors/no-node-available): ningún server de NPort respondió con espacio libre.
   Vuelve a intentarlo en un rato, o apunta directamente a un server con `--backend`.
 - [`node-unreachable`](/es/errors/node-unreachable): un server de NPort no respondió. El client pasa
   solo al siguiente, así que esto solo lo ves cuando fijaste ese server (node) con `--node`.
 
 ## Cualquier otra cosa
 
-Los errores que te llegan incluyen un `requestId`. Ponlo en tu
+Los errores del server incluyen un `requestId`. Ponlo en tu
 [reporte de bug](https://github.com/tuanngocptn/nport/issues). Con él se puede rastrear el fallo sin
 ninguna cuenta ni dato personal.

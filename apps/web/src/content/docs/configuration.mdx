@@ -18,14 +18,13 @@ them out:
 port = 3000
 subdomain = "myapp"
 lang = "en"
-backend = "https://api.example.com"
 registry = "https://api.nport.link"
-node = "nport-link-1"
+node = "3f9a1c2e"
+backend = "https://api.example.com"   # skips registry and node
 ```
 
 Those six keys are all there is. **An unknown key is an error, not a warning.** NPort won't start,
-and it tells you which key it didn't recognise and which ones it accepts. A typo that quietly changed
-what the tool does would be worse than an error message.
+and it tells you which key it didn't recognise and which ones it accepts.
 
 A malformed file also fails with a clear message. NPort doesn't silently fall back to defaults. A
 missing file is fine, and most people never create one.
@@ -34,17 +33,16 @@ missing file is fine, and most people never create one.
 **Server list** is `registry` and the language switch is `lang`, so a choice you make in one is the
 default in the other.
 
-**The file never holds credentials.** Tunnel tokens are issued by the control plane, kept in memory
+**The file never holds credentials.** Tunnel tokens are issued by the server, kept in memory
 and never written to disk.
 
 ## Environment variables
 
 There are two, and neither one replaces the config file:
 
-| Variable | What it does |
-| --- | --- |
-| `NPORT_HOME` | Moves the whole `.nport` directory. NPort looks in `$NPORT_HOME/.nport/`, falling back to `$HOME` and then `%USERPROFILE%` |
-| `NPORT_LANG` | Interface language, same values as `--lang` |
+- `NPORT_HOME` moves the whole `.nport` directory. NPort looks in `$NPORT_HOME/.nport/`, falling
+  back to `$HOME` and then `%USERPROFILE%`.
+- `NPORT_LANG` sets the interface language, with the same values as `--lang`.
 
 No environment variable sets the backend, the subdomain or the port. Use a flag or the file for
 those.
@@ -52,7 +50,7 @@ those.
 ## What wins
 
 Flags beat the file. For the port, `-p` beats the positional argument and both beat the file, so
-`nport 8080 -p 3000` tunnels 3000 and tells you so.
+`nport 8080 -p 3000` tunnels 3000.
 
 Language goes through a longer chain, because your terminal usually already knows which language you
 read:

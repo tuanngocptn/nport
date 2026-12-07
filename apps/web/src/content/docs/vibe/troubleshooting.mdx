@@ -11,13 +11,13 @@ xử. Trang này đi ngược lại: bắt đầu từ cái bạn đang thấy.
 
 Có code rồi thì phi thẳng qua [danh sách lỗi](/vibe/errors).
 
-## "Port đó không có ai nghe hết"
+## "Port này chưa có gì chạy hết"
 
 `LOCAL_PORT_CLOSED`. NPort check port *trước* khi xí URL, nên lỗi này báo liền, khỏi phải nhận một cái
 link mở ra 502.
 
 Bật dev server lên trước rồi check lại port. Server bind `127.0.0.1` thì ổn. Server chỉ bind vào
-interface trong container thì máy bạn không gọi tới được, vụ này hay làm người ta ngớ người nhất.
+interface trong container thì máy bạn không gọi tới được. Trỏ `--host` về đúng địa chỉ nó đang listen.
 
 Coi thêm [`local-port-closed`](/vibe/errors/local-port-closed).
 
@@ -52,12 +52,11 @@ xài lại được nếu chưa ai xí.
 Client bị tắt hay bị kill sớm hơn thì tunnel được dọn trong khoảng hai phút sau heartbeat cuối.
 
 Trên instance công cộng thì không có vụ tunnel sống mãi. Cần giới hạn khác thì
-[tự chạy backend](/vibe/docs).
+[tự chạy server](/vibe/docs/operator).
 
-## "Phiên bản NPort này không còn được hỗ trợ"
+## "Bản NPort này hết được hỗ trợ rồi"
 
-`CLIENT_TOO_OLD`. NPort tự viết connector protocol, nên edge của Cloudflare đổi gì đó là client đã cài
-có thể toang theo kiểu chỉ binary mới cứu được. Chặn binary cũ là cách duy nhất để báo cho bạn.
+`CLIENT_TOO_OLD`. Bản NPort của bạn cũ quá rồi, server không chơi nữa.
 
 Update là chạy lại ngon. Trang [Cài đặt](/vibe/docs/install) có lệnh cho từng nền tảng. Coi thêm
 [`client-too-old`](/vibe/errors/client-too-old).
@@ -70,8 +69,9 @@ Update là chạy lại ngon. Trang [Cài đặt](/vibe/docs/install) có lệnh
   *đáng* thử lại, nghỉ xíu rồi làm.
 - [`create-quota-exceeded`](/vibe/errors/create-quota-exceeded): bạn đã tạo hết số tunnel cho phép
   trong một tiếng. Chờ thôi. Lỗi có ghi lúc nào bộ đếm theo giờ reset.
-- [`capacity-exhausted`](/vibe/errors/capacity-exhausted): cái này không phải tại bạn. Instance đang
-  full, lát thử lại nha.
+- [`capacity-exhausted`](/vibe/errors/capacity-exhausted): server đó full rồi. Client tự nhảy qua server
+  khác, nên bạn chỉ gặp lỗi này khi xài `--backend`, `--node`, hoặc khi server nào cũng full. Lát thử
+  lại nha.
 
 ## Không server NPort nào nhận tunnel
 
@@ -84,6 +84,6 @@ NPort chạy trên nhiều server (node), mỗi server ở một Cloudflare acco
 
 ## Mấy vụ khác
 
-Lỗi nào tới tay bạn cũng có `requestId`. Lúc
+Lỗi nào server trả về cũng có `requestId`. Lúc
 [báo bug](https://github.com/tuanngocptn/nport/issues) thì dán nó vào. Có nó là lần ra lỗi được, khỏi
 cần tài khoản hay dữ liệu cá nhân gì.

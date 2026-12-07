@@ -9,7 +9,7 @@ export const meta = {
 NPort cho một port trên máy bạn một URL HTTPS công khai. Không cần tạo tài khoản, cũng không phải
 config gì. Mở một tunnel là có URL để gửi cho người khác.
 
-## Cài đặt
+## Cài NPort
 
 **Ứng dụng desktop** tải ở [trang chủ](/vi#download). Có bản cho macOS (chip Apple hoặc Intel), Windows
 và Linux (x64 hoặc ARM64).
@@ -22,14 +22,14 @@ winget install Tuanngocptn.NPort        # Windows
 ```
 
 Debian và Ubuntu cần thêm apt repository của NPort trước. Lệnh cho bước này có ở trang
-[Cài đặt](/vi/docs/install), cùng với cách cập nhật, gỡ, hoặc tự tải binary về.
+[Cài NPort](/vi/docs/install), cùng với cách cập nhật, gỡ, hoặc tự tải binary về.
 
 ## Mở một tunnel
 
 Chạy dev server lên, rồi bấm **Tunnel mới** trong ứng dụng:
 
 1. Nhập port mà dev server đang nghe, ví dụ `3000`.
-2. Điền tên vào ô **Subdomain công khai**. Để trống thì NPort tạo một tên ngẫu nhiên.
+2. Giữ tên gợi ý trong ô **Subdomain công khai**, hoặc tự đặt tên khác.
 3. Bấm **Mở tunnel**.
 
 Ứng dụng hiện một thẻ gồm URL, nút **Sao chép** và thời gian còn lại. Request gửi tới URL đó đi qua
@@ -49,8 +49,7 @@ Mọi flag đều có ở trang [tra cứu CLI](/vi/docs/cli).
 
 ## Đặt tên
 
-Tên bạn chọn là của bạn chừng nào tunnel còn chạy. Subdomain tự đặt từ trước tới nay luôn miễn phí,
-không có gói nào phải mua mới dùng được.
+Tên bạn chọn là của bạn chừng nào tunnel còn chạy. Subdomain tự đặt được miễn phí.
 
 Nếu tên đã có người dùng, bạn nhận lỗi `SUBDOMAIN_IN_USE`. NPort không bao giờ tự đổi sang tên khác,
 nên URL bạn nhận được luôn đúng là tên bạn đã chọn.
@@ -64,9 +63,6 @@ Thời gian sống của tunnel do server đặt lúc tạo. Ứng dụng hiện
 tới lúc hết giờ. Hết giờ thì tunnel đóng và bạn mở tunnel mới, vẫn lấy lại tên cũ được nếu chưa ai
 dùng. Nếu thoát hoặc kill client sớm, tunnel sẽ được dọn trong khoảng hai phút.
 
-Mọi giới hạn thời gian đều nằm ở server, và đó là cố ý. Giới hạn mà client tự kiểm thì ai cũng có thể
-sửa client để bỏ đi.
-
 ## Khi có lỗi
 
 Lỗi nào NPort báo cũng có error code, và code nào cũng có trang riêng:
@@ -74,15 +70,7 @@ Lỗi nào NPort báo cũng có error code, và code nào cũng có trang riêng
 - Tra ở [nport.link/errors](/vi/errors)
 - Trong script, hãy dựa vào code, đừng dựa vào nội dung thông báo. Thông báo được dịch và có thể thay đổi.
 
-## Cloudflare Worker của riêng bạn
+## Server của riêng bạn
 
-Bạn có thể deploy backend lên Cloudflare account của mình rồi trỏ NPort về đó. Lúc đó hạ tầng chung
-không còn liên quan: tunnel, zone và log đều là của bạn.
-
-Trong ứng dụng, nhập URL của Worker vào **Cài đặt → Control plane**. Còn trong terminal:
-
-```bash
-nport 3000 --backend https://your-worker.example.com
-```
-
-Hai cách này đọc và ghi cùng một thiết lập trong [file config](/vi/docs/configuration).
+Bạn có thể chạy một server NPort (node) trên Cloudflare account và domain của mình, rồi mở tunnel qua
+đó. Các bước có ở trang [Tự chạy server (node)](/vi/docs/operator).

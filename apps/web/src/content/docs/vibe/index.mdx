@@ -29,7 +29,7 @@ Debian với Ubuntu thì thêm apt repo của NPort trước. Mấy lệnh đó 
 Bật dev server lên, rồi vào app bấm **Mở tunnel mới**:
 
 1. Gõ port dev server đang chạy, ví dụ `3000`.
-2. Đặt tên ở ô **Subdomain public**. Lười thì để trống, NPort random cho một cái.
+2. Giữ cái tên NPort gợi ý ở ô **Subdomain public**, hoặc tự gõ tên khác.
 3. Bấm **Mở tunnel luôn**.
 
 App hiện một cái thẻ có link, nút **Copy** với thời gian còn lại. Request nào gửi tới link đó cũng đi qua
@@ -49,8 +49,7 @@ Flag nào cũng có trong [tra cứu CLI](/vibe/docs/cli).
 
 ## Đặt tên
 
-Tên bạn xin là của bạn chừng nào tunnel còn chạy. Subdomain tự đặt thì xưa giờ vẫn free, không có gói
-nào phải trả tiền mới được xài.
+Tên bạn xin là của bạn chừng nào tunnel còn chạy. Subdomain tự đặt thì free.
 
 Tên mà có người xí rồi thì bạn ăn lỗi `SUBDOMAIN_IN_USE`. NPort không bao giờ lén đổi sang tên khác,
 nên link nó đưa luôn đúng tên bạn xin.
@@ -64,9 +63,6 @@ nhưng hai đứa này không có quyền quyết.
 sống tới hết giờ. Hết giờ là tunnel đóng, mở cái mới là được, tên cũ vẫn xài lại nếu chưa ai xí. Tắt
 ngang hay kill client sớm thì khoảng hai phút sau tunnel được dọn.
 
-Giới hạn thời gian nào cũng nằm trên server, cố ý vậy đó. Giới hạn mà client tự canh thì vá client một
-cái là bay.
-
 ## Khi có gì toang
 
 Lỗi nào NPort báo cũng có error code, và code nào cũng có trang riêng:
@@ -74,15 +70,7 @@ Lỗi nào NPort báo cũng có error code, và code nào cũng có trang riêng
 - Tra ở [nport.link/errors](/vibe/errors)
 - Viết script thì bắt theo code, đừng bắt theo câu chữ. Câu báo lỗi được dịch và có thể đổi.
 
-## Cloudflare Worker của riêng bạn
+## Server của riêng bạn
 
-Bạn có thể deploy backend lên Cloudflare account của mình rồi trỏ NPort về đó. Vậy là khỏi dính tới hạ
-tầng chung: tunnel, zone, log đều của bạn hết.
-
-Trong app, dán URL Worker vào **Chỉnh chọt → Control plane**. Còn terminal thì:
-
-```bash
-nport 3000 --backend https://your-worker.example.com
-```
-
-Hai bên đọc ghi chung một setting trong [file config](/vibe/docs/configuration).
+Bạn có thể tự chạy một server NPort (node) trên Cloudflare account với domain của mình, rồi mở tunnel qua
+đó. Các bước nằm ở [Tự chạy server (node)](/vibe/docs/operator).

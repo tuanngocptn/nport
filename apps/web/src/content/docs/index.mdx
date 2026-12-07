@@ -29,7 +29,7 @@ commands, plus how to update, remove, or download a binary by hand.
 Start your dev server, then press **New tunnel** in the app:
 
 1. Type the port your dev server listens on, for example `3000`.
-2. Type a name under **Public subdomain**, or leave it blank to get a generated one.
+2. Keep the suggested name under **Public subdomain**, or type your own.
 3. Press **Start tunnel**.
 
 You get a card with the URL, a **Copy** button and the time left. Anything sent to the URL is
@@ -49,8 +49,7 @@ The [CLI reference](/docs/cli) lists every flag.
 
 ## Names
 
-The name you ask for is yours while the tunnel runs. Custom subdomains are free and always have
-been. There is no tier that unlocks them.
+The name you ask for is yours while the tunnel runs. Custom subdomains are free.
 
 If someone else has the name, you get a `SUBDOMAIN_IN_USE` error. NPort never swaps in a different
 name, so the URL it gives you is always the one you asked for.
@@ -65,9 +64,6 @@ tunnel stays up until the time runs out. Then it ends and you start a new one, w
 nobody has taken it in the meantime. If you quit or kill the client early, the tunnel is cleaned up
 within about two minutes.
 
-All time limits live on the server on purpose. A limit the client enforced could be patched out of
-the client.
-
 ## When something goes wrong
 
 Every failure NPort reports has a code, and every code has a page:
@@ -75,15 +71,7 @@ Every failure NPort reports has a code, and every code has a page:
 - Look it up at [nport.link/errors](/errors)
 - In scripts, branch on the code and not on the message text. Messages are translated and can change.
 
-## Your own Cloudflare Worker
+## Your own server
 
-You can deploy the backend to your own Cloudflare account and point NPort at it. The shared
-infrastructure is then out of the picture: the tunnels, the zone and the logs are all yours.
-
-In the app, enter your Worker's URL in **Settings → Control plane**. From the terminal:
-
-```bash
-nport 3000 --backend https://your-worker.example.com
-```
-
-Both read and write the same setting in [the config file](/docs/configuration).
+You can run an NPort server (node) on your own Cloudflare account and domain, then tunnel through it.
+[Run your own server (node)](/docs/operator) has the steps.

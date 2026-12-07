@@ -217,7 +217,7 @@ const vi: Table = {
   "What it does": "Chức năng",
   "built in": "có sẵn",
   "Getting started": "Bắt đầu",
-  Install: "Cài đặt",
+  Install: "Cài NPort",
   Configuration: "Cấu hình",
   Troubleshooting: "Lỗi thường gặp",
   "Run your own server (node)": "Tự chạy server (node)",
@@ -370,7 +370,7 @@ const vi: Table = {
     "Không. Cài xong là chạy. Không có đăng ký, API key hay dashboard, và sau này cũng vậy. Giới hạn chống lạm dụng hoạt động mà không cần biết bạn là ai.",
   "How do I install it?": "Cài đặt thế nào?",
   "Download the desktop app from the top of this page. There are builds for macOS (Apple silicon or Intel), Windows (x64 or ARM64), Linux (x64 or ARM64). For the CLI, run brew install tuanngocptn/tap/nport on macOS, winget install Tuanngocptn.NPort on Windows, sudo apt install nport on Linux after adding NPort's apt repository. The install page in the docs also covers updating and removing it.":
-    "Tải ứng dụng desktop ở đầu trang này. Có bản cho macOS (Apple silicon hoặc Intel), Windows (x64 hoặc ARM64) và Linux (x64 hoặc ARM64). Với CLI: trên macOS chạy brew install tuanngocptn/tap/nport, trên Windows chạy winget install Tuanngocptn.NPort, trên Linux thì thêm apt repository của NPort rồi chạy sudo apt install nport. Trang Cài đặt trong tài liệu có thêm cách cập nhật và gỡ cài đặt.",
+    "Tải ứng dụng desktop ở đầu trang này. Có bản cho macOS (Apple silicon hoặc Intel), Windows (x64 hoặc ARM64) và Linux (x64 hoặc ARM64). Với CLI: trên macOS chạy brew install tuanngocptn/tap/nport, trên Windows chạy winget install Tuanngocptn.NPort, trên Linux thì thêm apt repository của NPort rồi chạy sudo apt install nport. Trang Cài NPort trong tài liệu có thêm cách cập nhật và gỡ cài đặt.",
   "Is HTTPS automatic?": "HTTPS có tự động không?",
   "Yes. Cloudflare's edge handles TLS, so every tunnel is HTTPS from the start. You don't manage any certificates.":
     "Có. TLS do edge của Cloudflare xử lý, nên tunnel nào cũng có HTTPS ngay từ đầu. Bạn không phải quản lý chứng chỉ nào.",

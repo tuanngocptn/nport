@@ -6,8 +6,8 @@ export const meta = {
 
 # Cấu hình
 
-NPort chạy được mà không cần config gì. Mọi thứ ở trang này đều không bắt buộc. Chúng có để bạn khỏi
-phải gõ lại mấy flag quen thuộc mỗi lần chạy.
+NPort chạy được mà không cần config gì. Mọi thứ ở trang này đều không bắt buộc. Trang này chỉ để bạn
+khỏi phải gõ lại mấy flag quen thuộc mỗi lần chạy.
 
 ## File config
 
@@ -17,14 +17,13 @@ phải gõ lại mấy flag quen thuộc mỗi lần chạy.
 port = 3000
 subdomain = "myapp"
 lang = "en"
-backend = "https://api.example.com"
 registry = "https://api.nport.link"
-node = "nport-link-1"
+node = "3f9a1c2e"
+backend = "https://api.example.com"   # bỏ qua registry và node
 ```
 
 Chỉ có sáu key này. **Key lạ là lỗi, không phải cảnh báo.** NPort sẽ không chạy, và báo key nào nó
-không nhận ra cùng danh sách key hợp lệ. Gõ sai một chữ mà tool âm thầm chạy khác đi thì còn tệ hơn
-là báo lỗi.
+không nhận ra cùng danh sách key hợp lệ.
 
 File sai cú pháp cũng báo lỗi rõ ràng. NPort không lặng lẽ quay về giá trị mặc định. Không có file thì
 không sao, phần lớn mọi người chẳng bao giờ tạo nó.
@@ -33,24 +32,23 @@ không sao, phần lớn mọi người chẳng bao giờ tạo nó.
 **Danh sách server** là `registry`, còn phần chọn ngôn ngữ là `lang`. Chọn ở bên này thì bên kia cũng
 lấy làm mặc định.
 
-**File không bao giờ chứa thông tin xác thực.** Token của tunnel do control plane cấp, chỉ nằm trong
+**File không bao giờ chứa thông tin xác thực.** Token của tunnel do server cấp, chỉ nằm trong
 bộ nhớ và không bao giờ được ghi ra đĩa.
 
 ## Biến môi trường
 
 Có hai biến, và không biến nào thay được file config:
 
-| Biến | Tác dụng |
-| --- | --- |
-| `NPORT_HOME` | Chuyển cả thư mục `.nport` sang chỗ khác. NPort tìm trong `$NPORT_HOME/.nport/`, không có thì dùng `$HOME`, rồi tới `%USERPROFILE%` |
-| `NPORT_LANG` | Ngôn ngữ giao diện, nhận cùng giá trị với `--lang` |
+- `NPORT_HOME` chuyển cả thư mục `.nport` sang chỗ khác. NPort tìm trong `$NPORT_HOME/.nport/`,
+  không có thì dùng `$HOME`, rồi tới `%USERPROFILE%`.
+- `NPORT_LANG` đặt ngôn ngữ giao diện, nhận cùng giá trị với `--lang`.
 
 Backend, subdomain và port không có biến môi trường nào. Mấy thứ đó thì dùng flag hoặc file.
 
 ## Cái nào được ưu tiên
 
 Flag thắng file. Với port, `-p` thắng argument vị trí, và cả hai đều thắng file. Vì vậy
-`nport 8080 -p 3000` mở tunnel cho port 3000, và có báo cho bạn biết.
+`nport 8080 -p 3000` mở tunnel cho port 3000.
 
 Ngôn ngữ thì đi qua một chuỗi dài hơn, vì terminal thường đã biết bạn đọc tiếng gì:
 
@@ -68,7 +66,7 @@ Khi bạn chưa chọn, ứng dụng cũng theo ngôn ngữ của hệ điều h
 Gặp giá trị không nhận ra, NPort chuyển sang nguồn kế tiếp chứ không báo lỗi. Vì vậy
 `--lang klingon` cho bạn ngôn ngữ theo locale của máy, không có lỗi nào.
 
-## Cache server
+## File cache server
 
 `~/.nport/nodes.json`, nằm cạnh file config và cũng đi theo `NPORT_HOME`. File này lưu các server NPort (node)
 đã tìm thấy để lần chạy sau khởi động nhanh hơn. Xóa nó lúc nào cũng được, lần chạy sau sẽ tìm lại.
