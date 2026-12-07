@@ -10,8 +10,8 @@ name: Deploy staging
 # ## It carries real credentials
 #
 # `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `WORKER_CF_API_TOKEN` live in the HCP workspace
-# `nport-<environment>-secrets`, and each job reads them with the repository's one secret,
-# `TF_API_TOKEN` (ADR-0091) — full control of the Cloudflare account plus the Terraform state. **This file must never gain a `pull_request` or `pull_request_target` trigger**; that is what
+# `nport-<environment>`, and each job reads them with the repository's one secret,
+# `TF_API_TOKEN` (ADR-0091, ADR-0099) — full control of the Cloudflare account plus the Terraform state. **This file must never gain a `pull_request` or `pull_request_target` trigger**; that is what
 # keeps a fork's code away from them (ADR-0080). `scripts/deploy-check.mjs` reads this file by path.
 #
 # ## What triggers it
@@ -152,13 +152,6 @@ jobs:
           ref: ${{ env.NPORT_SHA }}
           persist-credentials: false
           fetch-depth: 1
-      # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
-      - name: Credentials from HCP
-        id: hcp
-        working-directory: .
-        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }}-secrets CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
-        env:
-          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
       - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: 1.14.9
@@ -166,6 +159,48 @@ jobs:
           # Writes ~/.terraformrc so `terraform init` can reach app.terraform.io. This is the only
           # credential the state backend needs — there is no bucket and no derived key pair.
           cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+
+      # Terraform's own message names the environment variable, not where it comes from. This names
+      # the setting to go and fix.
+      - name: The organization is configured
+        run: |
+          if [ -z "${TF_CLOUD_ORGANIZATION}" ]; then
+            echo "TF_CLOUD_ORGANIZATION is empty — the caller passed no tf_organization."
+            exit 1
+          fi
+          echo "organization: ${TF_CLOUD_ORGANIZATION}, workspace: ${TF_WORKSPACE}"
+
+      - run: terraform fmt -check -diff
+      - run: terraform init -input=false
+      - run: terraform validate
+
+      # **Runs on HCP, not on this runner** (ADR-0099): the workspace is in remote execution mode and
+      # holds every input — `account_id`, `zone_name` and the credentials — so nothing is passed here.
+      # No `node_id`: Terraform derives it from `zone_name`, as the node does from `CF_DOMAIN`
+      # (ADR-0096), so the TXT proof and the registration cannot name different nodes.
+      - name: Apply
+        run: terraform apply -input=false -auto-approve
+
+      # The zone is a workspace variable now, and every later job takes it from this workflow's input.
+      # The two must agree, or the Workers deploy against a zone Terraform never touched.
+      - name: The workspace's zone is this deploy's zone
+        run: |
+          have=$(terraform output -raw zone_name)
+          want="${{ inputs.zone || 'nport.online' }}"
+          if [ "$have" != "$want" ]; then
+            echo "::error::workspace $TF_WORKSPACE has zone_name=$have, this deploy is for $want"
+            exit 1
+          fi
+
+      # Read after the apply, because the apply is what copies the workspace variables into the
+      # `secrets` output (infra/terraform/credentials.tf). Every credential but TF_API_TOKEN lives in
+      # HCP, not GitHub (ADR-0091).
+      - name: Credentials from HCP
+        id: hcp
+        working-directory: .
+        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
+        env:
+          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
 
       # **A Workers account prerequisite, not a Terraform one.** Cloudflare refuses to upload any
       # script to an account that has never been given a workers.dev subdomain — `wrangler deploy`
@@ -218,39 +253,6 @@ jobs:
           sys.exit(1)
           PY
 
-      # Terraform's own message names the environment variable, not where it comes from. This names
-      # the setting to go and fix.
-      - name: The organization is configured
-        run: |
-          if [ -z "${TF_CLOUD_ORGANIZATION}" ]; then
-            echo "TF_CLOUD_ORGANIZATION is empty — the caller passed no tf_organization."
-            exit 1
-          fi
-          echo "organization: ${TF_CLOUD_ORGANIZATION}, workspace: ${TF_WORKSPACE}"
-
-      - run: terraform fmt -check -diff
-      - run: terraform init -input=false
-      - run: terraform validate
-
-      # No `node_id`: Terraform derives it from `zone_name`, as the node does from `CF_DOMAIN`
-      # (ADR-0096), so the TXT proof and the registration cannot name different nodes.
-      - name: Plan
-        working-directory: .
-        run: |
-          set -euo pipefail
-          cd infra/terraform
-          terraform plan -input=false -out=tfplan \
-            -var "account_id=${{ steps.hcp.outputs.CLOUDFLARE_ACCOUNT_ID }}" \
-            -var "zone_name=${{ inputs.zone || 'nport.online' }}"
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ steps.hcp.outputs.CLOUDFLARE_API_TOKEN }}
-
-      # Applies the plan file, not a fresh evaluation — so what lands is exactly what was planned,
-      # even if something changed underneath in between.
-      - name: Apply
-        run: terraform apply -input=false -auto-approve tfplan
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ steps.hcp.outputs.CLOUDFLARE_API_TOKEN }}
 
       # Every Worker's generated runtime secrets, **keyed by Worker name** (ADR-0040, ADR-0049), handed
       # to the deploy jobs as an artifact rather than a job output: **job outputs are not encrypted and
@@ -272,8 +274,6 @@ jobs:
               for value in secrets.values():
                   print(f'::add-mask::{value}')
           "
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ steps.hcp.outputs.CLOUDFLARE_API_TOKEN }}
 
       # **Encrypted, because this repository is public and so are its artifacts** — any signed-in
       # GitHub user can download one while it is retained (ADR-0080). The key is `TF_API_TOKEN`: whoever
@@ -317,7 +317,7 @@ jobs:
       # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
       - name: Credentials from HCP
         id: hcp
-        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }}-secrets CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN WORKER_CF_API_TOKEN
+        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN WORKER_CF_API_TOKEN
         env:
           TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
       - run: corepack enable
@@ -399,7 +399,7 @@ jobs:
       # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
       - name: Credentials from HCP
         id: hcp
-        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }}-secrets CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
+        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
         env:
           TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
       - run: corepack enable
@@ -466,7 +466,7 @@ jobs:
       # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
       - name: Credentials from HCP
         id: hcp
-        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }}-secrets CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
+        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
         env:
           TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
       - run: corepack enable
@@ -509,7 +509,7 @@ jobs:
       # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
       - name: Credentials from HCP
         id: hcp
-        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }}-secrets CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
+        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
         env:
           TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
       - run: corepack enable
@@ -630,7 +630,7 @@ jobs:
       # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
       - name: Credentials from HCP
         id: hcp
-        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }}-secrets CLOUDFLARE_ACCOUNT_ID WORKER_CF_API_TOKEN
+        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID WORKER_CF_API_TOKEN
         env:
           TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
       - uses: actions/setup-node@v7

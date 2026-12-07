@@ -1,9 +1,12 @@
 variable "account_id" {
   description = "The Cloudflare account to apply to. Staging and production are separate accounts, not separate zones (ADR-0038)."
   type        = string
+  # Unset in production until it has an account: Terraform then manages no Cloudflare object and only
+  # carries the release credentials (`credentials.tf`, ADR-0099).
+  default = null
 
   validation {
-    condition     = can(regex("^[0-9a-f]{32}$", var.account_id))
+    condition     = var.account_id == null || can(regex("^[0-9a-f]{32}$", var.account_id))
     error_message = "A Cloudflare account id is 32 lowercase hex characters."
   }
 }

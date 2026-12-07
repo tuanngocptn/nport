@@ -5,13 +5,13 @@ Terraform for the Cloudflare resources that `wrangler` cannot express.
 **One configuration, every environment.** Staging and production get identical infrastructure in
 separate Cloudflare accounts (ADR-0038). Two directories would let them drift the first time
 somebody changed one and not the other, and the drift would be invisible until a production apply.
-What differs is three inputs, none of which live in the repository:
+What differs is the inputs, none of which live in the repository: `account_id`, `zone_name` and the
+credentials are variables of the environment's HCP workspace, `nport-<environment>`
+(`docs/DEPLOYMENT.md` §4). Without `account_id` the configuration manages no Cloudflare object and
+only carries the credentials (ADR-0099).
 
-| Input | Where it comes from |
-| --- | --- |
-| `account_id` | `CLOUDFLARE_ACCOUNT_ID`, from the environment's HCP secrets workspace (`infra/ci-secrets`, ADR-0091) |
-| `zone_name` | the workflow caller — `nport.online` for staging, `nport.link` for production |
-| backend `key` | `<environment>/terraform.tfstate`, so the two never share a state file |
+`credentials.tf` is not infrastructure: it copies the credential variables into the sensitive
+`secrets` output, which is how CI reads them (`scripts/ci/hcp-secrets.sh`, ADR-0091).
 
 ## The boundary
 
@@ -37,9 +37,8 @@ In HCP Terraform (`app.terraform.io`), not an object store (ADR-0042). Nothing h
 `terraform init` — a token is the whole configuration — and locking and run history come with it.
 
 `versions.tf` names neither the organization nor the workspace: `TF_CLOUD_ORGANIZATION` and
-`TF_WORKSPACE` supply both, so one configuration serves every environment. Workspaces must be in
-**local execution mode**, or HCP runs the plan on its own infrastructure and the Cloudflare
-credentials would have to be duplicated there.
+`TF_WORKSPACE` supply both, so one configuration serves every environment. Workspaces are in
+**remote execution mode**: HCP runs the plan with the workspace's variables (ADR-0099).
 
 ## Setting one up
 
@@ -54,7 +53,6 @@ verify — and takes two inputs, `environment` and `zone`. The `Release` workflo
 nine-line caller; the production caller will be another. A fix to a deploy step therefore reaches
 both by construction, which is the same argument as the single Terraform root.
 
-The apply step consumes the plan file the previous step wrote, so what lands is what was planned.
 The verify job runs `scripts/verify-deployment.mjs`, which compares the live `/v1/meta` against the
 committed `wrangler.jsonc` for that environment rather than against numbers written in the workflow
 — so it needs no per-environment expectations, and a deploy that silently lost its `vars` fails

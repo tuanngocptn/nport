@@ -53,7 +53,7 @@ Not built yet: the two musl targets (aws-lc-rs is where musl linking bites), the
 
 ### CLI channels
 
-What each channel needs before its job can pass. Every credential below is a sensitive variable in the HCP workspace `nport-production-secrets` (ADR-0091, `docs/DEPLOYMENT.md` §4), followed by a run of it. A missing secret fails that job with a message
+What each channel needs before its job can pass. Every credential below is a sensitive variable in the HCP workspace `nport-production` (ADR-0091, `docs/DEPLOYMENT.md` §4), followed by a run of it. A missing secret fails that job with a message
 naming this section; the GitHub Release is already out by then, so rerun only the failed job.
 
 | Channel | Users run | One-time setup |
@@ -65,7 +65,7 @@ naming this section; the GitHub Release is already out by then, so rerun only th
 
 The apt signing key is `NPort apt <apt@nport.link>`, ed25519, no expiry, fingerprint
 `C6B64146B58795558F11A0DED20ACF06A729933B`. It was made on 2026-12-04 in the owner's local GPG
-keyring, which is its backup, and stored as `APT_GPG_PRIVATE_KEY` in `nport-production-secrets`.
+keyring, which is its backup, and stored as `APT_GPG_PRIVATE_KEY` in `nport-production`.
 Its revocation certificate is in that keyring's `openpgp-revocs.d`. To replace it:
 
 ```bash
@@ -152,7 +152,7 @@ then `pnpm node:release`. NPort's own staging and production nodes are not opera
 `deploy.yml` passes `AUTO_UPDATE:false`.
 
 **The canary, once.** Create a token in the staging account with **Workers Scripts: Edit and nothing
-else**, put it in HCP as `CANARY_CF_API_TOKEN` in `nport-staging-secrets`, start a run there, then run
+else**, put it in HCP as `CANARY_CF_API_TOKEN` in `nport-staging`, start a run there, then run
 `node-canary.yml` with `mode=setup`. Setup refuses a token that can list tunnels: the canary runs the
 reconciliation cron, and with tunnel permission it would delete staging's tunnels.
 

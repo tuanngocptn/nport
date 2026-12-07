@@ -9,9 +9,9 @@
 #
 # **Nothing here is a Cloudflare credential.** All three are HMAC keys: they authenticate this
 # deployment's own artifacts to itself and grant no authority anywhere. The Worker's Cloudflare token
-# is created by hand and delivered as a GitHub secret, so that nothing in this configuration — and
-# therefore nothing CI can run — is able to mint Cloudflare authority. ADR-0043 records why that is
-# worth one manual step per account.
+# is created by hand and only passes through `credentials.tf`, so that nothing in this configuration —
+# and therefore nothing CI can run — is able to mint Cloudflare authority. ADR-0043 records why that
+# is worth one manual step per account.
 
 # Signs the node's proof-of-work challenges, for `POST /v1/tunnels`.
 resource "random_password" "pow" {
