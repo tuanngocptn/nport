@@ -54,7 +54,9 @@ Fill in `operator.toml`, the only file you edit:
 domain = "example.com"
 account_id = "…"            # from step 1
 zone_id = "…"               # from step 1
-api = "api"                 # your server answers at https://api.example.com
+# The server's subdomain, api by default.
+# If your domain already uses api for something else, pick another name to avoid a conflict.
+api = "api"
 public = true               # false keeps it private
 registry = "https://api.nport.online"
 updater = true

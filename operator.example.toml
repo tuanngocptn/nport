@@ -12,7 +12,8 @@ domain = "example.com"
 account_id = ""
 zone_id = ""
 
-# The gateway's hostname is <api>.<domain>. Change it if that label is taken on your zone.
+# The server's subdomain: it answers at https://<api>.<domain>. If your domain already uses api
+# for something else, pick another name to avoid a conflict.
 api = "api"
 
 # true lists your server in the server list, so any nport user may tunnel through it.

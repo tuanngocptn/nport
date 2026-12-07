@@ -55,7 +55,9 @@ cp operator.example.toml operator.toml
 domain = "example.com"
 account_id = "…"            # lấy ở bước 1
 zone_id = "…"               # lấy ở bước 1
-api = "api"                 # server của bạn trả lời ở https://api.example.com
+# Subdomain của server, mặc định là api.
+# Nếu subdomain api đã dùng cho việc khác thì đổi sang tên khác để không bị conflict.
+api = "api"
 public = true               # false thì giữ riêng tư
 registry = "https://api.nport.online"
 updater = true
