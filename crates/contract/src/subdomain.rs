@@ -110,7 +110,9 @@ pub fn normalize_subdomain(input: &str) -> String {
 /// a URL it then refused to accept back — `docs/ROADMAP.md`, defect 36.
 #[must_use]
 pub fn normalize_subdomain_in(input: &str, zone_suffix: &str) -> String {
-    let folded = NFKC.normalize(input.trim()).to_lowercase();
+    let folded = NFKC
+        .normalize(input.trim_matches(is_js_space))
+        .to_lowercase();
 
     let mut value: &str = &folded;
     // Whitespace, trailing dots and the zone suffix, **repeated until none is left** (defects 149
@@ -120,7 +122,7 @@ pub fn normalize_subdomain_in(input: &str, zone_suffix: &str) -> String {
     // the non-idempotence this loop exists to rule out. Linear: every turn but the last removes
     // something. Mirrors `packages/contract/src/subdomain.ts`, which is the authority.
     loop {
-        let trimmed = value.trim_end().trim_end_matches('.');
+        let trimmed = value.trim_end_matches(is_js_space).trim_end_matches('.');
         let next = trimmed.strip_suffix(zone_suffix).unwrap_or(trimmed);
         if next.len() == value.len() {
             break;
@@ -129,7 +131,19 @@ pub fn normalize_subdomain_in(input: &str, zone_suffix: &str) -> String {
     }
     // Only the start is left: nothing above removes from it, and NFKC can put a space there (`¨`
     // decomposes to a space and a combining mark).
-    value.trim_start().to_owned()
+    value.trim_start_matches(is_js_space).to_owned()
+}
+
+/// Whitespace as JavaScript's `trim()` means it, since the TypeScript normalizer is the authority.
+/// Rust's `char::is_whitespace` is Unicode `White_Space`, which differs in two places: it includes
+/// NEL (U+0085), which JavaScript keeps, and omits the BOM (U+FEFF), which JavaScript strips. Either
+/// one was a name the two languages normalized to different lease keys.
+const fn is_js_space(c: char) -> bool {
+    match c {
+        '\u{85}' => false,
+        '\u{feff}' => true,
+        _ => c.is_whitespace(),
+    }
 }
 
 /// The shape rules alone: length, charset, hyphen placement. **No reserved-name check.**
