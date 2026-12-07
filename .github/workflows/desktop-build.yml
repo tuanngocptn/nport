@@ -159,12 +159,40 @@ jobs:
       # privacy screen, which sits on top and takes the keystrokes meant for setup.
       - name: The wizard, page by page
         if: matrix.target == 'windows-x86_64'
+        timeout-minutes: 6
         shell: pwsh
         run: |
           $setup = (Get-ChildItem dist/*-Setup-*.exe).FullName
           foreach ($lang in 'en', 'vi') { ./apps/desktop/packaging/windows/wizard-shots.ps1 $setup wizard $lang }
-      - shell: pwsh
-        run: ./apps/desktop/packaging/windows/test-install.ps1 (Get-ChildItem dist/*-Setup-*.exe).FullName
+      # Run with its output in a file, not this step's pipe. A step ends only when every process
+      # holding that pipe has closed it, and one the test started can outlive it (an app restarted by
+      # Windows' Restart Manager has no parent left to be killed with): that held two runs until the
+      # job's timeout, which keeps no log. Bounded here instead, and on a hang it says where it was.
+      - name: Install, upgrade, uninstall
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist/*-Setup-*.exe).FullName
+          $log = "$env:RUNNER_TEMP\test-install.log"
+          $p = Start-Process pwsh -ArgumentList '-NoProfile', '-File', 'apps/desktop/packaging/windows/test-install.ps1', $setup `
+            -RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru -WindowStyle Hidden
+          $null = $p.Handle  # keeps the handle open, or ExitCode can read as nothing after the exit
+          $done = $p.WaitForExit(420000)
+          Get-Content $log, "$log.err" -ErrorAction SilentlyContinue
+          if (-not $done) {
+            Write-Output '::error::test-install.ps1 did not finish in 7 minutes; what was running:'
+            Get-CimInstance Win32_Process | Where-Object { $_.CreationDate -gt $p.StartTime } |
+              Format-Table ProcessId, ParentProcessId, Name, CommandLine -AutoSize | Out-String -Width 300
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            New-Item -ItemType Directory -Force wizard | Out-Null
+            $bmp.Save("wizard/stuck-test-install.png")
+            Get-Process pwsh, nport-desktop, unins*, _iu*, *Setup* -ErrorAction SilentlyContinue | Where-Object Id -ne $PID | Stop-Process -Force
+            exit 1
+          }
+          if ($p.ExitCode -ne 0) { Write-Output "::error::test-install.ps1 exited with $($p.ExitCode)"; exit 1 }
       # Last and always, so a stuck step still leaves its screenshot to look at.
       - if: always()
         uses: actions/upload-artifact@v7

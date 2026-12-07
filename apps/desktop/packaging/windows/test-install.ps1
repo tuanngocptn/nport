@@ -5,6 +5,7 @@
 #   test-install.ps1 <NPort-Setup-...exe>
 param([string]$Setup)
 $ErrorActionPreference = 'Stop'
+$started = Get-Date
 
 $name = if ((Split-Path $Setup -Leaf) -like 'NPort-Staging-*') { 'NPort Staging' } else { 'NPort' }
 $app = Join-Path $env:LOCALAPPDATA "Programs\$name"
@@ -91,3 +92,7 @@ Check (-not (Test-Path $startMenu)) 'the Start menu shortcut is gone'
 Check (-not (Test-Path $desktop)) 'the desktop shortcut is gone'
 Check ($null -eq (Get-ItemProperty $runKey -Name 'NPort' -ErrorAction SilentlyContinue)) 'the open-at-login value is gone'
 Write-Output 'installer: all checks passed'
+# Whatever this script started and is still running. On Windows a step does not end while a process
+# holding its output is alive, so a straggler here is the likeliest cause of a step that never finishes.
+Get-Process | Where-Object { try { $_.StartTime -gt $started } catch { $false } } |
+    Format-Table Id, ProcessName, StartTime, Path -AutoSize | Out-String -Width 200 | Write-Output
