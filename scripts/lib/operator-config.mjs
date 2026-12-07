@@ -130,7 +130,8 @@ export function wranglerConfigs(config) {
     ABUSE_CONTACT: config.abuse_contact,
     RESERVED_SUBDOMAINS: config.reserved.join(","),
   }
-  for (const [key, value] of Object.entries(extra)) if (value) vars[key] = value
+  // Always written, empty included: the committed top-level values describe our node, not theirs.
+  Object.assign(vars, extra)
   const gateway = base("gateway", config)
   const configs = {
     node: { ...node, vars },
