@@ -243,7 +243,7 @@ impl State {
             ui.label(rich(
                 cx.shell.t(key),
                 ui_font(12.0, Weight::Regular),
-                accent::RED,
+                t.ink(accent::RED),
             ));
         }
     }
@@ -320,8 +320,8 @@ impl State {
         let check = check_requested_subdomain(&self.subdomain);
         let color = match check {
             SubdomainCheck::Generated => t.muted,
-            SubdomainCheck::Ok(_) => accent::GREEN,
-            SubdomainCheck::Rejected(_) => accent::RED,
+            SubdomainCheck::Ok(_) => t.ink(accent::GREEN),
+            SubdomainCheck::Rejected(_) => t.ink(accent::RED),
         };
         let font = ui_font(11.5, Weight::Regular);
         ui.horizontal_wrapped(|ui| {
@@ -480,7 +480,7 @@ impl State {
                 ui.set_width(ui.available_width());
                 let font = mono(12.5, Weight::Regular);
                 let mut job = LayoutJob::default();
-                job.append("$ ", 0.0, format(&font, accent::GREEN));
+                job.append("$ ", 0.0, format(&font, t.ink(accent::GREEN)));
                 job.append(&command, 0.0, format(&font, t.text));
                 job.wrap.break_anywhere = true;
                 ui.add(Label::new(job).wrap());
@@ -636,7 +636,7 @@ fn domain_menu(
                 let name = painter.layout_no_wrap(
                     label.clone(),
                     mono(13.0, Weight::Medium),
-                    if on { accent::GREEN } else { t.text },
+                    if on { t.ink(accent::GREEN) } else { t.text },
                 );
                 let y = rect.center().y - name.size().y / 2.0;
                 painter.galley(pos2(rect.left() + 28.0, y), name, t.text);
@@ -681,7 +681,7 @@ fn target_chip(ui: &mut Ui, label: &str, active: bool, tooltip: &str, t: &Tokens
     let corner = CornerRadius::same(radius::PILL);
     painter.rect_filled(rect, corner, mix(t.chip, t.hover_strong, hover));
     let (border, ink) = if active {
-        (accent::GREEN.gamma_multiply(0.5), accent::GREEN)
+        (accent::GREEN.gamma_multiply(0.5), t.ink(accent::GREEN))
     } else {
         (t.hair, mix(t.muted, t.hover_text, hover))
     };

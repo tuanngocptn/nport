@@ -240,6 +240,10 @@ line does. By hand, it is three vars in `apps/node/wrangler.jsonc` § vars, and 
 | `PUBLIC_URL` | where clients reach you — your **gateway's** hostname, any one label under your `CF_DOMAIN`. Must match the gateway's `routes` |
 | `REGISTRY_URL` | the directory. `https://gw.nport.link` for the public one, once production is live — until then it answers no `/v1/nodes` |
 | `NODE_VERSION` | display-only, and never verified |
+| `NODE_NAME`, `NODE_REGION`, `ABUSE_CONTACT` | optional, display-only, never verified (ADR-0104) |
+
+`RESERVED_SUBDOMAINS` (comma-separated) works on a private node too: those names are refused on top of
+the contract's list, as `SUBDOMAIN_RESERVED`.
 
 Then publish a TXT record proving you control the domain, which is what stands in for an account. **On
 a self-hosted node this is yours to create**, in whatever manages your DNS; NPort's own deployments

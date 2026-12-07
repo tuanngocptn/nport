@@ -1,0 +1,15 @@
+{
+  "name": "nport",
+  "version": "3.0.0",
+  "description": "Let Claude open a public https://*.nport.link URL to a local port: share a dev server, receive a webhook. Free, no account.",
+  "author": {
+    "name": "Nick Pham",
+    "url": "https://github.com/tuanngocptn"
+  },
+  "homepage": "https://nport.link",
+  "repository": "https://github.com/tuanngocptn/nport",
+  "keywords": ["tunnel", "localhost", "webhook", "ngrok-alternative"],
+  "network": {
+    "hosts": ["registry.npmjs.org", "gw.nport.link", "*.argotunnel.com"]
+  }
+}

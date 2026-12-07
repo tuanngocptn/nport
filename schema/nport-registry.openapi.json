@@ -416,6 +416,14 @@
             "type": "string",
             "description": "The domain this node issues tunnels on. One domain per node — a zone cannot span accounts."
           },
+          "name": {
+            "description": "The operator's display name for this node. Never verified; display only.",
+            "type": "string"
+          },
+          "abuseContact": {
+            "description": "Where to report abuse on this node: an email or URL, as the operator gave it.",
+            "type": "string"
+          },
           "region": {
             "description": "Advertised hint only, e.g. `apac`. Never verified; never used for selection.",
             "type": "string"
@@ -446,6 +454,12 @@
           },
           "maxConcurrentPerSource": {
             "description": "How many tunnels one source may hold at once on this node. As the node reported it.",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "maxCreatesPerHourPerSource": {
+            "description": "How many tunnels one source may create per hour on this node. As the node reported it.",
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991
@@ -526,7 +540,18 @@
           },
           "region": {
             "type": "string",
+            "minLength": 1,
             "maxLength": 32
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "abuseContact": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 254
           },
           "version": {
             "type": "string",
@@ -557,6 +582,11 @@
             "maximum": 9007199254740991
           },
           "maxConcurrentPerSource": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "maxCreatesPerHourPerSource": {
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991

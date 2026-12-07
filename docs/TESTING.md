@@ -32,7 +32,7 @@ The strategy spans two languages, three runtimes (Node, `workerd`, native), and 
 | Site (e2e) | `apps/web/e2e` | `pnpm test:e2e`: Playwright against the built site Worker (ADR-0048), live demo included (ADR-0084); visual baselines on Linux, or anywhere with `NPORT_VISUAL=1` | ~1 min | `ci.yml` `web-e2e`, every push |
 | Live edge | `crates/protocol/tests/live` | `cargo test -- --ignored` | ~30 s | nightly, releases |
 | **Smoke (local stack)** | `scripts/smoke.mjs` | `pnpm smoke` | ~40 s | before a push, after any dev-fake or CLI change |
-| Live tunnel (nightly) | `.github/workflows/nightly-tunnel.yml` | real tunnels, 3 OS | minutes | nightly 03:20 UTC |
+| Live tunnel (nightly) | `.github/workflows/nightly-tunnel.yml` | real tunnels, 3 OS, plain and over MCP (`pnpm smoke:mcp`) | minutes | nightly 03:20 UTC |
 | Smoke (per deploy) | `.github/workflows/deploy.yml`, `Prove a tunnel` | a real tunnel, Linux | minutes | every staging deploy |
 | Canary (protocol) | `.github/workflows/protocol-canary.yml` | live handshake | seconds | every 6 h — **Phase 3, not yet written** |
 

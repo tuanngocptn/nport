@@ -29,9 +29,12 @@ curl -fsSL -H "$auth" "$url" | python3 -c '
 import hashlib, json, os, secrets, sys
 workspace, names = sys.argv[1], sys.argv[2:]
 values = json.load(sys.stdin).get("outputs", {}).get("secrets", {}).get("value", {})
-missing = " ".join(n for n in names if not values.get(n))
+missing = [n for n in names if not values.get(n)]
+for n in missing:
+    # credentials.tf builds this one from the plain account_id variable, not a variable of its name.
+    hint = "set the variable account_id" if n == "CLOUDFLARE_ACCOUNT_ID" else f"add {n} as a sensitive variable"
+    print(f"::error::{workspace} has no {n}: {hint} in HCP, then start a run")
 if missing:
-    print(f"::error::{workspace} has no {missing}. Add it as a sensitive variable in HCP, then start a run")
     sys.exit(1)
 out = os.environ.get("GITHUB_OUTPUT")
 if not out:

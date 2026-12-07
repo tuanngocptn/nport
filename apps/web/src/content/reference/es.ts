@@ -182,6 +182,8 @@ export const REFERENCE: Readonly<Record<string, string>> = {
     "La lista de servers de la que nport elige un server. Se ignora si usas `--backend`",
   "Use the NPort server with this id instead of letting nport pick one":
     "Usa el server de NPort con este id en lugar de dejar que nport elija uno",
+  "Run as an MCP server on stdin and stdout, so an AI assistant can open and close tunnels itself":
+    "Funciona como MCP server por stdin y stdout, para que un asistente de IA abra y cierre tunnels por su cuenta",
   "The language nport speaks: `en`, `es`, `vibe` (casual Vietnamese, used by default on a Vietnamese system) or `vi` (plain Vietnamese). Without it, nport goes by your environment":
     "El idioma de nport: `en`, `es`, `vibe` (vietnamita informal, el predeterminado en un sistema en vietnamita) o `vi` (vietnamita neutro). Sin este flag, nport se guía por tu entorno",
   "Print only the tunnel's URL, for use in scripts":

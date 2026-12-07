@@ -31,7 +31,7 @@ pub enum Key {
     NodesUnreachable,
     Region,
     Latency,
-    Tunnels,
+    Capacity,
     OnboardHeadline,
     OnboardBody,
     OnboardCard,
@@ -178,6 +178,10 @@ pub enum Key {
     MenuBarNone,
     Language,
     LanguageHint,
+    Theme,
+    ThemeSystem,
+    ThemeLight,
+    ThemeDark,
     Support,
     SupportTitle,
     SupportBody,
@@ -197,7 +201,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in source order.
-    pub const ALL: [Key; 186] = [
+    pub const ALL: [Key; 190] = [
         Key::NavTunnels,
         Key::NavInspector,
         Key::NavNodes,
@@ -222,7 +226,7 @@ impl Key {
         Key::NodesUnreachable,
         Key::Region,
         Key::Latency,
-        Key::Tunnels,
+        Key::Capacity,
         Key::OnboardHeadline,
         Key::OnboardBody,
         Key::OnboardCard,
@@ -369,6 +373,10 @@ impl Key {
         Key::MenuBarNone,
         Key::Language,
         Key::LanguageHint,
+        Key::Theme,
+        Key::ThemeSystem,
+        Key::ThemeLight,
+        Key::ThemeDark,
         Key::Support,
         Key::SupportTitle,
         Key::SupportBody,
@@ -413,7 +421,7 @@ impl Key {
             Key::NodesUnreachable => "nodesUnreachable",
             Key::Region => "region",
             Key::Latency => "latency",
-            Key::Tunnels => "tunnels",
+            Key::Capacity => "capacity",
             Key::OnboardHeadline => "onboardHeadline",
             Key::OnboardBody => "onboardBody",
             Key::OnboardCard => "onboardCard",
@@ -560,6 +568,10 @@ impl Key {
             Key::MenuBarNone => "menuBarNone",
             Key::Language => "language",
             Key::LanguageHint => "languageHint",
+            Key::Theme => "theme",
+            Key::ThemeSystem => "themeSystem",
+            Key::ThemeLight => "themeLight",
+            Key::ThemeDark => "themeDark",
             Key::Support => "support",
             Key::SupportTitle => "supportTitle",
             Key::SupportBody => "supportBody",
@@ -614,7 +626,7 @@ pub const fn en(key: Key) -> Phrase {
         ),
         Key::Region => Phrase::One("Region"),
         Key::Latency => Phrase::One("Latency"),
-        Key::Tunnels => Phrase::One("Tunnels"),
+        Key::Capacity => Phrase::One("Capacity"),
         Key::OnboardHeadline => Phrase::One("Put localhost online. No account needed."),
         Key::OnboardBody => Phrase::One(
             "NPort runs on Cloudflare's edge and costs nothing. Start a tunnel and share the URL it gives you.",
@@ -792,6 +804,10 @@ pub const fn en(key: Key) -> Phrase {
         Key::LanguageHint => Phrase::One(
             "The same languages as the {cmd} command. What you pick here also sets the language {cmd2} uses.",
         ),
+        Key::Theme => Phrase::One("Appearance"),
+        Key::ThemeSystem => Phrase::One("System"),
+        Key::ThemeLight => Phrase::One("Light"),
+        Key::ThemeDark => Phrase::One("Dark"),
         Key::Support => Phrase::One("Support"),
         Key::SupportTitle => Phrase::One("No paid tier. Coffees cover the server bill."),
         Key::SupportBody => Phrase::One(
@@ -846,7 +862,7 @@ pub const fn vi(key: Key) -> Phrase {
         ),
         Key::Region => Phrase::One("Region"),
         Key::Latency => Phrase::One("Latency"),
-        Key::Tunnels => Phrase::One("Tunnel"),
+        Key::Capacity => Phrase::One("Capacity"),
         Key::OnboardHeadline => Phrase::One("Đưa localhost lên internet, không cần tài khoản."),
         Key::OnboardBody => Phrase::One(
             "NPort chạy trên edge của Cloudflare và không mất phí. Mở một tunnel rồi gửi URL nhận được cho người khác.",
@@ -1026,6 +1042,10 @@ pub const fn vi(key: Key) -> Phrase {
         Key::LanguageHint => Phrase::One(
             "Giống các ngôn ngữ của lệnh {cmd}. Chọn ở đây thì {cmd2} cũng dùng ngôn ngữ đó.",
         ),
+        Key::Theme => Phrase::One("Giao diện"),
+        Key::ThemeSystem => Phrase::One("Theo hệ thống"),
+        Key::ThemeLight => Phrase::One("Sáng"),
+        Key::ThemeDark => Phrase::One("Tối"),
         Key::Support => Phrase::One("Ủng hộ"),
         Key::SupportTitle => Phrase::One("Không có bản trả phí. Tiền cà phê trả tiền server."),
         Key::SupportBody => {
@@ -1080,7 +1100,7 @@ pub const fn es(key: Key) -> Phrase {
         ),
         Key::Region => Phrase::One("Region"),
         Key::Latency => Phrase::One("Latency"),
-        Key::Tunnels => Phrase::One("Tunnels"),
+        Key::Capacity => Phrase::One("Capacity"),
         Key::OnboardHeadline => Phrase::One("Publica tu localhost sin crear una cuenta."),
         Key::OnboardBody => Phrase::One(
             "NPort funciona sobre el edge de Cloudflare y es gratis. Abre un tunnel y comparte la URL que te da.",
@@ -1262,6 +1282,10 @@ pub const fn es(key: Key) -> Phrase {
         Key::LanguageHint => Phrase::One(
             "Los mismos idiomas que el comando {cmd}. Lo que elijas aquí también cambia el idioma de {cmd2}.",
         ),
+        Key::Theme => Phrase::One("Apariencia"),
+        Key::ThemeSystem => Phrase::One("Sistema"),
+        Key::ThemeLight => Phrase::One("Claro"),
+        Key::ThemeDark => Phrase::One("Oscuro"),
         Key::Support => Phrase::One("Apoyo"),
         Key::SupportTitle => Phrase::One("Sin plan de pago. Los cafés pagan el server."),
         Key::SupportBody => {
@@ -1319,7 +1343,7 @@ pub const fn vibe(key: Key) -> Phrase {
         ),
         Key::Region => Phrase::One("Region"),
         Key::Latency => Phrase::One("Ping"),
-        Key::Tunnels => Phrase::One("Tunnel"),
+        Key::Capacity => Phrase::One("Capacity"),
         Key::OnboardHeadline => Phrase::One("Localhost lên sóng, khỏi cần tài khoản."),
         Key::OnboardBody => Phrase::One(
             "NPort chạy trên edge của Cloudflare, xài free. Mở tunnel là có URL, gửi ai cũng được.",
@@ -1499,6 +1523,10 @@ pub const fn vibe(key: Key) -> Phrase {
         Key::LanguageHint => Phrase::One(
             "Lệnh {cmd} nói được tiếng nào thì ở đây có tiếng đó. Chọn ở đây là {cmd2} cũng đổi theo. Muốn nghiêm túc thì chọn Tiếng Việt nha.",
         ),
+        Key::Theme => Phrase::One("Giao diện"),
+        Key::ThemeSystem => Phrase::One("Theo máy"),
+        Key::ThemeLight => Phrase::One("Sáng"),
+        Key::ThemeDark => Phrase::One("Tối"),
         Key::Support => Phrase::One("Ủng hộ"),
         Key::SupportTitle => Phrase::One("Không có bản trả phí. Cà phê nuôi server."),
         Key::SupportBody => Phrase::One("Một mình dev làm NPort, tự móc túi trả tiền hạ tầng."),

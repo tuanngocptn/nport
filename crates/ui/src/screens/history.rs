@@ -122,7 +122,7 @@ fn row(
                 );
                 let button = Button {
                     font: ui_font(11.5, Weight::Medium),
-                    ..Button::text(&reopen, accent::GREEN)
+                    ..Button::text(&reopen, t.ink(accent::GREEN))
                 }
                 .show(ui);
                 tag(&button, &format!("action:reopen-{}", session.subdomain));

@@ -25,6 +25,7 @@ const vibe: Table = {
   Install: "Cài đặt",
   Configuration: "Cấu hình",
   Troubleshooting: "Toang thì xem đây",
+  "AI assistants": "Trợ lý AI",
   "Run your own server (node)": "Tự chạy server (node)",
   "CLI reference": "Tra cứu CLI",
   "Every error code NPort can return or raise, what causes it and how to fix it.":
@@ -220,6 +221,7 @@ const vi: Table = {
   Install: "Cài NPort",
   Configuration: "Cấu hình",
   Troubleshooting: "Lỗi thường gặp",
+  "AI assistants": "Trợ lý AI",
   "Run your own server (node)": "Tự chạy server (node)",
   "CLI reference": "Tra cứu CLI",
   "Every error code NPort can return or raise, what causes it and how to fix it.":
@@ -417,6 +419,7 @@ const es: Table = {
   Install: "Instalación",
   Configuration: "Configuración",
   Troubleshooting: "Solución de problemas",
+  "AI assistants": "Asistentes de IA",
   "Run your own server (node)": "Monta tu propio server (node)",
   "CLI reference": "Referencia de la CLI",
   "Every error code NPort can return or raise, what causes it and how to fix it.":

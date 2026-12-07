@@ -93,6 +93,7 @@ fn no_language_is_left_as_a_copy_of_the_english() {
         Key::ForwardHost,
         Key::Backend,
         Key::Registry,
+        Key::Capacity,
     ];
     let same_es = [
         Key::NavInspector,
@@ -104,7 +105,7 @@ fn no_language_is_left_as_a_copy_of_the_english() {
         Key::Reqs,
         Key::NavTunnels,
         Key::TitleTunnels,
-        Key::Tunnels,
+        Key::Capacity,
         Key::NavNodes,
         Key::TitleNodes,
         Key::RelayNodes,
@@ -127,6 +128,7 @@ fn no_language_is_left_as_a_copy_of_the_english() {
         Key::ForwardHost,
         Key::Backend,
         Key::Registry,
+        Key::Capacity,
     ];
     for (lang, allowed) in [
         (Lang::Vi, &same_vi[..]),

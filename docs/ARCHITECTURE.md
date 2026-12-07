@@ -232,6 +232,7 @@ CREATE TABLE lease (
 | DO destroyed | reconciliation | subdomain stuck until sweep | cron finds the orphan and cleans it |
 | **Cloudflare changes the connector protocol** | `protocol-canary.yml` within 6 h | **every installed client breaks** | see below |
 | Local port not listening | pre-flight probe in `core` | immediate clear error | fail before provisioning anything, in both clients |
+| Local port stops listening mid-session | connect refused per request | visitors get a 503 page framing the site's `/offline`, not Cloudflare's 502 | nothing to do; the next request after the app is back goes through |
 | Abuse spike | rate limits + global cap | legitimate users see 429/503 | raise PoW difficulty; caps in `docs/OPERATIONS.md` |
 
 **The protocol-change failure mode is unique to v3 and has the largest blast radius in the entire system.** v2 delegated it to `cloudflared`, which auto-updated. We own it now: an edge change breaks every installed binary at once, and users cannot fix it themselves. Three mitigations, in order — the 6-hourly canary so we learn before users do; the HTTP/2 transport as an independent fallback path; and a fast release pipeline so a fix reaches npm/Homebrew/Scoop in hours. `docs/OPERATIONS.md` carries the incident playbook.

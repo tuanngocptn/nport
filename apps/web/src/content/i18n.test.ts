@@ -105,7 +105,7 @@ describe("the site's translations", () => {
         text,
       })),
     )
-    expect(docs.length).toBe(18)
+    expect(docs.length).toBe(21)
     const found = [...docs, ...tables]
       .map(({ where, text }) => ({ where, hit: text.match(jargon)?.[0] }))
       .filter(({ hit }) => hit)
@@ -138,7 +138,7 @@ describe("the site's translations", () => {
         { where: `${locale}: ${english}`, text },
       ]),
     )
-    expect(docs.length).toBe(24)
+    expect(docs.length).toBe(28)
     const found = [...docs, ...tables]
       .map(({ where, text }) => ({ where, hit: prose(text).match(word)?.[0] }))
       .filter(({ hit }) => hit)

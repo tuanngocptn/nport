@@ -178,6 +178,8 @@ export const REFERENCE: Readonly<Record<string, string>> = {
     "Danh sách server mà nport dùng để chọn server. Bị bỏ qua khi có `--backend`",
   "Use the NPort server with this id instead of letting nport pick one":
     "Dùng server NPort có id này thay vì để nport tự chọn",
+  "Run as an MCP server on stdin and stdout, so an AI assistant can open and close tunnels itself":
+    "Chạy như một MCP server qua stdin và stdout, để trợ lý AI tự mở và đóng tunnel",
   "The language nport speaks: `en`, `es`, `vibe` (casual Vietnamese, used by default on a Vietnamese system) or `vi` (plain Vietnamese). Without it, nport goes by your environment":
     "Ngôn ngữ nport dùng: `en`, `es`, `vibe` (tiếng Việt kiểu thoải mái, mặc định trên máy cài tiếng Việt) hoặc `vi` (tiếng Việt thông thường). Không đặt thì nport theo môi trường của bạn",
   "Print only the tunnel's URL, for use in scripts": "Chỉ in URL của tunnel, để dùng trong script",

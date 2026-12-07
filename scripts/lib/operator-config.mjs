@@ -47,6 +47,14 @@ export function validate(raw) {
     public: raw.public ?? false,
     registry: String(raw.registry ?? "").trim(),
     updater: raw.updater ?? true,
+    // What the directory shows, and names nobody may claim on this node. All optional.
+    name: String(raw.name ?? "").trim(),
+    region: String(raw.region ?? "").trim(),
+    abuse_contact: String(raw.abuse_contact ?? "").trim(),
+    reserved: String(raw.reserved ?? "")
+      .split(",")
+      .map((name) => name.trim().toLowerCase())
+      .filter(Boolean),
   }
   const problems = []
   if (!DOMAIN.test(config.domain))
@@ -62,8 +70,17 @@ export function validate(raw) {
   if (typeof config.public !== "boolean") problems.push("public: true or false")
   if (typeof config.updater !== "boolean") problems.push("updater: true or false")
   if (config.public && !/^https:\/\/[^/]+$/.test(config.registry)) {
-    problems.push('registry: the directory\'s https URL with no path, like "https://gw.nport.link"')
+    problems.push(
+      'registry: the server list\'s https URL with no path, like "https://gw.nport.link"',
+    )
   }
+  // The registry's bounds (`packages/contract/src/node.ts`): past them it refuses the registration.
+  if (config.name.length > 40) problems.push("name: at most 40 characters")
+  if (config.region.length > 32) problems.push('region: at most 32 characters, like "apac"')
+  if (config.abuse_contact.length > 254) problems.push("abuse_contact: at most 254 characters")
+  const badReserved = config.reserved.filter((name) => !LABEL.test(name))
+  if (badReserved.length > 0)
+    problems.push(`reserved: hostname labels separated by commas, not ${badReserved.join(", ")}`)
   if (problems.length > 0)
     throw new Error(`operator.toml needs fixing:\n  - ${problems.join("\n  - ")}`)
   return config
@@ -120,6 +137,14 @@ export function wranglerConfigs(config) {
     vars.PUBLIC_URL = publicUrl(config)
     vars.REGISTRY_URL = config.registry
   }
+  const extra = {
+    NODE_NAME: config.name,
+    NODE_REGION: config.region,
+    ABUSE_CONTACT: config.abuse_contact,
+    RESERVED_SUBDOMAINS: config.reserved.join(","),
+  }
+  // Always written, empty included: the committed top-level values describe our node, not theirs.
+  Object.assign(vars, extra)
   const gateway = base("gateway", config)
   const configs = {
     node: { ...node, vars },

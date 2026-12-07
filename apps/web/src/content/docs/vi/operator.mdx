@@ -61,7 +61,16 @@ gateway = "gw"
 public = true               # false thì giữ riêng tư
 registry = "%SERVER_LIST%"
 updater = true
+
+# không bắt buộc
+name = "My server"          # tên hiện trong danh sách server thay cho id
+region = "apac"
+abuse_contact = "abuse@example.com"
+reserved = "shop, status2"  # tên không ai được claim, thêm vào www, mail, admin, login, …
 ```
+
+Tên nào đã có DNS record trên zone của bạn cũng bị từ chối, nên tunnel không bao giờ chiếm record bạn
+đã tạo.
 
 Đăng nhập Cloudflare một lần:
 

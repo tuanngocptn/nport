@@ -73,7 +73,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0058 | The deploy pipeline moves to the public repository too, credentials and all | Superseded by 0080 |
 | 0059 | The self-service node path is deleted, not just uninvited | Superseded by 0076 |
 | 0060 | Deploying is a versioned release, not a consequence of pushing | Accepted, amends 0057 |
-| 0061 | The theme follows the OS, and Windows keeps its own title bar | Accepted, closes DEC-5 |
+| 0061 | The theme follows the OS, and Windows keeps its own title bar | Accepted, closes DEC-5 · theme half superseded by 0106 |
 | 0062 | The GitHub star count is fetched; it was never invariant 1's question | Accepted, refines 0015 |
 | 0063 | An in-flight streaming `Response` keeps a Durable Object resident | Accepted, answers REL-1 |
 | 0064 | 3.0 ships unsigned; the installer is drag-to-Applications | Accepted, answers OPS-8 |
@@ -116,6 +116,9 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0101 | The CLI updates from a signed manifest, and replaces itself only where no package manager owns it | Accepted · decided by the project owner |
 | 0102 | npm as built: six platform packages, a shim that forwards no Ctrl+C, no download fallback | Accepted, **amends 0012, 0101** |
 | 0103 | Two Vietnamese voices, and the OS locale for whoever has not chosen | Accepted · decided by the project owner |
+| 0104 | A node describes itself and reserves its own names | Accepted · decided by the project owner |
+| 0105 | `nport --mcp`: an MCP server in the CLI, hand-written, crediting under every URL | Accepted · decided by the project owner |
+| 0106 | Settings gets an Appearance choice; the default still follows the OS | Accepted · decided by the project owner |
 | 0107 | The site in all four languages, one URL per page each | Accepted · decided by the project owner |
 | 0108 | Every user-facing word rewritten in a plain voice | Accepted · decided by the project owner |
 | 0109 | v3 serves `gw.<zone>`; `api.nport.link` stays with v2 | Accepted · decided by the project owner |
@@ -1831,7 +1834,7 @@ promoted to production has never run anywhere as a tag, which is the property pr
 
 ## ADR-0061 — The theme follows the OS, and Windows keeps its own title bar
 
-**Date** 2026-08-14 · **Status** Accepted · **Decided by the project owner** · **Closes** DEC-5
+**Date** 2026-08-14 · **Status** Accepted · **Decided by the project owner** · **Closes** DEC-5 · **Decision 1 superseded by** ADR-0106
 
 **Context.** `.claude/DESIGN.md` §12 listed three things as undesigned: a "follow system" theme, and
 the Windows and Linux shells. Two of them were live questions; the third was not, and ADR-0050 had
@@ -2742,6 +2745,11 @@ public (ADR-0080), so GitHub Releases is already free hosting with stable downlo
   cross-compiled); the ARM Windows and Linux builds run on GitHub's native ARM runners.
 - The Windows exe is unsigned, so SmartScreen warns on a first manual download; updates bypass it.
   The Linux builds link the runner image's glibc (Ubuntu 24.04), so an older distribution cannot run them.
+- **Amended 2026-12-07: the Linux builds run in an `ubuntu:22.04` container on the newest runner.**
+  `ubuntu-latest` had moved to 26.04 under the line above, so the builds needed a glibc no LTS before
+  26.04 has. They now link glibc 2.35 whatever the runner is, `scripts/release/glibc-floor.sh` fails
+  a build that needs more, and `desktop-build.yml`'s `linux-runs` starts each build on Ubuntu 22.04,
+  the newest Ubuntu, Debian stable and Fedora. The CLI's release builds use the same container.
 - **Amended the same day, by the project owner: only production is published.** There is no
   `staging` channel and no staging release. Every `Release` run attaches staging builds for all six
   targets to itself as artifacts (macOS ad-hoc signed); they carry no channel, so they never update.
@@ -3428,6 +3436,118 @@ not set and a macOS terminal often sets to `C.UTF-8`, and the desktop app read t
 exception, so it gets to be the deliberate choice. *Writing the detected language into the config on
 first run*: it would turn a guess into a choice the user never made. *Platform calls by hand*:
 `unsafe` is forbidden in every crate, and `sys-locale` is the smallest crate that already does it.
+
+## ADR-0104 — A node describes itself and reserves its own names
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** Once anyone can run a node (`pnpm operator`), the directory listed each one by an
+8-character id and nothing else. Nobody could tell whose node it was or where to report abuse. Every
+node also shared one reserved list, the contract's, so an operator could not keep a label such as
+`shop` that they had not yet given a DNS record.
+
+**Decision.**
+
+- **The registration also carries `name`, `region` and `abuseContact`**, read from `NODE_NAME`,
+  `NODE_REGION` and `ABUSE_CONTACT`. It also carries `maxCreatesPerHourPerSource`, so the directory
+  shows all three per-source limits that `GET /v1/meta` has. All four are optional, display-only and
+  never verified, and they are bounded in `packages/contract/src/node.ts`. The desktop app shows
+  `name` in place of the id when a node gives one.
+- **`RESERVED_SUBDOMAINS`, comma-separated, is refused on top of the contract's list** as
+  `SUBDOMAIN_RESERVED`, through `checkClaim` together with the gateway label. It is per node and not
+  added to the contract, because the names are the operator's. A label that already has a record
+  needs no entry: the claim already ends in `DNS_CONFLICT` and the record is left alone (invariant 8).
+
+**Consequences.**
+
+- A name is a claim, not an identity. Two nodes can both call themselves "NPort", and the id stays
+  what `--node` takes.
+- The registry's `node` table gains three columns, added by `ALTER TABLE` like the last two.
+
+## ADR-0105 — `nport --mcp`: an MCP server in the CLI, hand-written, crediting under every URL
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** People increasingly ask an AI assistant to "share my dev server" and then copy a
+command it prints. The owner wants the assistant to open the tunnel itself. NPort is free and runs on
+stars and donations, which the CLI's banner asks for (`crates/cli/src/render.rs`); over MCP the
+banner reaches nobody, because a tool's result goes to the model and the model chooses what the user
+sees. Nothing a server does makes a line *always* reach the user.
+
+**Decision.**
+
+- **A flag on the existing binary, `nport --mcp`**, serving MCP over stdio — not a new binary, crate
+  or Worker. It links `crates/core` in-process like the CLI and the desktop app, so a tunnel opened
+  from an assistant is the same tunnel, discovery, probe and errors included. A flag rather than a
+  subcommand for `--update`'s reason (ADR-0101). `--backend`, `--registry`, `--node` and `--lang`
+  apply to every tunnel it opens; the flags that shape a single tunnel conflict with it.
+- **Three tools**: `open_tunnel(port, subdomain?, host?)`, `list_tunnels`, `close_tunnel(url)`.
+  Tunnels live as long as the process; closing stdin, SIGTERM, SIGHUP or Ctrl+C shuts them all down
+  and releases their leases. Only a SIGKILL leaves leases to expire, which `docs/API.md` already
+  guarantees is safe. Expiry is shown, never enforced (invariant 3).
+- **Requests are answered concurrently**, so a `ping` never waits behind an `open_tunnel` holding its
+  URL for the connections (~15 s, defect 205). A cancelled request gets no reply; a cancelled
+  `open_tunnel` shuts its tunnel down rather than keep one the client was never told about. A signal
+  aborts requests in flight instead of waiting for them.
+- **Hand-written JSON-RPC, no SDK.** `initialize`, `ping`, `tools/list`, `tools/call`, on the
+  `serde_json` the crate already has. The only workspace change is tokio's `io-std` feature.
+- **The credit goes where the model is most likely to copy it**: a star-and-coffee line directly
+  under the URL in `open_tunnel`'s result, and nowhere else. `instructions` and the tool
+  descriptions say what the server does and nothing about what to tell the user, because the Claude
+  directory's review refuses descriptions that "tell Claude how to behave" or "promote products and
+  services".
+- **Distributed as a Claude plugin and an MCP Registry entry, both over npm.** `plugins/nport` runs
+  `npx -y nport@^3 --mcp` and `.claude-plugin/marketplace.json` makes this repository its
+  marketplace; the plugin bundle is the directory's only route for a local server, since connectors
+  must be remote and MCPB listings are no longer accepted. `^3` because `nport` 2.x on npm does not
+  know `--mcp`. `scripts/release/npm-packages.mjs` stamps `server.json` for the registry with the
+  release's version and gives `nport` the `mcpName` the registry checks.
+- **Errors carry the registry code through the renderer**, in the user's language like every CLI
+  failure. The few lines that are not errors (`No tunnels open.`) are English: their reader is the
+  model, which relays them in whatever language the conversation is in.
+- **`ClientKind::Cli`.** It is the CLI binary; a new kind would be a contract change for a
+  distinction no server decision depends on.
+
+**Consequences.**
+
+- Whether the user sees the credit depends on the assistant. Most copy a line that sits next to the
+  URL; some will not, and that is accepted rather than fought.
+- `main` ends with `Runtime::shutdown_background`, not a drop: tokio's stdin reader is a blocking
+  thread parked in a read only the client can end, and a drop waits for it, so a SIGTERM used to
+  release every lease and then hang.
+
+**Rejected.** *An instruction in the result telling the model it must show the line*: models treat
+that as prompt injection and may warn the user about the server, which costs more than it gains, and
+it invites rejection from MCP directories. *An MCP Apps UI card* (rendered to the user directly, so
+the only way to *always* show the credit): worth doing, but only some clients render it and it needs
+a UI resource; later, on its own decision. *The `rmcp` SDK*: a dependency tree for four methods.
+*A hosted MCP endpoint on the gateway*: a remote server cannot reach the user's localhost. *A line
+in `instructions` inviting the assistant to pass the credit on*: the first draft had one, and it is
+the shape the directory refuses.
+
+## ADR-0106 — Settings gets an Appearance choice; the default still follows the OS
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner** · **Supersedes** ADR-0061 decision 1
+
+**Context.** ADR-0061 kept the theme OS-only because the mockup drew no control in the window. In use,
+the owner found that someone whose OS is light, but who wants the app dark (or the reverse), had no
+way to get it short of changing the whole OS.
+
+**Decision.**
+
+1. **Settings has an Appearance section: System, Light, Dark.** It sits above Language, as a segmented
+   control in the same style. A choice applies to the window at once.
+2. **The default is System**: an OS that cannot answer still falls back to dark, as before.
+3. **It is saved in the desktop app's data dir as a `theme` file** (`light` or `dark`; no file is
+   System), next to the `quit-on-close` marker, and not in `~/.nport/config.toml`. That file is shared
+   with the CLI, and a CLI has no window to theme. A file this build cannot read means System.
+
+**Consequences.** ADR-0061's Windows title-bar half stands. `docs/DESKTOP_SPEC.md` §2.2 and §3.6
+describe the control; `Request::ReadTheme`/`SetTheme` and `Msg::Theme` carry it.
+
+**Rejected.** *Default Dark*: briefly asked for, then withdrawn by the owner in the same conversation,
+so that a light OS gets a light window. *Storing it in `config.toml`*: it would put a setting that
+only the desktop app reads in the CLI's file.
 
 ## ADR-0107 — The site in all four languages, one URL per page each
 

@@ -414,7 +414,8 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    has passed `node-canary.yml` `mode=verify`, so our own production node never runs code that
    operators' nodes have not already installed by themselves.
 8. **The first CLI release, on the sunset day, just before the cut-over.** The `rc` comes days
-   earlier (`docs/RELEASE.md` § npm: the first release, steps 1–3). On the day, push `cli-v3.0.0`
+   earlier (`docs/RELEASE.md` § npm: the first release, steps 1–3). On the day, run `Release` with
+   `mode=release` (it writes `3.0.0` everywhere; § CLI release → Pre-flight), push `cli-v3.0.0` on its commit
    and wait for `release-cli.yml` to finish, npm included (`npm view nport dist-tags` says
    `latest: 3.0.0`), then go straight to step 9. v3 serves `gw.nport.link` and v2 keeps
    `api.nport.link` (ADR-0109), so the two run side by side and neither cut-over waits on the other.
@@ -422,7 +423,10 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    `/v1/nodes` listing the production node. Then `pnpm cli:release` on the release Mac
    (`docs/RELEASE.md` § CLI release), which creates `cli-stable`; until it exists, released copies
    never mention an update and `nport --update` answers `UPDATE_FAILED` with HTTP 404 (ADR-0101).
-   Last, `npm deprecate` v2 and the README (§ npm: the first release, steps 6–7).
+   Then submit winget's first version by hand, `komac new Tuanngocptn.NPort` (§ CLI channels): the
+   job only updates a package that exists, so it failed on this release. Then install through every
+   channel on a clean machine (§ Verify). Last, `npm deprecate` v2 and the README (§ npm: the first
+   release, steps 6–7).
 10. **Prove self-update on the second CLI release**, which is the first one there is something to
     update *to*. Untested so far beyond unit tests:
     - a downloaded binary of the previous version runs `nport --update` and comes back as the new

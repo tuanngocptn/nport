@@ -53,6 +53,9 @@ export const MAX_NODE_URL_LENGTH = 512
  */
 export const MAX_NODE_REGION_LENGTH = 32
 export const MAX_NODE_VERSION_LENGTH = 32
+/** A display name like `Ngoc's VPS`, and an email or URL abuse reports go to. Same reasoning. */
+export const MAX_NODE_NAME_LENGTH = 40
+export const MAX_ABUSE_CONTACT_LENGTH = 254
 
 /**
  * The label the proof record lives under.

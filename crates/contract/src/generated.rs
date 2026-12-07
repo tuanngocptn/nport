@@ -540,6 +540,10 @@ pub struct NetworkCapacity {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Node {
+    /// Where to report abuse on this node: an email or URL, as the operator gave it.
+    #[serde(rename = "abuseContact")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub abuse_contact: Option<String>,
     /// As the node reported at its last registration. Absent means unknown, not zero.
     #[serde(rename = "activeTunnels")]
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -558,6 +562,13 @@ pub struct Node {
     #[serde(rename = "maxConcurrentPerSource")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_concurrent_per_source: Option<u64>,
+    /// How many tunnels one source may create per hour on this node. As the node reported it.
+    #[serde(rename = "maxCreatesPerHourPerSource")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_creates_per_hour_per_source: Option<u64>,
+    /// The operator's display name for this node. Never verified; display only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// Advertised hint only, e.g. `apac`. Never verified; never used for selection.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub region: Option<String>,
@@ -597,6 +608,9 @@ pub enum NodeStatus {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RegisterNodeRequest {
+    #[serde(rename = "abuseContact")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub abuse_contact: Option<String>,
     #[serde(rename = "activeTunnels")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub active_tunnels: Option<u64>,
@@ -609,6 +623,11 @@ pub struct RegisterNodeRequest {
     #[serde(rename = "maxConcurrentPerSource")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_concurrent_per_source: Option<u64>,
+    #[serde(rename = "maxCreatesPerHourPerSource")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_creates_per_hour_per_source: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     pub nonce: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub region: Option<String>,

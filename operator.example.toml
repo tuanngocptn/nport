@@ -26,3 +26,12 @@ registry = "https://gw.nport.link"
 # Installs every signed NPort release over your server by itself. Needs its own token.
 # This lets NPort's release key run code in this account. Set false to update by hand instead.
 updater = true
+
+# Optional. What the server list shows for your server, and where abuse reports go (email or URL).
+# name = "My server"
+# region = "apac"
+# abuse_contact = "abuse@example.com"
+
+# Optional. Names nobody may claim on your zone, comma-separated, on top of NPort's own list
+# (www, mail, admin, login, … are already refused). Names that already have a DNS record are refused too.
+# reserved = "shop, status2"

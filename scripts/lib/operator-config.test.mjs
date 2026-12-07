@@ -95,3 +95,30 @@ test("the old api key is refused with its new name, not silently ignored", () =>
     /api: renamed to gateway, so write gateway = "tunnel"/,
   )
 })
+
+test("what the operator says about the node reaches the node's vars", () => {
+  const { node } = wranglerConfigs(
+    validate({
+      ...GOOD,
+      name: " Ngoc's VPS ",
+      region: "apac",
+      abuse_contact: "abuse@example.com",
+      reserved: "Shop, mail2",
+    }),
+  )
+  assert.equal(node.vars.NODE_NAME, "Ngoc's VPS")
+  assert.equal(node.vars.NODE_REGION, "apac")
+  assert.equal(node.vars.ABUSE_CONTACT, "abuse@example.com")
+  assert.equal(node.vars.RESERVED_SUBDOMAINS, "shop,mail2")
+  const bare = wranglerConfigs(validate(GOOD)).node.vars
+  // Empty is unset to the node (src/register.ts), and overwrites whatever our committed file says.
+  assert.equal(bare.NODE_NAME, "")
+  assert.equal(bare.RESERVED_SUBDOMAINS, "")
+})
+
+test("refuses a reserved name that is not a label, and a name too long to register", () => {
+  assert.throws(
+    () => validate({ ...GOOD, reserved: "shop, bad name", name: "x".repeat(41) }),
+    (error) => error.message.includes("bad name") && error.message.includes("name: at most 40"),
+  )
+})

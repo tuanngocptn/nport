@@ -275,7 +275,9 @@ fn node_row(ui: &mut Ui, node: &Node, preferred: bool, cx: &Cx<'_>, t: &Tokens) 
                 column(ui, name_w, 5.0, |ui| {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 8.0;
-                        ui.label(rich(&node.id, ui_font(13.5, Weight::Medium), t.text));
+                        // The operator's name when it gave one; the id is always in `--node` and the tag.
+                        let title = node.name.as_deref().unwrap_or(&node.id);
+                        ui.label(rich(title, ui_font(13.5, Weight::Medium), t.text));
                         if preferred {
                             badge(ui, &cx.shell.t(Key::Preferred));
                         }
@@ -327,7 +329,7 @@ fn fact(ui: &mut Ui, label: &str, value: &str, t: &Tokens) {
 }
 
 fn capacity(ui: &mut Ui, node: &Node, cx: &Cx<'_>, t: &Tokens) {
-    let tunnels = cx.shell.t(Key::Tunnels);
+    let tunnels = cx.shell.t(Key::Capacity);
     // Known iff both numbers are present and the total is above zero.
     let known = match (node.active_tunnels, node.max_active_tunnels) {
         (Some(used), Some(cap)) if cap > 0 => Some((used, cap)),
@@ -362,7 +364,7 @@ fn badge(ui: &mut Ui, text: &str) {
     let galley = ui.painter().layout_no_wrap(
         text.to_uppercase(),
         ui_font(9.0, Weight::Semibold),
-        accent::GREEN,
+        theme::tokens(ui.ctx()).ink(accent::GREEN),
     );
     let (rect, response) = ui.allocate_exact_size(galley.size() + vec2(12.0, 6.0), Sense::hover());
     response.widget_info(|| WidgetInfo::labeled(Role::Label, true, text));

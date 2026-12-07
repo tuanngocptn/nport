@@ -1,0 +1,11 @@
+{
+  "name": "nport",
+  "owner": { "name": "Nick Pham", "url": "https://github.com/tuanngocptn" },
+  "plugins": [
+    {
+      "name": "nport",
+      "source": "./plugins/nport",
+      "description": "Let Claude open a public https://*.nport.link URL to a local port. Free, no account."
+    }
+  ]
+}

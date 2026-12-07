@@ -20,6 +20,7 @@ pub struct FakeState {
     pub nodes: Result<NodeListResponse, ErrorCode>,
     pub onboarding: bool,
     pub keep_menu_bar: bool,
+    pub theme: egui::ThemePreference,
     pub settings: Config,
     pub history: Vec<Session>,
     /// `None` answers nothing, as an unreachable GitHub does.
@@ -61,6 +62,7 @@ impl Fake {
             nodes: Ok(nodes()),
             onboarding: false,
             keep_menu_bar: true,
+            theme: egui::ThemePreference::System,
             settings: Config::default(),
             history: Vec::new(),
             stars: None,
@@ -130,6 +132,9 @@ fn node(
         last_seen_at: 0,
         max_active_tunnels: counts.map(|c| c.1),
         max_concurrent_per_source: Some(3),
+        max_creates_per_hour_per_source: Some(20),
+        name: None,
+        abuse_contact: None,
         region: Some(region.to_owned()),
         status,
         tunnel_duration_ms: Some(14_400_000),
@@ -236,6 +241,11 @@ impl Backend for Fake {
             Request::ReadKeepMenuBar => Msg::KeepMenuBar(s.keep_menu_bar),
             Request::KeepMenuBar(on) => {
                 s.keep_menu_bar = on;
+                return;
+            }
+            Request::ReadTheme => Msg::Theme(s.theme),
+            Request::SetTheme(theme) => {
+                s.theme = theme;
                 return;
             }
             Request::ReadSettings => Msg::Settings(Ok(s.settings.clone())),

@@ -57,6 +57,16 @@ interface NodeIdentity {
    * derived: nothing here depends on it being right.
    */
   NODE_VERSION?: string
+  /** What the directory shows for this node. Display only, never verified; unset sends nothing. */
+  NODE_NAME?: string
+  NODE_REGION?: string
+  /** An email or URL for abuse reports about tunnels on this node. */
+  ABUSE_CONTACT?: string
+  /**
+   * Names this node refuses on top of the contract's list, comma-separated (`shop, mail2`): labels
+   * the operator uses on the zone or keeps for later. Unset reserves nothing extra.
+   */
+  RESERVED_SUBDOMAINS?: string
 }
 
 /** Plain values from `wrangler.jsonc` § vars. Strings, because Workers vars are strings. */

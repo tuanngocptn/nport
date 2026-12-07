@@ -1,0 +1,52 @@
+export const meta = {
+  title: "Asistentes de IA",
+  description:
+    "Deja que Claude, Cursor o cualquier client MCP abra una URL pública a tu port local con nport --mcp.",
+}
+
+# Usa NPort desde un asistente de IA
+
+`nport --mcp` ejecuta nport como [MCP](https://modelcontextprotocol.io) server. Un asistente que
+hable MCP puede entonces abrir un tunnel por su cuenta. Pídeselo con tus palabras, *"comparte mi dev
+server del port 3000"*, y te devuelve la URL.
+
+## Añádelo
+
+**Claude Code**, como plugin desde el marketplace del proyecto:
+
+```
+/plugin install nport --marketplace tuanngocptn/nport
+```
+
+O como MCP server normal, si ya tienes nport [instalado](/es/docs/install):
+
+```bash
+claude mcp add nport -- nport --mcp
+```
+
+**Cualquier otro client** (Claude Desktop, Cursor, VS Code) usa la misma entrada en sus ajustes de MCP:
+
+```json
+{ "mcpServers": { "nport": { "command": "nport", "args": ["--mcp"] } } }
+```
+
+Sin nport instalado, usa `"command": "npx", "args": ["-y", "nport@^3", "--mcp"]`.
+
+## Qué puede hacer el asistente
+
+- `open_tunnel` abre `https://<name>.nport.link` hacia un port local. Recibe `port` y, si quieres,
+  `subdomain` y `host`.
+- `list_tunnels` lista los tunnels que tiene abiertos, con el tiempo que le queda a cada uno.
+- `close_tunnel` cierra uno por URL o por nombre y libera el nombre.
+
+Un tunnel falla igual que desde la terminal, con los mismos [códigos de error](/es/errors). Si no hay
+nada escuchando en el port, es `LOCAL_PORT_CLOSED`, antes de reclamar ninguna URL.
+
+## Cuánto duran los tunnels
+
+Mientras el asistente mantenga nport en marcha, hasta el tiempo que el server da a cada tunnel. Cuando
+el asistente detiene nport, todos los tunnels se cierran y sus nombres quedan libres, tanto si cierra la
+conexión como si envía una señal de parada.
+
+`--backend`, `--node` y `--lang` funcionan aquí igual que en la línea de comandos, y se aplican a todos
+los tunnels que abre el asistente.

@@ -1,0 +1,52 @@
+export const meta = {
+  title: "AI assistants",
+  description:
+    "Let Claude, Cursor or any MCP client open a public URL to your local port with nport --mcp.",
+}
+
+# Use NPort from an AI assistant
+
+`nport --mcp` runs nport as an [MCP](https://modelcontextprotocol.io) server. An assistant that
+speaks MCP can then open a tunnel itself. Ask in plain words, *"share my dev server on port 3000"*,
+and it hands you the URL.
+
+## Add it
+
+**Claude Code**, as a plugin from this project's marketplace:
+
+```
+/plugin install nport --marketplace tuanngocptn/nport
+```
+
+Or as a plain MCP server, if nport is already [installed](/docs/install):
+
+```bash
+claude mcp add nport -- nport --mcp
+```
+
+**Any other client** (Claude Desktop, Cursor, VS Code) takes the same entry in its MCP settings:
+
+```json
+{ "mcpServers": { "nport": { "command": "nport", "args": ["--mcp"] } } }
+```
+
+Without nport installed, use `"command": "npx", "args": ["-y", "nport@^3", "--mcp"]` instead.
+
+## What the assistant can do
+
+- `open_tunnel` opens `https://<name>.nport.link` to a local port. It takes `port`, and optionally
+  `subdomain` and `host`.
+- `list_tunnels` lists the tunnels it has open, with the time left on each.
+- `close_tunnel` closes one by URL or by name and releases the name.
+
+A tunnel fails the same way it does from the terminal, with the same [error codes](/errors). Nothing
+listening on the port is `LOCAL_PORT_CLOSED`, before any URL is claimed.
+
+## How long tunnels last
+
+As long as the assistant keeps nport running, up to the lifetime the server gives each tunnel. When the
+assistant stops nport, every tunnel closes and its name is released, whether it closes the connection
+or sends a stop signal.
+
+`--backend`, `--node` and `--lang` work here as they do on the command line, and apply to every tunnel
+the assistant opens.

@@ -61,7 +61,16 @@ gateway = "gw"
 public = true               # false lo deja privado
 registry = "%SERVER_LIST%"
 updater = true
+
+# opcional
+name = "My server"          # lo que muestra la lista de servers en lugar del id
+region = "apac"
+abuse_contact = "abuse@example.com"
+reserved = "shop, status2"  # nombres que nadie puede reclamar, además de www, mail, admin, login, …
 ```
+
+También se rechaza un nombre que ya tiene un DNS record en tu zone, así que un tunnel nunca se queda
+con un record que creaste tú.
 
 Inicia sesión en Cloudflare una vez:
 

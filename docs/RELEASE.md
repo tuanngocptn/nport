@@ -29,7 +29,10 @@ The CLI version is the one users mean by "NPort version". npm `nport`, the six `
 - [ ] `protocol-canary.yml` green for the last 24 h *(Phase 3; the workflow does not exist yet)*
 - [ ] `CHANGELOG.md` regenerated and read for accuracy
 - [ ] `docs/PROTOCOL.md` "last verified" date refreshed if the protocol changed
-- [ ] version bumped in `apps/cli/Cargo.toml`, `Cargo.lock` updated
+- [ ] version written by the `Release` workflow, never by hand: `mode=next-build` gives `3.0.0-rc.N`,
+      `mode=release` gives `3.0.0`. It writes all thirteen carriers and pushes the commit; push the
+      `cli-v` tag on that commit. Editing `apps/cli/Cargo.toml` alone leaves `crates/core`, and so the
+      User-Agent, on the old version
 - [ ] `MIN_CLIENT_VERSION` considered — raising it breaks old clients deliberately, so it needs its own note
 
 ### Run
@@ -40,7 +43,7 @@ Push `cli-v3.x.y`, where `3.x.y` is what `apps/cli/Cargo.toml` already says. `re
 1. Refuses a tag that disagrees with the manifest, or a `-dev` version.
 2. Builds 6 targets on native runners: `aarch64-apple-darwin`, `x86_64-apple-darwin`,
    `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`,
-   `aarch64-pc-windows-msvc`. Linux builds on Ubuntu 22.04, so the binary needs glibc 2.35 at most.
+   `aarch64-pc-windows-msvc`. Linux builds in an Ubuntu 22.04 container on the newest runner, so the binary needs glibc 2.35 at most whatever `ubuntu-latest` is.
 3. Packages each with `scripts/release/package-cli.sh`: a `.tar.gz` (`.zip` on Windows) with the
    binary at its root, plus a `.deb` for each Linux architecture.
 4. Creates the GitHub Release with the archives, `SHA256SUMS`, and build-provenance attestations.

@@ -154,6 +154,8 @@ export function createNodesRoute(fetcher: typeof fetch = fetch) {
         url: body.url,
         domain: body.domain,
         ...(body.region === undefined ? {} : { region: body.region }),
+        ...(body.name === undefined ? {} : { name: body.name }),
+        ...(body.abuseContact === undefined ? {} : { abuseContact: body.abuseContact }),
         version: body.version,
         // **`up` because it just called, and it does not get to claim otherwise.** `status` is not in
         // `registerNodeRequestSchema` at all: a node reporting itself `down` would be asking to stay
@@ -168,6 +170,9 @@ export function createNodesRoute(fetcher: typeof fetch = fetch) {
         ...(body.maxConcurrentPerSource === undefined
           ? {}
           : { maxConcurrentPerSource: body.maxConcurrentPerSource }),
+        ...(body.maxCreatesPerHourPerSource === undefined
+          ? {}
+          : { maxCreatesPerHourPerSource: body.maxCreatesPerHourPerSource }),
         lastSeenAt: now,
       }
       await directory.upsert(entry)
