@@ -59,7 +59,7 @@ zone_id = "…"               # del paso 1
 # Si ya usas el subdomain api para otra cosa, ponle otro nombre para evitar un conflicto.
 api = "api"
 public = true               # false lo deja privado
-registry = "https://api.nport.online"
+registry = "%SERVER_LIST%"
 updater = true
 ```
 
@@ -98,21 +98,17 @@ Tu server entra en la lista de servers. `pnpm operator` muestra su id, que sale 
 Comprueba que ya está en la lista:
 
 ```bash
-curl https://api.nport.online/v1/nodes
+curl %SERVER_LIST%/v1/nodes
 ```
 
-`api.nport.online` es la lista de servers de pruebas de NPort. La pública, en `nport.link`, se abre
-con la próxima release: el mismo archivo, con otro `registry`.
-
-**App de escritorio:** mientras estés en la lista de pruebas, pon **Ajustes → Lista de servers** en
-`https://api.nport.online`. Espera entre 5 y 15 minutos y vuelve a abrir la app: tu domain aparece en
+**App de escritorio:** comprueba que **Ajustes → Lista de servers** es `%SERVER_LIST%`. Espera entre 5 y 15 minutos y vuelve a abrir la app: tu domain aparece en
 **Servers**. Para abrir un tunnel a través de él, entra en **Nuevo tunnel** y elige `.example.com` en el
 menú de domain junto al campo del subdomain.
 
 **CLI:** usa `--backend` como arriba, o elige tu server de la lista por su id:
 
 ```bash
-nport 3000 --registry https://api.nport.online --node <id>
+nport 3000 --registry %SERVER_LIST% --node <id>
 ```
 
 ### Si `public = false`

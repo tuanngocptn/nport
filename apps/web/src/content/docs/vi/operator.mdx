@@ -59,7 +59,7 @@ zone_id = "…"               # lấy ở bước 1
 # Nếu subdomain api đã dùng cho việc khác thì đổi sang tên khác để không bị conflict.
 api = "api"
 public = true               # false thì giữ riêng tư
-registry = "https://api.nport.online"
+registry = "%SERVER_LIST%"
 updater = true
 ```
 
@@ -98,21 +98,17 @@ Server của bạn sẽ lên danh sách server. `pnpm operator` in ra id của s
 Kiểm tra xem server đã có trong danh sách chưa:
 
 ```bash
-curl https://api.nport.online/v1/nodes
+curl %SERVER_LIST%/v1/nodes
 ```
 
-`api.nport.online` là danh sách server thử nghiệm của NPort. Danh sách công khai trên `nport.link` mở ở
-release tiếp theo: cùng file này, chỉ đổi `registry`.
-
-**App desktop:** trong lúc còn ở danh sách thử nghiệm, đặt **Cài đặt → Danh sách server** thành
-`https://api.nport.online`. Chờ khoảng 5 đến 15 phút rồi mở lại app: domain của bạn sẽ hiện trong mục
+**App desktop:** kiểm tra **Cài đặt → Danh sách server** đang là `%SERVER_LIST%`. Chờ khoảng 5 đến 15 phút rồi mở lại app: domain của bạn sẽ hiện trong mục
 **Server**. Muốn mở tunnel qua server này thì vào **Tunnel mới** và chọn `.example.com` ở menu domain
 cạnh ô subdomain.
 
 **CLI:** dùng `--backend` như trên, hoặc chọn server trong danh sách theo id:
 
 ```bash
-nport 3000 --registry https://api.nport.online --node <id>
+nport 3000 --registry %SERVER_LIST% --node <id>
 ```
 
 ### Nếu `public = false`

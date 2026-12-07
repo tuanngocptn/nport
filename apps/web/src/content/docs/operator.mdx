@@ -58,7 +58,7 @@ zone_id = "…"               # from step 1
 # If your domain already uses api for something else, pick another name to avoid a conflict.
 api = "api"
 public = true               # false keeps it private
-registry = "https://api.nport.online"
+registry = "%SERVER_LIST%"
 updater = true
 ```
 
@@ -97,21 +97,17 @@ Your server joins the server list. `pnpm operator` prints its id, which is made 
 Check that it's on the list:
 
 ```bash
-curl https://api.nport.online/v1/nodes
+curl %SERVER_LIST%/v1/nodes
 ```
 
-`api.nport.online` is NPort's test server list. The public one on `nport.link` opens with the next
-release: same file, different `registry`.
-
-**Desktop app:** while you're on the test list, set **Settings → Server list** to
-`https://api.nport.online`. Give it 5 to 15 minutes, then reopen the app: your domain shows up under
+**Desktop app:** make sure **Settings → Server list** is `%SERVER_LIST%`. Give it 5 to 15 minutes, then reopen the app: your domain shows up under
 **Servers**. To tunnel through it, open **New tunnel** and pick `.example.com` in the domain menu
 next to the subdomain field.
 
 **CLI:** use `--backend` as above, or pick your server from the list by its id:
 
 ```bash
-nport 3000 --registry https://api.nport.online --node <id>
+nport 3000 --registry %SERVER_LIST% --node <id>
 ```
 
 ### If `public = false`

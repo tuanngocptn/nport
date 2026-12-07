@@ -154,3 +154,18 @@ test("every command block on the docs index copies its own text", async ({ page,
     expect(clipboard.startsWith("$")).toBe(false)
   }
 })
+
+test("the server guide names a real server list, not the build token", async ({ page }) => {
+  // vite.config.ts fills `%SERVER_LIST%` in before MDX compiles; a missed spot ships the token.
+  for (const path of [
+    "/docs/operator",
+    "/vi/docs/operator",
+    "/vibe/docs/operator",
+    "/es/docs/operator",
+  ]) {
+    await page.goto(path)
+    const text = await page.locator("main").innerText()
+    expect(text, path).not.toContain("%SERVER_LIST%")
+    expect(text, path).toContain("curl https://api.nport.link/v1/nodes")
+  }
+})
