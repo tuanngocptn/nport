@@ -145,7 +145,7 @@ fn vi(code: ErrorCode) -> &'static str {
             "Tên này không phải subdomain hợp lệ. Chỉ dùng chữ thường, số và dấu gạch ngang."
         }
         E::LeaseExpired => "Tunnel này đã hết giờ. Mở tunnel mới.",
-        E::LocalPortClosed => "Không có gì đang chạy ở port này. Bật server local lên rồi thử lại.",
+        E::LocalPortClosed => "Chưa có gì chạy trên port này. Bật server local lên rồi thử lại.",
         E::LocalPortInvalid => "Port này không dùng được. Nhập một số từ 1 đến 65535.",
         E::LocalRequestFailed => "Server local của bạn không trả lời request.",
         E::NodeUnreachable => "Server NPort không trả lời. Thử lại, hoặc chọn server khác.",

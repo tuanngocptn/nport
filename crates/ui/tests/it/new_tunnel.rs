@@ -208,7 +208,7 @@ fn a_refused_port_says_why_in_the_window_language_and_stays() {
     h.get_by_label("LOCAL_PORT_CLOSED");
     h.state_mut().shell.lang = nport_ui::i18n::Lang::Vi;
     settle(&mut h);
-    h.get_by_label("Không có gì đang chạy ở port này. Bật server local lên rồi thử lại.");
+    h.get_by_label("Chưa có gì chạy trên port này. Bật server local lên rồi thử lại.");
     assert!(start_enabled(&h));
     assert!(h.state().shell.rows.is_empty());
 }
