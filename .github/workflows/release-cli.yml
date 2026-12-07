@@ -135,7 +135,7 @@ jobs:
       # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
       - name: Credentials from HCP
         id: hcp
-        run: scripts/ci/hcp-secrets.sh nport-production-secrets HOMEBREW_TAP_DEPLOY_KEY
+        run: scripts/ci/hcp-secrets.sh nport-production HOMEBREW_TAP_DEPLOY_KEY
         env:
           TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
       - name: Update the formula
@@ -171,7 +171,7 @@ jobs:
       # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
       - name: Credentials from HCP
         id: hcp
-        run: scripts/ci/hcp-secrets.sh nport-production-secrets FULL_PAT
+        run: scripts/ci/hcp-secrets.sh nport-production FULL_PAT
         env:
           TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
       # Opens a pull request on microsoft/winget-pkgs from the token owner's fork. It updates an
@@ -198,7 +198,7 @@ jobs:
       # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
       - name: Credentials from HCP
         id: hcp
-        run: scripts/ci/hcp-secrets.sh nport-production-secrets APT_GPG_PRIVATE_KEY APT_R2_ACCESS_KEY_ID APT_R2_SECRET_ACCESS_KEY CLOUDFLARE_ACCOUNT_ID
+        run: scripts/ci/hcp-secrets.sh nport-production APT_GPG_PRIVATE_KEY APT_R2_ACCESS_KEY_ID APT_R2_SECRET_ACCESS_KEY CLOUDFLARE_ACCOUNT_ID
         env:
           TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
       - name: Build and sign

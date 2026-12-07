@@ -783,7 +783,7 @@ fn check_public_workflow_secrets(repo: &Path) -> Result<Vec<String>, String> {
     /// Every name here was argued for once. Adding one is that argument happening again.
     ///
     /// One, since ADR-0091: the token that opens HCP Terraform. Every other credential CI uses is a
-    /// variable in `infra/ci-secrets/main.tf`, read through `scripts/ci/hcp-secrets.sh`, so adding
+    /// variable in `infra/terraform/credentials.tf`, read through `scripts/ci/hcp-secrets.sh`, so adding
     /// one is a diff to that file instead.
     const ALLOWED: [&str; 1] = ["TF_API_TOKEN"];
     const WORKFLOWS: &str = ".github/workflows/";

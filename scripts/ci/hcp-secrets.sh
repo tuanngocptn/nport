@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reads CI credentials out of an HCP Terraform secrets workspace (ADR-0091, infra/ci-secrets).
+# Reads CI credentials out of an HCP Terraform workspace (ADR-0091, ADR-0099, infra/terraform/credentials.tf).
 #
 #   TF_API_TOKEN=… scripts/ci/hcp-secrets.sh <workspace> NAME…
 #
@@ -21,7 +21,7 @@ id=$(curl -fsS -H "$auth" "$api/organizations/NportLink/workspaces/$workspace" |
 }
 url=$(curl -fsS -H "$auth" "$api/workspaces/$id/current-state-version" |
   field "['data']['attributes']['hosted-state-download-url']") || {
-  echo "::error::$workspace has no state. Set its variables in HCP and start a run (infra/ci-secrets/main.tf)"
+  echo "::error::$workspace has no state. Set its variables in HCP and start a run (infra/terraform/credentials.tf)"
   exit 1
 }
 

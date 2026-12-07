@@ -111,6 +111,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0096 | A node's id is derived from its domain, never configured | Accepted · decided by the project owner |
 | 0097 | Nodes update themselves from a signed release, on by default | Accepted · decided by the project owner |
 | 0098 | A node release reaches `node-stable` only through a staging canary | Accepted, **amends 0097** · decided by the project owner |
+| 0099 | One HCP workspace per environment, in remote execution mode | Accepted, **refines 0042, 0091** · decided by the project owner |
 
 ---
 
@@ -907,7 +908,7 @@ The main root is unchanged. It still expects a bucket and credentials to exist; 
 
 ## ADR-0042 — State lives in HCP Terraform, not in an object store
 
-**Status.** Accepted, 2026-08-06. Supersedes ADR-0041. Refined by ADR-0091.
+**Status.** Accepted, 2026-08-06. Supersedes ADR-0041. Refined by ADR-0091 and ADR-0099.
 
 **Context.** State had to go somewhere remote, because CI applies and a runner keeps nothing between runs. R2 was the obvious choice — same vendor, one credential already present — and it worked, but every version of it carried a bootstrap: the bucket has to exist before `terraform init` can run, and Terraform cannot create the store its own state lives in.
 
@@ -2982,7 +2983,7 @@ which is `unsafe`. *A field in `Config`*: the CLI would carry a key it never rea
 
 ## ADR-0091 — CI credentials live in HCP Terraform; GitHub holds only the token that opens it
 
-**Date** 2026-12-04 · **Status** Accepted, refines ADR-0042 · **Decided by the project owner**
+**Date** 2026-12-04 · **Status** Accepted, refines ADR-0042, workspaces merged by ADR-0099 · **Decided by the project owner**
 
 **Context.** CI's credentials were GitHub secrets, spread over the repository and two Environments:
 nine names, none readable again once set, and no one place that listed them. The owner wanted them
@@ -3224,3 +3225,35 @@ replaces. *Testing on staging's own node*: it is deployed by `deploy.yml`, candi
 cannot also be a node that only ever updates itself. *Checking for a successful `deploy.yml` run on
 the tag's commit*: staging is deployed through `Release`, whose runs are not `deploy.yml` runs and
 whose head is not the tag.
+
+## ADR-0099 — One HCP workspace per environment, in remote execution mode
+
+**Date** 2026-12-07 · **Status** Accepted, refines ADR-0042 and ADR-0091 · **Decided by the project owner**
+
+**Context.** ADR-0091 left four workspaces: `nport-<environment>` holding the infrastructure's state
+in local execution mode, and `nport-<environment>-secrets` holding the credentials in remote mode.
+The owner wanted one per environment. A workspace in local mode ignores its own variables, and a
+sensitive variable cannot be read back over the API, so the credentials cannot simply move into the
+state workspace while CI still runs the plan.
+
+**Decision.** `nport-staging` and `nport-production` switch to **remote** execution and hold every
+input: `account_id`, `zone_name` and the credentials. `infra/ci-secrets/main.tf` becomes
+`infra/terraform/credentials.tf`, and its `secrets` output now comes out of the infrastructure's own
+run. The deploy's terraform job starts that run with `terraform apply`, then reads credentials with
+`scripts/ci/hcp-secrets.sh` as before. The provider takes its token from the variable rather than
+the environment. Every Cloudflare object is created only when `account_id` is set, so production,
+which has no account yet, still carries the release credentials.
+
+**Consequences.**
+
+- Two workspaces instead of four. A credential change is now a run of the infrastructure itself, so
+  rotating one token also plans the zone. That plan is normally empty, but it is not a no-op by
+  construction the way a run of the secrets workspace was.
+- The deploy no longer applies a saved plan file; HCP plans and applies in one remote run.
+- The zone is a workspace variable, and the deploy fails if it differs from the zone it was called
+  for.
+- HCP now holds the Cloudflare token as a run input, which ADR-0042 had avoided. Since ADR-0091 it held
+  the token anyway.
+
+**Rejected.** *Gathering the four workspaces under one HCP Project*: tidier in the UI, but still four.
+*Keeping local mode and passing the credentials from CI*: CI has no other place to read them from.

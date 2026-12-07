@@ -15,10 +15,10 @@
 # own state created, and **this stack must never grow a broad `cloudflare_dns_records` import**, which
 # is what could reach a record it did not make (invariant 8).
 #
-# **No Cloudflare credential, here or anywhere in this configuration** (ADR-0043). The generated
-# secrets live in `secrets.tf` and grant no authority; the Worker's Cloudflare token is made by hand
-# and reaches it as a GitHub secret. A stack that could mint a token would need a CI credential that
-# could mint *any* token, which is a far larger thing to hold than the one it would automate.
+# **No Cloudflare credential is minted here** (ADR-0043). The generated secrets live in `secrets.tf`
+# and grant no authority; the Worker's Cloudflare token is made by hand and only passes through
+# `credentials.tf`. A stack that could mint a token would need a CI credential that could mint *any*
+# token, which is a far larger thing to hold than the one it would automate.
 
 # Scoped to the account on purpose, and it matters more now that one configuration serves both
 # environments. A token with access to more than one account would otherwise match a zone of the same
@@ -26,6 +26,7 @@
 # Pairing the zone with its account is what makes "wrong credentials" fail to plan rather than apply
 # staging's settings to production.
 data "cloudflare_zone" "this" {
+  count = local.cloudflare ? 1 : 0
   filter = {
     name = var.zone_name
     account = {
@@ -35,6 +36,9 @@ data "cloudflare_zone" "this" {
 }
 
 locals {
+  # Production holds the release credentials before it has a Cloudflare account (ADR-0099), so every
+  # Cloudflare object here exists only once `account_id` is set.
+  cloudflare   = var.account_id != null
   api_hostname = "${var.api_subdomain}.${var.zone_name}"
 
   # `nodeProofRecordName` and `nodeProofRecordValue` from `packages/contract/src/node.ts`, which is the
@@ -70,7 +74,8 @@ locals {
 # `_`-prefixed, so no tunnel claim can ever collide with it: underscores never pass
 # `SUBDOMAIN_PATTERN`, the same reasoning `_acme-challenge` rests on.
 resource "cloudflare_dns_record" "node_proof" {
-  zone_id = data.cloudflare_zone.this.zone_id
+  count   = local.cloudflare ? 1 : 0
+  zone_id = data.cloudflare_zone.this[0].zone_id
   name    = local.node_proof_name
   type    = "TXT"
   # The provider takes the unquoted string and adds the wire quoting itself. `nodeProofSatisfied`
@@ -89,19 +94,22 @@ resource "cloudflare_dns_record" "node_proof" {
 # accounts are configured the same way, and so a drift shows up in a plan.
 
 resource "cloudflare_zone_setting" "always_use_https" {
-  zone_id    = data.cloudflare_zone.this.zone_id
+  count      = local.cloudflare ? 1 : 0
+  zone_id    = data.cloudflare_zone.this[0].zone_id
   setting_id = "always_use_https"
   value      = "on"
 }
 
 resource "cloudflare_zone_setting" "min_tls_version" {
-  zone_id    = data.cloudflare_zone.this.zone_id
+  count      = local.cloudflare ? 1 : 0
+  zone_id    = data.cloudflare_zone.this[0].zone_id
   setting_id = "min_tls_version"
   value      = "1.2"
 }
 
 resource "cloudflare_zone_setting" "tls_1_3" {
-  zone_id    = data.cloudflare_zone.this.zone_id
+  count      = local.cloudflare ? 1 : 0
+  zone_id    = data.cloudflare_zone.this[0].zone_id
   setting_id = "tls_1_3"
   value      = "on"
 }
@@ -111,7 +119,8 @@ resource "cloudflare_zone_setting" "tls_1_3" {
 # per family. With it off the zone publishes no AAAA, so every client reaches the API, and every
 # visitor reaches a tunnel, over IPv4.
 resource "cloudflare_zone_setting" "ipv6" {
-  zone_id    = data.cloudflare_zone.this.zone_id
+  count      = local.cloudflare ? 1 : 0
+  zone_id    = data.cloudflare_zone.this[0].zone_id
   setting_id = "ipv6"
   value      = "off"
 }
@@ -127,7 +136,8 @@ resource "cloudflare_zone_setting" "ipv6" {
 # reading the number as an absolute.
 
 resource "cloudflare_ruleset" "api_rate_limit" {
-  zone_id     = data.cloudflare_zone.this.zone_id
+  count       = local.cloudflare ? 1 : 0
+  zone_id     = data.cloudflare_zone.this[0].zone_id
   name        = "control-plane rate limit"
   description = "Outermost abuse control for ${local.api_hostname} (docs/ARCHITECTURE.md §7)."
   kind        = "zone"

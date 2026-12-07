@@ -27,13 +27,13 @@ A push to `main` deploys nothing. Deploying is the `Release` button (ADR-0060); 
 ## The rule that keeps the credentials
 
 The repository holds one secret, `TF_API_TOKEN`. Every other credential is a variable in the HCP
-workspace `nport-<environment>-secrets`, and a job reads the ones it needs with
-`scripts/ci/hcp-secrets.sh` (ADR-0091). Together they are the Cloudflare account and the Terraform
+workspace `nport-<environment>`, and a job reads the ones it needs with
+`scripts/ci/hcp-secrets.sh` (ADR-0091, ADR-0099). Together they are the Cloudflare account and the Terraform
 state, reachable from a public repository. Three things keep a stranger away from them:
 
 1. **No workflow that reads a secret runs on `pull_request`, and none runs on `pull_request_target`.**
    `cargo xtask verify-docs` fails on either, and on any `secrets.NAME` but `TF_API_TOKEN`. Adding
-   a credential is a variable added to `infra/ci-secrets/main.tf`, a decision made in that diff.
+   a credential is a variable added to `infra/terraform/credentials.tf`, a decision made in that diff.
 2. **Outside collaborators need approval to run Actions** (repository settings → Actions → General).
    That covers a first-time contributor's pull request that edits a workflow.
 3. **No self-hosted runner.** On a public repository one would run a fork's pull request on our

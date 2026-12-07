@@ -44,14 +44,14 @@ terraform {
   # failure reads as "no workspaces found" rather than "add a tag". Selecting purely by name has no
   # such trap.
   #
-  # Workspaces must run in **local execution mode** — HCP stores the state, CI runs the plan. In
-  # remote mode HCP would execute the run on its own infrastructure and the Cloudflare credentials
-  # would have to be duplicated there as workspace variables.
+  # Workspaces run in **remote execution mode** (ADR-0099): every input, the Cloudflare token
+  # included, is a workspace variable, and HCP runs the plan. One workspace per environment holds the
+  # infrastructure's state and every credential CI uses.
   cloud {}
 }
 
-# The token comes from `CLOUDFLARE_API_TOKEN` in the environment, never from a variable.
-#
-# A `.tfvars` file holding a token would be one `git add -A` away from the repository, and the
-# provider reads this variable natively — so there is nothing to pass and nothing to leak.
-provider "cloudflare" {}
+# The token is a sensitive HCP workspace variable (`credentials.tf`), never a `.tfvars` file, which
+# would be one `git add -A` away from the repository.
+provider "cloudflare" {
+  api_token = var.CLOUDFLARE_API_TOKEN
+}
