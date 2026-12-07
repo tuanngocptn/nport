@@ -149,21 +149,22 @@ export function OfflineNotice() {
 
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-8 px-6 py-10">
-      <nav aria-label={copy.language} className="flex justify-end gap-1 text-xs">
-        {LANGS.map(([code, name]) => (
-          <button
-            key={code}
-            type="button"
-            aria-pressed={lang === code}
-            onClick={() => choose(code)}
-            className={`rounded-pill px-3 py-1.5 ${
-              lang === code ? "bg-chip font-semibold text-text" : "text-muted hover:text-text"
-            }`}
-          >
-            {name}
-          </button>
-        ))}
-      </nav>
+      <div className="flex justify-end">
+        <select
+          aria-label={copy.language}
+          value={lang}
+          onChange={(event) => {
+            if (isLang(event.target.value)) choose(event.target.value)
+          }}
+          className="rounded-md border border-hair bg-card px-3 py-1.5 text-xs text-text"
+        >
+          {LANGS.map(([code, name]) => (
+            <option key={code} value={code}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </div>
 
       <section
         role="alert"
