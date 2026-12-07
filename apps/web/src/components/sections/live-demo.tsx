@@ -51,7 +51,7 @@ export function LiveDemo({ locale }: { readonly locale: Locale }) {
           <iframe
             // `title`, not an `aria-label`: a frame's accessible name is what a screen reader
             // announces before entering it, and "NPort" alone would not say it is a demonstration.
-            title={t(locale, "The NPort desktop app, running as a demonstration")}
+            title={t(locale, "A working demo of the NPort desktop app")}
             // The file, not the directory: `html_handling` is `"none"` in `wrangler.jsonc`.
             src={`/embed/index.html?lang=${locale}`}
             // `.preview__box iframe`, transcribed. `overflow-hidden` is load-bearing rather than
@@ -81,7 +81,7 @@ export function LiveDemo({ locale }: { readonly locale: Locale }) {
       </div>
       {/* `.preview__cap`: `margin:16px 0 0; text-align:center; font-size:12px`. */}
       <p className="mt-4 text-center text-[12px] leading-none text-muted">
-        {t(locale, "The real app, running right here. Click anything.")}
+        {t(locale, "The desktop app, running in your browser with demo data. Click around.")}
       </p>
     </div>
   )

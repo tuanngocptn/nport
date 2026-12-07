@@ -17,10 +17,10 @@ import { Downloads } from "../downloads"
  * so this is not a deviation the design has an opinion about.
  *
  * **The design's heading was kept verbatim until DEC-6.** Its middle beat was a licence claim, and
- * ADR-0068 made that claim false, so it is replaced rather than dropped: the row keeps three beats and
- * every one is still an invariant rather than marketing (ADR-0007, invariant 1, and §8's rule that
- * there is no paid tier). `docs/mockup/README.md` rule 4 is what licenses the change — the design is
- * not the authority on whether a claim is true.
+ * ADR-0068 made that claim false. ADR-0105 then rewrote the rest in a plain voice, dropping the
+ * three-beat rhythm; what it still says (no price, no account) are invariants rather than marketing.
+ * `docs/mockup/README.md` rule 4 is what licenses the change — the design is not the authority on
+ * whether a claim is true.
  *
  * **The old beat is described rather than quoted**, because `pnpm licence:check` reads this file and
  * a comment repeating a claim is indistinguishable from the claim to anything that greps — the same
@@ -59,7 +59,7 @@ export function ClosingCta({ locale }: { readonly locale: Locale }) {
           className="np-logo-light"
         />
         <h2 className="font-display text-2xl font-title tracking-tight text-text sm:text-3xl">
-          {t(locale, "Free forever. No account. One command.")}
+          {t(locale, "Free to use, and nothing to sign up for.")}
         </h2>
         {/* **The design writes "Worker", and this said "account"** (defect 158). There is nothing to
             point NPort at called an account: `--backend` takes the URL of a node you deployed, and
@@ -68,7 +68,7 @@ export function ClosingCta({ locale }: { readonly locale: Locale }) {
         <p className="mx-auto mt-4 max-w-xl text-muted">
           {t(
             locale,
-            "Point NPort at your own Cloudflare Worker and every tunnel runs on infrastructure you control.",
+            "If you'd rather not use the shared backend, point NPort at your own Cloudflare Worker.",
           )}
         </p>
 
@@ -103,13 +103,11 @@ export function ClosingCta({ locale }: { readonly locale: Locale }) {
             brand yellow. It rendered as one more grey card, so the one place on the page that asks
             for money looked like the places that do not. */}
         <div className="flex w-full flex-col items-center gap-3.5 rounded-sheet border border-coffee/42 bg-linear-to-b from-coffee/20 to-coffee/10 px-[26px] py-7 text-center shadow-card">
-          <h3 className="font-semibold text-text">
-            {t(locale, "NPort has no paid tier. It runs on coffee.")}
-          </h3>
+          <h3 className="font-semibold text-text">{t(locale, "NPort has no paid tier.")}</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted">
             {t(
               locale,
-              "One developer maintains it and pays the server bills out of pocket. If NPort replaced a subscription for you, sending a few back keeps it free for everyone else.",
+              "One developer maintains it and pays the server bills out of pocket. If NPort replaced a subscription for you, a coffee helps keep it free for everyone.",
             )}
           </p>
         </div>

@@ -3,6 +3,7 @@
  *
  * `vibe` is the voice NPort launched with and what a Vietnamese browser gets (ADR-0103): the same facts
  * as `vi`, said like a friend would. Commands, hostnames and flags are never translated.
+ * Each value is written from the meaning, not from the English line (ADR-0105, `.claude/DESIGN.md` §8).
  * `i18n.test.ts` fails on a missing key, an unused one, or a dropped `{placeholder}`.
  */
 
@@ -20,190 +21,191 @@ const vibe: Table = {
   Flag: "Flag",
   "What it does": "Làm gì",
   "built in": "có sẵn",
-  "Getting started": "Bắt đầu quẩy",
+  "Getting started": "Vào việc",
   Install: "Cài đặt",
   Configuration: "Cấu hình",
-  Troubleshooting: "Gỡ rối",
-  "Run a node": "Chạy một node",
-  "CLI reference": "Tham khảo CLI",
-  "Every error NPort can return or raise, with what causes it and what to do about it. Clients branch on the code, never on the message.":
-    "Mọi lỗi NPort có thể trả về hoặc gặp phải, vì sao bị và xử lý sao. Client rẽ nhánh theo error code, đừng bao giờ dựa vào câu thông báo.",
-  "Every failure NPort can report carries one of these. Branch on the code — messages are translated and free to change.":
-    "Lỗi nào NPort báo ra cũng mang một trong mấy error code này. Rẽ nhánh theo code nha — câu thông báo được dịch và đổi lúc nào cũng được.",
+  Troubleshooting: "Toang thì xem đây",
+  "Run a node": "Tự chạy node",
+  "CLI reference": "Tra cứu CLI",
+  "Every error code NPort can return or raise, what causes it and how to fix it.":
+    "Tất cả error code của NPort: vì sao bị và sửa sao.",
+  "Every error NPort reports comes with one of these codes. Check the code, not the message, because messages are translated and can change.":
+    "Lỗi nào NPort báo ra cũng có một code trong list này. Code của bạn check code thôi, đừng check message, vì message được dịch và có thể đổi.",
   "From the server": "Từ server",
-  "{count} codes. These cross the network and carry an HTTP status.":
-    "{count} error code. Mấy lỗi này đi qua mạng và có HTTP status.",
-  "From your machine": "Từ máy của bạn",
-  "{count} codes. Raised by nport locally; they never reach the network.":
-    "{count} error code. nport báo ngay trên máy; chẳng bao giờ ra tới mạng.",
-  "All error codes": "Tất cả error code",
-  Origin: "Nguồn",
+  "{count} codes. These come over the network with an HTTP status.":
+    "{count} code. Mấy lỗi này đi qua mạng, có kèm HTTP status.",
+  "From your machine": "Từ máy bạn",
+  "{count} codes. nport raises these on your machine, and they never go over the network.":
+    "{count} code. nport báo ngay trên máy bạn, không có gì đi qua mạng.",
+  "All error codes": "Xem hết error code",
+  Origin: "Từ đâu ra",
   Server: "Server",
-  "On your machine": "Trên máy bạn",
+  "On your machine": "Ngay trên máy bạn",
   Retry: "Thử lại",
-  "Worth retrying": "Thử lại đáng đó",
-  "Retrying will not help": "Thử lại cũng vậy thôi",
-  "What happened": "Chuyện gì xảy ra",
-  "What to do": "Làm gì bây giờ",
-  "Extra detail this error carries": "Thông tin thêm lỗi này mang theo",
-  "Where this comes from": "Lỗi này từ đâu ra",
-  "The control plane returned this in an error envelope. Branch on `error.code`, never on `error.message` — messages are translated and free to change.":
-    "Control plane trả lỗi này trong error envelope. Rẽ nhánh theo `error.code`, đừng dựa vào `error.message` — câu thông báo được dịch và đổi lúc nào cũng được.",
-  "`nport` raised this locally. It never crossed the network, so there is no request to retry and no `requestId` to quote.":
-    "`nport` báo lỗi này ngay trên máy. Nó chưa hề ra mạng, nên không có request nào để thử lại, cũng không có `requestId` để báo.",
+  "Worth retrying": "Thử lại được",
+  "Retrying won't help": "Thử lại cũng vậy",
+  "What happened": "Chuyện gì vậy",
+  "What to do": "Giờ làm sao",
+  "Extra fields on this error": "Lỗi này kèm thêm field gì",
+  "Where this comes from": "Lỗi này ở đâu ra",
+  "The control plane sent this in an error envelope. Check `error.code` in your code, not `error.message`, because messages are translated and can change.":
+    "Lỗi này do control plane gửi về trong error envelope. Code của bạn nên check `error.code`, đừng check `error.message`, vì message được dịch và có thể đổi.",
+  "`nport` raised this on your machine. Nothing went over the network, so there's no request to retry and no `requestId` to quote.":
+    "Lỗi này do `nport` báo ngay trên máy bạn, chưa có gì đi qua mạng. Nên không có request nào để thử lại, cũng không có `requestId` để báo.",
+
   // Navbar, footer, chrome
-  "How it works": "Chạy kiểu gì",
+  "How it works": "Chạy sao",
   Features: "Tính năng",
   "vs ngrok": "So với ngrok",
-  Docs: "Tài liệu",
+  Docs: "Docs",
   Download: "Tải về",
   Language: "Ngôn ngữ",
-  "Localhost on the public internet, running on Cloudflare's edge.":
-    "Đưa localhost lên internet, chạy trên edge của Cloudflare.",
-  "Powered by Cloudflare": "Chạy bằng Cloudflare",
+  "Gives localhost a public URL through Cloudflare's edge.":
+    "Cho localhost một URL public qua edge của Cloudflare.",
+  "Powered by Cloudflare": "Chạy trên Cloudflare",
   Product: "Sản phẩm",
   "Error codes": "Error code",
   Project: "Dự án",
-  "Report an issue": "Báo lỗi cho tụi mình",
+  "Report an issue": "Báo lỗi",
   Support: "Ủng hộ",
-  "No paid tier. Coffees cover the server bill.": "Không có gói trả phí. Cà phê nuôi server.",
-  "Created by Nick — Ngoc Pham": "Làm bởi Nick — Ngọc Phạm",
-  "Made with ❤️ in Vietnam": "Làm bằng ❤️ tại Việt Nam",
+  "No paid tier. Coffees cover the server bill.": "Không có gói trả phí, tiền cà phê nuôi server.",
+  "Created by Nick — Ngoc Pham": "Nick (Phạm Ngọc) làm ra",
+  "Made with ❤️ in Vietnam": "Làm ở Việt Nam, bằng cả ❤️",
 
-  // Hero
-  "Your tunnels, your Cloudflare,": "Tunnel của bạn, Cloudflare của bạn,",
-  "your rules.": "luật chơi của bạn.",
-  "Expose localhost over Cloudflare's edge with one command — custom subdomains, automatic HTTPS, and the option to run every tunnel on infrastructure you own. No account, ever.":
-    "Một lệnh là localhost lên sóng qua edge của Cloudflare — subdomain tự chọn, HTTPS tự có, muốn thì chạy tunnel trên hạ tầng của chính bạn luôn. Khỏi tài khoản, mãi mãi.",
-  "For macOS, Windows and Linux — on Apple silicon, Intel and ARM.":
-    "Có cho macOS, Windows và Linux — chip Apple, Intel hay ARM đều chơi được.",
+  // Hero: one sentence split over two lines, in this language's own order
+  "Put localhost online": "Một lệnh,",
+  "with one command.": "localhost lên sóng.",
+  "Pick a subdomain and your local server gets a public URL, with HTTPS set up for you. There's no signup. You can also run the backend on your own Cloudflare account instead of the shared one.":
+    "Chọn subdomain xong là server trên máy có URL public, HTTPS có sẵn luôn. Khỏi đăng ký. Không thích xài chung thì tự chạy backend trên Cloudflare account của mình.",
+  "For macOS, Windows and Linux, on x64 and ARM.":
+    "Có bản cho macOS, Windows, Linux, máy x64 hay ARM đều chạy.",
 
   // Download button
   "Install with {manager}": "Cài bằng {manager}",
-  Copied: "Copy rồi nha",
+  Copied: "Copy rồi",
   "Download for {os}": "Tải cho {os}",
-  "Other downloads": "Bản tải khác",
+  "Other downloads": "Bản khác",
   "Copy command": "Copy lệnh",
   "Desktop app": "App desktop",
   "Desktop app for {os} on {build}": "App desktop cho {os}, bản {build}",
-  "The command-line tool for {os}, from {manager}": "Bản dòng lệnh cho {os}, cài qua {manager}",
+  "The CLI for {os}, installed with {manager}": "CLI cho {os}, cài bằng {manager}",
   "all commands": "xem hết lệnh",
-  "download the binary": "tải binary về luôn",
+  "download the binary": "tải binary",
 
   // Live demo
-  "The NPort desktop app, running as a demonstration": "App desktop NPort, chạy demo ngay đây",
-  "The real app, running right here. Click anything.": "App thật, chạy ngay tại đây. Bấm thử đi.",
+  "A working demo of the NPort desktop app": "Demo app desktop NPort, chạy thật",
+  "The desktop app, running in your browser with demo data. Click around.":
+    "App desktop chạy ngay trong trình duyệt, data là đồ demo. Cứ bấm thử.",
 
   // How it works
-  "Three steps, then Cloudflare does the rest.": "Ba bước thôi, còn lại Cloudflare lo.",
-  "Getting a tunnel, in three steps": "Có tunnel trong ba bước",
+  "From a local port to a public URL in three steps": "Ba bước là port trên máy có link public",
+  "Getting a tunnel, in three steps": "Ba bước có tunnel",
   "Pick a port": "Chọn port",
-  "Open the app, press New Tunnel and type the port your dev server is already listening on.":
-    "Vào app, bấm Mở tunnel mới rồi gõ port mà dev server của bạn đang chạy.",
-  "Name your URL": "Đặt tên cho URL",
-  "Claim any free subdomain — `myapp.nport.link` — and it stays yours for the session.":
-    "Chọn subdomain nào còn trống — `myapp.nport.link` — là của bạn suốt phiên đó.",
-  "Share it": "Quăng link đi",
-  "Copy the link and send it. It is live on the public internet, over HTTPS, from the moment it is claimed.":
-    "Copy link rồi gửi thôi. Vừa chọn xong là link lên sóng internet, có HTTPS đàng hoàng.",
-  "How a request reaches your machine": "Một request chạy tới máy bạn kiểu gì",
+  "Open the app, click New Tunnel and enter the port your dev server is running on.":
+    "Vào app, bấm Mở tunnel mới rồi gõ port mà dev server đang chạy.",
+  "Name your URL": "Đặt tên cho link",
+  "Choose a subdomain nobody else is using, like `myapp.nport.link`. It stays yours for the session.":
+    "Lấy một subdomain chưa ai xài, kiểu `myapp.nport.link`. Cả phiên đó nó là của bạn.",
+  "Share it": "Quăng link",
+  "Copy the link and send it to whoever needs it. It works over HTTPS as soon as the tunnel is up.":
+    "Copy link quăng cho ai cần. Tunnel lên là link chạy HTTPS liền.",
+  "How a request reaches your machine": "Đường request chạy về máy bạn",
   Internet: "Internet",
-  "anyone, anywhere": "ai cũng vào được",
+  "anyone with the link": "ai có link là vào",
   "Cloudflare Edge": "Cloudflare Edge",
   "330+ cities": "hơn 330 thành phố",
   "Cloudflare Tunnel": "Cloudflare Tunnel",
-  "encrypted tunnel": "tunnel mã hoá",
-  "Your machine": "Máy của bạn",
+  "encrypted connection": "kết nối mã hoá",
+  "Your machine": "Máy bạn",
   ":3000": ":3000",
 
   // Features
-  "Everything a tunnel should do, and nothing you have to sign up for.":
-    "Tunnel cần gì có nấy, mà khỏi phải đăng ký gì hết.",
-  "Custom subdomains": "Subdomain tự chọn",
-  "Always yours, no paid tier gating the URL you want.":
-    "URL xịn là của bạn, không có gói trả phí nào chặn cửa.",
-  "Bring your own backend": "Tự mang backend tới",
-  "Point NPort at your own Cloudflare Worker and the shared infrastructure drops out entirely.":
-    "Trỏ NPort về Cloudflare Worker của bạn là hạ tầng chung rút lui hẳn.",
-  "Automatic HTTPS": "HTTPS tự động",
-  "TLS terminated at Cloudflare's edge. WebSocket and Server-Sent Events pass straight through.":
-    "TLS xử lý ngay ở edge của Cloudflare. WebSocket với Server-Sent Events chạy xuyên qua ngon lành.",
-  "Three tunnels at once": "Ba tunnel cùng lúc",
-  "Run your app, your webhook receiver and a teammate preview side by side.":
-    "App của bạn, chỗ nhận webhook và bản preview cho đồng đội, chạy song song luôn.",
-  "No account, ever": "Khỏi tài khoản, mãi mãi",
-  "No signup, no API key, no dashboard. Abuse control happens without knowing who you are.":
-    "Không đăng ký, không API key, không dashboard. Chống phá vẫn chạy mà chẳng cần biết bạn là ai.",
-  "Runs anywhere you do": "Bạn ở đâu, chạy ở đó",
-  "A desktop app and a CLI for macOS, Windows and Linux, on Apple silicon, Intel and ARM.":
-    "App desktop và CLI cho macOS, Windows, Linux, trên chip Apple, Intel lẫn ARM.",
+  "What NPort does": "NPort có gì",
+  "Custom subdomains": "Subdomain tự đặt",
+  "Choose any subdomain that isn't taken. There's no paid tier for picking your own name.":
+    "Thích tên gì chọn tên đó, miễn chưa ai lấy. Không phải trả tiền mới được đặt tên.",
+  "Bring your own backend": "Xài backend của riêng mình",
+  "Deploy the backend as a Worker on your own Cloudflare account and point NPort at it. Your tunnels then don't touch the shared backend.":
+    "Deploy backend thành Worker trên Cloudflare account của bạn rồi trỏ NPort vào. Từ đó tunnel của bạn không đụng tới backend chung nữa.",
+  "Automatic HTTPS": "HTTPS có sẵn",
+  "Cloudflare's edge handles TLS, so every URL is HTTPS. WebSockets and Server-Sent Events work too.":
+    "Edge của Cloudflare lo phần TLS, nên URL nào cũng HTTPS. WebSocket với Server-Sent Events cũng chạy luôn.",
+  "Three tunnels at once": "3 tunnel một lúc",
+  "Keep up to three tunnels open at the same time, for example your app and a webhook receiver.":
+    "Mở được tới ba tunnel cùng lúc, kiểu một cái cho app, một cái hứng webhook.",
+  "No signup": "Khỏi đăng ký",
+  "You don't create an account or copy an API key, and there's no dashboard. Abuse limits work without knowing who you are.":
+    "Không cần tạo tài khoản hay lấy API key, cũng chẳng có dashboard nào. Phần chặn lạm dụng chạy mà không cần biết bạn là ai.",
+  "Desktop app and CLI": "App desktop với CLI",
+  "Both run on macOS, Windows and Linux, on x64 and ARM.":
+    "Cả hai chạy trên macOS, Windows, Linux, x64 hay ARM đều được.",
 
-  // Comparison
+  // Compare
   Comparison: "So kè",
   "NPort vs ngrok": "NPort vs ngrok",
   "How NPort compares to ngrok on price, subdomains, accounts, concurrency and self-hosting.":
-    "NPort so với ngrok về giá, subdomain, tài khoản, số tunnel cùng lúc và self-hosting.",
+    "So NPort với ngrok: giá, subdomain, tài khoản, số tunnel cùng lúc và self-hosting.",
   Feature: "Tính năng",
   Price: "Giá",
   Free: "Free",
-  "Free tier, limited": "Có gói free, bị giới hạn",
-  Always: "Luôn luôn",
+  "Limited free tier": "Free nhưng có giới hạn",
+  Always: "Luôn có",
   "Paid only": "Phải trả tiền",
-  "Account required": "Bắt buộc tài khoản",
+  "Account required": "Phải có tài khoản",
   No: "Không",
   Yes: "Có",
   "Concurrent tunnels": "Số tunnel cùng lúc",
   "3": "3",
-  "3 on free": "3 với gói free",
-  "Self-hostable backend": "Backend tự host được",
-  "Free forever": "Free trọn đời",
-  "Paid tiers": "Có gói trả phí",
-  "Compared against ngrok's published free tier. If something here is out of date, please open an issue — a comparison that has gone stale is worse than none.":
-    "So với gói free ngrok đang công bố. Thấy chỗ nào cũ rồi thì báo tụi mình nha — so sánh sai còn tệ hơn không so.",
-
-  // Closing CTA
-  "Free forever. No account. One command.": "Free trọn đời. Khỏi tài khoản. Một lệnh là xong.",
-  "Point NPort at your own Cloudflare Worker and every tunnel runs on infrastructure you control.":
-    "Trỏ NPort về Cloudflare Worker của bạn là mọi tunnel chạy trên hạ tầng bạn nắm.",
-  "Star on GitHub": "Thả sao trên GitHub",
-  "NPort has no paid tier. It runs on coffee.": "NPort không có gói trả phí. Nó chạy bằng cà phê.",
-  "One developer maintains it and pays the server bills out of pocket. If NPort replaced a subscription for you, sending a few back keeps it free for everyone else.":
-    "Có một ông dev ôm hết, tự móc túi trả tiền server. Nếu NPort giúp bạn bớt một khoản đăng ký, gửi lại vài ly cà phê là giữ nó free cho cả làng.",
+  "3 on free": "3 nếu xài free",
+  "Self-hostable backend": "Tự host backend",
+  "Paid tiers": "Gói trả phí",
+  None: "Không có",
+  "Based on ngrok's published free tier. If something here is out of date, please open an issue.":
+    "Dựa theo gói free ngrok công bố. Thấy chỗ nào cũ rồi thì mở issue giúp nha.",
 
   // FAQ
-  Questions: "Hỏi nhanh",
-  "Questions people actually ask.": "Mấy câu mọi người hay hỏi thiệt.",
+  FAQ: "FAQ",
+  "Common questions": "Mấy câu hay được hỏi",
   "What is NPort?": "NPort là gì?",
-  "NPort gives your local development server a public HTTPS URL. It is a free alternative to ngrok, and it runs over Cloudflare's edge network rather than servers of its own.":
-    "NPort cho dev server trên máy bạn một URL HTTPS công khai. Nó là hàng thay ngrok miễn phí, chạy trên edge của Cloudflare chứ không cần server riêng.",
-  "Do I need an account?": "Có cần tài khoản không?",
-  "No. There is no signup, no API key and no dashboard, and there never will be — abuse control works without knowing who you are. Install it and run it.":
-    "Không. Không đăng ký, không API key, không dashboard, và sẽ không bao giờ có — chống phá vẫn chạy mà không cần biết bạn là ai. Cài xong là quẩy.",
-  "How do I install it?": "Cài kiểu gì?",
-  "Download the desktop app from the top of this page, for macOS (Apple silicon or Intel), Windows (x64 or ARM64), Linux (x64 or ARM64). For the command line, install the CLI with brew install tuanngocptn/tap/nport on macOS, winget install Tuanngocptn.NPort on Windows, sudo apt install nport on Linux once NPort's apt repository is added. The install page in the docs has every command, including updating and removing it.":
-    "Tải app desktop ở đầu trang này, có cho macOS (chip Apple hoặc Intel), Windows (x64 hoặc ARM64), Linux (x64 hoặc ARM64). Mê dòng lệnh thì cài CLI bằng brew install tuanngocptn/tap/nport trên macOS, winget install Tuanngocptn.NPort trên Windows, sudo apt install nport trên Linux sau khi thêm kho apt của NPort. Trang cài đặt trong tài liệu có đủ hết lệnh, kể cả cập nhật với gỡ.",
-  "Is HTTPS automatic?": "HTTPS có tự có không?",
-  "Yes. TLS is terminated at Cloudflare's edge, so every tunnel is HTTPS from the moment it is claimed and there are no certificates to manage.":
-    "Có. TLS xử lý ở edge của Cloudflare nên tunnel nào vừa tạo là có HTTPS liền, khỏi lo chứng chỉ.",
-  "Does it support WebSockets?": "Có chạy WebSocket không?",
-  "Yes. WebSocket connections and Server-Sent Events pass through the tunnel alongside ordinary HTTP requests.":
-    "Có. WebSocket với Server-Sent Events chạy qua tunnel chung với HTTP request bình thường.",
-  "How long does a tunnel last?": "Một tunnel sống được bao lâu?",
-  "Until the lifetime the server gave it runs out. The server owns that limit and publishes it through its API; the app and nport show the time left rather than deciding it. Keeping the client running holds the tunnel up until then, not past it — after that, start a new one.":
-    "Tới khi hết thời gian server cấp cho nó. Server mới là người quyết và công bố giới hạn đó qua API; app với nport chỉ hiện thời gian còn lại thôi. Để client chạy là tunnel sống tới lúc đó, không lâu hơn — hết thì mở tunnel mới.",
-  "Can I run it on my own Cloudflare account?": "Chạy trên Cloudflare account của tui được không?",
-  "Yes. Deploy the backend Worker into your own account, point nport at it with --backend, and the shared infrastructure drops out entirely: your tunnels, your zone, your logs.":
-    "Được. Deploy Worker backend vào Cloudflare account của bạn, trỏ nport về nó bằng --backend, vậy là hạ tầng chung rút lui hẳn: tunnel của bạn, zone của bạn, log của bạn.",
+  "NPort gives a server running on your machine a public HTTPS URL. It's a free alternative to ngrok, and it runs on Cloudflare's network instead of servers of its own.":
+    "NPort cho server đang chạy trên máy bạn một URL HTTPS public. Nó free, thay được ngrok, và chạy trên mạng của Cloudflare chứ không có server riêng.",
+  "Do I need an account?": "Phải tạo tài khoản không?",
+  "No. You install it and run it. There's no signup, API key or dashboard, and that won't change. Abuse limits work without knowing who you are.":
+    "Không. Cài về là chạy. Đăng ký, API key hay dashboard đều không có, sau này cũng không có. Phần chặn lạm dụng không cần biết bạn là ai.",
+  "How do I install it?": "Cài sao?",
+  "Download the desktop app from the top of this page. There are builds for macOS (Apple silicon or Intel), Windows (x64 or ARM64), Linux (x64 or ARM64). For the CLI, run brew install tuanngocptn/tap/nport on macOS, winget install Tuanngocptn.NPort on Windows, sudo apt install nport on Linux after adding NPort's apt repository. The install page in the docs also covers updating and removing it.":
+    "Tải app desktop ở đầu trang này, có bản cho macOS (Apple silicon hoặc Intel), Windows (x64 hoặc ARM64) và Linux (x64 hoặc ARM64). Xài CLI thì macOS chạy brew install tuanngocptn/tap/nport, Windows chạy winget install Tuanngocptn.NPort, còn Linux thêm apt repository của NPort rồi chạy sudo apt install nport. Muốn cập nhật hay gỡ thì xem trang Cài đặt trong docs.",
+  "Is HTTPS automatic?": "Có HTTPS sẵn không?",
+  "Yes. Cloudflare's edge handles TLS, so every tunnel is HTTPS from the start. You don't manage any certificates.":
+    "Có. Edge của Cloudflare lo TLS, tunnel nào mở ra cũng HTTPS sẵn. Khỏi đụng tới cert.",
+  "Does it support WebSockets?": "Chạy WebSocket được không?",
+  "Yes. WebSocket connections and Server-Sent Events go through the tunnel like normal HTTP requests.":
+    "Được. WebSocket với Server-Sent Events đi qua tunnel y như request HTTP thường.",
+  "How long does a tunnel last?": "Tunnel sống được bao lâu?",
+  "Until the time the server gave it runs out. The server sets that limit and publishes it through its API. The app and nport only show how much time is left. Keeping NPort running holds the tunnel up until then, not longer. After that, start a new one.":
+    "Tới khi hết thời gian server cho. Giới hạn đó do server đặt và công bố qua API, app với nport chỉ hiện thời gian còn lại. Cứ để NPort chạy thì tunnel sống tới lúc đó, không hơn. Hết giờ thì mở cái mới.",
+  "Can I run it on my own Cloudflare account?": "Chạy trên Cloudflare account của mình được không?",
+  "Yes. Deploy the backend Worker to your own account and point nport at it with --backend. Your tunnels then run on your own zone and the logs stay in your account. The shared backend isn't involved.":
+    "Được. Deploy backend Worker lên Cloudflare account của bạn rồi trỏ nport vào bằng --backend. Tunnel sẽ chạy trên zone của bạn, log cũng nằm trong account của bạn. Backend chung không dính gì tới nữa.",
 
-  // Metadata and structured data
-  "NPort — free ngrok alternative for tunnelling localhost":
-    "NPort — hàng thay ngrok miễn phí để mở tunnel cho localhost",
-  "Give your local development server a public HTTPS URL. NPort is a free ngrok alternative with custom subdomains and no account, running on Cloudflare's edge.":
-    "Cho dev server trên máy bạn một URL HTTPS công khai. NPort là hàng thay ngrok miễn phí, subdomain tự chọn, khỏi tài khoản, chạy trên edge của Cloudflare.",
+  // Closing call to action
+  "Free to use, and nothing to sign up for.": "Free, khỏi đăng ký.",
+  "If you'd rather not use the shared backend, point NPort at your own Cloudflare Worker.":
+    "Không muốn xài backend chung thì trỏ NPort về Cloudflare Worker của bạn.",
+  "Star on GitHub": "Thả sao GitHub",
+  "NPort has no paid tier.": "NPort không có gói trả phí.",
+  "One developer maintains it and pays the server bills out of pocket. If NPort replaced a subscription for you, a coffee helps keep it free for everyone.":
+    "Có một dev duy trì NPort và tự móc túi trả tiền server. Nếu nhờ NPort mà bạn cắt được một gói subscription, mời ly cà phê để nó còn free cho mọi người nha.",
+
+  // SEO
+  "NPort gives your local dev server a public HTTPS URL. It's a free ngrok alternative that runs on Cloudflare's edge, with custom subdomains and no account.":
+    "NPort cho dev server trên máy bạn một URL HTTPS public. Free, thay được ngrok, chạy trên edge của Cloudflare, subdomain tự đặt và khỏi tài khoản.",
+  "NPort: a free ngrok alternative for localhost tunnels":
+    "NPort: đồ free thay ngrok, mở tunnel cho localhost",
   "How to give your localhost a public HTTPS URL with NPort":
-    "Cách cho localhost một URL HTTPS công khai bằng NPort",
+    "Cách cho localhost có URL HTTPS public bằng NPort",
   "Three steps from a local port to a URL anyone can open.":
-    "Ba bước từ một port trên máy tới URL ai cũng mở được.",
+    "Ba bước, từ port trên máy ra URL ai cũng mở được.",
 }
 
 const vi: Table = {
@@ -213,38 +215,39 @@ const vi: Table = {
   Options: "Option",
   Flag: "Flag",
   "What it does": "Chức năng",
-  "built in": "tích hợp sẵn",
+  "built in": "có sẵn",
   "Getting started": "Bắt đầu",
   Install: "Cài đặt",
   Configuration: "Cấu hình",
-  Troubleshooting: "Khắc phục sự cố",
-  "Run a node": "Vận hành một node",
-  "CLI reference": "Tài liệu tham khảo CLI",
-  "Every error NPort can return or raise, with what causes it and what to do about it. Clients branch on the code, never on the message.":
-    "Mọi lỗi NPort có thể trả về hoặc phát sinh, cùng nguyên nhân và cách xử lý. Client phân nhánh theo error code, không bao giờ theo nội dung thông báo.",
-  "Every failure NPort can report carries one of these. Branch on the code — messages are translated and free to change.":
-    "Mọi lỗi NPort báo cáo đều mang một trong các error code này. Hãy phân nhánh theo code — nội dung thông báo được dịch và có thể thay đổi.",
+  Troubleshooting: "Lỗi thường gặp",
+  "Run a node": "Chạy một node",
+  "CLI reference": "Tra cứu CLI",
+  "Every error code NPort can return or raise, what causes it and how to fix it.":
+    "Các error code NPort có thể trả về hoặc báo ra, nguyên nhân và cách sửa.",
+  "Every error NPort reports comes with one of these codes. Check the code, not the message, because messages are translated and can change.":
+    "Lỗi nào NPort báo cũng kèm một trong các code dưới đây. Hãy kiểm tra code, đừng dựa vào message, vì message được dịch và có thể thay đổi.",
   "From the server": "Từ server",
-  "{count} codes. These cross the network and carry an HTTP status.":
-    "{count} error code. Các lỗi này đi qua mạng và kèm HTTP status.",
-  "From your machine": "Từ máy của bạn",
-  "{count} codes. Raised by nport locally; they never reach the network.":
-    "{count} error code. Do nport phát sinh ngay trên máy; không bao giờ đi qua mạng.",
+  "{count} codes. These come over the network with an HTTP status.":
+    "{count} code. Các lỗi này đến qua mạng, kèm HTTP status.",
+  "From your machine": "Từ máy bạn",
+  "{count} codes. nport raises these on your machine, and they never go over the network.":
+    "{count} code. nport báo các lỗi này ngay trên máy bạn, chúng không đi qua mạng.",
   "All error codes": "Tất cả error code",
-  Origin: "Nguồn gốc",
+  Origin: "Nơi phát sinh",
   Server: "Server",
-  "On your machine": "Trên máy của bạn",
+  "On your machine": "Trên máy bạn",
   Retry: "Thử lại",
   "Worth retrying": "Nên thử lại",
-  "Retrying will not help": "Thử lại không giúp được",
-  "What happened": "Điều gì đã xảy ra",
+  "Retrying won't help": "Thử lại cũng không được",
+  "What happened": "Chuyện gì đã xảy ra",
   "What to do": "Cách xử lý",
-  "Extra detail this error carries": "Thông tin bổ sung đi kèm lỗi này",
-  "Where this comes from": "Nguồn gốc của lỗi",
-  "The control plane returned this in an error envelope. Branch on `error.code`, never on `error.message` — messages are translated and free to change.":
-    "Control plane trả về lỗi này trong một error envelope. Hãy phân nhánh theo `error.code`, không bao giờ theo `error.message` — nội dung thông báo được dịch và có thể thay đổi.",
-  "`nport` raised this locally. It never crossed the network, so there is no request to retry and no `requestId` to quote.":
-    "`nport` phát sinh lỗi này ngay trên máy. Lỗi chưa từng đi qua mạng, nên không có request nào để thử lại và không có `requestId` để trích dẫn.",
+  "Extra fields on this error": "Các field thêm của lỗi này",
+  "Where this comes from": "Lỗi này từ đâu ra",
+  "The control plane sent this in an error envelope. Check `error.code` in your code, not `error.message`, because messages are translated and can change.":
+    "Control plane gửi lỗi này trong một error envelope. Trong code, hãy kiểm tra `error.code` chứ đừng dựa vào `error.message`, vì message được dịch và có thể thay đổi.",
+  "`nport` raised this on your machine. Nothing went over the network, so there's no request to retry and no `requestId` to quote.":
+    "`nport` báo lỗi này ngay trên máy bạn. Chưa có gì được gửi qua mạng, nên không có request nào để thử lại và cũng không có `requestId` để gửi kèm khi báo lỗi.",
+
   // Navbar, footer, chrome
   "How it works": "Cách hoạt động",
   Features: "Tính năng",
@@ -252,26 +255,26 @@ const vi: Table = {
   Docs: "Tài liệu",
   Download: "Tải về",
   Language: "Ngôn ngữ",
-  "Localhost on the public internet, running on Cloudflare's edge.":
-    "Đưa localhost ra internet công khai, chạy trên edge của Cloudflare.",
-  "Powered by Cloudflare": "Vận hành trên Cloudflare",
+  "Gives localhost a public URL through Cloudflare's edge.":
+    "Cho localhost một URL công khai qua edge của Cloudflare.",
+  "Powered by Cloudflare": "Chạy trên Cloudflare",
   Product: "Sản phẩm",
   "Error codes": "Error code",
   Project: "Dự án",
   "Report an issue": "Báo lỗi",
   Support: "Ủng hộ",
   "No paid tier. Coffees cover the server bill.":
-    "Không có gói trả phí. Tiền cà phê trang trải chi phí server.",
-  "Created by Nick — Ngoc Pham": "Tác giả: Nick — Phạm Ngọc",
-  "Made with ❤️ in Vietnam": "Làm với ❤️ tại Việt Nam",
+    "Không có gói trả phí. Tiền cà phê dùng để trả tiền server.",
+  "Created by Nick — Ngoc Pham": "Tác giả: Nick (Phạm Ngọc)",
+  "Made with ❤️ in Vietnam": "Làm tại Việt Nam với ❤️",
 
-  // Hero
-  "Your tunnels, your Cloudflare,": "Tunnel của bạn, Cloudflare của bạn,",
-  "your rules.": "quy tắc của bạn.",
-  "Expose localhost over Cloudflare's edge with one command — custom subdomains, automatic HTTPS, and the option to run every tunnel on infrastructure you own. No account, ever.":
-    "Đưa localhost ra internet qua edge của Cloudflare chỉ với một lệnh — subdomain tùy chọn, HTTPS tự động, và có thể chạy mọi tunnel trên hạ tầng của chính bạn. Không bao giờ cần tài khoản.",
-  "For macOS, Windows and Linux — on Apple silicon, Intel and ARM.":
-    "Dành cho macOS, Windows và Linux — trên chip Apple, Intel và ARM.",
+  // Hero: one sentence split over two lines
+  "Put localhost online": "Đưa localhost lên internet",
+  "with one command.": "bằng một lệnh.",
+  "Pick a subdomain and your local server gets a public URL, with HTTPS set up for you. There's no signup. You can also run the backend on your own Cloudflare account instead of the shared one.":
+    "Chọn một subdomain, server trên máy bạn sẽ có URL công khai với HTTPS cài sẵn. Không cần đăng ký. Bạn cũng có thể chạy backend trên Cloudflare account của mình thay vì dùng backend chung.",
+  "For macOS, Windows and Linux, on x64 and ARM.":
+    "Có bản cho macOS, Windows và Linux, chạy trên x64 và ARM.",
 
   // Download button
   "Install with {manager}": "Cài bằng {manager}",
@@ -281,126 +284,125 @@ const vi: Table = {
   "Copy command": "Sao chép lệnh",
   "Desktop app": "Ứng dụng desktop",
   "Desktop app for {os} on {build}": "Ứng dụng desktop cho {os}, bản {build}",
-  "The command-line tool for {os}, from {manager}": "Công cụ dòng lệnh cho {os}, qua {manager}",
+  "The CLI for {os}, installed with {manager}": "CLI cho {os}, cài bằng {manager}",
   "all commands": "tất cả lệnh",
   "download the binary": "tải binary",
 
   // Live demo
-  "The NPort desktop app, running as a demonstration": "Ứng dụng desktop NPort, chạy trình diễn",
-  "The real app, running right here. Click anything.":
-    "Ứng dụng thật, đang chạy ngay tại đây. Hãy bấm thử.",
+  "A working demo of the NPort desktop app": "Bản demo chạy được của ứng dụng desktop NPort",
+  "The desktop app, running in your browser with demo data. Click around.":
+    "Đây là ứng dụng desktop chạy ngay trong trình duyệt, với dữ liệu mẫu. Bạn cứ bấm thử.",
 
   // How it works
-  "Three steps, then Cloudflare does the rest.": "Ba bước, phần còn lại do Cloudflare đảm nhận.",
-  "Getting a tunnel, in three steps": "Tạo tunnel trong ba bước",
+  "From a local port to a public URL in three steps": "Ba bước để port trên máy có URL công khai",
+  "Getting a tunnel, in three steps": "Ba bước để có tunnel",
   "Pick a port": "Chọn port",
-  "Open the app, press New Tunnel and type the port your dev server is already listening on.":
-    "Mở ứng dụng, bấm Tunnel mới và nhập port mà dev server của bạn đang lắng nghe.",
-  "Name your URL": "Đặt tên cho URL",
-  "Claim any free subdomain — `myapp.nport.link` — and it stays yours for the session.":
-    "Chọn một subdomain còn trống — `myapp.nport.link` — và nó thuộc về bạn trong suốt phiên.",
-  "Share it": "Chia sẻ",
-  "Copy the link and send it. It is live on the public internet, over HTTPS, from the moment it is claimed.":
-    "Sao chép liên kết và gửi đi. Liên kết hoạt động trên internet công khai, qua HTTPS, ngay khi được tạo.",
-  "How a request reaches your machine": "Một request đến máy của bạn như thế nào",
+  "Open the app, click New Tunnel and enter the port your dev server is running on.":
+    "Mở ứng dụng, bấm Tunnel mới rồi nhập port mà dev server của bạn đang chạy.",
+  "Name your URL": "Đặt tên URL",
+  "Choose a subdomain nobody else is using, like `myapp.nport.link`. It stays yours for the session.":
+    "Chọn một subdomain chưa ai dùng, ví dụ `myapp.nport.link`. Trong phiên đó, nó là của bạn.",
+  "Share it": "Gửi link",
+  "Copy the link and send it to whoever needs it. It works over HTTPS as soon as the tunnel is up.":
+    "Sao chép link rồi gửi cho người cần. Tunnel vừa chạy là link mở được qua HTTPS.",
+  "How a request reaches your machine": "Đường đi của một request tới máy bạn",
   Internet: "Internet",
-  "anyone, anywhere": "bất kỳ ai, ở đâu",
+  "anyone with the link": "ai có link đều mở được",
   "Cloudflare Edge": "Cloudflare Edge",
   "330+ cities": "hơn 330 thành phố",
   "Cloudflare Tunnel": "Cloudflare Tunnel",
-  "encrypted tunnel": "tunnel mã hóa",
+  "encrypted connection": "kết nối mã hoá",
   "Your machine": "Máy của bạn",
   ":3000": ":3000",
 
   // Features
-  "Everything a tunnel should do, and nothing you have to sign up for.":
-    "Mọi điều một tunnel cần làm, và không cần đăng ký gì cả.",
-  "Custom subdomains": "Subdomain tùy chọn",
-  "Always yours, no paid tier gating the URL you want.":
-    "Luôn thuộc về bạn, không có gói trả phí nào giới hạn URL bạn muốn.",
-  "Bring your own backend": "Dùng backend của riêng bạn",
-  "Point NPort at your own Cloudflare Worker and the shared infrastructure drops out entirely.":
-    "Trỏ NPort tới Cloudflare Worker của bạn và hạ tầng dùng chung hoàn toàn đứng ngoài.",
+  "What NPort does": "NPort làm được gì",
+  "Custom subdomains": "Tự đặt subdomain",
+  "Choose any subdomain that isn't taken. There's no paid tier for picking your own name.":
+    "Chọn subdomain nào cũng được, miễn là chưa có người dùng. Không cần trả tiền mới được tự đặt tên.",
+  "Bring your own backend": "Dùng backend của bạn",
+  "Deploy the backend as a Worker on your own Cloudflare account and point NPort at it. Your tunnels then don't touch the shared backend.":
+    "Deploy backend thành một Worker trên Cloudflare account của bạn rồi trỏ NPort vào đó. Khi đó tunnel của bạn không đi qua backend chung nữa.",
   "Automatic HTTPS": "HTTPS tự động",
-  "TLS terminated at Cloudflare's edge. WebSocket and Server-Sent Events pass straight through.":
-    "TLS được xử lý tại edge của Cloudflare. WebSocket và Server-Sent Events đi thẳng qua.",
+  "Cloudflare's edge handles TLS, so every URL is HTTPS. WebSockets and Server-Sent Events work too.":
+    "TLS do edge của Cloudflare xử lý, nên URL nào cũng là HTTPS. WebSocket và Server-Sent Events cũng chạy được.",
   "Three tunnels at once": "Ba tunnel cùng lúc",
-  "Run your app, your webhook receiver and a teammate preview side by side.":
-    "Chạy song song ứng dụng, bộ nhận webhook và bản xem trước cho đồng nghiệp.",
-  "No account, ever": "Không bao giờ cần tài khoản",
-  "No signup, no API key, no dashboard. Abuse control happens without knowing who you are.":
-    "Không đăng ký, không API key, không bảng điều khiển. Việc chống lạm dụng diễn ra mà không cần biết bạn là ai.",
-  "Runs anywhere you do": "Chạy ở mọi nơi bạn làm việc",
-  "A desktop app and a CLI for macOS, Windows and Linux, on Apple silicon, Intel and ARM.":
-    "Ứng dụng desktop và CLI cho macOS, Windows và Linux, trên chip Apple, Intel và ARM.",
+  "Keep up to three tunnels open at the same time, for example your app and a webhook receiver.":
+    "Mở tối đa ba tunnel cùng lúc, ví dụ một cho app và một để nhận webhook.",
+  "No signup": "Không cần đăng ký",
+  "You don't create an account or copy an API key, and there's no dashboard. Abuse limits work without knowing who you are.":
+    "Bạn không phải tạo tài khoản hay sao chép API key, và cũng không có dashboard. Giới hạn chống lạm dụng hoạt động mà không cần biết bạn là ai.",
+  "Desktop app and CLI": "Ứng dụng desktop và CLI",
+  "Both run on macOS, Windows and Linux, on x64 and ARM.":
+    "Cả hai chạy trên macOS, Windows và Linux, cả x64 lẫn ARM.",
 
-  // Comparison
+  // Compare
   Comparison: "So sánh",
   "NPort vs ngrok": "NPort và ngrok",
   "How NPort compares to ngrok on price, subdomains, accounts, concurrency and self-hosting.":
-    "So sánh NPort với ngrok về giá, subdomain, tài khoản, số tunnel đồng thời và khả năng self-hosting.",
+    "So sánh NPort với ngrok về giá, subdomain, tài khoản, số tunnel cùng lúc và self-hosting.",
   Feature: "Tính năng",
   Price: "Giá",
   Free: "Miễn phí",
-  "Free tier, limited": "Gói miễn phí, có giới hạn",
+  "Limited free tier": "Gói miễn phí có giới hạn",
   Always: "Luôn có",
-  "Paid only": "Chỉ gói trả phí",
-  "Account required": "Yêu cầu tài khoản",
+  "Paid only": "Phải trả phí",
+  "Account required": "Cần tài khoản",
   No: "Không",
   Yes: "Có",
-  "Concurrent tunnels": "Tunnel đồng thời",
+  "Concurrent tunnels": "Số tunnel cùng lúc",
   "3": "3",
-  "3 on free": "3 với gói miễn phí",
-  "Self-hostable backend": "Backend có thể self-host",
-  "Free forever": "Miễn phí vĩnh viễn",
-  "Paid tiers": "Có gói trả phí",
-  "Compared against ngrok's published free tier. If something here is out of date, please open an issue — a comparison that has gone stale is worse than none.":
-    "So sánh với gói miễn phí ngrok công bố. Nếu thông tin nào đã cũ, vui lòng báo lỗi — một bảng so sánh lỗi thời còn tệ hơn không có.",
-
-  // Closing CTA
-  "Free forever. No account. One command.": "Miễn phí vĩnh viễn. Không tài khoản. Một lệnh.",
-  "Point NPort at your own Cloudflare Worker and every tunnel runs on infrastructure you control.":
-    "Trỏ NPort tới Cloudflare Worker của bạn và mọi tunnel chạy trên hạ tầng do bạn kiểm soát.",
-  "Star on GitHub": "Gắn sao trên GitHub",
-  "NPort has no paid tier. It runs on coffee.": "NPort không có gói trả phí. Nó chạy nhờ cà phê.",
-  "One developer maintains it and pays the server bills out of pocket. If NPort replaced a subscription for you, sending a few back keeps it free for everyone else.":
-    "Một lập trình viên duy trì dự án và tự trả chi phí server. Nếu NPort giúp bạn bỏ được một gói đăng ký, gửi lại một ít sẽ giúp nó miễn phí cho mọi người.",
+  "3 on free": "3 ở gói miễn phí",
+  "Self-hostable backend": "Tự host được backend",
+  "Paid tiers": "Gói trả phí",
+  None: "Không có",
+  "Based on ngrok's published free tier. If something here is out of date, please open an issue.":
+    "Số liệu lấy từ gói miễn phí mà ngrok công bố. Nếu có gì đã cũ, bạn mở giúp một issue.",
 
   // FAQ
-  Questions: "Câu hỏi",
-  "Questions people actually ask.": "Những câu hỏi thường gặp.",
+  FAQ: "Hỏi đáp",
+  "Common questions": "Câu hỏi thường gặp",
   "What is NPort?": "NPort là gì?",
-  "NPort gives your local development server a public HTTPS URL. It is a free alternative to ngrok, and it runs over Cloudflare's edge network rather than servers of its own.":
-    "NPort cấp cho dev server trên máy bạn một URL HTTPS công khai. Đây là giải pháp thay thế ngrok miễn phí, chạy trên edge của Cloudflare thay vì server riêng.",
-  "Do I need an account?": "Tôi có cần tài khoản không?",
-  "No. There is no signup, no API key and no dashboard, and there never will be — abuse control works without knowing who you are. Install it and run it.":
-    "Không. Không đăng ký, không API key, không bảng điều khiển, và sẽ không bao giờ có — việc chống lạm dụng hoạt động mà không cần biết bạn là ai. Chỉ cần cài đặt và chạy.",
-  "How do I install it?": "Cài đặt như thế nào?",
-  "Download the desktop app from the top of this page, for macOS (Apple silicon or Intel), Windows (x64 or ARM64), Linux (x64 or ARM64). For the command line, install the CLI with brew install tuanngocptn/tap/nport on macOS, winget install Tuanngocptn.NPort on Windows, sudo apt install nport on Linux once NPort's apt repository is added. The install page in the docs has every command, including updating and removing it.":
-    "Tải ứng dụng desktop ở đầu trang này, dành cho macOS (chip Apple hoặc Intel), Windows (x64 hoặc ARM64), Linux (x64 hoặc ARM64). Với dòng lệnh, cài CLI bằng brew install tuanngocptn/tap/nport trên macOS, winget install Tuanngocptn.NPort trên Windows, sudo apt install nport trên Linux sau khi thêm kho apt của NPort. Trang cài đặt trong tài liệu có đầy đủ các lệnh, kể cả cập nhật và gỡ bỏ.",
+  "NPort gives a server running on your machine a public HTTPS URL. It's a free alternative to ngrok, and it runs on Cloudflare's network instead of servers of its own.":
+    "NPort cho server đang chạy trên máy bạn một URL HTTPS công khai. Nó miễn phí, dùng thay ngrok được, và chạy trên mạng của Cloudflare chứ không dùng server riêng.",
+  "Do I need an account?": "Có cần tài khoản không?",
+  "No. You install it and run it. There's no signup, API key or dashboard, and that won't change. Abuse limits work without knowing who you are.":
+    "Không. Cài xong là chạy. Không có đăng ký, API key hay dashboard, và sau này cũng vậy. Giới hạn chống lạm dụng hoạt động mà không cần biết bạn là ai.",
+  "How do I install it?": "Cài đặt thế nào?",
+  "Download the desktop app from the top of this page. There are builds for macOS (Apple silicon or Intel), Windows (x64 or ARM64), Linux (x64 or ARM64). For the CLI, run brew install tuanngocptn/tap/nport on macOS, winget install Tuanngocptn.NPort on Windows, sudo apt install nport on Linux after adding NPort's apt repository. The install page in the docs also covers updating and removing it.":
+    "Tải ứng dụng desktop ở đầu trang này. Có bản cho macOS (Apple silicon hoặc Intel), Windows (x64 hoặc ARM64) và Linux (x64 hoặc ARM64). Với CLI: trên macOS chạy brew install tuanngocptn/tap/nport, trên Windows chạy winget install Tuanngocptn.NPort, trên Linux thì thêm apt repository của NPort rồi chạy sudo apt install nport. Trang Cài đặt trong tài liệu có thêm cách cập nhật và gỡ cài đặt.",
   "Is HTTPS automatic?": "HTTPS có tự động không?",
-  "Yes. TLS is terminated at Cloudflare's edge, so every tunnel is HTTPS from the moment it is claimed and there are no certificates to manage.":
-    "Có. TLS được xử lý tại edge của Cloudflare, nên mọi tunnel đều dùng HTTPS ngay khi được tạo và bạn không phải quản lý chứng chỉ.",
+  "Yes. Cloudflare's edge handles TLS, so every tunnel is HTTPS from the start. You don't manage any certificates.":
+    "Có. TLS do edge của Cloudflare xử lý, nên tunnel nào cũng có HTTPS ngay từ đầu. Bạn không phải quản lý chứng chỉ nào.",
   "Does it support WebSockets?": "Có hỗ trợ WebSocket không?",
-  "Yes. WebSocket connections and Server-Sent Events pass through the tunnel alongside ordinary HTTP requests.":
-    "Có. Kết nối WebSocket và Server-Sent Events đi qua tunnel cùng với các HTTP request thông thường.",
-  "How long does a tunnel last?": "Một tunnel tồn tại bao lâu?",
-  "Until the lifetime the server gave it runs out. The server owns that limit and publishes it through its API; the app and nport show the time left rather than deciding it. Keeping the client running holds the tunnel up until then, not past it — after that, start a new one.":
-    "Cho đến khi hết thời gian server cấp. Server quyết định giới hạn đó và công bố qua API; ứng dụng và nport chỉ hiển thị thời gian còn lại. Giữ client chạy thì tunnel hoạt động đến lúc đó, không lâu hơn — sau đó hãy tạo tunnel mới.",
+  "Yes. WebSocket connections and Server-Sent Events go through the tunnel like normal HTTP requests.":
+    "Có. Kết nối WebSocket và Server-Sent Events đi qua tunnel như request HTTP bình thường.",
+  "How long does a tunnel last?": "Một tunnel dùng được bao lâu?",
+  "Until the time the server gave it runs out. The server sets that limit and publishes it through its API. The app and nport only show how much time is left. Keeping NPort running holds the tunnel up until then, not longer. After that, start a new one.":
+    "Cho đến khi hết thời gian server cấp. Server đặt giới hạn này và công bố qua API của nó. Ứng dụng và nport chỉ hiển thị thời gian còn lại. Để NPort chạy thì tunnel giữ được đến lúc đó, không lâu hơn. Hết thời gian thì mở tunnel mới.",
   "Can I run it on my own Cloudflare account?":
-    "Tôi có thể chạy trên Cloudflare account của mình không?",
-  "Yes. Deploy the backend Worker into your own account, point nport at it with --backend, and the shared infrastructure drops out entirely: your tunnels, your zone, your logs.":
-    "Có. Deploy Worker backend vào Cloudflare account của bạn, trỏ nport tới nó bằng --backend, và hạ tầng dùng chung hoàn toàn đứng ngoài: tunnel, zone và log đều là của bạn.",
+    "Có chạy trên Cloudflare account của mình được không?",
+  "Yes. Deploy the backend Worker to your own account and point nport at it with --backend. Your tunnels then run on your own zone and the logs stay in your account. The shared backend isn't involved.":
+    "Được. Deploy backend Worker lên Cloudflare account của bạn rồi trỏ nport vào đó bằng --backend. Khi đó tunnel chạy trên zone của bạn và log nằm trong account của bạn. Backend chung không liên quan.",
 
-  // Metadata and structured data
-  "NPort — free ngrok alternative for tunnelling localhost":
-    "NPort — giải pháp thay thế ngrok miễn phí để mở tunnel cho localhost",
-  "Give your local development server a public HTTPS URL. NPort is a free ngrok alternative with custom subdomains and no account, running on Cloudflare's edge.":
-    "Cấp cho dev server trên máy bạn một URL HTTPS công khai. NPort là giải pháp thay thế ngrok miễn phí, có subdomain tùy chọn, không cần tài khoản, chạy trên edge của Cloudflare.",
+  // Closing call to action
+  "Free to use, and nothing to sign up for.": "Dùng miễn phí, không cần đăng ký.",
+  "If you'd rather not use the shared backend, point NPort at your own Cloudflare Worker.":
+    "Nếu không muốn dùng backend chung, bạn có thể trỏ NPort tới Cloudflare Worker của mình.",
+  "Star on GitHub": "Gắn sao trên GitHub",
+  "NPort has no paid tier.": "NPort không có gói trả phí.",
+  "One developer maintains it and pays the server bills out of pocket. If NPort replaced a subscription for you, a coffee helps keep it free for everyone.":
+    "Một developer duy trì NPort và tự trả tiền server. Nếu NPort giúp bạn bỏ được một gói thuê bao, một ly cà phê sẽ giúp nó tiếp tục miễn phí cho mọi người.",
+
+  // SEO
+  "NPort gives your local dev server a public HTTPS URL. It's a free ngrok alternative that runs on Cloudflare's edge, with custom subdomains and no account.":
+    "NPort cho dev server trên máy bạn một URL HTTPS công khai. Nó miễn phí, dùng thay ngrok được, chạy trên edge của Cloudflare, cho tự đặt subdomain và không cần tài khoản.",
+  "NPort: a free ngrok alternative for localhost tunnels":
+    "NPort: thay thế ngrok miễn phí, mở tunnel cho localhost",
   "How to give your localhost a public HTTPS URL with NPort":
-    "Cách cấp cho localhost một URL HTTPS công khai bằng NPort",
+    "Cách dùng NPort để localhost có URL HTTPS công khai",
   "Three steps from a local port to a URL anyone can open.":
-    "Ba bước từ một port trên máy đến URL ai cũng mở được.",
+    "Ba bước để một port trên máy thành URL ai cũng mở được.",
 }
 
 const es: Table = {
@@ -410,38 +412,39 @@ const es: Table = {
   Options: "Options",
   Flag: "Flag",
   "What it does": "Qué hace",
-  "built in": "incorporada",
+  "built in": "incluida",
   "Getting started": "Primeros pasos",
   Install: "Instalación",
   Configuration: "Configuración",
   Troubleshooting: "Solución de problemas",
-  "Run a node": "Ejecuta un node",
+  "Run a node": "Monta un node",
   "CLI reference": "Referencia de la CLI",
-  "Every error NPort can return or raise, with what causes it and what to do about it. Clients branch on the code, never on the message.":
-    "Todos los errores que NPort puede devolver o generar, con su causa y qué hacer. Los clients deciden según el error code, nunca según el mensaje.",
-  "Every failure NPort can report carries one of these. Branch on the code — messages are translated and free to change.":
-    "Cada fallo que NPort puede informar lleva uno de estos error codes. Decide según el code: los mensajes se traducen y pueden cambiar.",
+  "Every error code NPort can return or raise, what causes it and how to fix it.":
+    "Todos los error codes que NPort puede devolver o generar, qué los causa y cómo arreglarlos.",
+  "Every error NPort reports comes with one of these codes. Check the code, not the message, because messages are translated and can change.":
+    "Cada error que reporta NPort lleva uno de estos error codes. Revisa el code, no el mensaje: los mensajes se traducen y pueden cambiar.",
   "From the server": "Del server",
-  "{count} codes. These cross the network and carry an HTTP status.":
-    "{count} error codes. Viajan por la red y llevan un HTTP status.",
+  "{count} codes. These come over the network with an HTTP status.":
+    "{count} codes. Llegan por la red con un HTTP status.",
   "From your machine": "De tu máquina",
-  "{count} codes. Raised by nport locally; they never reach the network.":
-    "{count} error codes. Los genera nport en local; nunca llegan a la red.",
+  "{count} codes. nport raises these on your machine, and they never go over the network.":
+    "{count} codes. nport los genera en tu máquina y nunca salen a la red.",
   "All error codes": "Todos los error codes",
   Origin: "Origen",
   Server: "Server",
   "On your machine": "En tu máquina",
   Retry: "Reintentar",
   "Worth retrying": "Vale la pena reintentar",
-  "Retrying will not help": "Reintentar no servirá",
+  "Retrying won't help": "Reintentar no sirve",
   "What happened": "Qué pasó",
   "What to do": "Qué hacer",
-  "Extra detail this error carries": "Detalle adicional que lleva este error",
+  "Extra fields on this error": "Campos extra de este error",
   "Where this comes from": "De dónde viene",
-  "The control plane returned this in an error envelope. Branch on `error.code`, never on `error.message` — messages are translated and free to change.":
-    "El control plane lo devolvió en un error envelope. Decide según `error.code`, nunca según `error.message`: los mensajes se traducen y pueden cambiar.",
-  "`nport` raised this locally. It never crossed the network, so there is no request to retry and no `requestId` to quote.":
-    "`nport` lo generó en local. Nunca pasó por la red, así que no hay request que reintentar ni `requestId` que citar.",
+  "The control plane sent this in an error envelope. Check `error.code` in your code, not `error.message`, because messages are translated and can change.":
+    "El control plane envió esto en un error envelope. En tu código, revisa `error.code` y no `error.message`, porque los mensajes se traducen y pueden cambiar.",
+  "`nport` raised this on your machine. Nothing went over the network, so there's no request to retry and no `requestId` to quote.":
+    "`nport` generó esto en tu máquina. No salió nada a la red, así que no hay request que reintentar ni `requestId` que citar.",
+
   // Navbar, footer, chrome
   "How it works": "Cómo funciona",
   Features: "Funciones",
@@ -449,25 +452,25 @@ const es: Table = {
   Docs: "Documentación",
   Download: "Descargar",
   Language: "Idioma",
-  "Localhost on the public internet, running on Cloudflare's edge.":
-    "Tu localhost en internet, sobre el edge de Cloudflare.",
-  "Powered by Cloudflare": "Funciona sobre Cloudflare",
+  "Gives localhost a public URL through Cloudflare's edge.":
+    "Le da a tu localhost una URL pública a través del edge de Cloudflare.",
+  "Powered by Cloudflare": "Funciona con Cloudflare",
   Product: "Producto",
   "Error codes": "Error codes",
   Project: "Proyecto",
-  "Report an issue": "Reportar un problema",
-  Support: "Apoyo",
-  "No paid tier. Coffees cover the server bill.": "Sin plan de pago. Los cafés pagan los servers.",
-  "Created by Nick — Ngoc Pham": "Creado por Nick — Ngoc Pham",
+  "Report an issue": "Reporta un problema",
+  Support: "Apoya el proyecto",
+  "No paid tier. Coffees cover the server bill.":
+    "No hay plan de pago. Los cafés pagan los servers.",
+  "Created by Nick — Ngoc Pham": "Creado por Nick (Ngoc Pham)",
   "Made with ❤️ in Vietnam": "Hecho con ❤️ en Vietnam",
 
-  // Hero
-  "Your tunnels, your Cloudflare,": "Tus tunnels, tu Cloudflare,",
-  "your rules.": "tus reglas.",
-  "Expose localhost over Cloudflare's edge with one command — custom subdomains, automatic HTTPS, and the option to run every tunnel on infrastructure you own. No account, ever.":
-    "Expón tu localhost en el edge de Cloudflare con un solo comando: subdomains a tu medida, HTTPS automático y la opción de correr cada tunnel en tu propia infraestructura. Sin cuenta, nunca.",
-  "For macOS, Windows and Linux — on Apple silicon, Intel and ARM.":
-    "Para macOS, Windows y Linux, en Apple silicon, Intel y ARM.",
+  // Hero: one sentence split over two lines
+  "Put localhost online": "Pon tu localhost en internet",
+  "with one command.": "con un solo comando.",
+  "Pick a subdomain and your local server gets a public URL, with HTTPS set up for you. There's no signup. You can also run the backend on your own Cloudflare account instead of the shared one.":
+    "Elige un subdomain y tu server local tendrá una URL pública, con HTTPS ya configurado. No hace falta registrarse. Si prefieres, puedes correr el backend en tu propia Cloudflare account en lugar del compartido.",
+  "For macOS, Windows and Linux, on x64 and ARM.": "Para macOS, Windows y Linux, en x64 y ARM.",
 
   // Download button
   "Install with {manager}": "Instalar con {manager}",
@@ -477,127 +480,125 @@ const es: Table = {
   "Copy command": "Copiar comando",
   "Desktop app": "App de escritorio",
   "Desktop app for {os} on {build}": "App de escritorio para {os} en {build}",
-  "The command-line tool for {os}, from {manager}":
-    "La herramienta de línea de comandos para {os}, vía {manager}",
+  "The CLI for {os}, installed with {manager}": "La CLI para {os}, instalada con {manager}",
   "all commands": "todos los comandos",
   "download the binary": "descargar el binary",
 
   // Live demo
-  "The NPort desktop app, running as a demonstration":
-    "La app de escritorio de NPort, en modo demostración",
-  "The real app, running right here. Click anything.":
-    "La app real, funcionando aquí mismo. Haz clic donde quieras.",
+  "A working demo of the NPort desktop app": "Una demo funcional de la app de escritorio de NPort",
+  "The desktop app, running in your browser with demo data. Click around.":
+    "La app de escritorio, corriendo en tu navegador con datos de prueba. Haz clic donde quieras.",
 
   // How it works
-  "Three steps, then Cloudflare does the rest.": "Tres pasos y Cloudflare hace el resto.",
-  "Getting a tunnel, in three steps": "Un tunnel en tres pasos",
-  "Pick a port": "Elige un port",
-  "Open the app, press New Tunnel and type the port your dev server is already listening on.":
-    "Abre la app, pulsa Nuevo tunnel y escribe el port en el que ya escucha tu dev server.",
-  "Name your URL": "Ponle nombre a tu URL",
-  "Claim any free subdomain — `myapp.nport.link` — and it stays yours for the session.":
-    "Reclama cualquier subdomain libre, como `myapp.nport.link`, y es tuyo durante la sesión.",
-  "Share it": "Compártelo",
-  "Copy the link and send it. It is live on the public internet, over HTTPS, from the moment it is claimed.":
-    "Copia el enlace y envíalo. Está en internet, con HTTPS, desde el momento en que lo reclamas.",
+  "From a local port to a public URL in three steps":
+    "De un port local a una URL pública en tres pasos",
+  "Getting a tunnel, in three steps": "Tu tunnel en tres pasos",
+  "Pick a port": "Elige el port",
+  "Open the app, click New Tunnel and enter the port your dev server is running on.":
+    "Abre la app, haz clic en Nuevo tunnel y escribe el port donde corre tu dev server.",
+  "Name your URL": "Ponle nombre a la URL",
+  "Choose a subdomain nobody else is using, like `myapp.nport.link`. It stays yours for the session.":
+    "Elige un subdomain que nadie esté usando, como `myapp.nport.link`. Es tuyo mientras dure la sesión.",
+  "Share it": "Compártela",
+  "Copy the link and send it to whoever needs it. It works over HTTPS as soon as the tunnel is up.":
+    "Copia el link y mándalo a quien lo necesite. Funciona por HTTPS en cuanto el tunnel arranca.",
   "How a request reaches your machine": "Cómo llega un request a tu máquina",
   Internet: "Internet",
-  "anyone, anywhere": "cualquiera, desde donde sea",
+  "anyone with the link": "cualquiera con el link",
   "Cloudflare Edge": "Cloudflare Edge",
   "330+ cities": "más de 330 ciudades",
   "Cloudflare Tunnel": "Cloudflare Tunnel",
-  "encrypted tunnel": "tunnel cifrado",
+  "encrypted connection": "conexión cifrada",
   "Your machine": "Tu máquina",
   ":3000": ":3000",
 
   // Features
-  "Everything a tunnel should do, and nothing you have to sign up for.":
-    "Todo lo que un tunnel debe hacer, sin registrarte en nada.",
-  "Custom subdomains": "Subdomains a tu medida",
-  "Always yours, no paid tier gating the URL you want.":
-    "Siempre tuyos, sin un plan de pago que bloquee la URL que quieres.",
-  "Bring your own backend": "Usa tu propio backend",
-  "Point NPort at your own Cloudflare Worker and the shared infrastructure drops out entirely.":
-    "Apunta NPort a tu propio Cloudflare Worker y la infraestructura compartida queda fuera por completo.",
+  "What NPort does": "Qué hace NPort",
+  "Custom subdomains": "Subdomain propio",
+  "Choose any subdomain that isn't taken. There's no paid tier for picking your own name.":
+    "Elige cualquier subdomain que esté libre. Poner tu propio nombre no requiere ningún plan de pago.",
+  "Bring your own backend": "Tu propio backend",
+  "Deploy the backend as a Worker on your own Cloudflare account and point NPort at it. Your tunnels then don't touch the shared backend.":
+    "Haz deploy del backend como un Worker en tu propia Cloudflare account y apunta NPort a él. Así tus tunnels no pasan por el backend compartido.",
   "Automatic HTTPS": "HTTPS automático",
-  "TLS terminated at Cloudflare's edge. WebSocket and Server-Sent Events pass straight through.":
-    "TLS terminado en el edge de Cloudflare. WebSocket y Server-Sent Events pasan directamente.",
+  "Cloudflare's edge handles TLS, so every URL is HTTPS. WebSockets and Server-Sent Events work too.":
+    "El edge de Cloudflare se encarga del TLS, así que todas las URLs son HTTPS. Los WebSockets y los Server-Sent Events también funcionan.",
   "Three tunnels at once": "Tres tunnels a la vez",
-  "Run your app, your webhook receiver and a teammate preview side by side.":
-    "Tu app, tu receptor de webhooks y una vista previa para tu equipo, en paralelo.",
-  "No account, ever": "Sin cuenta, nunca",
-  "No signup, no API key, no dashboard. Abuse control happens without knowing who you are.":
-    "Sin registro, sin API key, sin panel. El control de abusos funciona sin saber quién eres.",
-  "Runs anywhere you do": "Funciona donde tú trabajes",
-  "A desktop app and a CLI for macOS, Windows and Linux, on Apple silicon, Intel and ARM.":
-    "Una app de escritorio y una CLI para macOS, Windows y Linux, en Apple silicon, Intel y ARM.",
+  "Keep up to three tunnels open at the same time, for example your app and a webhook receiver.":
+    "Ten hasta tres tunnels abiertos a la vez, por ejemplo uno para tu app y otro para recibir webhooks.",
+  "No signup": "Sin registro",
+  "You don't create an account or copy an API key, and there's no dashboard. Abuse limits work without knowing who you are.":
+    "No creas una cuenta ni copias una API key, y no hay dashboard. Los límites contra el abuso funcionan sin saber quién eres.",
+  "Desktop app and CLI": "App de escritorio y CLI",
+  "Both run on macOS, Windows and Linux, on x64 and ARM.":
+    "Las dos funcionan en macOS, Windows y Linux, en x64 y ARM.",
 
-  // Comparison
+  // Compare
   Comparison: "Comparación",
   "NPort vs ngrok": "NPort vs ngrok",
   "How NPort compares to ngrok on price, subdomains, accounts, concurrency and self-hosting.":
-    "Cómo se compara NPort con ngrok en precio, subdomains, cuentas, tunnels simultáneos y self-hosting.",
+    "NPort frente a ngrok en precio, subdomains, cuentas, tunnels simultáneos y self-hosting.",
   Feature: "Función",
   Price: "Precio",
   Free: "Gratis",
-  "Free tier, limited": "Plan gratuito, limitado",
+  "Limited free tier": "Plan gratuito limitado",
   Always: "Siempre",
   "Paid only": "Solo de pago",
-  "Account required": "Cuenta obligatoria",
+  "Account required": "Requiere cuenta",
   No: "No",
   Yes: "Sí",
   "Concurrent tunnels": "Tunnels simultáneos",
   "3": "3",
   "3 on free": "3 en el plan gratuito",
-  "Self-hostable backend": "Backend self-hostable",
-  "Free forever": "Gratis para siempre",
+  "Self-hostable backend": "Backend propio",
   "Paid tiers": "Planes de pago",
-  "Compared against ngrok's published free tier. If something here is out of date, please open an issue — a comparison that has gone stale is worse than none.":
-    "Comparado con el plan gratuito publicado por ngrok. Si algo está desactualizado, abre un issue: una comparación obsoleta es peor que ninguna.",
-
-  // Closing CTA
-  "Free forever. No account. One command.": "Gratis para siempre. Sin cuenta. Un comando.",
-  "Point NPort at your own Cloudflare Worker and every tunnel runs on infrastructure you control.":
-    "Apunta NPort a tu propio Cloudflare Worker y cada tunnel corre en infraestructura que tú controlas.",
-  "Star on GitHub": "Dale una estrella en GitHub",
-  "NPort has no paid tier. It runs on coffee.": "NPort no tiene plan de pago. Funciona con café.",
-  "One developer maintains it and pays the server bills out of pocket. If NPort replaced a subscription for you, sending a few back keeps it free for everyone else.":
-    "Lo mantiene un solo desarrollador que paga los servers de su bolsillo. Si NPort te ahorró una suscripción, devolver un poco lo mantiene gratis para todos.",
+  None: "Ninguno",
+  "Based on ngrok's published free tier. If something here is out of date, please open an issue.":
+    "Según el plan gratuito que publica ngrok. Si algo está desactualizado, abre un issue.",
 
   // FAQ
-  Questions: "Preguntas",
-  "Questions people actually ask.": "Lo que la gente pregunta de verdad.",
+  FAQ: "FAQ",
+  "Common questions": "Preguntas frecuentes",
   "What is NPort?": "¿Qué es NPort?",
-  "NPort gives your local development server a public HTTPS URL. It is a free alternative to ngrok, and it runs over Cloudflare's edge network rather than servers of its own.":
-    "NPort le da a tu dev server local una URL HTTPS pública. Es una alternativa gratuita a ngrok y funciona sobre el edge de Cloudflare, no sobre servers propios.",
+  "NPort gives a server running on your machine a public HTTPS URL. It's a free alternative to ngrok, and it runs on Cloudflare's network instead of servers of its own.":
+    "NPort le da una URL HTTPS pública a un server que corre en tu máquina. Es una alternativa gratuita a ngrok y funciona sobre la red de Cloudflare, sin servers propios.",
   "Do I need an account?": "¿Necesito una cuenta?",
-  "No. There is no signup, no API key and no dashboard, and there never will be — abuse control works without knowing who you are. Install it and run it.":
-    "No. No hay registro, ni API key, ni panel, y nunca los habrá: el control de abusos funciona sin saber quién eres. Instálalo y úsalo.",
+  "No. You install it and run it. There's no signup, API key or dashboard, and that won't change. Abuse limits work without knowing who you are.":
+    "No. Lo instalas y lo usas. No hay registro, API key ni dashboard, y eso no va a cambiar. Los límites contra el abuso funcionan sin saber quién eres.",
   "How do I install it?": "¿Cómo lo instalo?",
-  "Download the desktop app from the top of this page, for macOS (Apple silicon or Intel), Windows (x64 or ARM64), Linux (x64 or ARM64). For the command line, install the CLI with brew install tuanngocptn/tap/nport on macOS, winget install Tuanngocptn.NPort on Windows, sudo apt install nport on Linux once NPort's apt repository is added. The install page in the docs has every command, including updating and removing it.":
-    "Descarga la app de escritorio desde lo alto de esta página, para macOS (Apple silicon o Intel), Windows (x64 o ARM64) y Linux (x64 o ARM64). Para la línea de comandos, instala la CLI con brew install tuanngocptn/tap/nport en macOS, winget install Tuanngocptn.NPort en Windows, y sudo apt install nport en Linux después de añadir el repositorio apt de NPort. La página de instalación de la documentación tiene todos los comandos, incluidos los de actualizar y desinstalar.",
+  "Download the desktop app from the top of this page. There are builds for macOS (Apple silicon or Intel), Windows (x64 or ARM64), Linux (x64 or ARM64). For the CLI, run brew install tuanngocptn/tap/nport on macOS, winget install Tuanngocptn.NPort on Windows, sudo apt install nport on Linux after adding NPort's apt repository. The install page in the docs also covers updating and removing it.":
+    "Descarga la app de escritorio desde arriba de esta página. Hay versiones para macOS (Apple silicon o Intel), Windows (x64 o ARM64) y Linux (x64 o ARM64). Para la CLI, ejecuta brew install tuanngocptn/tap/nport en macOS, winget install Tuanngocptn.NPort en Windows y, en Linux, sudo apt install nport después de añadir el repositorio apt de NPort. La página de instalación de la documentación también explica cómo actualizarla y desinstalarla.",
   "Is HTTPS automatic?": "¿El HTTPS es automático?",
-  "Yes. TLS is terminated at Cloudflare's edge, so every tunnel is HTTPS from the moment it is claimed and there are no certificates to manage.":
-    "Sí. TLS se termina en el edge de Cloudflare, así que cada tunnel usa HTTPS desde que lo reclamas y no hay certificados que gestionar.",
-  "Does it support WebSockets?": "¿Soporta WebSockets?",
-  "Yes. WebSocket connections and Server-Sent Events pass through the tunnel alongside ordinary HTTP requests.":
-    "Sí. Las conexiones WebSocket y los Server-Sent Events pasan por el tunnel junto con los HTTP requests normales.",
+  "Yes. Cloudflare's edge handles TLS, so every tunnel is HTTPS from the start. You don't manage any certificates.":
+    "Sí. El edge de Cloudflare se encarga del TLS, así que cada tunnel es HTTPS desde el principio. No tienes que gestionar certificados.",
+  "Does it support WebSockets?": "¿Funcionan los WebSockets?",
+  "Yes. WebSocket connections and Server-Sent Events go through the tunnel like normal HTTP requests.":
+    "Sí. Las conexiones WebSocket y los Server-Sent Events pasan por el tunnel igual que los requests HTTP normales.",
   "How long does a tunnel last?": "¿Cuánto dura un tunnel?",
-  "Until the lifetime the server gave it runs out. The server owns that limit and publishes it through its API; the app and nport show the time left rather than deciding it. Keeping the client running holds the tunnel up until then, not past it — after that, start a new one.":
-    "Hasta que se agota el tiempo que le dio el server. El server decide ese límite y lo publica en su API; la app y nport muestran el tiempo restante, no lo deciden. Mantener el client abierto sostiene el tunnel hasta entonces, no más: después, abre uno nuevo.",
-  "Can I run it on my own Cloudflare account?": "¿Puedo usarlo en mi propia Cloudflare account?",
-  "Yes. Deploy the backend Worker into your own account, point nport at it with --backend, and the shared infrastructure drops out entirely: your tunnels, your zone, your logs.":
-    "Sí. Haz deploy del Worker del backend en tu Cloudflare account, apunta nport a él con --backend y la infraestructura compartida queda fuera por completo: tus tunnels, tu zone, tus logs.",
+  "Until the time the server gave it runs out. The server sets that limit and publishes it through its API. The app and nport only show how much time is left. Keeping NPort running holds the tunnel up until then, not longer. After that, start a new one.":
+    "Hasta que se acaba el tiempo que le dio el server. El server fija ese límite y lo publica en su API. La app y nport solo muestran cuánto queda. Si dejas NPort corriendo, el tunnel sigue activo hasta entonces, no más. Después, abre uno nuevo.",
+  "Can I run it on my own Cloudflare account?": "¿Puedo usarlo con mi propia Cloudflare account?",
+  "Yes. Deploy the backend Worker to your own account and point nport at it with --backend. Your tunnels then run on your own zone and the logs stay in your account. The shared backend isn't involved.":
+    "Sí. Haz deploy del Worker del backend en tu propia Cloudflare account y apunta nport a él con --backend. Tus tunnels corren entonces en tu propia zone y los logs se quedan en tu account. El backend compartido no interviene.",
 
-  // Metadata and structured data
-  "NPort — free ngrok alternative for tunnelling localhost":
-    "NPort — alternativa gratuita a ngrok para exponer localhost con un tunnel",
-  "Give your local development server a public HTTPS URL. NPort is a free ngrok alternative with custom subdomains and no account, running on Cloudflare's edge.":
-    "Dale a tu dev server local una URL HTTPS pública. NPort es una alternativa gratuita a ngrok con subdomains a tu medida y sin cuenta, sobre el edge de Cloudflare.",
+  // Closing call to action
+  "Free to use, and nothing to sign up for.": "Gratis y sin registro.",
+  "If you'd rather not use the shared backend, point NPort at your own Cloudflare Worker.":
+    "Si prefieres no usar el backend compartido, apunta NPort a tu propio Cloudflare Worker.",
+  "Star on GitHub": "Dale una estrella en GitHub",
+  "NPort has no paid tier.": "NPort no tiene plan de pago.",
+  "One developer maintains it and pays the server bills out of pocket. If NPort replaced a subscription for you, a coffee helps keep it free for everyone.":
+    "Lo mantiene un solo desarrollador, que paga los servers de su bolsillo. Si NPort te ahorró una suscripción, un café ayuda a que siga siendo gratis para todos.",
+
+  // SEO
+  "NPort gives your local dev server a public HTTPS URL. It's a free ngrok alternative that runs on Cloudflare's edge, with custom subdomains and no account.":
+    "NPort le da a tu dev server local una URL HTTPS pública. Es una alternativa gratuita a ngrok que corre en el edge de Cloudflare, con subdomain propio y sin cuenta.",
+  "NPort: a free ngrok alternative for localhost tunnels":
+    "NPort: alternativa gratuita a ngrok para tunnels de localhost",
   "How to give your localhost a public HTTPS URL with NPort":
     "Cómo darle a tu localhost una URL HTTPS pública con NPort",
   "Three steps from a local port to a URL anyone can open.":
-    "Tres pasos de un port local a una URL que cualquiera puede abrir.",
+    "Tres pasos para pasar de un port local a una URL que cualquiera puede abrir.",
 }
 
 /** Error codes and CLI flags are long and many, so each language keeps them in `reference/` (ADR-0104). */

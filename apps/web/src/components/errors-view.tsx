@@ -22,10 +22,7 @@ export function errorsMetadata(locale: Locale) {
     locale,
     "/errors",
     `${t(locale, "Error codes")} — NPort`,
-    t(
-      locale,
-      "Every error NPort can return or raise, with what causes it and what to do about it. Clients branch on the code, never on the message.",
-    ),
+    t(locale, "Every error code NPort can return or raise, what causes it and how to fix it."),
   )
 }
 
@@ -55,14 +52,14 @@ export function ErrorsView({ locale }: { readonly locale: Locale }) {
         <p className="mt-3 max-w-prose text-muted">
           {t(
             locale,
-            "Every failure NPort can report carries one of these. Branch on the code — messages are translated and free to change.",
+            "Every error NPort reports comes with one of these codes. Check the code, not the message, because messages are translated and can change.",
           )}
         </p>
 
         <Group
           locale={locale}
           title={t(locale, "From the server")}
-          note={t(locale, "{count} codes. These cross the network and carry an HTTP status.", {
+          note={t(locale, "{count} codes. These come over the network with an HTTP status.", {
             count: String(server.length),
           })}
           codes={server}
@@ -71,9 +68,13 @@ export function ErrorsView({ locale }: { readonly locale: Locale }) {
         <Group
           locale={locale}
           title={t(locale, "From your machine")}
-          note={t(locale, "{count} codes. Raised by nport locally; they never reach the network.", {
-            count: String(client.length),
-          })}
+          note={t(
+            locale,
+            "{count} codes. nport raises these on your machine, and they never go over the network.",
+            {
+              count: String(client.length),
+            },
+          )}
           codes={client}
         />
       </main>

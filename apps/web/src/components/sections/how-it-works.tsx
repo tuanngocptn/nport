@@ -45,7 +45,7 @@ import { inlineMarkdown } from "../../lib/inline-markdown"
  * loses the whole shape on the screens where the shape is the point.
  */
 export const CHAIN = [
-  { title: "Internet", note: "anyone, anywhere", tint: "" },
+  { title: "Internet", note: "anyone with the link", tint: "" },
   {
     title: "Cloudflare Edge",
     note: "330+ cities",
@@ -55,7 +55,7 @@ export const CHAIN = [
     // **Not the design's "Relay node"**: the relay was removed (ADR-0077). The edge reaches your
     // machine over the Cloudflare Tunnel connection `nport` itself opens, outbound.
     title: "Cloudflare Tunnel",
-    note: "encrypted tunnel",
+    note: "encrypted connection",
     tint: "border-blue/35 bg-blue/12 [&>span:first-child]:text-blue",
   },
   {
@@ -111,7 +111,7 @@ export function HowItWorks({ locale }: { readonly locale: Locale }) {
           {t(locale, "How it works")}
         </span>
         <h2 className="font-display text-2xl font-title tracking-tight text-text sm:text-3xl">
-          {t(locale, "Three steps, then Cloudflare does the rest.")}
+          {t(locale, "From a local port to a public URL in three steps")}
         </h2>
       </div>
 

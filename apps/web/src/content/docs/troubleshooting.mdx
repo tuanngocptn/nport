@@ -1,89 +1,93 @@
 export const meta = {
   title: "Troubleshooting",
   description:
-    "What to do when a tunnel will not start, will not stay up, or serves the wrong thing — by symptom.",
+    "Common tunnel problems listed by what you see, with the error code and the fix for each.",
 }
 
 # Troubleshooting
 
-Every failure NPort reports carries a code, and **every code has its own page** with what caused it and
-what to do. This page is the other direction: start from what you are seeing.
+Every failure NPort reports has a code, and **every code has its own page** that explains the cause
+and what to do. This page goes the other way: you start from what you're seeing.
 
-If you already have a code, go straight to [the error index](/errors).
+If you already have a code, go to [the error index](/errors).
 
 ## "Nothing is listening on that port"
 
-`LOCAL_PORT_CLOSED`. NPort checks your port *before* it claims a URL, so this fails fast rather than
-handing you a URL that answers 502.
+`LOCAL_PORT_CLOSED`. NPort checks your port *before* it claims a URL, so you get this error straight
+away instead of a URL that answers 502.
 
-Start your dev server first, then check the port. A server bound to `127.0.0.1` is fine; one bound only
-to a container's internal interface is not reachable from your machine, which is the usual surprise.
+Start your dev server first, then check the port. A server bound to `127.0.0.1` is fine. One bound
+only to a container's internal interface can't be reached from your machine, and that's the usual
+surprise.
 
 See [`local-port-closed`](/errors/local-port-closed).
 
 ## The name I asked for was refused
 
-Three different codes, and they mean different things:
+There are three codes for this, and they mean different things:
 
-- [`invalid-subdomain`](/errors/invalid-subdomain) — the name cannot be a subdomain. Lowercase letters,
-  digits and hyphens; no leading or trailing hyphen; no underscores. NPort checks this **before** any
-  network call, so you find out immediately.
-- [`subdomain-in-use`](/errors/subdomain-in-use) — somebody has it right now. Names are first come,
-  first served, and released when the holder's tunnel ends.
-- [`subdomain-reserved`](/errors/subdomain-reserved) — the name is held back permanently, because it
-  belongs to infrastructure. `api`, `www` and similar.
+- [`invalid-subdomain`](/errors/invalid-subdomain): the name can't be a subdomain. Use lowercase
+  letters, digits and hyphens, with no hyphen at the start or end and no underscores. NPort checks
+  this **before** any network call, so you find out right away.
+- [`subdomain-in-use`](/errors/subdomain-in-use): someone is using it right now. Names are first
+  come, first served, and are released when the holder's tunnel ends.
+- [`subdomain-reserved`](/errors/subdomain-reserved): the name is held back permanently because it
+  belongs to infrastructure, for example `api` or `www`.
 
 ## The URL loads but I get an error page from my own server
 
-The tunnel is working. Cloudflare reached NPort, NPort reached your port, and your server answered with
-whatever you are seeing.
+Then the tunnel works. Cloudflare reached NPort, NPort reached your port, and what you see is your
+server's answer.
 
-The one case worth knowing about is [`local-request-failed`](/errors/local-request-failed): your server
-accepted the connection and then refused or reset the request. A server that rejects requests whose
-`Host` header it does not recognise is the common cause — your app sees `myapp.nport.link`, not
-`localhost`. Most frameworks have an allowed-hosts setting.
+The one case to know about is [`local-request-failed`](/errors/local-request-failed): your server
+accepted the connection and then refused or reset the request. The usual cause is a server that
+rejects requests with a `Host` header it doesn't recognise. Your app sees `myapp.nport.link`, not
+`localhost`. Most frameworks have an allowed-hosts setting for this.
 
 ## It stopped after a few hours
 
-Every tunnel has a lifetime the server sets when it is created, and the app's card and `nport` both
-show you the time left. Keeping the client running holds the tunnel up until then; it does not extend
-it. When it ends, start a new one — the same name, if nobody has claimed it in between.
+The server sets each tunnel's lifetime when it creates it, and both the app's card and `nport` show
+the time left. Keeping the client running holds the tunnel up until then but doesn't extend it. When
+it ends, start a new one. You can reuse the name if nobody has taken it in the meantime.
 
-If the client was quit or killed before that, the tunnel is cleaned up within about two minutes of its
-last heartbeat.
+If the client was quit or killed before that, the tunnel is cleaned up within about two minutes of
+its last heartbeat.
 
-There is no way to make a tunnel permanent on the public instance. [Run your own
-backend](/docs) if you need different limits.
+You can't make a tunnel permanent on the public instance. If you need different limits,
+[run your own backend](/docs).
 
 ## "This version of NPort is no longer supported"
 
-`CLIENT_TOO_OLD`. NPort owns the connector protocol, so when Cloudflare's edge changes, installed
-clients can break in ways only a new binary fixes — and refusing the old one is the only way to say so.
+`CLIENT_TOO_OLD`. NPort owns its connector protocol, so a change on Cloudflare's edge can break
+installed clients in a way only a new binary fixes. Refusing the old binary is the only way to tell
+you.
 
-Update it and it works again — [Install](/docs/install) has the command for each platform. See
+Update and it works again. [Install](/docs/install) has the command for each platform. See
 [`client-too-old`](/errors/client-too-old).
 
 ## Too many tunnels, or too many attempts
 
-- [`concurrency-limit`](/errors/concurrency-limit) — you already have the maximum open at once. Close
-  one; waiting will not help.
-- [`rate-limited`](/errors/rate-limited) — you are creating them faster than the limit. This one *is*
-  worth retrying, after a pause.
-- [`create-quota-exceeded`](/errors/create-quota-exceeded) — you have created the most tunnels allowed
-  in an hour. Wait; the error says when the hourly count resets.
-- [`capacity-exhausted`](/errors/capacity-exhausted) — not you. The instance is full; try shortly.
+- [`concurrency-limit`](/errors/concurrency-limit): you already have the maximum number open at
+  once. Close one. Waiting won't help.
+- [`rate-limited`](/errors/rate-limited): you're creating them faster than the limit allows. This
+  one *is* worth retrying after a pause.
+- [`create-quota-exceeded`](/errors/create-quota-exceeded): you've created as many tunnels as an
+  hour allows. Wait. The error tells you when the hourly count resets.
+- [`capacity-exhausted`](/errors/capacity-exhausted): this one isn't about you. The instance is
+  full, so try again shortly.
 
 ## No node could take the tunnel
 
-NPort runs on several nodes, each its own Cloudflare account, and your client picks one that has room.
+NPort runs on several nodes, each in its own Cloudflare account, and your client picks one that has
+room.
 
-- [`no-node-available`](/errors/no-node-available) — no node answered with room to spare. Try again
+- [`no-node-available`](/errors/no-node-available): no node answered with room to spare. Try again
   shortly, or point at a node directly with `--backend`.
-- [`node-unreachable`](/errors/node-unreachable) — a node did not answer. The client moves on to the
-  next one by itself, so you only see this when `--node` pinned that one.
+- [`node-unreachable`](/errors/node-unreachable): a node didn't answer. The client moves on to the
+  next one by itself, so you only see this when `--node` pinned that node.
 
 ## Anything else
 
-Errors that reach you carry a `requestId`. Quote it in a
-[bug report](https://github.com/tuanngocptn/nport/issues) — it is how a failure gets traced without any
-account or personal data being involved.
+Errors that reach you include a `requestId`. Put it in your
+[bug report](https://github.com/tuanngocptn/nport/issues). It lets the failure be traced without
+any account or personal data.

@@ -48,10 +48,10 @@ export function Faq({ locale }: { readonly locale: Locale }) {
     >
       <div className="flex flex-col gap-3">
         <span className="text-[11px] font-semibold uppercase tracking-[0.09em] text-green">
-          {t(locale, "Questions")}
+          {t(locale, "FAQ")}
         </span>
         <h2 className="font-display text-2xl font-title tracking-tight text-text sm:text-3xl">
-          {t(locale, "Questions people actually ask.")}
+          {t(locale, "Common questions")}
         </h2>
       </div>
 

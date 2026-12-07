@@ -1,24 +1,23 @@
 export const meta = {
-  title: "Tham khảo CLI",
+  title: "Tra cứu CLI",
   description:
-    "Mọi flag và argument mà lệnh nport nhận, sinh ra từ chính định nghĩa trong binary.",
+    "Đủ hết flag với argument mà lệnh nport nhận, sinh thẳng từ định nghĩa argument trong binary.",
 }
 
-# Tham khảo CLI
+# Tra cứu CLI
 
 ```bash
 nport [OPTIONS] [PORT]
 ```
 
-Port đưa kiểu nào cũng được. `nport 3000` với `nport -p 3000` là một, và nếu đưa cả hai thì `-p` thắng.
+Port truyền kiểu nào cũng được: `nport 3000` với `nport -p 3000` là một. Truyền cả hai thì `-p` thắng.
 
 <CliTable />
 
-## Trang này do máy sinh ra
+## Trang này do máy sinh
 
-Cái bảng phía trên lấy từ chính định nghĩa argument của `nport`, chứ không phải đoạn văn ai đó ngồi chép
-cho khớp. `cargo xtask codegen` đọc bộ parser đã biên dịch và ghi ra `schema/cli.json`; trang này render
-từ file đó. Thêm flag vào CLI mà quên sinh lại là build toang liền.
+Bảng trên lấy từ định nghĩa argument của chính `nport`, không ai ngồi gõ tay. `cargo xtask codegen`
+đọc parser đã compile, ghi ra `schema/cli.json`, rồi trang này render file đó. Thêm flag vào CLI mà quên
+chạy lại codegen là build fail ngay.
 
-Nên nếu `nport --help` với trang này mà có lúc nào lệch nhau, thì trang này sai, và đó là bug đáng báo
-nha.
+Nếu `nport --help` với trang này lệch nhau thì trang sai. Báo bug giùm nha.

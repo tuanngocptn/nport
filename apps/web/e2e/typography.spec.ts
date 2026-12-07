@@ -115,10 +115,8 @@ test("the footer carries the marks the design gives it", async ({ page, request 
   await expect(footer.locator("svg")).toHaveCount(2)
   await expect(footer).toContainText("Powered by Cloudflare")
 
-  // The tagline is the design's sentence to the word, not a paraphrase of it.
-  await expect(footer).toContainText(
-    "Localhost on the public internet, running on Cloudflare's edge.",
-  )
+  // The tagline, in ADR-0105's plain voice rather than the design's words.
+  await expect(footer).toContainText("Gives localhost a public URL through Cloudflare's edge.")
 })
 
 /**
@@ -150,7 +148,7 @@ test("the comparison table sets its values in mono, with NPort's column in the a
 /**
  * The hero headline is two-tone and fluid (defect 94).
  *
- * The design renders the second line at 42% white so "your rules." recedes and the claim above it
+ * The design renders the second line at 42% white so the second line recedes and the claim above it
  * carries the weight, and sizes the whole thing `clamp(44px, 6.4vw, 76px)` at line-height 1.03. It
  * shipped as one flat colour at 36→60px and 1.25, which is a headline that fills more vertical space
  * and says less.

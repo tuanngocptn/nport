@@ -116,7 +116,7 @@ export function Compare({ locale }: { readonly locale: Locale }) {
       <p className="mt-3 text-xs text-muted">
         {t(
           locale,
-          "Compared against ngrok's published free tier. If something here is out of date, please open an issue — a comparison that has gone stale is worse than none.",
+          "Based on ngrok's published free tier. If something here is out of date, please open an issue.",
         )}
       </p>
     </section>

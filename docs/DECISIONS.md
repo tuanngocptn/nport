@@ -117,6 +117,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0102 | npm as built: six platform packages, a shim that forwards no Ctrl+C, no download fallback | Accepted, **amends 0012, 0101** |
 | 0103 | Two Vietnamese voices, and the OS locale for whoever has not chosen | Accepted · decided by the project owner |
 | 0104 | The site in all four languages, one URL per page each | Accepted · decided by the project owner |
+| 0105 | Every user-facing word rewritten in a plain voice | Accepted · decided by the project owner |
 
 ---
 
@@ -3478,3 +3479,27 @@ is prerendered HTML.
 `Accept-Language` on the server*: one URL serving several languages cannot be prerendered or indexed per
 language. *Ids instead of English keys*: they hide what a component says, and the test already catches
 drift.
+
+## ADR-0105 — Every user-facing word rewritten in a plain voice
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** Read in Vietnamese, the site's copy sounded machine-written, starting with the hero
+("Your tunnels, your Cloudflare, your rules."): three-beat slogans, an em dash in every other
+sentence, "No account, ever.", and translations that followed the English sentence by sentence.
+The English had the same tells; translating it carried them into every language.
+
+**Decision.** Rewrite every user-facing string — site copy and docs, CLI messages and flag help,
+desktop app, error-registry prose — in all four languages, to the voice rules in `.claude/DESIGN.md`
+§8 *Voice*. The hero becomes "Put localhost online with one command." (`vi` "Đưa localhost lên
+internet bằng một lệnh.", `vibe` "Một lệnh, localhost lên sóng."), chosen by the owner. Each language
+is written from the meaning rather than translated line by line.
+
+**Consequences.** The site now deviates from the mockup's wording almost everywhere;
+`site-design.test.ts` lists those strings under this ADR, since the mockup stays the authority on
+layout and structure, not on wording. The visual baselines and the
+OpenGraph card change with the hero.
+
+**Rejected.** *Rewriting only the translations*: the English carried the same tells, and a
+translation of it inherits them.
+

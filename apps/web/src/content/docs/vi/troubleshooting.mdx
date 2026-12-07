@@ -1,93 +1,92 @@
 export const meta = {
-  title: "Khắc phục sự cố",
+  title: "Lỗi thường gặp",
   description:
-    "Cần làm gì khi tunnel không khởi động, không duy trì được, hoặc phục vụ sai nội dung — theo từng triệu chứng.",
+    "Các lỗi tunnel hay gặp, tra theo những gì bạn đang thấy, kèm error code và cách sửa.",
 }
 
-# Khắc phục sự cố
+# Lỗi thường gặp
 
-Mọi lỗi NPort báo ra đều kèm một error code, và **mỗi code có trang riêng** nêu nguyên nhân và cách xử
-lý. Trang này đi theo chiều ngược lại: bắt đầu từ những gì bạn đang thấy.
+Lỗi nào NPort báo cũng có error code, và **code nào cũng có trang riêng** giải thích nguyên nhân và
+cách xử lý. Trang này đi theo chiều ngược lại: bắt đầu từ cái bạn đang thấy.
 
-Nếu bạn đã có error code, hãy đến thẳng [danh mục lỗi](/vi/errors).
+Nếu đã có code rồi thì vào thẳng [danh sách lỗi](/vi/errors).
 
-## "Không có gì đang lắng nghe trên port đó"
+## "Không có gì đang chạy ở port đó"
 
-`LOCAL_PORT_CLOSED`. NPort kiểm tra port của bạn *trước khi* nhận một URL, nên lỗi được báo ngay thay
-vì đưa cho bạn một URL chỉ trả về 502.
+`LOCAL_PORT_CLOSED`. NPort kiểm tra port *trước* khi lấy URL, nên bạn nhận lỗi này ngay, thay vì một
+URL chỉ trả về 502.
 
-Hãy khởi động dev server trước, rồi kiểm tra lại port. Server gắn vào `127.0.0.1` thì không sao; server
-chỉ gắn vào giao diện mạng nội bộ của một container thì máy của bạn không truy cập được, và đây là điều
-thường gây bất ngờ.
+Chạy dev server trước rồi kiểm tra lại port. Server bind vào `127.0.0.1` thì không sao. Server chỉ bind
+vào network interface bên trong container thì máy bạn không gọi tới được, và đây là chỗ hay làm người
+ta bất ngờ.
 
 Xem [`local-port-closed`](/vi/errors/local-port-closed).
 
-## Tên tôi yêu cầu bị từ chối
+## Tên mình chọn bị từ chối
 
-Có ba error code khác nhau, mang ý nghĩa khác nhau:
+Có ba code cho trường hợp này, mỗi code một ý:
 
-- [`invalid-subdomain`](/vi/errors/invalid-subdomain) — tên đó không thể là subdomain. Chỉ gồm chữ
-  thường, chữ số và dấu gạch nối; không bắt đầu hoặc kết thúc bằng dấu gạch nối; không có dấu gạch dưới.
-  NPort kiểm tra điều này **trước** mọi lệnh gọi mạng, nên bạn biết ngay lập tức.
-- [`subdomain-in-use`](/vi/errors/subdomain-in-use) — có người đang dùng tên đó. Tên được cấp theo thứ tự
-  ai đến trước được trước, và được giải phóng khi tunnel của người giữ kết thúc.
-- [`subdomain-reserved`](/vi/errors/subdomain-reserved) — tên đó được giữ lại vĩnh viễn vì thuộc về hạ
-  tầng. `api`, `www` và các tên tương tự.
+- [`invalid-subdomain`](/vi/errors/invalid-subdomain): tên này không dùng làm subdomain được. Chỉ dùng
+  chữ thường, số và dấu gạch ngang, không có gạch ngang ở đầu hay cuối, không có gạch dưới. NPort kiểm
+  tra chuyện này **trước** khi gọi mạng, nên bạn biết ngay.
+- [`subdomain-in-use`](/vi/errors/subdomain-in-use): có người đang dùng tên này. Ai đến trước dùng
+  trước, và tên được trả lại khi tunnel của người đang giữ kết thúc.
+- [`subdomain-reserved`](/vi/errors/subdomain-reserved): tên này bị giữ lại vĩnh viễn vì dùng cho hạ
+  tầng, ví dụ `api` hay `www`.
 
-## URL tải được nhưng tôi nhận trang lỗi từ chính server của mình
+## URL mở được nhưng hiện trang lỗi của chính server mình
 
-Tunnel đang hoạt động. Cloudflare đã đến được NPort, NPort đã đến được port của bạn, và server của bạn
-đã trả lời bằng những gì bạn đang thấy.
+Vậy là tunnel chạy tốt. Cloudflare tới được NPort, NPort tới được port của bạn, và cái bạn thấy là
+response từ server của bạn.
 
-Trường hợp duy nhất đáng lưu ý là [`local-request-failed`](/vi/errors/local-request-failed): server của
-bạn đã chấp nhận kết nối rồi từ chối hoặc reset request. Nguyên nhân thường gặp là server từ chối các
-request có header `Host` mà nó không nhận ra — ứng dụng của bạn thấy `myapp.nport.link`, không phải
-`localhost`. Hầu hết các framework đều có thiết lập danh sách host được phép.
+Có một trường hợp cần biết là [`local-request-failed`](/vi/errors/local-request-failed): server nhận
+kết nối rồi lại từ chối hoặc reset request. Nguyên nhân hay gặp là server chặn request có header `Host`
+lạ. App của bạn thấy `myapp.nport.link`, không phải `localhost`. Đa số framework có thiết lập allowed
+hosts cho việc này.
 
-## Tunnel dừng sau vài giờ
+## Chạy vài tiếng thì tunnel tắt
 
-Mỗi tunnel có một thời gian sống do server đặt khi tạo, và cả thẻ trong ứng dụng lẫn `nport` đều hiển
-thị thời gian còn lại. Giữ client chạy sẽ duy trì tunnel cho đến hết thời gian đó; việc đó không kéo dài
-nó. Khi tunnel kết thúc, hãy mở một tunnel mới — vẫn tên cũ, nếu trong lúc đó chưa ai lấy mất.
+Server đặt thời gian sống cho mỗi tunnel lúc tạo, và cả thẻ trong ứng dụng lẫn `nport` đều hiện thời
+gian còn lại. Để client chạy thì tunnel sống tới lúc đó, nhưng không được kéo dài thêm. Hết giờ thì mở
+tunnel mới. Tên cũ vẫn dùng lại được nếu chưa ai lấy.
 
-Nếu client bị thoát hoặc buộc dừng trước đó, tunnel sẽ được dọn dẹp trong khoảng hai phút kể từ
-heartbeat cuối cùng.
+Nếu client bị thoát hoặc bị kill trước đó, tunnel sẽ được dọn trong khoảng hai phút sau heartbeat cuối
+cùng.
 
-Không có cách nào để tunnel tồn tại vĩnh viễn trên instance công khai. [Hãy chạy backend của riêng
-bạn](/vi/docs) nếu bạn cần giới hạn khác.
+Trên instance công khai thì không có tunnel vĩnh viễn. Nếu cần giới hạn khác, hãy
+[tự chạy backend](/vi/docs).
 
 ## "Phiên bản NPort này không còn được hỗ trợ"
 
-`CLIENT_TOO_OLD`. NPort tự triển khai giao thức connector, nên khi edge của Cloudflare thay đổi, các
-client đã cài có thể hỏng theo những cách chỉ binary mới sửa được — và từ chối bản cũ là cách duy nhất
-để báo điều đó.
+`CLIENT_TOO_OLD`. NPort tự viết connector protocol, nên khi edge của Cloudflare thay đổi, client đã cài
+có thể hỏng theo kiểu chỉ binary mới sửa được. Chặn binary cũ là cách duy nhất để báo cho bạn biết.
 
-Hãy cập nhật và mọi thứ sẽ hoạt động trở lại — trang [Cài đặt](/vi/docs/install) có lệnh cho từng nền
-tảng. Xem [`client-too-old`](/vi/errors/client-too-old).
+Cập nhật là chạy lại được. Trang [Cài đặt](/vi/docs/install) có lệnh cho từng nền tảng. Xem
+[`client-too-old`](/vi/errors/client-too-old).
 
-## Quá nhiều tunnel, hoặc quá nhiều lần thử
+## Quá nhiều tunnel, hoặc thử quá nhiều lần
 
-- [`concurrency-limit`](/vi/errors/concurrency-limit) — bạn đã mở tối đa số tunnel cùng lúc. Hãy đóng
-  bớt một tunnel; chờ đợi sẽ không giúp được gì.
-- [`rate-limited`](/vi/errors/rate-limited) — bạn đang tạo tunnel nhanh hơn rate limit cho phép. Lỗi này
-  *thì* đáng thử lại, sau một lúc.
-- [`create-quota-exceeded`](/vi/errors/create-quota-exceeded) — bạn đã tạo số tunnel tối đa cho phép
-  trong một giờ. Hãy chờ; thông báo lỗi cho biết khi nào bộ đếm theo giờ được đặt lại.
-- [`capacity-exhausted`](/vi/errors/capacity-exhausted) — không phải do bạn. Instance này đã đầy; hãy
-  thử lại sau ít phút.
+- [`concurrency-limit`](/vi/errors/concurrency-limit): bạn đang mở số tunnel tối đa cùng lúc. Đóng bớt
+  một cái. Chờ cũng không giải quyết được.
+- [`rate-limited`](/vi/errors/rate-limited): bạn tạo tunnel nhanh hơn mức cho phép. Lỗi này thì *nên*
+  thử lại sau một lúc.
+- [`create-quota-exceeded`](/vi/errors/create-quota-exceeded): bạn đã tạo hết số tunnel cho phép trong
+  một giờ. Phải chờ. Lỗi có ghi lúc nào bộ đếm theo giờ được reset.
+- [`capacity-exhausted`](/vi/errors/capacity-exhausted): lỗi này không phải do bạn. Instance đã đầy,
+  chờ chút rồi thử lại.
 
 ## Không node nào nhận tunnel
 
-NPort chạy trên nhiều node, mỗi node là một Cloudflare account riêng, và client của bạn chọn một node còn
-chỗ.
+NPort chạy trên nhiều node, mỗi node nằm trong một Cloudflare account riêng, và client tự chọn một node
+còn chỗ.
 
-- [`no-node-available`](/vi/errors/no-node-available) — không node nào phản hồi mà còn chỗ trống. Hãy thử
-  lại sau ít phút, hoặc trỏ thẳng tới một node bằng `--backend`.
-- [`node-unreachable`](/vi/errors/node-unreachable) — một node không phản hồi. Client tự chuyển sang node
-  tiếp theo, nên bạn chỉ thấy lỗi này khi `--node` đã cố định node đó.
+- [`no-node-available`](/vi/errors/no-node-available): không node nào trả lời là còn chỗ. Chờ chút rồi
+  thử lại, hoặc chỉ định thẳng một node bằng `--backend`.
+- [`node-unreachable`](/vi/errors/node-unreachable): một node không trả lời. Client tự chuyển sang node
+  tiếp theo, nên bạn chỉ gặp lỗi này khi đã dùng `--node` để cố định node đó.
 
-## Các trường hợp khác
+## Các lỗi khác
 
-Lỗi đến tay bạn đều kèm một `requestId`. Hãy ghi ID đó trong
-[báo cáo lỗi](https://github.com/tuanngocptn/nport/issues) — đó là cách truy vết một lỗi mà không cần đến
-tài khoản hay dữ liệu cá nhân nào.
+Lỗi nào tới tay bạn cũng kèm một `requestId`. Khi
+[báo lỗi](https://github.com/tuanngocptn/nport/issues), hãy dán nó vào. Có nó là lần ra được lỗi mà
+không cần tài khoản hay dữ liệu cá nhân nào.

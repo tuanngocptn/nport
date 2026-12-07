@@ -14,7 +14,7 @@ export function downloadLabels(locale: Locale) {
     copyCommand: t(locale, "Copy command"),
     desktopApp: t(locale, "Desktop app"),
     appCaption: t(locale, "Desktop app for {os} on {build}"),
-    cliCaption: t(locale, "The command-line tool for {os}, from {manager}"),
+    cliCaption: t(locale, "The CLI for {os}, installed with {manager}"),
     allCommands: t(locale, "all commands"),
     downloadBinary: t(locale, "download the binary"),
   }

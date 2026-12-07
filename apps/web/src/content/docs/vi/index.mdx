@@ -1,90 +1,88 @@
 export const meta = {
   title: "Bắt đầu",
   description:
-    "Cài ứng dụng desktop hoặc CLI của NPort và cấp cho dev server trên máy bạn một URL HTTPS công khai. Không tài khoản, không config, không đăng ký.",
+    "Cài ứng dụng desktop hoặc CLI của NPort để dev server trên máy có một URL HTTPS công khai. Không cần tài khoản, không phải thiết lập gì.",
 }
 
 # Bắt đầu
 
-NPort cấp cho một port trên máy của bạn một URL HTTPS công khai. Không có tài khoản nào phải tạo và
-không có gì phải config — bạn mở một tunnel và nhận về một URL có thể gửi cho bất kỳ ai.
+NPort cho một port trên máy bạn một URL HTTPS công khai. Không cần tạo tài khoản, cũng không phải
+config gì. Mở một tunnel là có URL để gửi cho người khác.
 
 ## Cài đặt
 
-**Ứng dụng desktop** có trên [trang chủ](/vi#download), dành cho macOS (chip Apple hoặc Intel), Windows
+**Ứng dụng desktop** tải ở [trang chủ](/vi#download). Có bản cho macOS (chip Apple hoặc Intel), Windows
 và Linux (x64 hoặc ARM64).
 
-**CLI** được cài qua package manager của nền tảng bạn dùng:
+**CLI** thì cài qua package manager của hệ điều hành:
 
 ```bash
 brew install tuanngocptn/tap/nport      # macOS, or Linux with Homebrew
 winget install Tuanngocptn.NPort        # Windows
 ```
 
-Trên Debian và Ubuntu, hãy thêm kho apt của NPort trước. Trang [Cài đặt](/vi/docs/install) có các dòng
-lệnh đó, cùng cách cập nhật, gỡ bỏ hoặc tải binary thủ công.
+Debian và Ubuntu cần thêm apt repository của NPort trước. Lệnh cho bước này có ở trang
+[Cài đặt](/vi/docs/install), cùng với cách cập nhật, gỡ, hoặc tự tải binary về.
 
 ## Mở một tunnel
 
-Khởi động dev server của bạn, rồi trong ứng dụng bấm **Tunnel mới**:
+Chạy dev server lên, rồi bấm **Tunnel mới** trong ứng dụng:
 
-1. Nhập port mà dev server đang lắng nghe — chẳng hạn `3000`.
-2. Nhập một tên trong ô **Subdomain công khai**, hoặc để trống để hệ thống tự tạo.
-3. Bấm **Chạy tunnel**.
+1. Nhập port mà dev server đang nghe, ví dụ `3000`.
+2. Điền tên vào ô **Subdomain công khai**. Để trống thì NPort tạo một tên ngẫu nhiên.
+3. Bấm **Mở tunnel**.
 
-Một thẻ sẽ hiện ra với URL, nút **Sao chép** và thời gian còn lại. Mọi request đến URL đó đều được
-chuyển tiếp tới `localhost:3000`, qua HTTPS, từ edge network của Cloudflare. Bấm **Dừng** khi bạn đã
-xong; **Lịch sử** lưu lại mọi tunnel bạn đã mở, chỉ một cú bấm là mở lại với cùng thiết lập.
+Ứng dụng hiện một thẻ gồm URL, nút **Sao chép** và thời gian còn lại. Request gửi tới URL đó đi qua
+edge network của Cloudflare rồi được chuyển về `localhost:3000` qua HTTPS. Dùng xong thì bấm **Dừng**.
+Mục **Lịch sử** giữ lại mọi tunnel bạn đã mở, bấm một lần là chạy lại với đúng thiết lập cũ.
 
 ## Từ terminal
 
-CLI làm điều tương tự chỉ trong một dòng:
+Dùng CLI thì một dòng là đủ:
 
 ```bash
 nport 3000              # a generated subdomain
 nport 3000 -s myapp     # https://myapp.nport.link
 ```
 
-[Tài liệu tham khảo CLI](/vi/docs/cli) liệt kê mọi flag.
+Mọi flag đều có ở trang [tra cứu CLI](/vi/docs/cli).
 
-## Tên
+## Đặt tên
 
-Một tên bạn yêu cầu thuộc về bạn trong suốt thời gian tunnel còn chạy. Subdomain tùy chọn luôn miễn phí
-và từ trước đến nay vẫn vậy — không có gói nào phải trả tiền để mở khóa chúng.
+Tên bạn chọn là của bạn chừng nào tunnel còn chạy. Subdomain tự đặt từ trước tới nay luôn miễn phí,
+không có gói nào phải mua mới dùng được.
 
-Nếu tên đã có người dùng, bạn nhận lỗi `SUBDOMAIN_IN_USE` thay vì bị thay thế âm thầm bằng tên khác, nên
-URL bạn được thông báo luôn đúng là URL bạn đã yêu cầu.
+Nếu tên đã có người dùng, bạn nhận lỗi `SUBDOMAIN_IN_USE`. NPort không bao giờ tự đổi sang tên khác,
+nên URL bạn nhận được luôn đúng là tên bạn đã chọn.
 
-## Tunnel tồn tại bao lâu
+## Tunnel chạy được bao lâu
 
-Server quyết định, và báo cho client khi tunnel được tạo: ứng dụng hiển thị thời gian còn lại trên thẻ
-của tunnel, còn `nport` in ra thời gian đó. Không bên nào tự chọn.
+Thời gian sống của tunnel do server đặt lúc tạo. Ứng dụng hiện thời gian còn lại trên thẻ của tunnel,
+`nport` cũng in ra, nhưng cả hai đều không quyết định con số này.
 
-**Đây là một thời gian sống cố định, không phải một lease được gia hạn.** Khi ứng dụng hoặc `nport` đang
-chạy, nó giữ tunnel hoạt động cho đến hết thời gian đó; khi hết giờ, tunnel kết thúc và bạn mở một tunnel
-mới — vẫn tên cũ, nếu trong lúc đó chưa ai lấy mất. Nếu thoát hoặc buộc dừng client sớm, tunnel sẽ được
-dọn dẹp trong khoảng hai phút.
+**Thời gian này cố định, không phải lease tự gia hạn.** Khi ứng dụng hoặc `nport` còn chạy, tunnel sống
+tới lúc hết giờ. Hết giờ thì tunnel đóng và bạn mở tunnel mới, vẫn lấy lại tên cũ được nếu chưa ai
+dùng. Nếu thoát hoặc kill client sớm, tunnel sẽ được dọn trong khoảng hai phút.
 
-Cách phân chia này là có chủ ý: một client tự áp đặt giới hạn của mình cũng là một client có thể bị sửa
-để bỏ qua giới hạn đó, vì vậy mọi giới hạn thời gian đều nằm ở server.
+Mọi giới hạn thời gian đều nằm ở server, và đó là cố ý. Giới hạn mà client tự kiểm thì ai cũng có thể
+sửa client để bỏ đi.
 
-## Khi có sự cố
+## Khi có lỗi
 
-Mọi lỗi NPort báo ra đều kèm một error code, và mỗi code đều có một trang riêng:
+Lỗi nào NPort báo cũng có error code, và code nào cũng có trang riêng:
 
-- Tra cứu tại [nport.link/errors](/vi/errors)
-- Trong script, hãy rẽ nhánh theo code, đừng bao giờ dựa vào nội dung thông báo — thông báo được dịch và
-  có thể thay đổi
+- Tra ở [nport.link/errors](/vi/errors)
+- Trong script, hãy dựa vào code, đừng dựa vào nội dung thông báo. Thông báo được dịch và có thể thay đổi.
 
 ## Cloudflare Worker của riêng bạn
 
-Deploy backend vào Cloudflare account của bạn và trỏ NPort tới đó. Hạ tầng dùng chung hoàn toàn đứng
-ngoài — tunnel của bạn, zone của bạn, log của bạn.
+Bạn có thể deploy backend lên Cloudflare account của mình rồi trỏ NPort về đó. Lúc đó hạ tầng chung
+không còn liên quan: tunnel, zone và log đều là của bạn.
 
-Trong ứng dụng, nhập URL Worker của bạn vào **Cài đặt → Control plane**. Từ terminal:
+Trong ứng dụng, nhập URL của Worker vào **Cài đặt → Control plane**. Còn trong terminal:
 
 ```bash
 nport 3000 --backend https://your-worker.example.com
 ```
 
-Cả hai đều ghi và đọc cùng một thiết lập, trong [file config](/vi/docs/configuration).
+Hai cách này đọc và ghi cùng một thiết lập trong [file config](/vi/docs/configuration).

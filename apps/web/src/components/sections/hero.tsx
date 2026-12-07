@@ -1,8 +1,8 @@
 /**
  * The hero. Design: `docs/mockup/site/index.html` §`#top`.
  *
- * The headline is the design's, verbatim — "Your tunnels, your Cloudflare, your rules." — because it is
- * true and it is good.
+ * The headline is the owner's, not the design's: ADR-0105 replaced the design's three-beat slogan with
+ * a plain sentence, and every other word on the page followed it.
  *
  * The **supporting line is not**. The design's reads "with a real desktop app — custom subdomains, live
  * request inspection, and the option to run every tunnel on infrastructure you own", and two of those
@@ -43,7 +43,7 @@ export function Hero({ locale }: { readonly locale: Locale }) {
       {/* From `src/content/site.ts`, because `src/app/opengraph-image.tsx` renders the same words. */}
       {/* **Two-tone, fluid, and tighter than this was** (defect 94). The design sets the headline at
           `clamp(44px, 6.4vw, 76px)/1.03` with `-.04em` — the bottom of §3's display tracking range —
-          and renders the **second line at 42% white**, so "your rules." recedes and the claim above it
+          and renders the **second line at 42% white**, so the second line recedes and the claim above it
           carries the weight. This was one flat colour, 36→60px, at line-height 1.25: a headline that
           filled more vertical space and said less.
 

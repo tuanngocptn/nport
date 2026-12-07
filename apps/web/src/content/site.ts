@@ -38,12 +38,12 @@
  * card renders them as separate rows. Joining them with a space is what a reader of the array gets.
  */
 export const HERO = {
-  /** The design's, verbatim — it is true and it is good. */
-  headline: ["Your tunnels, your Cloudflare,", "your rules."],
+  /** The owner's, replacing the design's slogan (ADR-0105). */
+  headline: ["Put localhost online", "with one command."],
   supporting:
-    "Expose localhost over Cloudflare's edge with one command — custom subdomains, automatic HTTPS, and the option to run every tunnel on infrastructure you own. No account, ever.",
+    "Pick a subdomain and your local server gets a public URL, with HTTPS set up for you. There's no signup. You can also run the backend on your own Cloudflare account instead of the shared one.",
   /** What the downloads cover, in one line: the OpenGraph card shows it where the page has buttons. */
-  platforms: "For macOS, Windows and Linux — on Apple silicon, Intel and ARM.",
+  platforms: "For macOS, Windows and Linux, on x64 and ARM.",
 } as const
 
 /** A desktop build, named as `scripts/desktop-release.mjs` and the updater's manifest name it (ADR-0082). */
@@ -206,7 +206,8 @@ export const FEATURES: readonly Feature[] = [
     // forbids "free" as a pricing claim; `apps/web/CLAUDE.md` rule 4 had let the old sentence stand
     // because it already satisfied §8's *reason* (defect 52). The design has now moved to §8's
     // wording on its own, so the exemption has nothing left to protect.
-    description: "Always yours, no paid tier gating the URL you want.",
+    description:
+      "Choose any subdomain that isn't taken. There's no paid tier for picking your own name.",
     ships: "3.0",
   },
   {
@@ -216,36 +217,36 @@ export const FEATURES: readonly Feature[] = [
     // (defect 158). What `--backend` takes is a URL, and the only thing that answers one is a Worker
     // somebody deployed. An account is not a thing NPort can be pointed at (DEC-2).
     description:
-      "Point NPort at your own Cloudflare Worker and the shared infrastructure drops out entirely.",
+      "Deploy the backend as a Worker on your own Cloudflare account and point NPort at it. Your tunnels then don't touch the shared backend.",
     ships: "3.0",
   },
   {
     title: "Automatic HTTPS",
     icon: "lock",
     description:
-      "TLS terminated at Cloudflare's edge. WebSocket and Server-Sent Events pass straight through.",
+      "Cloudflare's edge handles TLS, so every URL is HTTPS. WebSockets and Server-Sent Events work too.",
     ships: "3.0",
   },
   {
     title: "Three tunnels at once",
     icon: "layers",
-    description: "Run your app, your webhook receiver and a teammate preview side by side.",
+    description:
+      "Keep up to three tunnels open at the same time, for example your app and a webhook receiver.",
     ships: "3.0",
   },
   {
-    title: "No account, ever",
+    title: "No signup",
     icon: "incognito",
     description:
-      "No signup, no API key, no dashboard. Abuse control happens without knowing who you are.",
+      "You don't create an account or copy an API key, and there's no dashboard. Abuse limits work without knowing who you are.",
     // Not in the mockup's feature grid, and it is the product's defining property (invariant 1) —
     // worth a card of its own once the four desktop features below are not there to fill the row.
     ships: "3.0",
   },
   {
-    title: "Runs anywhere you do",
+    title: "Desktop app and CLI",
     icon: "devices",
-    description:
-      "A desktop app and a CLI for macOS, Windows and Linux, on Apple silicon, Intel and ARM.",
+    description: "Both run on macOS, Windows and Linux, on x64 and ARM.",
     // Ours, not the design's. The three-platform binary is the whole of gate G2 and nothing on the
     // page said so. Six desktop builds and three package managers (owner, 2026-12-04): `PLATFORMS`.
     ships: "3.0",
@@ -253,14 +254,15 @@ export const FEATURES: readonly Feature[] = [
   {
     title: "Pooled relay capacity",
     description:
-      "Tunnels run on a pool of independent relay nodes. NPort picks the fastest one with a free slot.",
+      "Tunnels run on a pool of independent relay nodes. NPort picks the fastest one that has room.",
     ships: "phase-5",
     because:
       "The directory, discovery and failover are built and deployed to staging (ADR-0049), and a real client has tunnelled through a node it discovered. But there is exactly one node: OPS-3 is blocked on a second Cloudflare account, and docs/TASKS.md records that a second node is retired. `a pool` and `picks the fastest one` both describe a choice that cannot currently be made.",
   },
   {
     title: "Forward anywhere",
-    description: "localhost, a loopback address, a container, or another machine on your LAN.",
+    description:
+      "Forward to localhost, another loopback address, a container or another machine on your LAN.",
     ships: "deferred",
     because:
       "**There is no host flag.** `schema/cli.json` — generated from `Args::command()`, so it cannot drift — lists backend, lang, node, port, quiet, registry, relay, subdomain. Only `--port`, and a port alone reaches nothing but localhost. The design's own README lists this among its known gaps: `CLI flags are assumed — -h <host> and --node <id>. Confirm the real ones.` `--node` exists; `-h` does not.",
@@ -268,14 +270,15 @@ export const FEATURES: readonly Feature[] = [
   {
     title: "The CLI, still there",
     description:
-      "Every control mirrors a flag. Copy the equivalent command straight out of the app.",
+      "Every control in the app maps to a CLI flag, and the app shows the matching command for you to copy.",
     ships: "phase-4",
     because:
       "The first half is true and always was. The second is a desktop affordance — there is no app to copy a command out of until Phase 4 ships, and half a claim on a card reads as the whole one.",
   },
   {
     title: "Live request inspector",
-    description: "Method, status, timing, headers and body for every request through the tunnel.",
+    description:
+      "See the method, status, timing, headers and body of each request through the tunnel.",
     ships: "phase-4",
     because:
       "`core::inspector` is built and tested, but the UI over it is Phase 4 and CLI traffic inspection is on docs/ROADMAP.md's Deferred list — so there is nothing a user can look at yet.",
@@ -283,28 +286,27 @@ export const FEATURES: readonly Feature[] = [
   {
     title: "Replay any request",
     description:
-      "Re-issue a captured request against your local server without re-triggering the sender.",
+      "Send a captured request to your local server again, without making the original sender retry.",
     ships: "deferred",
     because:
       "Explicitly on docs/ROADMAP.md's Deferred list. Being drawn in the mockup does not schedule it.",
   },
   {
     title: "Menu bar control",
-    description: "Copy a URL or stop a tunnel without leaving whatever you were doing.",
+    description: "Copy a URL or stop a tunnel from the menu bar.",
     ships: "phase-4",
     because: "Part of the desktop app, which is Phase 4 — after this site ships.",
   },
   {
     title: "Presets and history",
-    description:
-      "Reopen yesterday's tunnel with the same port, subdomain and options in one click.",
+    description: "Start yesterday's tunnel again with the same port, subdomain and options.",
     ships: "phase-4",
     because: "Part of the desktop app, which is Phase 4 — after this site ships.",
   },
   {
     title: "The CLI, still there",
     description:
-      "Every control mirrors a flag. Copy the equivalent command straight out of the app.",
+      "Every control in the app maps to a CLI flag, and the app shows the matching command for you to copy.",
     // **The design's eighth card, and it was the one that went missing** (defect 139) — the only one
     // whose subject is what actually ships today, dropped while two cards of our own were added.
     ships: "phase-4",
@@ -321,14 +323,13 @@ export const STEPS: ReadonlyArray<{ n: string; title: string; description: strin
     // **The app's steps, not the CLI's** (owner, 2026-12-04: the page sends people to the app). This
     // read "Run `nport 3000`…". The design's step is "Pick a target", a host as well as a port, and
     // forwarding to another host is deferred ("Forward anywhere", above); New Tunnel takes a port.
-    description:
-      "Open the app, press New Tunnel and type the port your dev server is already listening on.",
+    description: "Open the app, click New Tunnel and enter the port your dev server is running on.",
   },
   {
     n: "2",
     title: "Name your URL",
     description:
-      "Claim any free subdomain — `myapp.nport.link` — and it stays yours for the session.",
+      "Choose a subdomain nobody else is using, like `myapp.nport.link`. It stays yours for the session.",
   },
   {
     n: "3",
@@ -336,7 +337,7 @@ export const STEPS: ReadonlyArray<{ n: string; title: string; description: strin
     // The design's third step is "Watch the traffic" in the inspector. That is Phase 4, so the step
     // that is actually true at 3.0 is the one the tunnel exists for: the card's Copy button.
     description:
-      "Copy the link and send it. It is live on the public internet, over HTTPS, from the moment it is claimed.",
+      "Copy the link and send it to whoever needs it. It works over HTTPS as soon as the tunnel is up.",
   },
 ]
 
@@ -356,7 +357,7 @@ export interface CompareRow {
  * someone else.
  */
 export const COMPARE: readonly CompareRow[] = [
-  { feature: "Price", nport: "Free", ngrok: "Free tier, limited", ships: "3.0" },
+  { feature: "Price", nport: "Free", ngrok: "Limited free tier", ships: "3.0" },
   { feature: "Custom subdomains", nport: "Always", ngrok: "Paid only", ships: "3.0" },
   { feature: "Account required", nport: "No", ngrok: "Yes", ships: "3.0" },
   // `MAX_CONCURRENT_PER_SOURCE` in apps/node/wrangler.jsonc.
@@ -365,7 +366,7 @@ export const COMPARE: readonly CompareRow[] = [
   { feature: "Concurrent tunnels", nport: "3", ngrok: "3 on free", ships: "3.0" },
   // `--backend`, and docs/SELF_HOSTING.md.
   { feature: "Self-hostable backend", nport: "Yes", ngrok: "No", ships: "3.0" },
-  { feature: "Free forever", nport: "Always", ngrok: "Paid tiers", ships: "3.0" },
+  { feature: "Paid tiers", nport: "None", ngrok: "Yes", ships: "3.0" },
   {
     feature: "Request inspector",
     nport: "Built in",
@@ -398,38 +399,36 @@ export const FAQS: readonly FaqEntry[] = [
   {
     question: "What is NPort?",
     answer:
-      "NPort gives your local development server a public HTTPS URL. It is a free alternative to ngrok, and it runs over Cloudflare's edge network rather than servers of its own.",
+      "NPort gives a server running on your machine a public HTTPS URL. It's a free alternative to ngrok, and it runs on Cloudflare's network instead of servers of its own.",
     ships: "3.0",
   },
   {
     question: "Do I need an account?",
     answer:
-      "No. There is no signup, no API key and no dashboard, and there never will be — abuse control works without knowing who you are. Install it and run it.",
+      "No. You install it and run it. There's no signup, API key or dashboard, and that won't change. Abuse limits work without knowing who you are.",
     ships: "3.0",
   },
   {
     question: "How do I install it?",
     // Built from `PLATFORMS`, so the answer cannot name a build or a command the hero does not offer.
-    answer: `Download the desktop app from the top of this page, for ${PLATFORMS.map(
+    answer: `Download the desktop app from the top of this page. There are builds for ${PLATFORMS.map(
       (p) => `${p.os} (${p.builds.map((b) => b.label).join(" or ")})`,
-    ).join(", ")}. For the command line, install the CLI with ${PLATFORMS.map(
+    ).join(", ")}. For the CLI, run ${PLATFORMS.map(
       (p) =>
-        `${p.clis[0].install} on ${p.os}${p.clis[0].setup ? " once NPort's apt repository is added" : ""}`,
-    ).join(
-      ", ",
-    )}. The install page in the docs has every command, including updating and removing it.`,
+        `${p.clis[0].install} on ${p.os}${p.clis[0].setup ? " after adding NPort's apt repository" : ""}`,
+    ).join(", ")}. The install page in the docs also covers updating and removing it.`,
     ships: "3.0",
   },
   {
     question: "Is HTTPS automatic?",
     answer:
-      "Yes. TLS is terminated at Cloudflare's edge, so every tunnel is HTTPS from the moment it is claimed and there are no certificates to manage.",
+      "Yes. Cloudflare's edge handles TLS, so every tunnel is HTTPS from the start. You don't manage any certificates.",
     ships: "3.0",
   },
   {
     question: "Does it support WebSockets?",
     answer:
-      "Yes. WebSocket connections and Server-Sent Events pass through the tunnel alongside ordinary HTTP requests.",
+      "Yes. WebSocket connections and Server-Sent Events go through the tunnel like normal HTTP requests.",
     ships: "3.0",
   },
   {
@@ -441,7 +440,7 @@ export const FAQS: readonly FaqEntry[] = [
       // limit it does not own, and it goes stale the first time the binding changes.
       // **This said "as long as your client keeps renewing it", which was never true**: a heartbeat is
       // liveness, not renewal, and does not move `expires_at` (`apps/node/src/do/subdomain-lease.ts`).
-      "Until the lifetime the server gave it runs out. The server owns that limit and publishes it through its API; the app and nport show the time left rather than deciding it. Keeping the client running holds the tunnel up until then, not past it — after that, start a new one.",
+      "Until the time the server gave it runs out. The server sets that limit and publishes it through its API. The app and nport only show how much time is left. Keeping NPort running holds the tunnel up until then, not longer. After that, start a new one.",
     ships: "3.0",
   },
   {
@@ -451,13 +450,13 @@ export const FAQS: readonly FaqEntry[] = [
     // deploying a Worker and pointing `--backend` at its URL, not pointing NPort at an account.
     // Answering in the question's vocabulary described a flow that does not exist (DEC-2).
     answer:
-      "Yes. Deploy the backend Worker into your own account, point nport at it with --backend, and the shared infrastructure drops out entirely: your tunnels, your zone, your logs.",
+      "Yes. Deploy the backend Worker to your own account and point nport at it with --backend. Your tunnels then run on your own zone and the logs stay in your account. The shared backend isn't involved.",
     ships: "3.0",
   },
   {
     question: "Can I inspect the requests going through the tunnel?",
     answer:
-      "Yes — every request through the tunnel shows its method, status, timing, headers and body.",
+      "Yes. Each request through the tunnel shows its method, status, timing, headers and body.",
     ships: "phase-4",
     because:
       "Same deferral as the 'Live request inspector' feature above: the capture side exists in core::inspector, but the UI over it is Phase 4 and CLI traffic inspection is on docs/ROADMAP.md's Deferred list.",

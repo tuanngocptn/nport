@@ -1,88 +1,88 @@
 export const meta = {
-  title: "Bắt đầu quẩy",
+  title: "Vào việc",
   description:
-    "Cài app desktop hoặc CLI của NPort rồi cho dev server trên máy bạn một link HTTPS công khai. Khỏi tài khoản, khỏi config, khỏi đăng ký.",
+    "Cài app desktop hoặc CLI của NPort là dev server trên máy có link HTTPS public. Khỏi tài khoản, khỏi setup gì hết.",
 }
 
-# Bắt đầu quẩy
+# Vào việc
 
-NPort cho một port trên máy bạn một link HTTPS công khai. Không có tài khoản nào phải tạo, không có gì
-phải config — mở tunnel xong là có link quăng cho ai cũng được.
+NPort lấy một port trên máy bạn rồi cho nó một link HTTPS public. Không tạo tài khoản, không config gì
+hết. Mở tunnel là có link, quăng cho ai cũng được.
 
-## Cài đặt
+## Cài
 
-**App desktop** nằm ở [trang chủ](/vibe#download), có cho macOS (chip Apple hoặc Intel), Windows
-và Linux (x64 hoặc ARM64).
+**App desktop** tải ở [trang chủ](/vibe#download), có đủ macOS (chip Apple hay Intel), Windows và Linux
+(x64 hay ARM64).
 
-**CLI** thì lấy từ package manager của máy bạn:
+**CLI** thì cài bằng package manager trên máy:
 
 ```bash
 brew install tuanngocptn/tap/nport      # macOS, or Linux with Homebrew
 winget install Tuanngocptn.NPort        # Windows
 ```
 
-Trên Debian với Ubuntu thì thêm kho apt của NPort trước đã. Trang [Cài đặt](/vibe/docs/install) có
-mấy dòng đó, kèm cách cập nhật, gỡ, hoặc tự tải binary về.
+Debian với Ubuntu thì thêm apt repo của NPort trước. Mấy lệnh đó nằm ở trang
+[Cài đặt](/vibe/docs/install), kèm luôn cách update, gỡ, hoặc tự tải binary về.
 
 ## Mở tunnel
 
-Bật dev server lên trước, rồi trong app bấm **Mở tunnel mới**:
+Bật dev server lên, rồi vào app bấm **Mở tunnel mới**:
 
-1. Gõ port mà dev server đang nghe — ví dụ `3000`.
-2. Gõ một cái tên ở ô **Subdomain công khai**, hoặc để trống cho máy đặt tên giùm.
-3. Bấm **Quẩy thôi**.
+1. Gõ port dev server đang chạy, ví dụ `3000`.
+2. Đặt tên ở ô **Subdomain public**. Lười thì để trống, NPort random cho một cái.
+3. Bấm **Mở tunnel luôn**.
 
-Một cái thẻ hiện ra với link, nút **Copy** và thời gian còn lại. Request nào chạy tới link đó cũng được
-ship về `localhost:3000`, qua HTTPS, từ edge network của Cloudflare. Quẩy xong thì bấm **Tắt**; **Kỷ
-niệm** giữ lại mọi tunnel bạn từng mở, một cú click là mở lại y chang thiết lập cũ.
+App hiện một cái thẻ có link, nút **Copy** với thời gian còn lại. Request nào gửi tới link đó cũng đi qua
+edge network của Cloudflare rồi về `localhost:3000` bằng HTTPS. Xong thì bấm **Tắt**. Tab **Kỷ niệm**
+lưu hết mấy tunnel bạn từng mở, bấm một phát là mở lại y chang setting cũ.
 
 ## Từ terminal
 
-CLI làm y chang vậy trong một dòng:
+CLI thì một dòng là xong:
 
 ```bash
 nport 3000              # a generated subdomain
 nport 3000 -s myapp     # https://myapp.nport.link
 ```
 
-[Tham khảo CLI](/vibe/docs/cli) có đủ hết các flag.
+Flag nào cũng có trong [tra cứu CLI](/vibe/docs/cli).
 
 ## Đặt tên
 
-Tên bạn xin là của bạn chừng nào tunnel còn chạy. Subdomain tự chọn free từ xưa tới giờ — không có gói
-nào phải trả tiền mới mở khoá.
+Tên bạn xin là của bạn chừng nào tunnel còn chạy. Subdomain tự đặt thì xưa giờ vẫn free, không có gói
+nào phải trả tiền mới được xài.
 
-Nếu tên đó có chủ rồi thì bạn nhận lỗi `SUBDOMAIN_IN_USE` chứ không bị lén đổi sang tên khác, nên link
-bạn được báo luôn là link bạn đã xin.
+Tên mà có người xí rồi thì bạn ăn lỗi `SUBDOMAIN_IN_USE`. NPort không bao giờ lén đổi sang tên khác,
+nên link nó đưa luôn đúng tên bạn xin.
 
-## Tunnel sống bao lâu
+## Tunnel sống được bao lâu
 
-Server quyết, và báo cho client lúc tunnel được tạo: app hiện thời gian còn lại trên thẻ của tunnel, còn
-`nport` thì in ra. Không bên nào tự chọn hết.
+Server chốt thời gian sống lúc tạo tunnel. App hiện thời gian còn lại trên thẻ, `nport` cũng in ra,
+nhưng hai đứa này không có quyền quyết.
 
-**Đây là thời gian sống cố định, không phải lease tự gia hạn.** Khi app hoặc `nport` còn chạy thì tunnel
-sống tới lúc đó; hết giờ là tunnel đóng, và bạn mở tunnel mới — vẫn tên cũ được, nếu chưa ai xí mất. Tắt
-hay kill client sớm thì tunnel được dọn trong khoảng hai phút.
+**Thời gian sống là cố định, không phải lease tự gia hạn.** App hoặc `nport` còn chạy thì tunnel còn
+sống tới hết giờ. Hết giờ là tunnel đóng, mở cái mới là được, tên cũ vẫn xài lại nếu chưa ai xí. Tắt
+ngang hay kill client sớm thì khoảng hai phút sau tunnel được dọn.
 
-Chia vậy là cố ý: client mà tự áp giới hạn thì ai cũng vá client để lờ nó đi được, nên mọi giới hạn thời
-gian đều nằm trên server.
+Giới hạn thời gian nào cũng nằm trên server, cố ý vậy đó. Giới hạn mà client tự canh thì vá client một
+cái là bay.
 
 ## Khi có gì toang
 
 Lỗi nào NPort báo cũng có error code, và code nào cũng có trang riêng:
 
 - Tra ở [nport.link/errors](/vibe/errors)
-- Script thì rẽ nhánh theo code, đừng bao giờ theo nội dung câu báo lỗi — câu chữ được dịch và có thể đổi bất cứ lúc nào
+- Viết script thì bắt theo code, đừng bắt theo câu chữ. Câu báo lỗi được dịch và có thể đổi.
 
 ## Cloudflare Worker của riêng bạn
 
-Deploy backend vào Cloudflare account của bạn rồi trỏ NPort về đó. Hạ tầng chung rút lui hẳn — tunnel
-của bạn, zone của bạn, log của bạn.
+Bạn có thể deploy backend lên Cloudflare account của mình rồi trỏ NPort về đó. Vậy là khỏi dính tới hạ
+tầng chung: tunnel, zone, log đều của bạn hết.
 
-Trong app, dán URL Worker của bạn vào **Chỉnh chọt → Control plane**. Từ terminal:
+Trong app, dán URL Worker vào **Chỉnh chọt → Control plane**. Còn terminal thì:
 
 ```bash
 nport 3000 --backend https://your-worker.example.com
 ```
 
-Cả hai cùng đọc và ghi chung một thiết lập, trong [file config](/vibe/docs/configuration).
+Hai bên đọc ghi chung một setting trong [file config](/vibe/docs/configuration).

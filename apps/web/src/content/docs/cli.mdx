@@ -1,7 +1,7 @@
 export const meta = {
   title: "CLI reference",
   description:
-    "Every flag and argument the nport command accepts, generated from the binary's own definition.",
+    "Every flag and argument the nport command accepts, generated from the binary's own argument definitions.",
 }
 
 # CLI reference
@@ -10,15 +10,15 @@ export const meta = {
 nport [OPTIONS] [PORT]
 ```
 
-The port can be given either way. `nport 3000` and `nport -p 3000` are the same thing, and if you give
+You can give the port either way: `nport 3000` and `nport -p 3000` do the same thing. If you give
 both, `-p` wins.
 
 <CliTable />
 
 ## This page is generated
 
-The table above comes from `nport`'s own argument definitions, not from prose someone keeps in step with
-them. `cargo xtask codegen` reads the compiled parser and writes `schema/cli.json`; this page renders
-that file. A flag added to the CLI without regenerating fails the build.
+The table above is built from `nport`'s own argument definitions, not written by hand.
+`cargo xtask codegen` reads the compiled parser and writes `schema/cli.json`, and this page renders
+that file. If someone adds a flag to the CLI without regenerating, the build fails.
 
-So if `nport --help` and this page ever disagree, the page is wrong and it is a bug worth reporting.
+If `nport --help` and this page ever disagree, the page is wrong. Please report it as a bug.

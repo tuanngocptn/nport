@@ -122,7 +122,7 @@ test("the FAQ answers are in the HTML whether or not they are open", async ({ pa
 
   // `<details>` keeps its content in the document when closed, which is what makes the `FAQPage` markup
   // honest — a crawler and a screen reader both find the answer. A client-side accordion would not.
-  const answer = page.getByText(/no signup, no API key and no dashboard/i)
+  const answer = page.getByText(/no signup, API key or dashboard/i)
   await expect(answer).toBeAttached()
 
   const question = page.getByRole("heading", { name: "Do I need an account?", exact: true })

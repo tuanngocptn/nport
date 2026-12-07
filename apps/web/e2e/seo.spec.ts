@@ -191,9 +191,9 @@ test("the card says what the page says", async ({ page, request }) => {
  * and the demo told which language to draw. Plain `vi` is a real page but not an `hreflang` target.
  */
 for (const [path, lang, heading] of [
-  ["/vibe", "vi", "Ba bước thôi, còn lại Cloudflare lo."],
-  ["/vi", "vi", "Ba bước, phần còn lại do Cloudflare đảm nhận."],
-  ["/es", "es", "Tres pasos y Cloudflare hace el resto."],
+  ["/vibe", "vi", "Ba bước là port trên máy có link public"],
+  ["/vi", "vi", "Ba bước để port trên máy có URL công khai"],
+  ["/es", "es", "De un port local a una URL pública en tres pasos"],
 ] as const) {
   test(`${path} is the home page in its language`, async ({ page }) => {
     await page.goto(path)
@@ -229,7 +229,7 @@ test("a language picked in the switcher is remembered on the next visit to /", a
 
 for (const [path, heading] of [
   ["/docs", "Primeros pasos"],
-  ["/docs/operator", "Ejecuta un node"],
+  ["/docs/operator", "Monta un node"],
   ["/errors", "Error codes"],
   ["/errors/subdomain-in-use", "Qué pasó"],
 ] as const) {

@@ -40,7 +40,7 @@ export const SITE_URL = "https://nport.link"
 
 /** One sentence, shared by the meta description, the `WebSite` block and the OpenGraph card. */
 export const SITE_DESCRIPTION =
-  "Give your local development server a public HTTPS URL. NPort is a free ngrok alternative with custom subdomains and no account, running on Cloudflare's edge."
+  "NPort gives your local dev server a public HTTPS URL. It's a free ngrok alternative that runs on Cloudflare's edge, with custom subdomains and no account."
 
 /** Carried from v2. Search engines have ignored this for over a decade; it costs nothing and is parity. */
 export const SITE_KEYWORDS = [
@@ -226,7 +226,7 @@ export function homeMetadata(locale: Locale): Metadata {
   return pageMetadata({
     path: homePath(locale),
     // v2's title, whose shape is the reason it ranked: the brand, then the query people actually type.
-    title: t(locale, "NPort — free ngrok alternative for tunnelling localhost"),
+    title: t(locale, "NPort: a free ngrok alternative for localhost tunnels"),
     description: t(locale, SITE_DESCRIPTION),
     locale,
     languages: languagesFor("/"),

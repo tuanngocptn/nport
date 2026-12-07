@@ -1,91 +1,89 @@
 export const meta = {
-  title: "Gỡ rối",
+  title: "Toang thì xem đây",
   description:
-    "Làm gì khi tunnel không chịu lên, không chịu sống, hoặc trả về sai thứ — tra theo triệu chứng.",
+    "Mấy lỗi tunnel hay gặp, tra theo cái bạn đang thấy, có error code với cách sửa cho từng cái.",
 }
 
-# Gỡ rối
+# Toang thì xem đây
 
 Lỗi nào NPort báo cũng có error code, và **code nào cũng có trang riêng** nói rõ nguyên nhân với cách
-xử. Trang này đi chiều ngược lại: bắt đầu từ cái bạn đang thấy.
+xử. Trang này đi ngược lại: bắt đầu từ cái bạn đang thấy.
 
-Có error code sẵn rồi thì phi thẳng tới [danh sách lỗi](/vibe/errors).
+Có code rồi thì phi thẳng qua [danh sách lỗi](/vibe/errors).
 
 ## "Port đó không có ai nghe hết"
 
-`LOCAL_PORT_CLOSED`. NPort kiểm port của bạn *trước* khi xí link, nên lỗi này báo liền chứ không đưa bạn
-một cái link trả về 502.
+`LOCAL_PORT_CLOSED`. NPort check port *trước* khi xí URL, nên lỗi này báo liền, khỏi phải nhận một cái
+link mở ra 502.
 
-Bật dev server lên trước đã, rồi kiểm lại port. Server bind vào `127.0.0.1` thì ổn; còn server chỉ bind
-vào interface nội bộ của container thì máy bạn với không tới, đây là cú bất ngờ hay gặp nhất.
+Bật dev server lên trước rồi check lại port. Server bind `127.0.0.1` thì ổn. Server chỉ bind vào
+interface trong container thì máy bạn không gọi tới được, vụ này hay làm người ta ngớ người nhất.
 
 Coi thêm [`local-port-closed`](/vibe/errors/local-port-closed).
 
 ## Tên mình xin bị từ chối
 
-Ba error code khác nhau, mỗi cái một ý:
+Có ba code cho vụ này, mỗi cái một nghĩa:
 
-- [`invalid-subdomain`](/vibe/errors/invalid-subdomain) — tên này không làm subdomain được. Chữ thường,
-  số và dấu gạch ngang; không mở đầu hay kết thúc bằng gạch ngang; không gạch dưới. NPort kiểm cái này
-  **trước** mọi lệnh gọi mạng, nên bạn biết liền.
-- [`subdomain-in-use`](/vibe/errors/subdomain-in-use) — có người đang xài tên này ngay lúc này. Tên thì
-  ai tới trước xài trước, tunnel của người giữ đóng là tên được trả lại.
-- [`subdomain-reserved`](/vibe/errors/subdomain-reserved) — tên này bị giữ vĩnh viễn, vì nó thuộc về hạ
-  tầng. Kiểu `api`, `www` và mấy tên tương tự.
+- [`invalid-subdomain`](/vibe/errors/invalid-subdomain): tên này không làm subdomain được. Chỉ chữ
+  thường, số và gạch ngang, không có gạch ngang ở đầu hay cuối, không gạch dưới. NPort check cái này
+  **trước** khi gọi mạng, nên biết liền.
+- [`subdomain-in-use`](/vibe/errors/subdomain-in-use): có người đang xài tên này. Ai tới trước xài
+  trước, tunnel của người đang giữ đóng thì tên được nhả ra.
+- [`subdomain-reserved`](/vibe/errors/subdomain-reserved): tên này bị giữ luôn vì là của hạ tầng, kiểu
+  `api` hay `www`.
 
-## Link mở được nhưng ra trang lỗi của chính server mình
+## Link mở được mà ra trang lỗi của chính server mình
 
-Tunnel vẫn chạy ngon. Cloudflare tới được NPort, NPort tới được port của bạn, và server của bạn trả lời
-bằng đúng cái bạn đang thấy.
+Vậy là tunnel ngon rồi. Cloudflare tới được NPort, NPort tới được port của bạn, cái bạn thấy là response
+từ server của bạn.
 
-Có một trường hợp đáng biết là [`local-request-failed`](/vibe/errors/local-request-failed): server của
-bạn nhận kết nối rồi lại từ chối hoặc reset request. Thủ phạm hay gặp là server từ chối request có header
-`Host` mà nó không nhận ra — app của bạn thấy `myapp.nport.link`, chứ không phải `localhost`. Đa số
-framework có thiết lập allowed-hosts cho vụ này.
+Có một vụ nên biết là [`local-request-failed`](/vibe/errors/local-request-failed): server nhận kết nối
+rồi lại từ chối hoặc reset request. Thủ phạm hay gặp là server chặn request có header `Host` lạ. App
+của bạn thấy `myapp.nport.link`, đâu phải `localhost`. Đa số framework có setting allowed hosts cho vụ
+này.
 
 ## Chạy được vài tiếng thì tắt
 
-Tunnel nào cũng có thời gian sống do server đặt lúc tạo, và cả thẻ trong app lẫn `nport` đều hiện thời
-gian còn lại. Để client chạy là tunnel sống tới lúc đó; không kéo dài thêm được. Hết giờ thì mở tunnel
-mới — vẫn tên cũ được, nếu chưa ai xí mất.
+Server chốt thời gian sống của mỗi tunnel lúc tạo, thẻ trong app với `nport` đều hiện thời gian còn lại.
+Để client chạy thì tunnel sống tới lúc đó, nhưng không kéo dài được. Hết giờ thì mở cái mới, tên cũ vẫn
+xài lại được nếu chưa ai xí.
 
-Nếu client bị tắt hay bị kill trước đó, tunnel được dọn trong khoảng hai phút sau nhịp heartbeat cuối
-cùng.
+Client bị tắt hay bị kill sớm hơn thì tunnel được dọn trong khoảng hai phút sau heartbeat cuối.
 
-Trên instance công cộng thì không có cách nào cho tunnel sống mãi. [Tự chạy
-backend](/vibe/docs) nếu bạn cần giới hạn khác.
+Trên instance công cộng thì không có vụ tunnel sống mãi. Cần giới hạn khác thì
+[tự chạy backend](/vibe/docs).
 
 ## "Phiên bản NPort này không còn được hỗ trợ"
 
-`CLIENT_TOO_OLD`. NPort tự lo giao thức connector, nên khi edge của Cloudflare đổi gì đó, client đã cài
-có thể toang theo kiểu chỉ có binary mới mới sửa được — và từ chối bản cũ là cách duy nhất để nói ra.
+`CLIENT_TOO_OLD`. NPort tự viết connector protocol, nên edge của Cloudflare đổi gì đó là client đã cài
+có thể toang theo kiểu chỉ binary mới cứu được. Chặn binary cũ là cách duy nhất để báo cho bạn.
 
-Lên đời là chạy lại ngon — trang [Cài đặt](/vibe/docs/install) có lệnh cho từng nền tảng. Coi thêm
+Update là chạy lại ngon. Trang [Cài đặt](/vibe/docs/install) có lệnh cho từng nền tảng. Coi thêm
 [`client-too-old`](/vibe/errors/client-too-old).
 
 ## Quá nhiều tunnel, hoặc thử quá nhiều lần
 
-- [`concurrency-limit`](/vibe/errors/concurrency-limit) — bạn đang mở tối đa số tunnel cùng lúc rồi. Đóng
-  bớt một cái; ngồi đợi cũng không ăn thua.
-- [`rate-limited`](/vibe/errors/rate-limited) — bạn mở tunnel nhanh hơn rate limit cho phép. Cái này thì
-  *đáng* thử lại, sau khi nghỉ xíu.
-- [`create-quota-exceeded`](/vibe/errors/create-quota-exceeded) — bạn đã mở tối đa số tunnel cho phép
-  trong một tiếng. Đợi đi; lỗi có nói lúc nào bộ đếm theo giờ được reset.
-- [`capacity-exhausted`](/vibe/errors/capacity-exhausted) — không phải tại bạn. Instance đang full; lát
-  thử lại nha.
+- [`concurrency-limit`](/vibe/errors/concurrency-limit): bạn đang mở đủ số tunnel tối đa cùng lúc rồi.
+  Tắt bớt một cái, ngồi chờ không ăn thua đâu.
+- [`rate-limited`](/vibe/errors/rate-limited): bạn tạo tunnel nhanh quá mức cho phép. Cái này thì
+  *đáng* thử lại, nghỉ xíu rồi làm.
+- [`create-quota-exceeded`](/vibe/errors/create-quota-exceeded): bạn đã tạo hết số tunnel cho phép
+  trong một tiếng. Chờ thôi. Lỗi có ghi lúc nào bộ đếm theo giờ reset.
+- [`capacity-exhausted`](/vibe/errors/capacity-exhausted): cái này không phải tại bạn. Instance đang
+  full, lát thử lại nha.
 
 ## Không node nào nhận tunnel
 
-NPort chạy trên nhiều node, mỗi node là một Cloudflare account riêng, và client của bạn chọn một node
-còn chỗ.
+NPort chạy trên nhiều node, mỗi node ở một Cloudflare account riêng, client tự lựa một node còn chỗ.
 
-- [`no-node-available`](/vibe/errors/no-node-available) — không node nào trả lời mà còn dư chỗ. Lát thử
-  lại, hoặc trỏ thẳng vào một node bằng `--backend`.
-- [`node-unreachable`](/vibe/errors/node-unreachable) — một node không trả lời. Client tự chuyển qua node
-  kế tiếp, nên bạn chỉ thấy lỗi này khi đã ghim node đó bằng `--node`.
+- [`no-node-available`](/vibe/errors/no-node-available): không node nào trả lời là còn dư chỗ. Lát thử
+  lại, hoặc chỉ thẳng một node bằng `--backend`.
+- [`node-unreachable`](/vibe/errors/node-unreachable): có node không trả lời. Client tự nhảy qua node
+  kế tiếp, nên chỉ khi bạn ghim node đó bằng `--node` thì mới thấy lỗi này.
 
 ## Mấy vụ khác
 
-Lỗi nào tới tay bạn cũng kèm `requestId`. Dán nó vào
-[báo lỗi](https://github.com/tuanngocptn/nport/issues) — nhờ nó mà lần ra được lỗi, khỏi dính tới tài
-khoản hay dữ liệu cá nhân nào hết.
+Lỗi nào tới tay bạn cũng có `requestId`. Lúc
+[báo bug](https://github.com/tuanngocptn/nport/issues) thì dán nó vào. Có nó là lần ra lỗi được, khỏi
+cần tài khoản hay dữ liệu cá nhân gì.

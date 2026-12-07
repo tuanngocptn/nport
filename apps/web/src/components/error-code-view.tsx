@@ -96,9 +96,7 @@ export function ErrorCodeView({
           <Fact
             label={t(locale, "Retry")}
             value={
-              definition.retryable
-                ? t(locale, "Worth retrying")
-                : t(locale, "Retrying will not help")
+              definition.retryable ? t(locale, "Worth retrying") : t(locale, "Retrying won't help")
             }
             tone={definition.retryable ? "green" : "orange"}
           />
@@ -113,7 +111,7 @@ export function ErrorCodeView({
         </Section>
 
         {definition.details && definition.details.length > 0 ? (
-          <Section title={t(locale, "Extra detail this error carries")}>
+          <Section title={t(locale, "Extra fields on this error")}>
             {/* Documented because clients are told they may rely on these keys, so the page has to say
               which ones exist rather than leaving a caller to discover them from a response. */}
             <ul className="flex flex-wrap gap-2">
@@ -132,11 +130,11 @@ export function ErrorCodeView({
               isServer
                 ? t(
                     locale,
-                    "The control plane returned this in an error envelope. Branch on `error.code`, never on `error.message` — messages are translated and free to change.",
+                    "The control plane sent this in an error envelope. Check `error.code` in your code, not `error.message`, because messages are translated and can change.",
                   )
                 : t(
                     locale,
-                    "`nport` raised this locally. It never crossed the network, so there is no request to retry and no `requestId` to quote.",
+                    "`nport` raised this on your machine. Nothing went over the network, so there's no request to retry and no `requestId` to quote.",
                   ),
             )}
           </p>

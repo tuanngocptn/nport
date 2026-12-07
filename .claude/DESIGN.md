@@ -319,6 +319,27 @@ Buttons in a divided footer row, the affirmative on the right in green.
 - Attribution: "Created by Nick — Ngoc Pham", "Made with ❤️ in Vietnam", footer only.
 - State the reason with the ask: "No paid tier. Coffees cover the server bill."
 
+### Voice (ADR-0105)
+
+Every word a user reads — site, docs, CLI, desktop app, in all four languages — is written the way
+a developer explains NPort to a colleague. The first draft read like generated text and the owner
+rejected it, so these are the tells to remove:
+
+- **No em dash (—) in prose.** Use a full stop, a comma or a colon. An en dash in a range (3–63) is fine.
+- **No slogan rhythm.** No three-part lists for cadence ("your X, your Y, your Z"), no "No X, ever.",
+  no "It's not X, it's Y", no "whether you… or…", no rhetorical questions, no hype exclamations.
+- **No filler adjectives**: seamless, effortless, powerful, robust, blazing, simply, just works,
+  supercharge, unlock, leverage — and their translations (liền mạch, mạnh mẽ, dễ dàng, chỉ với,
+  đảm nhận, trải nghiệm; sin esfuerzo, potente, simplemente).
+- **Say what happens.** The command, the number, the result. Short sentences. Drop a sentence that
+  exists only for rhythm.
+- **Write each language from the meaning, not from the English sentence.** Structure may differ;
+  a sentence may split in two. `vi` is how a Vietnamese dev says it plainly, `vibe` the same in a
+  dev group chat (slang where it lands, not in every line), `es` neutral Spanish with *tú*.
+- **Technical terms stay in English** in every language (ADR-0104): tunnel, subdomain, domain,
+  node, control plane, request, header, port, token, lease, server, edge and the like.
+- Facts do not change in a rewrite: numbers, limits, and which claims ship (`site.ts`).
+
 ---
 
 ## 9. Monetisation gating

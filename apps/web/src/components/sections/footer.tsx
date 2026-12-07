@@ -55,10 +55,10 @@ export function Footer({ locale = "en" }: { readonly locale?: Locale } = {}) {
             <span className="font-display text-[15px] font-semibold tracking-tight">NPort</span>
           </a>
 
-          {/* The design's sentence, to the word. It read "over Cloudflare's edge" here, which is a
-              paraphrase of a line the mockup states exactly once. */}
+          {/* Not the design's sentence since ADR-0105's plain-voice rewrite; the design keeps the
+              layout, not the wording. */}
           <p className="text-xs leading-relaxed text-muted">
-            {t(locale, "Localhost on the public internet, running on Cloudflare's edge.")}
+            {t(locale, "Gives localhost a public URL through Cloudflare's edge.")}
           </p>
 
           <span className="flex items-center gap-2 text-xs text-muted">

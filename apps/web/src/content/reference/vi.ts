@@ -1,185 +1,188 @@
 /** Error-code pages and the CLI reference in plain Vietnamese, keyed by the English sentence (ADR-0104). */
 export const REFERENCE: Readonly<Record<string, string>> = {
   "The request body is not valid.": "Request body không hợp lệ.",
-  "Body is not valid JSON, or fails schema validation":
-    "Body không phải JSON hợp lệ, hoặc không qua được bước kiểm tra schema",
-  "Upgrade the client; this is a bug if it happens from an official build":
-    "Hãy nâng cấp client; nếu lỗi này xảy ra với build chính thức thì đó là lỗi phần mềm",
-  "That subdomain is not allowed.": "Subdomain đó không được phép.",
-  "The name breaks one of the subdomain rules": "Tên vi phạm một trong các quy tắc về subdomain",
-  "Choose a name of 3–63 characters — `a-z`, `0-9` and `-`, starting and ending with a letter or digit. `details.reason` names the rule it broke":
-    "Hãy chọn một tên dài 3–63 ký tự — gồm `a-z`, `0-9` và `-`, bắt đầu và kết thúc bằng chữ cái hoặc chữ số. `details.reason` cho biết quy tắc bị vi phạm",
+  "The body is not valid JSON, or does not match the schema":
+    "Body không phải JSON hợp lệ, hoặc không khớp với schema",
+  "Upgrade the client. If an official build sends this, it is a bug":
+    "Hãy cập nhật client. Nếu bản build chính thức gửi request như vậy thì đó là bug",
+  "That subdomain is not allowed.": "Subdomain này không được phép.",
+  "The name breaks one of the subdomain rules": "Tên này vi phạm một quy tắc đặt subdomain",
+  "Use 3–63 characters from `a-z`, `0-9` and `-`, starting and ending with a letter or digit. `details.reason` names the rule the name broke":
+    "Dùng 3–63 ký tự trong `a-z`, `0-9` và `-`, bắt đầu và kết thúc bằng chữ cái hoặc chữ số. `details.reason` cho biết tên vi phạm quy tắc nào",
   "The proof-of-work solution is not valid.": "Lời giải proof-of-work không hợp lệ.",
-  "Nonce does not satisfy the challenge, or the challenge HMAC does not verify":
-    "Nonce không thỏa mãn challenge, hoặc HMAC của challenge không xác minh được",
-  "Re-fetch a challenge and re-solve; a client bug if repeated":
-    "Hãy lấy lại challenge và giải lại; nếu lặp lại thì đó là lỗi của client",
+  "The nonce does not solve the challenge, or the challenge's HMAC does not match":
+    "Nonce không giải được challenge, hoặc HMAC của challenge không khớp",
+  "Fetch a new challenge and solve it again. If this keeps happening, the client has a bug":
+    "Lấy challenge mới rồi giải lại. Nếu lỗi này cứ lặp lại thì client đang có bug",
   "The proof-of-work challenge has expired.": "Challenge proof-of-work đã hết hạn.",
-  "Challenge is past its validity window": "Challenge đã quá thời gian hiệu lực",
-  "Fetch a new challenge": "Hãy lấy một challenge mới",
-  "That subdomain is reserved.": "Subdomain đó đã được dành riêng.",
-  "Name is on the reserved list": "Tên nằm trong danh sách dành riêng",
-  "Choose another name": "Hãy chọn tên khác",
-  "That owner token does not match this tunnel.": "Owner token không khớp với tunnel này.",
-  "The request did not carry this tunnel's owner token, or carried a different one":
-    "Request không mang owner token của tunnel này, hoặc mang một token khác",
+  "The challenge's validity window has passed": "Challenge đã quá thời gian hiệu lực",
+  "Fetch a new challenge": "Lấy challenge mới",
+  "That subdomain is reserved.": "Subdomain này đã được giữ trước.",
+  "The name is on the reserved list": "Tên này nằm trong danh sách giữ trước",
+  "Choose another name": "Chọn tên khác",
+  "That owner token does not match this tunnel.": "Owner token này không khớp với tunnel.",
+  "The request had no owner token for this tunnel, or had the wrong one":
+    "Request không có owner token của tunnel này, hoặc gửi sai token",
   "Only the client that created a tunnel can change or close it. Use that client, or wait for the tunnel to expire":
-    "Chỉ client đã tạo tunnel mới có thể thay đổi hoặc đóng nó. Hãy dùng client đó, hoặc chờ tunnel hết hạn",
-  "The registry refused this node registration.": "Registry đã từ chối đăng ký node này.",
+    "Chỉ client đã tạo tunnel mới sửa hoặc đóng được nó. Hãy dùng client đó, hoặc chờ tunnel hết hạn",
+  "The registry refused to register this node.": "Registry từ chối đăng ký node này.",
   "The node's domain proof is missing or wrong, or the registry could not reach the node's `/v1/meta`":
-    "Bằng chứng domain của node bị thiếu hoặc sai, hoặc registry không truy cập được `/v1/meta` của node",
-  "Publish the `_nport-node` TXT record that proves you control the node's domain (`docs/SELF_HOSTING.md` in the NPort repository). `details.reason` says which check failed":
-    "Hãy công bố TXT record `_nport-node` chứng minh bạn kiểm soát domain của node (`docs/SELF_HOSTING.md` trong kho mã NPort). `details.reason` cho biết bước kiểm tra nào thất bại",
-  "No tunnel exists for that subdomain.": "Không có tunnel nào cho subdomain đó.",
-  "No tunnel with that name exists": "Không tồn tại tunnel nào mang tên đó",
-  "Nothing to do; it may already have expired": "Không cần làm gì; có thể tunnel đã hết hạn",
-  "That subdomain is currently in use.": "Subdomain đó đang được sử dụng.",
-  "Someone else has a tunnel on that name right now":
-    "Hiện có người khác đang dùng tên đó cho một tunnel",
+    "Node thiếu hoặc sai bằng chứng sở hữu domain, hoặc registry không gọi được `/v1/meta` của node",
+  "Publish the `_nport-node` TXT record that proves you control the node's domain. `docs/SELF_HOSTING.md` in the NPort repository shows how. `details.reason` says which check failed":
+    "Tạo TXT record `_nport-node` để chứng minh bạn quản lý domain của node. Cách làm có trong `docs/SELF_HOSTING.md` ở repo NPort. `details.reason` cho biết bước kiểm tra nào không qua",
+  "No tunnel exists for that subdomain.": "Không có tunnel nào dùng subdomain này.",
+  "No tunnel with that name exists": "Không có tunnel nào mang tên này",
+  "Nothing to do. It may have expired already":
+    "Bạn không cần làm gì. Có thể tunnel đã hết hạn rồi",
+  "That subdomain is in use.": "Subdomain này đang được dùng.",
+  "Someone else has a tunnel on that name right now": "Người khác đang mở tunnel với tên này",
   "Choose another name, or wait until it is free. `details.expiresAt` says when the current tunnel's lease ends":
-    "Hãy chọn tên khác, hoặc chờ đến khi tên được giải phóng. `details.expiresAt` cho biết khi nào lease của tunnel hiện tại kết thúc",
-  "A conflicting DNS record exists for that subdomain.":
-    "Đã tồn tại một DNS record xung đột cho subdomain đó.",
-  "That name already has a DNS record NPort did not create, and NPort never overwrites a record it cannot prove is its own":
-    "Tên đó đã có một DNS record không do NPort tạo, và NPort không bao giờ ghi đè một record mà nó không chứng minh được là của mình",
+    "Chọn tên khác, hoặc chờ tên được trả lại. `details.expiresAt` cho biết khi nào lease của tunnel hiện tại kết thúc",
+  "Another DNS record already uses that subdomain.":
+    "Đã có một DNS record khác dùng subdomain này.",
+  "The name already has a DNS record that NPort did not create. NPort never overwrites a record it cannot prove is its own":
+    "Tên này đã có DNS record không phải do NPort tạo. NPort không bao giờ ghi đè một record mà nó không chứng minh được là của mình",
   "Choose another name. If you run this node, remove the conflicting record":
-    "Hãy chọn tên khác. Nếu bạn vận hành node này, hãy xóa record xung đột",
-  "That tunnel's lease has expired.": "Lease của tunnel đó đã hết.",
-  "The tunnel existed, but its lease ran out": "Tunnel đã từng tồn tại, nhưng lease của nó đã hết",
-  "Start a new tunnel": "Hãy mở một tunnel mới",
+    "Chọn tên khác. Nếu bạn vận hành node này, hãy xoá record bị trùng",
+  "That tunnel's lease has expired.": "Lease của tunnel này đã hết hạn.",
+  "The tunnel existed, but its lease ran out": "Tunnel từng tồn tại, nhưng lease của nó đã hết",
+  "Start a new tunnel": "Mở một tunnel mới",
   "This version of NPort is no longer supported.": "Phiên bản NPort này không còn được hỗ trợ.",
   "Your nport is older than the oldest version this server accepts":
-    "Bản nport của bạn cũ hơn phiên bản cũ nhất mà server này chấp nhận",
+    "Bản nport của bạn cũ hơn phiên bản thấp nhất mà server này chấp nhận",
   "Upgrade with `npm i -g nport@latest`. `details.minimumVersion` is the oldest version accepted":
-    "Hãy nâng cấp bằng `npm i -g nport@latest`. `details.minimumVersion` là phiên bản cũ nhất được chấp nhận",
-  "This request requires a proof-of-work challenge.":
-    "Request này cần một challenge proof-of-work.",
+    "Cập nhật bằng `npm i -g nport@latest`. `details.minimumVersion` là phiên bản thấp nhất được chấp nhận",
+  "This request needs a solved proof-of-work challenge.":
+    "Request này cần một challenge proof-of-work đã giải.",
   "A tunnel was requested without solving the server's proof-of-work challenge":
-    "Một tunnel đã được yêu cầu mà chưa giải challenge proof-of-work của server",
-  "A client bug, not something you did: upgrade nport. API clients fetch `/v1/challenge` first":
-    "Đây là lỗi của client, không phải do bạn: hãy nâng cấp nport. API client cần lấy `/v1/challenge` trước",
-  "Too many requests. Please slow down.": "Quá nhiều request. Vui lòng giảm tốc độ.",
+    "Có request mở tunnel mà chưa giải challenge proof-of-work của server",
+  "This is a bug in the client, not something you did. Upgrade nport. If you call the API yourself, fetch `/v1/challenge` first":
+    "Đây là bug của client, không phải lỗi của bạn. Hãy cập nhật nport. Nếu bạn tự gọi API, hãy lấy `/v1/challenge` trước",
+  "You are sending requests too fast.": "Bạn đang gửi request quá nhanh.",
   "Too many requests from your address in a short time":
-    "Quá nhiều request từ địa chỉ của bạn trong thời gian ngắn",
+    "Địa chỉ của bạn gửi quá nhiều request trong thời gian ngắn",
   "Wait, then try again. The `Retry-After` header says how long":
-    "Hãy chờ, rồi thử lại. Header `Retry-After` cho biết cần chờ bao lâu",
+    "Chờ một lúc rồi thử lại. Header `Retry-After` cho biết cần chờ bao lâu",
   "You already have the maximum number of open tunnels.": "Bạn đã mở số tunnel tối đa.",
-  "You already have the most tunnels allowed open at once from your address":
-    "Địa chỉ của bạn đã mở số tunnel tối đa được phép cùng lúc",
+  "Each address may have only so many tunnels open at once, and yours is at the limit":
+    "Mỗi địa chỉ chỉ được mở một số tunnel nhất định cùng lúc, và địa chỉ của bạn đã chạm giới hạn",
   "Close one of your open tunnels. Waiting will not help":
-    "Hãy đóng một trong các tunnel đang mở. Chờ đợi sẽ không giúp được gì",
+    "Đóng bớt một tunnel đang mở. Chờ cũng không giúp được gì",
   "You have created too many tunnels this hour.": "Bạn đã tạo quá nhiều tunnel trong giờ này.",
   "Too many tunnels created from your address in the last hour":
-    "Quá nhiều tunnel được tạo từ địa chỉ của bạn trong một giờ qua",
-  "Wait, then try again. `Retry-After` says how long, and `details.resetAt` when the hourly count resets":
-    "Hãy chờ, rồi thử lại. `Retry-After` cho biết cần chờ bao lâu, và `details.resetAt` cho biết khi nào bộ đếm theo giờ được đặt lại",
+    "Địa chỉ của bạn đã tạo quá nhiều tunnel trong một giờ qua",
+  "Wait, then try again. `Retry-After` says how long, and `details.resetAt` says when the hourly count resets":
+    "Chờ rồi thử lại. `Retry-After` cho biết cần chờ bao lâu, còn `details.resetAt` cho biết khi nào bộ đếm theo giờ được đặt lại",
   "The tunnel could not be created. Nothing was left behind.":
-    "Không thể tạo tunnel. Không có gì bị để lại.",
-  "Setting up the tunnel failed partway, and everything already created was cleaned up":
-    "Quá trình thiết lập tunnel thất bại giữa chừng, và mọi thứ đã tạo đều đã được dọn dẹp",
+    "Không tạo được tunnel. Không có gì bị bỏ lại.",
+  "Setup failed partway through, and NPort removed everything it had already created":
+    "Quá trình tạo bị lỗi giữa chừng, và NPort đã xoá hết những gì đã kịp tạo",
   "Try again. If it keeps failing, report it with the `requestId`":
-    "Hãy thử lại. Nếu vẫn tiếp tục thất bại, hãy báo lỗi kèm `requestId`",
-  "Something went wrong on our side.": "Đã có sự cố từ phía chúng tôi.",
-  "An unexpected error on the server. Its details are never shown, on purpose":
-    "Một lỗi không mong đợi trên server. Chi tiết của lỗi được cố ý không bao giờ hiển thị",
+    "Thử lại. Nếu vẫn lỗi, hãy báo lỗi kèm `requestId`",
+  "Something went wrong on our side.": "Có lỗi xảy ra ở phía chúng tôi.",
+  "The server hit an unexpected error. Its details are not shown, on purpose":
+    "Server gặp lỗi ngoài dự kiến. Chi tiết lỗi được cố ý ẩn đi",
   "Try again. If it keeps happening, report it with the `requestId`":
-    "Hãy thử lại. Nếu lỗi vẫn tiếp diễn, hãy báo lỗi kèm `requestId`",
-  "An upstream provider request failed.": "Một request tới nhà cung cấp upstream đã thất bại.",
+    "Thử lại. Nếu vẫn bị, hãy báo lỗi kèm `requestId`",
+  "A request to Cloudflare failed.": "Một request gửi tới Cloudflare bị lỗi.",
   "A request NPort made to Cloudflare's API failed or timed out":
-    "Một request NPort gửi tới API của Cloudflare đã thất bại hoặc bị timeout",
+    "Request NPort gửi tới API của Cloudflare bị lỗi hoặc bị timeout",
   "Try again in a moment. If it keeps failing, report it with the `requestId`":
-    "Hãy thử lại sau giây lát. Nếu vẫn tiếp tục thất bại, hãy báo lỗi kèm `requestId`",
-  "NPort is at capacity. Please try again shortly.":
-    "NPort đã dùng hết capacity. Vui lòng thử lại sau ít phút.",
+    "Đợi một chút rồi thử lại. Nếu vẫn lỗi, hãy báo lỗi kèm `requestId`",
+  "This NPort server is full. Try again shortly.":
+    "Server NPort này đã đầy. Hãy thử lại sau một lát.",
   "This NPort server already has as many tunnels open as it can hold":
-    "Server NPort này đã mở số tunnel tối đa mà nó có thể đảm nhận",
-  "Not something you did. Wait, then try again; the `Retry-After` header says how long":
-    "Không phải do bạn. Hãy chờ, rồi thử lại; header `Retry-After` cho biết cần chờ bao lâu",
-  "Nothing is listening on that port.": "Không có gì đang lắng nghe trên port đó.",
-  "Nothing is listening on the requested port": "Không có gì đang lắng nghe trên port được yêu cầu",
-  "Start the local server first. Checked **before** provisioning, so no tunnel is wasted":
-    "Hãy khởi động server cục bộ trước. Việc kiểm tra diễn ra **trước** khi cấp phát, nên không tunnel nào bị lãng phí",
-  "That is not a valid port number.": "Đó không phải là số port hợp lệ.",
-  "Port is not in `1..=65535`": "Port không nằm trong khoảng `1..=65535`",
-  "Fix the argument": "Hãy sửa argument",
-  "That backend address could not be understood.": "Không thể hiểu địa chỉ backend đó.",
-  "`--backend` or `--registry` is not an `http`/`https` URL — a missing scheme is the usual cause":
-    "`--backend` hoặc `--registry` không phải là URL `http`/`https` — nguyên nhân thường gặp là thiếu scheme",
-  "Fix the address; nothing was sent, so retrying it unchanged fails the same way":
-    "Hãy sửa địa chỉ; chưa có gì được gửi đi, nên thử lại mà không thay đổi sẽ thất bại theo cùng một cách",
-  "Your configuration file could not be read.": "Không thể đọc file config của bạn.",
+    "Server NPort này đã mở hết số tunnel nó chứa được",
+  "Not something you did. Wait, then try again. The `Retry-After` header says how long":
+    "Không phải lỗi của bạn. Chờ rồi thử lại. Header `Retry-After` cho biết cần chờ bao lâu",
+  "Nothing is listening on that port.": "Chưa có gì chạy trên port này.",
+  "No local server is accepting connections on the port you gave":
+    "Không có server local nào nhận kết nối trên port bạn đưa",
+  "Start your local server first. The port is checked before a tunnel is created, so none was wasted":
+    "Hãy chạy server local trước. Port được kiểm tra trước khi tạo tunnel, nên chưa có tunnel nào bị phí",
+  "That is not a valid port number.": "Số port này không hợp lệ.",
+  "The port is not in `1..=65535`": "Port không nằm trong `1..=65535`",
+  "Pass a port between 1 and 65535": "Truyền một port từ 1 đến 65535",
+  "That backend address could not be understood.": "Không hiểu được địa chỉ backend này.",
+  "`--backend` or `--registry` is not an `http`/`https` URL. Usually the scheme is missing":
+    "`--backend` hoặc `--registry` không phải URL `http`/`https`. Thường là do thiếu scheme",
+  "Fix the address. Nothing was sent, so retrying it unchanged fails the same way":
+    "Sửa lại địa chỉ. Chưa có gì được gửi đi, nên thử lại y nguyên thì vẫn lỗi như cũ",
+  "Your configuration file could not be read.": "Không đọc được file config của bạn.",
   "`~/.nport/config.toml` exists but cannot be parsed":
-    "`~/.nport/config.toml` tồn tại nhưng không phân tích được",
-  "Fix or delete it; the path is in `details`":
-    "Hãy sửa hoặc xóa tệp; đường dẫn có trong `details`",
-  "Your configuration file could not be written.": "Không thể ghi file config của bạn.",
-  "Cannot write the config directory": "Không thể ghi vào thư mục config",
-  "Check permissions on `~/.nport`": "Hãy kiểm tra quyền truy cập của `~/.nport`",
-  "The nport CLI could not update itself.": "CLI nport không thể tự cập nhật.",
+    "`~/.nport/config.toml` có tồn tại nhưng không parse được",
+  "Fix the file or delete it. Its path is in `details`":
+    "Sửa file hoặc xoá nó đi. Đường dẫn của file nằm trong `details`",
+  "Your configuration file could not be written.": "Không ghi được file config của bạn.",
+  "nport cannot write to the config directory": "nport không ghi được vào thư mục config",
+  "Check permissions on `~/.nport`": "Kiểm tra quyền truy cập của `~/.nport`",
+  "The nport CLI could not update itself.": "CLI nport không tự cập nhật được.",
   "The newest release could not be fetched, did not match its signature, or could not replace the installed binary":
-    "Không tải được release mới nhất, release đó không khớp chữ ký, hoặc không thể thay thế binary đã cài",
-  "Try again later, or download the newest release by hand; the binary you have is unchanged":
-    "Hãy thử lại sau, hoặc tải release mới nhất thủ công; binary bạn đang có không bị thay đổi",
-  "No NPort node is available right now.": "Hiện không có node NPort nào khả dụng.",
+    "Không tải được release mới nhất, release không khớp chữ ký, hoặc không thay được binary đang cài",
+  "Try again later, or download the newest release yourself. The binary you have was not changed":
+    "Thử lại sau, hoặc tự tải release mới nhất. Binary bạn đang có vẫn giữ nguyên",
+  "No NPort node is available right now.": "Hiện không có node NPort nào sẵn sàng.",
   "Discovery found no listed node that answered and had capacity":
-    "Quá trình phát hiện không tìm thấy node nào trong danh sách vừa phản hồi vừa còn capacity",
+    "Khi dò tìm, không có node nào trong danh sách vừa phản hồi vừa còn capacity",
   "Try again shortly, or pass `--backend <url>` to use a node directly":
-    "Hãy thử lại sau ít phút, hoặc truyền `--backend <url>` để dùng trực tiếp một node",
+    "Thử lại sau một lát, hoặc truyền `--backend <url>` để dùng thẳng một node",
   "That NPort node did not answer.": "Node NPort đó không phản hồi.",
-  "The client's own probe of a node's `GET /v1/meta` failed or timed out":
-    "Lần thăm dò `GET /v1/meta` của một node do chính client thực hiện đã thất bại hoặc bị timeout",
-  "Usually transient, and nport moves on to the next node. Only fatal when `--node` pinned this one":
-    "Thường chỉ là tạm thời, và nport sẽ chuyển sang node tiếp theo. Chỉ gây dừng hẳn khi `--node` đã cố định node này",
+  "The client's check of the node's `GET /v1/meta` failed or timed out":
+    "Client gọi `GET /v1/meta` của node để kiểm tra, nhưng bị lỗi hoặc timeout",
+  "Usually temporary: nport moves on to the next node. It only fails when `--node` pinned this node":
+    "Thường chỉ là tạm thời: nport sẽ chuyển sang node kế tiếp. Chỉ báo lỗi khi `--node` đã chỉ định đúng node này",
   "Could not find a Cloudflare edge address.": "Không tìm được địa chỉ edge của Cloudflare.",
-  "No edge address resolved": "Không phân giải được địa chỉ edge nào",
-  "Check DNS resolution. The DNS-over-TLS fallback needs outbound TCP to 1.1.1.1:853, and the edge's own port is not reached until this step succeeds":
-    "Hãy kiểm tra việc phân giải DNS. Phương án dự phòng DNS-over-TLS cần kết nối TCP đi ra tới 1.1.1.1:853, và port của chính edge chỉ được kết nối khi bước này thành công",
-  "Could not connect to the Cloudflare edge.": "Không thể kết nối tới edge của Cloudflare.",
-  "All edge addresses refused or timed out": "Mọi địa chỉ edge đều từ chối hoặc bị timeout",
-  "Allow outbound UDP to port 7844. There is no TCP fallback yet, so a network that blocks it cannot be worked around client-side":
-    "Hãy cho phép UDP đi ra tới port 7844. Hiện chưa có phương án dự phòng qua TCP, nên mạng nào chặn port này thì không thể khắc phục từ phía client",
-  "The Cloudflare edge refused this connection.": "Edge của Cloudflare đã từ chối kết nối này.",
+  "No edge address resolved": "Không resolve được địa chỉ edge nào",
+  "Check that DNS works on this machine. The DNS-over-TLS fallback needs outbound TCP to 1.1.1.1:853. The edge's own port is not used until this step succeeds":
+    "Kiểm tra xem DNS trên máy này có hoạt động không. Cơ chế fallback DNS-over-TLS cần TCP outbound tới 1.1.1.1:853. Port riêng của edge chỉ được dùng sau khi bước này thành công",
+  "Could not connect to the Cloudflare edge.": "Không kết nối được tới edge của Cloudflare.",
+  "All edge addresses refused or timed out": "Mọi địa chỉ edge đều từ chối kết nối hoặc bị timeout",
+  "Allow outbound UDP to port 7844. There is no TCP fallback yet, so nport cannot work on a network that blocks it":
+    "Cho phép UDP outbound tới port 7844. Hiện chưa có fallback qua TCP, nên nport không chạy được trên mạng chặn port này",
+  "The Cloudflare edge refused this connection.": "Edge của Cloudflare từ chối kết nối này.",
   "Cloudflare's edge refused to register the tunnel connection":
     "Edge của Cloudflare từ chối đăng ký kết nối của tunnel",
-  "A duplicate connection is retried automatically. Otherwise the tunnel's token has most likely expired: start nport again":
-    "Kết nối trùng lặp sẽ được thử lại tự động. Nếu không phải vậy, rất có thể token của tunnel đã hết hạn: hãy khởi động lại nport",
+  "If the edge saw a duplicate connection, nport retries on its own. Otherwise the tunnel's token has most likely expired, so start nport again":
+    "Nếu edge thấy kết nối bị trùng, nport sẽ tự thử lại. Nếu không, nhiều khả năng token của tunnel đã hết hạn, hãy chạy lại nport",
   "NPort could not understand the Cloudflare edge's response.":
-    "NPort không hiểu được response từ edge của Cloudflare.",
+    "NPort không hiểu response từ edge của Cloudflare.",
   "nport received a message from Cloudflare's edge that it could not read":
-    "nport nhận được một thông điệp từ edge của Cloudflare mà nó không đọc được",
-  "**Likely a Cloudflare protocol change.** Upgrade NPort; if that does not help, report it":
-    "**Có thể do Cloudflare thay đổi giao thức.** Hãy nâng cấp NPort; nếu không hiệu quả, hãy báo lỗi",
-  "The tunnel connection was lost and could not be re-established.":
-    "Kết nối tunnel đã bị mất và không thể thiết lập lại.",
-  "All edge connections dropped and reconnection was exhausted":
-    "Mọi kết nối tới edge đều bị ngắt và đã hết số lần kết nối lại",
-  "Check the network; the CLI exits non-zero": "Hãy kiểm tra mạng; CLI thoát với mã khác 0",
+    "nport nhận được một message từ edge của Cloudflare mà nó không đọc được",
+  "Cloudflare has probably changed its protocol. Upgrade NPort, and report it if that does not help":
+    "Có lẽ Cloudflare đã đổi protocol. Hãy cập nhật NPort, và báo lỗi nếu vẫn không được",
+  "The tunnel lost its connection and could not reconnect.":
+    "Tunnel bị mất kết nối và không kết nối lại được.",
+  "Every edge connection dropped, and nport ran out of reconnect attempts":
+    "Mọi kết nối tới edge đều bị rớt, và nport đã hết lượt thử kết nối lại",
+  "Check your network. The CLI exits with a non-zero status":
+    "Kiểm tra mạng của bạn. CLI sẽ thoát với status khác 0",
   "Your local server refused or reset the request.":
-    "Server cục bộ của bạn đã từ chối hoặc reset request.",
+    "Server local của bạn từ chối hoặc reset request.",
   "The local server refused or reset a proxied request":
-    "Server cục bộ đã từ chối hoặc reset một request được proxy tới",
-  "The tunnel is fine; the local app is not": "Tunnel vẫn ổn; ứng dụng cục bộ thì không",
-  "Shutdown took longer than expected.": "Quá trình tắt mất nhiều thời gian hơn dự kiến.",
-  "Graceful shutdown exceeded its deadline": "Quá trình tắt có kiểm soát đã vượt quá thời hạn",
-  "Informational; the lease still expires server-side":
-    "Chỉ mang tính thông báo; lease vẫn hết hạn ở phía server",
-  "The local port to expose": "Port cục bộ cần đưa ra internet",
-  "The host to forward to: an IP or a name on your network. Defaults to this machine":
-    "Host để chuyển tiếp tới: một IP hoặc một tên trong mạng của bạn. Mặc định là máy này",
-  "The subdomain to claim. Omit to have one generated":
-    "Subdomain cần nhận. Bỏ trống để hệ thống tự tạo",
-  "The control plane to use. For a self-hosted deployment instead of the public one":
-    "Control plane cần dùng. Dành cho bản deploy self-hosted thay vì bản công khai",
-  "The node directory to discover through. Ignored when `--backend` is given":
-    "Node directory dùng để phát hiện node. Bị bỏ qua khi có `--backend`",
-  "Pin a specific node by id, instead of letting nport choose":
-    "Cố định một node cụ thể theo id, thay vì để nport tự chọn",
-  "Interface language: `en`, `es`, `vibe` (playful Vietnamese, the default on a Vietnamese locale), or `vi` (plain Vietnamese). Detected from the environment when omitted":
-    "Ngôn ngữ giao diện: `en`, `es`, `vibe` (tiếng Việt vui nhộn, mặc định với locale tiếng Việt), hoặc `vi` (tiếng Việt thuần). Tự phát hiện từ môi trường khi bỏ trống",
-  "Print the tunnel's URL and nothing else. For scripts":
-    "Chỉ in URL của tunnel, không in gì khác. Dành cho script",
-  "Update nport to the newest release. A Homebrew, apt, winget or npm install is told its own command":
-    "Cập nhật nport lên release mới nhất. Bản cài qua Homebrew, apt, winget hoặc npm sẽ được chỉ lệnh cập nhật riêng của nó",
+    "Server local từ chối hoặc reset một request được proxy tới",
+  "The tunnel is working. Check your local app":
+    "Tunnel vẫn hoạt động bình thường. Hãy kiểm tra app local của bạn",
+  "Shutdown took longer than expected.": "Quá trình tắt kéo dài hơn dự kiến.",
+  "Shutting down cleanly took longer than its deadline":
+    "Việc tắt gọn gàng mất nhiều thời gian hơn hạn cho phép",
+  "Nothing to do. The lease still expires on the server":
+    "Bạn không cần làm gì. Lease vẫn sẽ hết hạn trên server",
+  "The local port to put online": "Port local cần đưa lên internet",
+  "Send traffic to another machine on your network, by IP or name. Defaults to this machine":
+    "Chuyển traffic tới máy khác trong mạng của bạn, theo IP hoặc tên. Mặc định là máy này",
+  "The subdomain you want. Leave it out and nport picks one":
+    "Subdomain bạn muốn dùng. Bỏ trống thì nport tự chọn",
+  "Use a self-hosted control plane instead of the public one":
+    "Dùng control plane self-hosted thay cho bản công khai",
+  "The node directory nport finds a node through. Ignored when `--backend` is set":
+    "Node directory mà nport dùng để tìm node. Bị bỏ qua khi có `--backend`",
+  "Use the node with this id instead of letting nport pick one":
+    "Dùng node có id này thay vì để nport tự chọn",
+  "The language nport speaks: `en`, `es`, `vibe` (casual Vietnamese, used by default on a Vietnamese system) or `vi` (plain Vietnamese). Without it, nport goes by your environment":
+    "Ngôn ngữ nport dùng: `en`, `es`, `vibe` (tiếng Việt kiểu thoải mái, mặc định trên máy cài tiếng Việt) hoặc `vi` (tiếng Việt thông thường). Không đặt thì nport theo môi trường của bạn",
+  "Print only the tunnel's URL, for use in scripts": "Chỉ in URL của tunnel, để dùng trong script",
+  "Update nport to the latest release. If Homebrew, apt, winget or npm installed it, nport prints that tool's update command instead":
+    "Cập nhật nport lên release mới nhất. Nếu bạn cài bằng Homebrew, apt, winget hoặc npm, nport sẽ in lệnh cập nhật của công cụ đó",
   "Print version": "In phiên bản",
   "Print help": "In trợ giúp",
 }

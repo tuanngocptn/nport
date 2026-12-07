@@ -1,17 +1,17 @@
 export const meta = {
   title: "Cấu hình",
   description:
-    "File config, mấy biến môi trường NPort đọc, và bên nào thắng khi tụi nó cãi nhau.",
+    "File config, biến môi trường của NPort, và cái nào thắng khi tụi nó nói khác nhau.",
 }
 
 # Cấu hình
 
-NPort không cần config gì hết. Mọi thứ dưới đây đều tuỳ chọn, có ra chỉ để bạn khỏi gõ đi gõ lại mấy
-flag quen thuộc.
+Không config gì NPort vẫn chạy. Cả trang này đều không bắt buộc, có cho bạn đỡ phải gõ đi gõ lại mấy
+flag quen tay.
 
 ## File config
 
-`~/.nport/config.toml`. Mỗi key là giá trị mặc định cho flag tương ứng, và key nào cũng tuỳ chọn:
+`~/.nport/config.toml`. Mỗi key là mặc định cho flag tương ứng, cái nào không cần thì bỏ:
 
 ```toml
 port = 3000
@@ -22,54 +22,54 @@ registry = "https://api.nport.link"
 node = "nport-link-1"
 ```
 
-Sáu cái đó là toàn bộ file. **Key lạ là lỗi, không phải cảnh báo** — NPort không chịu chạy và nói rõ key
-nào nó không nhận ra, kèm danh sách key nó chịu. Gõ sai một chữ mà tool lặng lẽ làm khác đi thì còn tệ
-hơn bị báo lỗi.
+Có đúng sáu key đó thôi. **Key lạ là lỗi, không phải cảnh báo.** NPort không chạy luôn, và chỉ ra key
+nào nó không hiểu, kèm mấy key hợp lệ. Gõ sai một chữ mà tool lẳng lặng chạy khác đi thì còn mệt hơn
+ăn lỗi.
 
-File bị lỗi cú pháp cũng vậy: bạn nhận một lỗi rõ ràng chứ không bị lặng lẽ quay về mặc định. Không có
-file thì không phải lỗi — đa số người ta chẳng bao giờ tạo file này.
+File sai cú pháp cũng báo lỗi rõ ràng, NPort không lén quay về mặc định. Không có file thì không sao, đa
+số người ta chẳng bao giờ tạo.
 
-**App desktop đọc và ghi chung đúng file này.** Ô **Chỉnh chọt → Control plane** của nó là `backend`,
-**Node directory** là `registry`, còn nút đổi ngôn ngữ là `lang` — nên chọn gì ở bên này thì bên kia
-cũng lấy làm mặc định.
+**App desktop đọc ghi chung đúng file này.** **Chỉnh chọt → Control plane** là `backend`,
+**Node directory** là `registry`, còn chỗ đổi ngôn ngữ là `lang`. Chọn bên này thì bên kia cũng lấy
+làm mặc định.
 
-**File này không chứa thông tin đăng nhập nào, và sẽ không bao giờ chứa.** Token của tunnel do control
-plane cấp, chỉ xài trong bộ nhớ, và không bao giờ được ghi xuống đĩa.
+**File này không bao giờ chứa credential.** Token của tunnel do control plane cấp, chỉ nằm trong RAM,
+không bao giờ ghi xuống đĩa.
 
 ## Biến môi trường
 
-Có hai cái, và không cái nào thay được file config:
+Có hai biến, và không biến nào thay được file config:
 
 | Biến | Làm gì |
 | --- | --- |
 | `NPORT_HOME` | Dời nguyên thư mục `.nport` đi chỗ khác. NPort tìm trong `$NPORT_HOME/.nport/`, không có thì lùi về `$HOME` rồi tới `%USERPROFILE%` |
-| `NPORT_LANG` | Ngôn ngữ giao diện, giá trị y chang `--lang` |
+| `NPORT_LANG` | Ngôn ngữ giao diện, giá trị y như `--lang` |
 
-Không có biến môi trường nào cho backend, subdomain hay port. Xài flag hoặc file đi.
+Backend, subdomain với port thì không có biến môi trường nào hết. Mấy cái đó xài flag hoặc file.
 
-## Bên nào thắng
+## Ai thắng
 
-Flag thắng file. Riêng port thì `-p` thắng argument vị trí, và cả hai đều thắng file — nên
-`nport 8080 -p 3000` sẽ mở tunnel cho 3000, và nói rõ vậy luôn.
+Flag thắng file. Riêng port thì `-p` thắng argument vị trí, cả hai đều thắng file, nên
+`nport 8080 -p 3000` mở tunnel cho 3000 và có nói rõ cho bạn biết.
 
-Ngôn ngữ thì đi qua một chuỗi dài hơn, vì terminal thường đã biết sẵn bạn đọc tiếng gì:
+Ngôn ngữ thì qua chuỗi dài hơn, vì terminal thường biết sẵn bạn đọc tiếng gì:
 
 ```
 --lang  →  NPORT_LANG  →  config file  →  LC_ALL / LC_MESSAGES / LANG  →  your OS language  →  English
 ```
 
-Có bốn cái: `en`, `es`, và hai bản tiếng Việt. **`vibe`** là giọng lầy lội NPort xài từ hồi ra mắt, lầy
-tới từng dòng kể cả lúc báo lỗi, và là thứ máy để locale tiếng Việt nhận được. **`vi`** là tiếng Việt
-nghiêm túc, đàng hoàng, và chỉ có khi bạn xin: `--lang vi`, `NPORT_LANG=vi`, hoặc `lang = "vi"` trong
-file. App desktop cũng có đủ bốn cái trong Chỉnh chọt và ghi vào chung file đó; chừng nào bạn chưa chọn ở
-đó thì nó cũng theo ngôn ngữ hệ điều hành. Chọn rồi thì có cập nhật cũng không đổi.
+Có bốn ngôn ngữ: `en`, `es` và hai bản tiếng Việt. **`vibe`** là giọng lầy NPort xài từ hồi ra mắt, lầy
+tới từng dòng kể cả lúc báo lỗi, và máy để locale tiếng Việt thì nhận bản này. **`vi`** là tiếng Việt
+bình thường, nghiêm túc, phải tự chọn mới có: `--lang vi`, `NPORT_LANG=vi` hoặc `lang = "vi"` trong
+file. App desktop cũng có đủ bốn cái trong Chỉnh chọt và ghi vào cùng file. Chưa chọn thì app theo ngôn
+ngữ hệ điều hành. Chọn rồi thì update cũng không đổi.
 
-Giá trị lạ thì rơi xuống nguồn kế tiếp chứ không báo lỗi, nên `--lang klingon` cho bạn ngôn ngữ của
-locale trên máy, chứ không phải một cái lỗi.
+Giá trị nào không nhận ra thì NPort nhảy qua nguồn kế tiếp chứ không báo lỗi, nên `--lang klingon` sẽ
+ra ngôn ngữ theo locale của máy, không lỗi gì hết.
 
-## Cache danh sách node
+## Cache node
 
-`~/.nport/nodes.json`, nằm kế file config và cũng dời theo `NPORT_HOME`. Nó cache danh sách node NPort
-đã dò ra để lần chạy sau khởi động nhanh hơn. Xoá nó lúc nào cũng an toàn — lần chạy sau tự dò lại.
+`~/.nport/nodes.json`, nằm kế file config và dời theo `NPORT_HOME` luôn. Nó cache mấy node NPort đã tìm
+thấy để lần sau khởi động nhanh hơn. Xóa lúc nào cũng được, lần chạy sau tự tìm lại.
 
-Truyền `--backend` là bỏ qua khâu dò luôn, nên setup self-hosted không bao giờ đọc hay ghi file này.
+`--backend` bỏ qua khâu tìm node luôn, nên setup self-hosted không bao giờ đọc hay ghi file này.

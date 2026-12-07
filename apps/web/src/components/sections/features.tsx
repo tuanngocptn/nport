@@ -38,7 +38,7 @@ export function Features({ locale }: { readonly locale: Locale }) {
           {t(locale, "Features")}
         </span>
         <h2 className="font-display text-2xl font-title tracking-tight text-text sm:text-3xl">
-          {t(locale, "Everything a tunnel should do, and nothing you have to sign up for.")}
+          {t(locale, "What NPort does")}
         </h2>
       </div>
 
