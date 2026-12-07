@@ -120,8 +120,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0105 | `nport --mcp`: an MCP server in the CLI, hand-written, crediting under every URL | Accepted · decided by the project owner |
 | 0106 | Settings gets an Appearance choice; the default still follows the OS | Accepted · decided by the project owner |
 | 0107 | The site in all four languages, one URL per page each | Accepted · decided by the project owner |
-| 0108 | Every user-facing word rewritten in a plain voice | Accepted · decided by the project owner |
-| 0109 | v3 serves `gw.<zone>`; `api.nport.link` stays with v2 | Accepted · decided by the project owner |
+| 0109 | Every user-facing word rewritten in a plain voice | Accepted · decided by the project owner |
 
 ---
 
@@ -3601,7 +3600,7 @@ is prerendered HTML.
 language. *Ids instead of English keys*: they hide what a component says, and the test already catches
 drift.
 
-## ADR-0108 — Every user-facing word rewritten in a plain voice
+## ADR-0109 — Every user-facing word rewritten in a plain voice
 
 **Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
 
@@ -3627,28 +3626,3 @@ OpenGraph card change with the hero.
 **Rejected.** *Rewriting only the translations*: the English carried the same tells, and a
 translation of it inherits them.
 
-
-## ADR-0109 — v3 serves `gw.<zone>`; `api.nport.link` stays with v2
-
-**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
-
-**Context.** v3's gateway was to take over `api.nport.link` from the v2 backend, and that take-over was
-also how v2 ended: every 2.x client would hit the v3 gateway and get a `426` upgrade line (Z-2).
-
-**Decision.** v3's gateway answers at `gw.<zone>`: `gw.nport.link` in production, `gw.nport.online` in
-staging. `api.nport.link` stays with v2 and nothing in v3 touches it. Every client default
-(`DEFAULT_BACKEND`, `DEFAULT_REGISTRY`), each environment's gateway route and `PUBLIC_URL`, the
-Terraform gateway label (now `gateway_subdomain`) and `deploy.yml`'s host (now `GATEWAY_HOST`) move to `gw`. An operator's gateway
-defaults to `gw.<their domain>` too, and `pnpm operator`'s key for it is renamed from `api` to `gateway` (the old key is refused with a message saying so), so the guide reads the same for
-everyone; the label is still theirs to choose (ADR-0095).
-
-**Consequences.** v2 and v3 run side by side, so the v3 production deploy and the v2 sunset are no
-longer the same event: v2 ends when its own backend is switched off, and the `v2-notice.json` date
-follows that (`docs/RELEASE.md` § v2 sunset). The gateway's `426` on `POST /` and `DELETE /`, and the
-node's legacy shim, no longer receive v2 traffic; they stay until Z-3 removes them. `api` stays a
-reserved subdomain on `nport.link`, and `gw` is reserved on every deployment by the node's own
-`PUBLIC_URL` check. Staging moves too, which needs a staging deploy and re-announces the staging server
-under its new URL.
-
-**Rejected.** *Keep `api` for v3 and move v2*: every installed 2.x client has `api.nport.link` built in.
-*Move production only*: staging would then differ from production by label as well as zone.

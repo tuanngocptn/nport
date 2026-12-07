@@ -234,7 +234,7 @@ lives: `docs/RELEASE.md` § v2 sunset.
 
 - [ ] **Z-1 — `npm deprecate nport@"<3"`** once 3.0.0 is `latest` on npm.
 - [x] **Z-2 — Answer v2 with `426`.** The gateway answers `POST /` and `DELETE /` with an upgrade
-      line the 2.x CLI prints. **Moot since ADR-0109:** v3 serves `gw.nport.link` and v2 keeps
+      line the 2.x CLI prints. **Moot since ADR-0108:** v3 serves `gw.nport.link` and v2 keeps
       `api.nport.link`, so no 2.x client reaches it.
 - [ ] **Z-3 — Remove the legacy shim** — `apps/node/src/routes/legacy.ts` and the `legacy` lease
       column. Unreachable since Z-2; it is the cheapest path to a tunnel in the system and has no

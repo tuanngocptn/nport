@@ -315,14 +315,14 @@ Buttons in a divided footer row, the affirmative on the right in green.
 - Users read **server**, never *node* or *relay node*: "NPort server" where it could be mistaken for
   their own dev server, "server list" for the node directory, "run your own server" for operating
   one. *Node* stays the word in code, config (`node`), the `--node` flag and error codes, which users
-  type but do not read as prose (ADR-0108). Say **control plane**, not master/slave.
+  type but do not read as prose (ADR-0109). Say **control plane**, not master/slave.
 - Sponsored placeholder sells the slot: "Your message here / One sponsored card per screen,
   no tracking." CTA "Sponsor NPort".
 - Buy Me a Coffee labels are always set in Cookie with the cup icon and `#FFDD00`.
 - Attribution: "Created by Nick — Ngoc Pham", "Made with ❤️ in Vietnam", footer only.
 - State the reason with the ask: "No paid tier. Coffees cover the server bill."
 
-### Voice (ADR-0108)
+### Voice (ADR-0109)
 
 Every word a user reads — site, docs, CLI, desktop app, in all four languages — is written the way
 a developer explains NPort to a colleague. The first draft read like generated text and the owner

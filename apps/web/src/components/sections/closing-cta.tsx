@@ -17,7 +17,7 @@ import { Downloads } from "../downloads"
  * so this is not a deviation the design has an opinion about.
  *
  * **The design's heading was kept verbatim until DEC-6.** Its middle beat was a licence claim, and
- * ADR-0068 made that claim false. ADR-0108 then rewrote the rest in a plain voice, dropping the
+ * ADR-0068 made that claim false. ADR-0109 then rewrote the rest in a plain voice, dropping the
  * three-beat rhythm; what it still says (no price, no account) are invariants rather than marketing.
  * `docs/mockup/README.md` rule 4 is what licenses the change — the design is not the authority on
  * whether a claim is true.

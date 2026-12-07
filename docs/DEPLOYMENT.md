@@ -418,7 +418,7 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    `mode=release` (it writes `3.0.0` everywhere; § CLI release → Pre-flight), push `cli-v3.0.0` on its commit
    and wait for `release-cli.yml` to finish, npm included (`npm view nport dist-tags` says
    `latest: 3.0.0`), then go straight to step 9. v3 serves `gw.nport.link` and v2 keeps
-   `api.nport.link` (ADR-0109), so the two run side by side and neither cut-over waits on the other.
+   `api.nport.link` (ADR-0108), so the two run side by side and neither cut-over waits on the other.
 9. **Prove it:** run the caller on that tag, then check `https://gw.nport.link`, a real tunnel, and
    `/v1/nodes` listing the production node. Then `pnpm cli:release` on the release Mac
    (`docs/RELEASE.md` § CLI release), which creates `cli-stable`; until it exists, released copies

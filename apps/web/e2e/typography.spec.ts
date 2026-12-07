@@ -115,7 +115,7 @@ test("the footer carries the marks the design gives it", async ({ page, request 
   await expect(footer.locator("svg")).toHaveCount(2)
   await expect(footer).toContainText("Powered by Cloudflare")
 
-  // The tagline, in ADR-0108's plain voice rather than the design's words.
+  // The tagline, in ADR-0109's plain voice rather than the design's words.
   await expect(footer).toContainText("Gives localhost a public URL through Cloudflare's edge.")
 })
 

@@ -64,7 +64,7 @@ export function validate(raw) {
   if (!HEX32.test(config.zone_id))
     problems.push("zone_id: 32 hex characters, from the zone's Overview page")
   if (!LABEL.test(config.gateway)) problems.push('gateway: one hostname label, like "gw"')
-  // The key was `api` until ADR-0109; ignoring it would quietly move an operator's gateway.
+  // The key was `api` until ADR-0108; ignoring it would quietly move an operator's gateway.
   if (raw.api !== undefined)
     problems.push(`api: renamed to gateway, so write gateway = "${raw.api}"`)
   if (typeof config.public !== "boolean") problems.push("public: true or false")

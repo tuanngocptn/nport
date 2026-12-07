@@ -286,7 +286,7 @@ fn technical_terms_stay_in_english() {
     }
 }
 
-/// Users read "server", never "node" (ADR-0108): they do not know what a node is. Code spans and
+/// Users read "server", never "node" (ADR-0109): they do not know what a node is. Code spans and
 /// the `--node` flag are identifiers a user types, so they are the only place the word may appear.
 #[test]
 fn no_user_facing_string_says_node() {

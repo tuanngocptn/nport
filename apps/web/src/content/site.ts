@@ -38,7 +38,7 @@
  * card renders them as separate rows. Joining them with a space is what a reader of the array gets.
  */
 export const HERO = {
-  /** The owner's, replacing the design's slogan (ADR-0108). */
+  /** The owner's, replacing the design's slogan (ADR-0109). */
   headline: ["Put localhost online", "with one command."],
   supporting:
     "Pick a subdomain and your local server gets a public URL, with HTTPS set up for you. There's no signup. You can also run the backend on your own Cloudflare account instead of the shared one.",

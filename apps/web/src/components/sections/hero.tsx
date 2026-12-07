@@ -1,7 +1,7 @@
 /**
  * The hero. Design: `docs/mockup/site/index.html` §`#top`.
  *
- * The headline is the owner's, not the design's: ADR-0108 replaced the design's three-beat slogan with
+ * The headline is the owner's, not the design's: ADR-0109 replaced the design's three-beat slogan with
  * a plain sentence, and every other word on the page followed it.
  *
  * The **supporting line is not**. The design's reads "with a real desktop app — custom subdomains, live

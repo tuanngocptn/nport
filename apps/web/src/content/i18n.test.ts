@@ -112,7 +112,7 @@ describe("the site's translations", () => {
     expect(found).toEqual([])
   })
 
-  it("never shows a user the word node: they read server (ADR-0108)", () => {
+  it("never shows a user the word node: they read server (ADR-0109)", () => {
     // Code, backtick spans and link targets are names a user types (`--node`, `/errors/node-unreachable`),
     // not prose. `Node.js` is the runtime, not ours. "server (node)" is allowed: it is how the docs tie
     // the word a user reads to the `--node` flag and the code.

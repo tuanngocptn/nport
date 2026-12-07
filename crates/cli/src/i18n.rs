@@ -699,7 +699,7 @@ mod tests {
         }
     }
 
-    /// Users read "server", never "node" (ADR-0108). The `--node` flag and code spans are
+    /// Users read "server", never "node" (ADR-0109). The `--node` flag and code spans are
     /// identifiers a user types, so they are the only place the word may appear.
     #[test]
     fn no_sentence_says_node() {

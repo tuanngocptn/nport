@@ -68,9 +68,9 @@ const design = designCopy("../../../../")
  */
 const OURS: Readonly<Record<string, string>> = {
   "No signup":
-    "not in the design's grid at all — ours, and marked so in site.ts (defect 139). Titled 'No account, ever' until ADR-0108 retired the slogan",
+    "not in the design's grid at all — ours, and marked so in site.ts (defect 139). Titled 'No account, ever' until ADR-0109 retired the slogan",
   "Desktop app and CLI":
-    "ours: the three-platform binary is gate G2 and nothing on the page said so. Titled 'Runs anywhere you do' until ADR-0108",
+    "ours: the three-platform binary is gate G2 and nothing on the page said so. Titled 'Runs anywhere you do' until ADR-0109",
   "Automatic HTTPS":
     "the design says SSL; the product terminates TLS, and naming the protocol its own docs name is worth the word",
   "Three tunnels at once":
@@ -100,11 +100,11 @@ const OURS: Readonly<Record<string, string>> = {
 
 describe("the marketing copy against docs/mockup/site/index.html", () => {
   /**
-   * **This asserted every description was the design's sentence, verbatim**, until ADR-0108 rewrote
+   * **This asserted every description was the design's sentence, verbatim**, until ADR-0109 rewrote
    * them all in a plain voice: the design stays the authority on layout and on which cards exist, not
    * on wording. What it checks now is the voice rule a machine can check (`.claude/DESIGN.md` §8).
    */
-  it("writes the copy without an em dash (ADR-0108)", () => {
+  it("writes the copy without an em dash (ADR-0109)", () => {
     const prose = [
       ...HERO.headline,
       HERO.supporting,
@@ -208,7 +208,7 @@ function renderedSource(): string {
       const full = join(dir, entry.name)
       if (entry.isDirectory()) walk(full)
       // The translation tables are keyed by English sentences, and a key is not English the page
-      // renders: until a language is rewritten after its English (ADR-0108), it still holds the old
+      // renders: until a language is rewritten after its English (ADR-0109), it still holds the old
       // sentence, which would read here as still on the page.
       else if (full.endsWith("translations.ts") || full.includes("/reference/")) continue
       else if (/\.(tsx?|mdx)$/.test(entry.name) && !entry.name.includes(".test.")) files.push(full)
@@ -242,7 +242,7 @@ const NOT_ON_PAGE: ReadonlyArray<{ owner: string; why: string; strings: readonly
   },
   {
     owner: "SITE-8",
-    why: "what the 2026-08-18 re-export adds and the page has not caught up with. **The topology chain came out of this list** — `sections/how-it-works.tsx` draws it now, which was the largest single piece. The download copy came out too, with the hero's per-platform downloads. What is left is the three reworded step cards; the page title went with the hero (ADR-0108). `Type the host and port…` and `another computer on your LAN` were blocked on a CLI that could not forward to another host; `--host` exists now (ADR-0093), so they wait only on SITE-8",
+    why: "what the 2026-08-18 re-export adds and the page has not caught up with. **The topology chain came out of this list** — `sections/how-it-works.tsx` draws it now, which was the largest single piece. The download copy came out too, with the hero's per-platform downloads. What is left is the three reworded step cards; the page title went with the hero (ADR-0109). `Type the host and port…` and `another computer on your LAN` were blocked on a CLI that could not forward to another host; `--host` exists now (ADR-0093), so they wait only on SITE-8",
     strings: [
       "Pick a target",
       "Type the host and port your dev server runs on — this machine, a container, or another computer on your LAN.",
@@ -273,7 +273,7 @@ const NOT_ON_PAGE: ReadonlyArray<{ owner: string; why: string; strings: readonly
     ],
   },
   {
-    owner: "ADR-0108",
+    owner: "ADR-0109",
     why: "the plain-voice rewrite: the mockup is the authority on layout, not wording, and these are the design's sentences the rewrite replaced",
     strings: [
       "NPort — Your tunnels, your Cloudflare, your rules",
