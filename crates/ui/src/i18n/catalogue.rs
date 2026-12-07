@@ -1311,9 +1311,7 @@ pub const fn vibe(key: Key) -> Phrase {
             "NPort chạy trên hạ tầng biên của Cloudflare. Khỏi đăng ký, khỏi trả tiền — đào một cái hầm rồi quăng link cho cả thế giới.",
         ),
         Key::OnboardCard => Phrase::One("Đào hầm thôi"),
-        Key::OnboardCardNote => {
-            Phrase::One("Free, khỏi tài khoản, khỏi đăng ký. Mỗi hầm quẩy được 4 tiếng.")
-        }
+        Key::OnboardCardNote => Phrase::One("Free, khỏi tài khoản, khỏi đăng ký."),
         Key::OnboardSkip => Phrase::One("Để sau"),
         Key::PreferNode => Phrase::One("Chọn mặt gửi vàng"),
         Key::UnpreferNode => Phrase::One("Đang là chân ái"),
