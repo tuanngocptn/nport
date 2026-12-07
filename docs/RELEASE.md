@@ -207,5 +207,14 @@ run `npm install -g nport@latest`; without PKG-2 that reinstalls v2, which no lo
    so anyone installing an old version is warned too.
 5. **Then remove the node's unreachable shim** (Z-3).
 
+**`main-v2` is frozen and has no credentials.** Its three repository secrets, `CLOUDFLARE_API_TOKEN`,
+`CLOUDFLARE_ACCOUNT_ID` and `NPM_TOKEN`, were deleted on 2026-12-07 rather than moved to HCP, because
+v2 will not be deployed or published again: the owner's call, during the credential roll. Its
+`deploy-server`, `deploy-website` and `release-npm` workflows therefore fail if anyone runs them, and
+that is intended. Step 2 still works, because `v2-notice.json` is read from the branch and needs only a
+commit. Publishing `nport@3` (PKG-2) needs its own credential: an npm trusted publisher for v3's
+workflow, or `NPM_TOKEN` in `nport-production` (`infra/terraform/credentials.tf`), never a GitHub
+secret.
+
 Watch the client-version distribution (`docs/OPERATIONS.md`) before the day. If v3 slips, move the JSON
 date *before* the old one passes — a date that slips repeatedly teaches people to ignore the next one.
