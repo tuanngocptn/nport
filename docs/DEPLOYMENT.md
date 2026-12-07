@@ -415,6 +415,17 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    operators' nodes have not already installed by themselves.
 8. **Prove it:** run the caller on that tag, then check `https://api.nport.link`, a real tunnel, and
    `/v1/nodes` listing the production node.
+9. **The first CLI release, then sign it.** Push `cli-v3.x.y`, and once `release-cli.yml` is done run
+   `pnpm cli:release` on the release Mac (`docs/RELEASE.md` § CLI release). That creates
+   `cli-stable`; until it exists, released copies never mention an update and `nport --update`
+   answers `UPDATE_FAILED` with HTTP 404 (ADR-0101).
+10. **Prove self-update on the second CLI release**, which is the first one there is something to
+    update *to*. Untested so far beyond unit tests:
+    - a downloaded binary of the previous version runs `nport --update` and comes back as the new
+      one, on macOS, Linux and Windows (Windows renames a running `.exe`; nothing else does);
+    - a winget copy on a real Windows machine is recognised as winget's and told
+      `winget upgrade Tuanngocptn.NPort`, not `nport --update`;
+    - a Homebrew and an apt copy each print their own command after a tunnel starts.
 
 ## Adding a node
 
