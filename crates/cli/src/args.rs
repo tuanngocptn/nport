@@ -85,7 +85,7 @@ pub struct Args {
     #[arg(short, long)]
     pub quiet: bool,
 
-    /// Update nport to the newest release. A Homebrew, apt or winget install is told its own command.
+    /// Update nport to the newest release. A Homebrew, apt, winget or npm install is told its own command.
     // A flag rather than an `update` subcommand: the port is positional, and `schema/cli.json` lists
     // arguments only. It opens no tunnel, so every flag that shapes one conflicts with it (ADR-0101).
     #[arg(

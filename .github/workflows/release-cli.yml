@@ -1,11 +1,11 @@
 name: Release CLI
 
 # Builds the `nport` CLI for six targets, publishes a GitHub Release, then updates the Homebrew tap,
-# winget and the apt repository (ADR-0086). Triggered by pushing `cli-v<version>`, where <version> is
+# winget, the apt repository (ADR-0086) and npm (ADR-0102). Triggered by pushing `cli-v<version>`, where <version> is
 # what `apps/cli/Cargo.toml` already says. `docs/RELEASE.md` § CLI release has the checklist.
 #
-# A pre-release version (`3.1.0-rc.1`) stops at the GitHub Release: the three package managers only
-# ever see a version meant for everyone.
+# A pre-release version (`3.1.0-rc.1`) stops at the GitHub Release and npm's `next` tag: the three
+# package managers only ever see a version meant for everyone.
 #
 # Installed copies hear about a release only once `pnpm cli:release` signs it on the release Mac and
 # replaces `cli-stable/latest.json` (ADR-0101): the update key never reaches CI.
@@ -190,6 +190,71 @@ jobs:
           release-tag: ${{ github.ref_name }}
           installers-regex: 'windows-msvc\.zip$'
           token: ${{ steps.hcp.outputs.FULL_PAT }}
+
+  # The six platform packages, then `nport` (ADR-0012, ADR-0102). Unlike the three package managers
+  # this runs for a pre-release too, under the `next` tag, so the npm path can be tried for real
+  # before a version becomes `latest`.
+  npm:
+    name: npm
+    needs: [check, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # `--provenance`: npm links each package to this run.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+      # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
+      - name: Credentials from HCP
+        id: hcp
+        run: scripts/ci/hcp-secrets.sh nport-production NPM_TOKEN
+        env:
+          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      - name: Build the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern 'nport-*' --pattern SHA256SUMS --dir archives
+          (cd archives && sha256sum --check --ignore-missing SHA256SUMS)
+          pairs=()
+          for archive in archives/nport-*; do
+            target=${archive#"archives/nport-$VERSION-"}
+            target=${target%.tar.gz}
+            target=${target%.zip}
+            mkdir -p "bin/$target"
+            case $archive in
+              *.zip) unzip -q "$archive" -d "bin/$target" && exe=nport.exe ;;
+              *) tar -xzf "$archive" -C "bin/$target" && exe=nport ;;
+            esac
+            pairs+=("$target=bin/$target/$exe")
+          done
+          # Refuses fewer than all six targets, so `nport` never lists a platform that is not there.
+          node scripts/release/npm-packages.mjs "$VERSION" npm "${pairs[@]}" >order.txt
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ steps.hcp.outputs.NPM_TOKEN }}
+          VERSION: ${{ needs.check.outputs.version }}
+          PRERELEASE: ${{ needs.check.outputs.prerelease }}
+        run: |
+          tag=latest
+          if [ "$PRERELEASE" = true ]; then tag=next; fi
+          # In order, platforms before `nport`, skipping any a failed earlier attempt already published:
+          # npm refuses a version twice, so rerunning this job is how to finish a partial publish.
+          while read -r dir; do
+            name=$(node -p "require('$dir/package.json').name")
+            if npm view "$name@$VERSION" version >/dev/null 2>&1; then
+              echo "$name@$VERSION is already on npm"
+              continue
+            fi
+            (cd "$dir" && npm publish --access public --provenance --tag "$tag")
+          done <order.txt
 
   apt:
     name: apt repository

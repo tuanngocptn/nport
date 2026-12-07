@@ -136,7 +136,7 @@ pub enum Message {
     // Self-update (ADR-0101). `{version}` and `{command}` are filled in by the renderer.
     /// Contains `{version}` and `{command}`.
     UpdateAvailable,
-    /// Contains `{command}`. `nport --update` on a copy Homebrew, apt or winget owns.
+    /// Contains `{command}`. `nport --update` on a copy Homebrew, apt, winget or npm owns.
     UpdateManaged,
     /// `nport --update` on a build that was not released, such as a `cargo run`.
     UpdateUnreleased,

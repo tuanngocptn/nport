@@ -13,7 +13,7 @@ Two artifacts, two tag namespaces, **one number**. That is not self-evident, so 
 
 **The list has been wrong twice, and the second one mattered.** ADR-0060 named two; defect 156 found a third; defect 163 found that the set is really the whole workspace, and that the one nobody wrote — `crates/core` — is **the number that goes on the wire**. `Api::new` builds the User-Agent from `env!("CARGO_PKG_VERSION")`, and a macro is evaluated in the crate it is written in, so what every server sees is `crates/core`'s version rather than the CLI's. `--selftest` prints all thirteen and fails when they disagree; `crates/core`'s own tests assert the header carries its version and that the workspace requirements match it.
 
-The CLI version is the one users mean by "NPort version". npm `nport`, the eight `@nport/cli-*` packages, and the crates.io `nport` crate all carry the same number.
+The CLI version is the one users mean by "NPort version". npm `nport`, the six `@nport/cli-*` packages, and the crates.io `nport` crate all carry the same number.
 
 **The service is versioned too, and stopped being continuous on 2026-08-14** (ADR-0060). It shares the CLI's number and file, and its tag is the bare `v3.x.y` — distinct from the artifact namespace above, which are triggered by pushing a tag by hand. This one is the other way round: the `Release` workflow in the private repository computes the version, writes it, commits, tags, and dispatches the deploy. Nothing is deployed by pushing to `main`.
 
@@ -43,10 +43,11 @@ Push `cli-v3.x.y`, where `3.x.y` is what `apps/cli/Cargo.toml` already says. `re
    `aarch64-pc-windows-msvc`. Linux builds on Ubuntu 22.04, so the binary needs glibc 2.35 at most.
 3. Packages each with `scripts/release/package-cli.sh`: a `.tar.gz` (`.zip` on Windows) with the
    binary at its root, plus a `.deb` for each Linux architecture.
-4. Creates the GitHub Release with the archives, `SHA256SUMS`, and build-provenance attestations. A
-   pre-release version stops here.
-5. In parallel: writes the formula into `tuanngocptn/homebrew-tap`, opens a winget-pkgs pull request,
-   and rebuilds and uploads the apt repository.
+4. Creates the GitHub Release with the archives, `SHA256SUMS`, and build-provenance attestations.
+5. Publishes the npm packages from those archives (ADR-0102): the six `@nport/cli-<os>-<cpu>`, then
+   `nport`. A pre-release goes to the `next` tag and stops here; a release goes to `latest`.
+6. In parallel with npm: writes the formula into `tuanngocptn/homebrew-tap`, opens a winget-pkgs pull
+   request, and rebuilds and uploads the apt repository.
 
 Then, on the Mac holding the update key, at any checkout: `pnpm cli:release` (ADR-0101). It downloads
 the six archives from `cli-v3.x.y`, signs each, and replaces `latest.json` on `cli-stable`. **Until it
@@ -54,8 +55,8 @@ runs, no installed `nport` hears about the release**, and a downloaded copy's `n
 answering that it is up to date. Run it once the winget pull request is merged, if you want winget
 users told only when `winget upgrade` can deliver.
 
-Not built yet: the two musl targets (aws-lc-rs is where musl linking bites), the npm packages
-(PKG-2), and `cargo publish` (PKG-3, blocked by the licence).
+Not built yet: the two musl targets (aws-lc-rs is where musl linking bites), and `cargo publish`
+(PKG-3, blocked by the licence).
 
 ### CLI channels
 
@@ -67,6 +68,7 @@ naming this section; the GitHub Release is already out by then, so rerun only th
 | GitHub Release | download from the release page | none |
 | Homebrew | `brew install tuanngocptn/tap/nport` | **done 2026-12-04**: the public repository `tuanngocptn/homebrew-tap`, a write deploy key on it titled `nport release-cli`, and its private half as `HOMEBREW_TAP_DEPLOY_KEY`. To rotate, replace both |
 | winget | `winget install Tuanngocptn.NPort` | the fork `tuanngocptn/winget-pkgs` (**done 2026-12-04**); `FULL_PAT` (**done 2026-12-04**), a classic token; winget needs only `public_repo` of it. **Submit the first version by hand** with `komac new Tuanngocptn.NPort` after the first release, since the job can only update a package that exists |
+| npm | `npm i -g nport` | see § npm: the first release, below. `NPM_TOKEN` |
 | apt | see below | `terraform apply` for production, which creates the `nport-apt` bucket and `apt.nport.link`; an R2 API token with Object Read & Write on that bucket, stored as `APT_R2_ACCESS_KEY_ID` and `APT_R2_SECRET_ACCESS_KEY`, beside production's `CLOUDFLARE_ACCOUNT_ID`. The signing key is **done 2026-12-07**, below |
 
 The apt signing key is `NPort apt <apt@nport.link>`, ed25519, no expiry, fingerprint
@@ -98,12 +100,51 @@ On a clean machine per platform, install through each channel and run `nport --v
 real tunnel: `brew install tuanngocptn/tap/nport` on macOS, `winget install Tuanngocptn.NPort` on
 Windows once the pull request is merged, the apt lines above on Ubuntu or Debian.
 
-When npm ships (PKG-2): `npm i -g nport@3.x.y`, and `npm i -g nport --ignore-scripts`, which must
-work since that was v2's failure mode. Confirm every platform package resolves.
+npm, on each of macOS, Windows and Linux: `npm i -g nport@3.x.y`, and `npm i -g nport --ignore-scripts`,
+which must work since that was v2's failure mode. `nport --update` must answer with
+`npm install -g nport@latest`, not replace itself.
 
 ### First-release-only checks
 
-The npm shim is the highest-risk piece the first time. Verify: it resolves the right platform package; `stdio: "inherit"` passes TTY through so colours and spinners work; the exit code propagates; SIGINT and SIGTERM forward to the child so Ctrl+C tears the tunnel down; and the no-platform-package fallback prints a clear message and downloads **on first invocation, not at install** (ADR-0012).
+The npm shim (`scripts/release/npm/nport.cjs`) is the highest-risk piece the first time. Verify: it
+resolves the right platform package; `stdio: "inherit"` passes the TTY through so colours and the
+spinner work; the exit code propagates; **one** Ctrl+C stops the tunnel cleanly (`nport: stopped`,
+exit 0) — the shim deliberately does not forward SIGINT, because the terminal already sent it to
+nport and a second one force-quits; `kill` on the shim's pid reaches nport; and with the platform
+package missing it says which package and how to reinstall (ADR-0102: there is no download fallback).
+
+All of that passed on macOS arm64 on 2026-12-07, through a local registry (verdaccio) and a real
+tunnel on staging (`--backend https://api.nport.online`, answered 200), plus `nport@2.2.0` from npm
+upgraded in place to the v3 package. **Windows and Linux are not tried yet**; they are what the first
+pre-release below is for.
+
+### npm: the first release
+
+Planned for the week of 2026-12-14, and it has to land before the v2 sunset on 2026-12-18 (§ v2
+sunset). In order:
+
+1. **Own the scope.** `@nport` already exists on npm (`registry.npmjs.org/-/org/nport/package`
+   answers `{}`, an unknown scope answers 404). Log in as the account that owns `nport` and confirm
+   `@nport` is that account's org. If it is someone else's, stop: the package names in
+   `scripts/release/npm-packages.mjs` and the `Install::Npm` path in `crates/cli/src/update.rs` both
+   change with it.
+2. **A token.** A granular access token with read and write on `nport` and all of `@nport`, allowed
+   to publish without 2FA, stored as `NPM_TOKEN` in `nport-production`, then start a run. npm caps
+   such a token's life; note its expiry. Once all seven packages exist, trusted publishing (this
+   repository, `release-cli.yml`) can replace it, configured per package on npmjs.com. v2's own
+   `NPM_TOKEN` in `main-v2`'s repository secrets is retired separately (`docs/DEPLOYMENT.md` §
+   Adding production).
+3. **A pre-release first:** `cli-v3.0.0-rc.1`. It goes to npm's `next` tag, so `latest` stays v2 and
+   nobody is moved yet. Then on a real Mac, Windows PC and Linux machine, each:
+   `npm i -g nport@next`, `nport --version`, one real tunnel and a request through it, one Ctrl+C
+   (`--backend https://api.nport.online` until production is v3: `api.nport.link` is still v2),
+   `nport --update`, and the same again with `--ignore-scripts`. Windows is the one that matters:
+   nothing has tried the shim there.
+4. **`cli-v3.0.0`**, which goes to `latest`. Check `npm view nport dist-tags` shows `latest: 3.0.0`,
+   then `npm i -g nport@latest` over a v2 install on one machine.
+5. **Then** Z-1: `npm deprecate nport@"<3" "v2 is retired. Update: npm install -g nport@latest"`.
+
+A broken publish cannot be unpublished after 72 h: the § Rollback line for npm is the plan.
 
 ### Rollback
 

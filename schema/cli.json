@@ -84,7 +84,7 @@
     },
     {
       "builtin": false,
-      "help": "Update nport to the newest release. A Homebrew, apt or winget install is told its own command",
+      "help": "Update nport to the newest release. A Homebrew, apt, winget or npm install is told its own command",
       "id": "update",
       "long": "update",
       "required": false,

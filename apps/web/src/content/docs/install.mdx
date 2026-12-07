@@ -55,10 +55,21 @@ sudo apt update && sudo apt upgrade nport    # update
 sudo apt remove nport                        # remove
 ```
 
-The key's fingerprint is `C6B6 4146 B587 9555 8F11 A0DE D20A CF06 A729 933B`; the text form is at
+The key's fingerprint is `30F4 B95A 905A CEAC 7497 2275 95B7 F898 B05F 5588`; the text form is at
 `https://apt.nport.link/nport.asc`.
 
 **Anywhere with Homebrew** — the same three commands as on macOS.
+
+## Any platform, with npm
+
+If you already have Node.js, this works on all of the above. npm picks the native binary for your
+machine; no install script runs.
+
+```bash
+npm install -g nport            # install
+npm install -g nport@latest     # update
+npm uninstall -g nport          # remove
+```
 
 ## Download a binary by hand
 
@@ -83,8 +94,8 @@ signature before replacing anything. Every released `nport` also says when a new
 once a day at most, after your tunnel is up, never with `--quiet` — and names the command for however
 you installed it.
 
-Releases with `-rc` in the version are release candidates. They are on GitHub only, never in a
-package manager.
+Releases with `-rc` in the version are release candidates. They are on GitHub, and on npm as
+`nport@next`, never in another package manager.
 
 ## Verify a download
 

@@ -52,6 +52,11 @@ variable "APT_R2_SECRET_ACCESS_KEY" {
   default   = null
   sensitive = true
 }
+variable "NPM_TOKEN" {
+  type      = string
+  default   = null
+  sensitive = true
+}
 
 output "secrets" {
   sensitive = true
@@ -65,5 +70,6 @@ output "secrets" {
     APT_GPG_PRIVATE_KEY      = var.APT_GPG_PRIVATE_KEY
     APT_R2_ACCESS_KEY_ID     = var.APT_R2_ACCESS_KEY_ID
     APT_R2_SECRET_ACCESS_KEY = var.APT_R2_SECRET_ACCESS_KEY
+    NPM_TOKEN                = var.NPM_TOKEN
   } : name => value if value != null }
 }
