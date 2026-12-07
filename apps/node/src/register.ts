@@ -165,6 +165,7 @@ export async function registerWithRegistry(env: Env, fetcher: typeof fetch = fet
         url: identity.url,
         domain: identity.domain,
         version: identity.version,
+        ...operatorDetails(env),
         challenge: challenge.challenge,
         nonce,
         ...(await claimedCapacity(env)),
@@ -299,15 +300,30 @@ async function claimedCapacity(
 export function claimedLimits(env: Env): {
   tunnelDurationMs?: number
   maxConcurrentPerSource?: number
+  maxCreatesPerHourPerSource?: number
 } {
-  const tunnelDurationMs = Number(env.LEASE_TTL_SECONDS) * 1000
-  const maxConcurrentPerSource = Number(env.MAX_CONCURRENT_PER_SOURCE)
-  return {
-    ...(Number.isInteger(tunnelDurationMs) && tunnelDurationMs > 0 ? { tunnelDurationMs } : {}),
-    ...(Number.isInteger(maxConcurrentPerSource) && maxConcurrentPerSource > 0
-      ? { maxConcurrentPerSource }
-      : {}),
+  const limits = {
+    tunnelDurationMs: Number(env.LEASE_TTL_SECONDS) * 1000,
+    maxConcurrentPerSource: Number(env.MAX_CONCURRENT_PER_SOURCE),
+    maxCreatesPerHourPerSource: Number(env.MAX_CREATES_PER_HOUR_PER_SOURCE),
   }
+  return Object.fromEntries(
+    Object.entries(limits).filter(([, value]) => Number.isInteger(value) && value > 0),
+  )
+}
+
+/** What the operator says about this node, trimmed, omitting what is unset (the contract rejects ""). */
+export function operatorDetails(env: Env): {
+  name?: string
+  region?: string
+  abuseContact?: string
+} {
+  const details = {
+    name: env.NODE_NAME?.trim(),
+    region: env.NODE_REGION?.trim(),
+    abuseContact: env.ABUSE_CONTACT?.trim(),
+  }
+  return Object.fromEntries(Object.entries(details).filter(([, value]) => value))
 }
 
 interface IssuedChallenge {

@@ -20,3 +20,12 @@ registry = "https://api.nport.online"
 
 # Installs every signed NPort release over your node by itself (ADR-0100). Needs its own token.
 updater = true
+
+# Optional. What the directory shows for your node, and where abuse reports go (email or URL).
+# name = "My node"
+# region = "apac"
+# abuse_contact = "abuse@example.com"
+
+# Optional. Names nobody may claim on your zone, comma-separated, on top of NPort's own list
+# (www, mail, admin, login, … are already refused). Names that already have a DNS record are refused too.
+# reserved = "shop, status2"

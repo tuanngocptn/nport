@@ -55,9 +55,15 @@ export class Directory extends DurableObject<Env> {
       `)
       // Columns added after the first deploy: `CREATE TABLE` above does not reach an existing object,
       // so each is an `ALTER TABLE` that throws once the column exists. That throw is the "done" case.
-      for (const column of ["tunnel_duration_ms", "max_concurrent_per_source"]) {
+      for (const column of [
+        "tunnel_duration_ms INTEGER",
+        "max_concurrent_per_source INTEGER",
+        "max_creates_per_hour_per_source INTEGER",
+        "name TEXT",
+        "abuse_contact TEXT",
+      ]) {
         try {
-          ctx.storage.sql.exec(`ALTER TABLE node ADD COLUMN ${column} INTEGER`)
+          ctx.storage.sql.exec(`ALTER TABLE node ADD COLUMN ${column}`)
         } catch {
           // Already added.
         }
@@ -148,31 +154,38 @@ export class Directory extends DurableObject<Env> {
   async upsert(entry: Node): Promise<void> {
     const now = Date.now()
     this.ctx.storage.sql.exec(
-      `INSERT INTO node (id, url, domain, region, version, status, active_tunnels,
-                         max_active_tunnels, tunnel_duration_ms, max_concurrent_per_source,
+      `INSERT INTO node (id, url, domain, region, name, abuse_contact, version, status,
+                         active_tunnels, max_active_tunnels, tunnel_duration_ms,
+                         max_concurrent_per_source, max_creates_per_hour_per_source,
                          last_seen_at, registered_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          url = excluded.url,
          domain = excluded.domain,
          region = excluded.region,
+         name = excluded.name,
+         abuse_contact = excluded.abuse_contact,
          version = excluded.version,
          status = excluded.status,
          active_tunnels = excluded.active_tunnels,
          max_active_tunnels = excluded.max_active_tunnels,
          tunnel_duration_ms = excluded.tunnel_duration_ms,
          max_concurrent_per_source = excluded.max_concurrent_per_source,
+         max_creates_per_hour_per_source = excluded.max_creates_per_hour_per_source,
          last_seen_at = excluded.last_seen_at`,
       entry.id,
       entry.url,
       entry.domain,
       entry.region ?? null,
+      entry.name ?? null,
+      entry.abuseContact ?? null,
       entry.version,
       entry.status,
       entry.activeTunnels ?? null,
       entry.maxActiveTunnels ?? null,
       entry.tunnelDurationMs ?? null,
       entry.maxConcurrentPerSource ?? null,
+      entry.maxCreatesPerHourPerSource ?? null,
       entry.lastSeenAt,
       now,
     )
@@ -288,12 +301,15 @@ interface NodeRow extends Record<string, SqlStorageValue> {
   url: string
   domain: string
   region: string | null
+  name: string | null
+  abuse_contact: string | null
   version: string
   status: string
   active_tunnels: number | null
   max_active_tunnels: number | null
   tunnel_duration_ms: number | null
   max_concurrent_per_source: number | null
+  max_creates_per_hour_per_source: number | null
   last_seen_at: number
   registered_at: number
 }
@@ -312,6 +328,8 @@ function toNode(row: NodeRow): Node {
     url: row.url,
     domain: row.domain,
     ...(row.region === null ? {} : { region: row.region }),
+    ...(row.name === null ? {} : { name: row.name }),
+    ...(row.abuse_contact === null ? {} : { abuseContact: row.abuse_contact }),
     version: row.version,
     status: row.status as NodeStatus,
     ...(row.active_tunnels === null ? {} : { activeTunnels: row.active_tunnels }),
@@ -320,6 +338,9 @@ function toNode(row: NodeRow): Node {
     ...(row.max_concurrent_per_source === null
       ? {}
       : { maxConcurrentPerSource: row.max_concurrent_per_source }),
+    ...(row.max_creates_per_hour_per_source === null
+      ? {}
+      : { maxCreatesPerHourPerSource: row.max_creates_per_hour_per_source }),
     lastSeenAt: row.last_seen_at,
   }
 }

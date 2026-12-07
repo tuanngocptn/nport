@@ -137,6 +137,9 @@ describe("GET /v1/nodes", () => {
           maxActiveTunnels: 100,
           tunnelDurationMs: 14_400_000,
           maxConcurrentPerSource: 3,
+          maxCreatesPerHourPerSource: 20,
+          name: "Ngoc's VPS",
+          abuseContact: "abuse@nport.link",
         })
       ).status,
     ).toBe(201)
@@ -156,6 +159,9 @@ describe("GET /v1/nodes", () => {
       maxActiveTunnels: 100,
       tunnelDurationMs: 14_400_000,
       maxConcurrentPerSource: 3,
+      maxCreatesPerHourPerSource: 20,
+      name: "Ngoc's VPS",
+      abuseContact: "abuse@nport.link",
     })
   })
 

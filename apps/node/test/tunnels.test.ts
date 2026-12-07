@@ -267,6 +267,23 @@ describe("POST /v1/tunnels", () => {
     }
   })
 
+  it("reserves the operator's own RESERVED_SUBDOMAINS, case and spacing aside", async () => {
+    const original = env.RESERVED_SUBDOMAINS
+    try {
+      env.RESERVED_SUBDOMAINS = " Shop ,mail2"
+      for (const name of ["shop", "mail2"]) {
+        const response = await createTunnel(name)
+        expect(response.status, name).toBe(403)
+        expect(((await response.json()) as { error: { code: string } }).error.code, name).toBe(
+          "SUBDOMAIN_RESERVED",
+        )
+      }
+      expect(cloudflare.calls).toEqual([])
+    } finally {
+      env.RESERVED_SUBDOMAINS = original
+    }
+  })
+
   it("rejects a reserved name with 403, not with a generic validation error", async () => {
     // v2 reserved exactly `['api']`, leaving `www`, `admin`, and `_dmarc` claimable — so an anonymous
     // caller could take the name that receives our mail or answers our ACME challenges (defect R10).
