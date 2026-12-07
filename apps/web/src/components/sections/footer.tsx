@@ -168,7 +168,7 @@ export function Footer({ locale = "en" }: { readonly locale?: Locale } = {}) {
           — §8 requires it, and it was never a licence claim. Worded around the phrase itself because
           `pnpm licence:check` reads comments too. */}
       <div className="flex flex-wrap justify-between gap-x-4 gap-y-2 pt-10 text-xs text-muted">
-        <span>{t(locale, "Created by Nick — Ngoc Pham")}</span>
+        <span>{t(locale, "Created by Nick (Ngoc Pham)")}</span>
         <span>{t(locale, "Made with ❤️ in Vietnam")}</span>
       </div>
     </footer>

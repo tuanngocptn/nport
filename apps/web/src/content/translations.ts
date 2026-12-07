@@ -70,7 +70,7 @@ const vibe: Table = {
   "Report an issue": "Báo lỗi",
   Support: "Ủng hộ",
   "No paid tier. Coffees cover the server bill.": "Không có gói trả phí, tiền cà phê nuôi server.",
-  "Created by Nick — Ngoc Pham": "Nick (Phạm Ngọc) làm ra",
+  "Created by Nick (Ngoc Pham)": "Nick (Phạm Ngọc) làm ra",
   "Made with ❤️ in Vietnam": "Làm ở Việt Nam, bằng cả ❤️",
 
   // Hero: one sentence split over two lines, in this language's own order
@@ -267,7 +267,7 @@ const vi: Table = {
   Support: "Ủng hộ",
   "No paid tier. Coffees cover the server bill.":
     "Không có gói trả phí. Tiền cà phê dùng để trả tiền server.",
-  "Created by Nick — Ngoc Pham": "Tác giả: Nick (Phạm Ngọc)",
+  "Created by Nick (Ngoc Pham)": "Tác giả: Nick (Phạm Ngọc)",
   "Made with ❤️ in Vietnam": "Làm tại Việt Nam với ❤️",
 
   // Hero: one sentence split over two lines
@@ -465,7 +465,7 @@ const es: Table = {
   Support: "Apoya el proyecto",
   "No paid tier. Coffees cover the server bill.":
     "No hay plan de pago. Los cafés pagan los servers.",
-  "Created by Nick — Ngoc Pham": "Creado por Nick (Ngoc Pham)",
+  "Created by Nick (Ngoc Pham)": "Creado por Nick (Ngoc Pham)",
   "Made with ❤️ in Vietnam": "Hecho con ❤️ en Vietnam",
 
   // Hero: one sentence split over two lines

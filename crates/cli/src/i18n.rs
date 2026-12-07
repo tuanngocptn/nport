@@ -415,7 +415,9 @@ pub fn describe(lang: Lang, code: ErrorCode) -> Option<&'static str> {
             "you've created too many tunnels this hour. Wait a while, then try again"
         }
         (Lang::En, E::CapacityExhausted) => "NPort is full right now. Try again in a bit",
-        (Lang::En, E::ClientTooOld) => "this nport is too old. Update it and try again",
+        (Lang::En, E::ClientTooOld) => {
+            "this nport is too old. Update with `{command}`, then try again"
+        }
         (Lang::En, E::EdgeConnectFailed) => "couldn't reach Cloudflare's edge",
         (Lang::En, E::EdgeDiscoveryFailed) => "couldn't find Cloudflare's edge",
         (Lang::En, E::EdgeProtocolError) => {
@@ -466,7 +468,9 @@ pub fn describe(lang: Lang, code: ErrorCode) -> Option<&'static str> {
             "trong giờ này bạn đã tạo quá nhiều tunnel. Đợi một lúc rồi thử lại"
         }
         (Lang::Vi, E::CapacityExhausted) => "NPort đang đầy. Lát nữa thử lại",
-        (Lang::Vi, E::ClientTooOld) => "bản nport này cũ quá. Cập nhật rồi thử lại",
+        (Lang::Vi, E::ClientTooOld) => {
+            "bản nport này cũ quá. Cập nhật bằng `{command}` rồi thử lại"
+        }
         (Lang::Vi, E::EdgeConnectFailed) => "không kết nối được tới edge của Cloudflare",
         (Lang::Vi, E::EdgeDiscoveryFailed) => "không tìm thấy edge của Cloudflare",
         (Lang::Vi, E::EdgeProtocolError) => {
@@ -515,7 +519,9 @@ pub fn describe(lang: Lang, code: ErrorCode) -> Option<&'static str> {
             "giờ này bạn tạo tunnel hơi nhiều rồi. Nghỉ chút rồi quay lại"
         }
         (Lang::Vibe, E::CapacityExhausted) => "NPort đang full chỗ. Lát thử lại nha",
-        (Lang::Vibe, E::ClientTooOld) => "nport này cũ quá rồi, lên đời rồi chạy lại",
+        (Lang::Vibe, E::ClientTooOld) => {
+            "nport này cũ quá rồi, lên đời bằng `{command}` rồi chạy lại"
+        }
         (Lang::Vibe, E::EdgeConnectFailed) => "không với tới edge của Cloudflare",
         (Lang::Vibe, E::EdgeDiscoveryFailed) => "tìm không ra edge của Cloudflare",
         (Lang::Vibe, E::EdgeProtocolError) => {
@@ -567,7 +573,7 @@ pub fn describe(lang: Lang, code: ErrorCode) -> Option<&'static str> {
         }
         (Lang::Es, E::CapacityExhausted) => "NPort está lleno ahora mismo. Inténtalo en un rato",
         (Lang::Es, E::ClientTooOld) => {
-            "esta versión de nport es demasiado antigua. Actualízala y vuelve a intentarlo"
+            "esta versión de nport es demasiado antigua. Actualízala con `{command}` y vuelve a intentarlo"
         }
         (Lang::Es, E::EdgeConnectFailed) => "no se pudo llegar al edge de Cloudflare",
         (Lang::Es, E::EdgeDiscoveryFailed) => "no se encontró el edge de Cloudflare",

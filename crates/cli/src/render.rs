@@ -32,6 +32,8 @@ pub struct Renderer {
     lang: Lang,
     verbosity: Verbosity,
     pretty: bool,
+    /// What `CLIENT_TOO_OLD` tells the user to run, which depends on who installed this copy.
+    update_command: &'static str,
 }
 
 const RESET: &str = "\x1b[0m";
@@ -64,7 +66,16 @@ impl Renderer {
             lang,
             verbosity,
             pretty: false,
+            // Right for every install: on a managed copy it prints the manager's command.
+            update_command: "nport --update",
         }
+    }
+
+    /// The update command for this copy, from `update::Install::command`.
+    #[must_use]
+    pub const fn update_command(mut self, command: &'static str) -> Self {
+        self.update_command = command;
+        self
     }
 
     /// Colour and an indented layout, for a terminal. **Only when both streams are terminals**: the
@@ -409,7 +420,10 @@ impl Renderer {
     #[must_use]
     pub fn error(&self, code: ErrorCode) -> String {
         match describe(self.lang, code) {
-            Some(sentence) => format!("{sentence} [{code}]"),
+            Some(sentence) => format!(
+                "{} [{code}]",
+                sentence.replace("{command}", self.update_command)
+            ),
             None => format!(
                 "[{code}] — {}: https://nport.link/errors/{}",
                 text(self.lang, Message::SeeMore),
@@ -491,6 +505,22 @@ mod tests {
     /// half of this guard lives in `crates/core/src/event.rs`
     /// (`every_variant_is_accounted_for_by_the_consumers`), which stops compiling when the enum grows;
     /// this half checks the arms actually say something. Keep the list in step with that match.
+    /// `CLIENT_TOO_OLD` names the command for how this copy was installed, never a stray `{command}`.
+    #[test]
+    fn client_too_old_names_the_update_command() {
+        for lang in [Lang::En, Lang::Vi, Lang::Vibe, Lang::Es] {
+            let plain = Renderer::new(lang, Verbosity::Normal).error(ErrorCode::ClientTooOld);
+            assert!(plain.contains("`nport --update`"), "{plain}");
+            let brew = Renderer::new(lang, Verbosity::Normal)
+                .update_command("brew upgrade nport")
+                .error(ErrorCode::ClientTooOld);
+            assert!(
+                brew.contains("`brew upgrade nport`") && !brew.contains('{'),
+                "{brew}"
+            );
+        }
+    }
+
     #[test]
     fn renders_something_for_every_variant() {
         let renderer = renderer(Verbosity::Normal);

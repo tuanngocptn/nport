@@ -48,8 +48,8 @@ export const REFERENCE: Readonly<Record<string, string>> = {
   "This version of NPort is no longer supported.": "Bản NPort này hết được hỗ trợ rồi.",
   "Your nport is older than the oldest version this server accepts":
     "nport của bạn cũ hơn bản thấp nhất mà server này còn nhận",
-  "Upgrade with `npm i -g nport@latest`. `details.minimumVersion` is the oldest version accepted":
-    "Lên đời bằng `npm i -g nport@latest`. `details.minimumVersion` là bản thấp nhất còn được nhận",
+  "Run `nport --update`. It updates a copy you downloaded, or prints the Homebrew, apt, winget or npm command for a copy one of them installed. `details.minimumVersion` is the oldest version accepted":
+    "Chạy `nport --update`. Bản tải tay thì nó tự lên đời, bản cài qua Homebrew, apt, winget hay npm thì nó in lệnh cho bạn chạy. `details.minimumVersion` là bản thấp nhất còn được nhận",
   "This request needs a solved proof-of-work challenge.":
     "Request này cần giải xong challenge proof-of-work.",
   "A tunnel was requested without solving the server's proof-of-work challenge":

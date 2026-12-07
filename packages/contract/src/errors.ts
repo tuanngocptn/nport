@@ -171,7 +171,7 @@ export const ERRORS = {
     message: "This version of NPort is no longer supported.",
     cause: "Your nport is older than the oldest version this server accepts",
     action:
-      "Upgrade with `npm i -g nport@latest`. `details.minimumVersion` is the oldest version accepted",
+      "Run `nport --update`. It updates a copy you downloaded, or prints the Homebrew, apt, winget or npm command for a copy one of them installed. `details.minimumVersion` is the oldest version accepted",
     details: ["minimumVersion"],
   },
   POW_REQUIRED: {
