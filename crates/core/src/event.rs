@@ -33,6 +33,28 @@ use nport_contract::ErrorCode;
 /// only as "3 of 4 healthy", which is exactly how the CLI renders it.
 pub type ConnectionIndex = u8;
 
+/// What a server publishes about its limits on `GET /v1/meta`. Display only: the server enforces them
+/// (invariant 3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ServerLimits {
+    /// How long one tunnel lives, 0 for no time limit (ADR-0110).
+    pub tunnel_duration_ms: u64,
+    /// Tunnels one source may hold at once.
+    pub max_concurrent_per_source: u64,
+    /// Tunnels one source may create in an hour.
+    pub max_creates_per_hour_per_source: u64,
+}
+
+impl From<&nport_contract::MetaResponse> for ServerLimits {
+    fn from(meta: &nport_contract::MetaResponse) -> Self {
+        Self {
+            tunnel_duration_ms: meta.tunnel_duration_ms,
+            max_concurrent_per_source: meta.max_concurrent_per_source,
+            max_creates_per_hour_per_source: meta.max_creates_per_hour_per_source,
+        }
+    }
+}
+
 /// Everything `crates/core` can tell a consumer.
 ///
 /// `#[non_exhaustive]` so adding a variant is not a breaking change for `apps/desktop`, which
@@ -49,6 +71,8 @@ pub enum TunnelEvent {
         /// Server-authoritative expiry, epoch milliseconds. The client displays it and never
         /// enforces it (defect R6).
         expires_at: i64,
+        /// The server's per-source limits, for display. `None` when `/v1/meta` did not answer.
+        limits: Option<ServerLimits>,
     },
 
     /// A connection registered and is carrying traffic.
@@ -197,6 +221,7 @@ mod tests {
             url: "https://myapp.nport.link".to_owned(),
             subdomain: "myapp".to_owned(),
             expires_at: 1_785_000_000_000,
+            limits: None,
         };
         let rendered = format!("{event:?}").to_lowercase();
         assert!(!rendered.contains("token"));

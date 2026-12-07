@@ -891,7 +891,7 @@ pub struct TunnelConfig { pub local_port: u16, pub subdomain: Option<String>, pu
   pub shutdown_grace: Duration }
 pub const DEFAULT_SHUTDOWN_GRACE: Duration = 30s; // desktop used 10s
 // core::event  (#[non_exhaustive])
-pub enum TunnelEvent { Provisioned{url,subdomain,expires_at:i64}, ConnectionUp{index:u8,colo:String},
+pub enum TunnelEvent { Provisioned{url,subdomain,expires_at:i64,limits:Option<ServerLimits>}, ConnectionUp{index:u8,colo:String},
   ConnectionLost{index}, ConnectionRetrying{index,attempt:u32,delay:Duration},
   ConnectionGaveUp{index,code:ErrorCode}, ShuttingDown{reason:ShutdownReason}, Stopped{drained:bool} }
 pub enum ShutdownReason { Requested, LeaseExpired, ConnectionsExhausted } // #[non_exhaustive]

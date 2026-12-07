@@ -13,7 +13,7 @@
 use std::fmt::Write as _;
 
 use nport_contract::ErrorCode;
-use nport_core::event::{ShutdownReason, TunnelEvent};
+use nport_core::event::{ServerLimits, ShutdownReason, TunnelEvent};
 
 use crate::i18n::{Lang, Message, describe, text};
 
@@ -187,16 +187,6 @@ impl Renderer {
         )
     }
 
-    /// The lines for an event, each with the stream it belongs on. Empty when nothing is shown.
-    ///
-    /// Returning the text rather than printing it is what makes every case below testable without a
-    /// terminal — and the reason this file has tests at all.
-    ///
-    /// **A list rather than one line, because `Provisioned` spans both streams.** It used to return a
-    /// single stdout string holding the URL *and* three lines of banner, which quietly broke the one
-    /// promise [`Stream`] documents: `URL=$(nport 3000)` came back with four lines in it. The URL is
-    /// data and the banner is chatter, and they belong on different file descriptors.
-    #[must_use]
     /// `0` is a node with no time limit (ADR-0110).
     fn time_left(&self, expires_at: i64) -> String {
         if expires_at == 0 {
@@ -217,19 +207,52 @@ impl Renderer {
         )
     }
 
+    /// The server's per-source caps, e.g. `Server limits: 3 tunnels at once · 20 new per hour`.
+    /// Nothing when the server did not publish them. The time limit has its own line above.
+    fn limits_line(&self, limits: Option<&ServerLimits>) -> Option<String> {
+        let limits = limits?;
+        Some(format!(
+            "{} {} · {}",
+            text(self.lang, Message::ServerLimits),
+            text(self.lang, Message::LimitAtOnce)
+                .replace("{count}", &limits.max_concurrent_per_source.to_string()),
+            text(self.lang, Message::LimitPerHour).replace(
+                "{count}",
+                &limits.max_creates_per_hour_per_source.to_string()
+            ),
+        ))
+    }
+
+    /// The lines for an event, each with the stream it belongs on. Empty when nothing is shown.
+    ///
+    /// Returning the text rather than printing it is what makes every case below testable without a
+    /// terminal — and the reason this file has tests at all.
+    ///
+    /// **A list rather than one line, because `Provisioned` spans both streams.** It used to return a
+    /// single stdout string holding the URL *and* three lines of banner, which quietly broke the one
+    /// promise [`Stream`] documents: `URL=$(nport 3000)` came back with four lines in it. The URL is
+    /// data and the banner is chatter, and they belong on different file descriptors.
+    #[must_use]
     pub fn event(&self, event: &TunnelEvent, origin: &str) -> Vec<(Stream, String)> {
         match event {
             TunnelEvent::Provisioned { url, .. } if self.verbosity == Verbosity::Quiet => {
                 vec![(Stream::Stdout, url.clone())]
             }
             TunnelEvent::Provisioned {
-                url, expires_at, ..
+                url,
+                expires_at,
+                limits,
+                ..
             } if self.pretty => {
                 // Both streams are terminals, so nothing is capturing stdout and the URL can sit in
                 // the banner where the eye goes first.
                 let rule = self.paint(GRAY, &"─".repeat(54));
+                let caps = self
+                    .limits_line(limits.as_ref())
+                    .map(|line| format!("\n   {}", self.paint(GRAY, &format!("🚦 {line}"))))
+                    .unwrap_or_default();
                 let banner = format!(
-                    "   {}\n\n   {}\n\n   {rule}\n\n   {}\n   {}\n\n   {rule}\n\n   {}\n\n      {}\n\n   {}{GITHUB_URL}\n   {}{COFFEE_URL}\n\n   {}\n",
+                    "   {}\n\n   {}\n\n   {rule}\n\n   {}{caps}\n   {}\n\n   {rule}\n\n   {}\n\n      {}\n\n   {}{GITHUB_URL}\n   {}{COFFEE_URL}\n\n   {}\n",
                     self.paint(GREEN, text(self.lang, Message::TunnelLive)),
                     self.paint(&format!("{BOLD}{CYAN}"), &format!("👉  {url}  👈")),
                     self.paint(GRAY, &self.time_left(*expires_at)),
@@ -253,7 +276,10 @@ impl Renderer {
                 vec![(Stream::Stderr, banner)]
             }
             TunnelEvent::Provisioned {
-                url, expires_at, ..
+                url,
+                expires_at,
+                limits,
+                ..
             } => {
                 // The URL alone on stdout, so a shell substitution works **without** `--quiet` — and
                 // `--quiet` goes back to meaning "spare me the banner" rather than being the only way
@@ -265,6 +291,9 @@ impl Renderer {
                     text(self.lang, Message::Forwarding)
                 );
                 banner.push_str(&self.expires_suffix(*expires_at, "\n  "));
+                if let Some(line) = self.limits_line(limits.as_ref()) {
+                    let _ = write!(banner, "\n  {line}");
+                }
                 let _ = write!(banner, "\n  {}", text(self.lang, Message::StopHint));
                 vec![(Stream::Stdout, url.clone()), (Stream::Stderr, banner)]
             }
@@ -436,6 +465,11 @@ mod tests {
             url: "https://myapp.nport.link".to_owned(),
             subdomain: "myapp".to_owned(),
             expires_at: 1_785_000_000_000,
+            limits: Some(ServerLimits {
+                tunnel_duration_ms: 14_400_000,
+                max_concurrent_per_source: 3,
+                max_creates_per_hour_per_source: 20,
+            }),
         }
     }
 
@@ -495,6 +529,36 @@ mod tests {
         }
     }
 
+    /// The server's caps go under the URL in both layouts, and nowhere when it published none.
+    #[test]
+    fn the_banner_states_the_servers_limits_when_it_published_them() {
+        let plain = on(&renderer(Verbosity::Normal), &provisioned(), Stream::Stderr);
+        let pretty = on(
+            &renderer(Verbosity::Normal).pretty(true),
+            &provisioned(),
+            Stream::Stderr,
+        );
+        for banner in [&plain, &pretty] {
+            assert!(
+                banner.contains("Server limits: 3 tunnels at once · 20 new per hour"),
+                "{banner}"
+            );
+        }
+        let unpublished = TunnelEvent::Provisioned {
+            url: "https://myapp.nport.link".to_owned(),
+            subdomain: "myapp".to_owned(),
+            expires_at: 1_785_000_000_000,
+            limits: None,
+        };
+        let plain = on(&renderer(Verbosity::Normal), &unpublished, Stream::Stderr);
+        assert!(!plain.contains("Server limits"), "{plain}");
+        // Stdout stays the URL alone, so `URL=$(nport 3000)` still works.
+        assert_eq!(
+            on(&renderer(Verbosity::Normal), &provisioned(), Stream::Stdout),
+            "https://myapp.nport.link"
+        );
+    }
+
     /// `expires_at == 0` is a node with no time limit (ADR-0110): say so, and never print an expiry.
     #[test]
     fn a_tunnel_with_no_time_limit_says_so_and_shows_no_expiry() {
@@ -502,6 +566,7 @@ mod tests {
             url: "https://myapp.example.com".to_owned(),
             subdomain: "myapp".to_owned(),
             expires_at: 0,
+            limits: None,
         };
         let plain = on(&renderer(Verbosity::Normal), &forever, Stream::Stderr);
         let pretty = on(
