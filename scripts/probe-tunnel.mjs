@@ -33,7 +33,7 @@ const flag = (name, fallback) => {
   return at === -1 ? fallback : args[at + 1]
 }
 
-const BACKEND = flag("backend", "https://api.nport.online")
+const BACKEND = flag("backend", "https://gw.nport.online")
 const BINARY = flag("binary", "./target/release/nport")
 const ATTEMPTS = Number(flag("attempts", "6"))
 const REQUESTS = Number(flag("requests", "30"))

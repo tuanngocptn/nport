@@ -567,7 +567,7 @@ padding 26×22, vertical gap 16:
 - `equivalentCommand`: `nport {port | "<port>"}` + ` -s {raw trimmed subdomain}` if non-empty
   (raw, **not** normalized: `MyApp` stays `MyApp`) + ` --backend X` / ` --registry Y` only if set
   (the form never sets them). Cases: `nport 3000`; `nport 3000 -s myapp`; `nport <port> -s myapp`;
-  `nport 3000 --backend http://localhost:8787`; `nport 3000 -s myapp --registry https://api.nport.online`.
+  `nport 3000 --backend http://localhost:8787`; `nport 3000 -s myapp --registry https://gw.nport.online`.
 - Start: set starting, clear error → `start_tunnel(local_port, subdomain = trimmed or None)` (raw) →
   on success, if copy-on-start, copy `summary.url` (failure ignored) → clear `reopening` → screen
   `tunnels`. On error → show code, stay. Finally starting = false.
@@ -702,7 +702,7 @@ Before settings load: padding 24, 12 muted `readingSettings` (or the error). Loa
 max width 576, gap 24, padding 24. Sections gap 8:
 
 1. **Control plane** — eyebrow label `backend`; input (id `backend`): radius 10, hairline, `field`, field
-   inset, padding 10×14, mono 13 line 1.2 `text`, placeholder `https://api.nport.link` (muted), focus
+   inset, padding 10×14, mono 13 line 1.2 `text`, placeholder `https://gw.nport.link` (muted), focus
    ring. Below, 11.5/1.625 muted: if the current text is rejected → red `"{english reason} — {notSaved}"`;
    else `backendHint` with `{file}` = mono `text` `~/.nport/config.toml` and `{cmd}` = mono `nport`
    (placeholders interleaved per translation via `parts`).
@@ -749,11 +749,11 @@ max width 576, gap 24, padding 24. Sections gap 8:
   no-host (`https://`, `https:///v1`); if starts with `[`: no `]` → bad-address; `]` at index 1 → no-host
   (`http://[]:80`); after `]` empty → ok; not `:` → bad-address (`http://[::1]x`); else port check. Else
   last `:`: none → ok; at 0 → no-host (`http://:8787`); else port must be all digits ≤ 65535 → else
-  bad-port (`:port`, `:65536`; `:65535` ok). OK values: `https://api.nport.link`,
+  bad-port (`:port`, `:65536`; `:65535` ok). OK values: `https://gw.nport.link`,
   `http://localhost:8787`, `https://example.test/nport`, `http://[::1]:8787`, `http://[::1]`,
   `https://[2001:db8::1]/nport`.
   Reason text (**English only**, never translated in the old app): no-scheme "Needs a scheme —
-  https://api.nport.link"; unsupported-scheme "Only http:// and https:// work"; no-host "Needs a host
+  https://gw.nport.link"; unsupported-scheme "Only http:// and https:// work"; no-host "Needs a host
   after the scheme"; bad-port "That port is not a number between 0 and 65535"; bad-address "That IPv6
   address is missing its closing bracket".
   Port suggestion: call `nport_core::api::Api::new(trimmed)` for the verdict (it *is* the parser), keep
@@ -791,10 +791,10 @@ Resolution helpers (tested; port verbatim):
 - `saved()` = parse config file at `config::path(|k| env::var(k).ok())` (honours `NPORT_HOME`, then
   `HOME`, `USERPROFILE` → `<home>/.nport/config.toml`); any failure → `Config::default()`. Read per call.
 - `effective_backend(arg, saved)` = arg ‖ saved.backend ‖ `nport_core::api::DEFAULT_BACKEND`
-  (`https://api.nport.link`).
+  (`https://gw.nport.link`).
 - `effective_registry(arg, saved)` = arg ‖ saved.registry ‖ **None** (None = no discovery for tunnels).
 - `resolve_registry(arg, saved)` = effective_registry ‖ `nport_core::discovery::DEFAULT_REGISTRY`
-  (`https://api.nport.link`) — for the Nodes screen and meter only.
+  (`https://gw.nport.link`) — for the Nodes screen and meter only.
 - A saved backend alone does **not** move the directory.
 - Test rule: every `Api::new(` must go through one of these resolvers (defects 202, 207).
 
@@ -901,12 +901,12 @@ pub struct Exchange { pub id: u64, pub at: SystemTime, pub duration: Duration, p
 pub struct BodyPreview { pub bytes: Vec<u8>, pub total: u64 } // fn truncated(&self) -> bool
 pub enum Kind { Http, Websocket, Tcp }  pub enum Failure { Code(ErrorCode), CutShort }
 // core::api
-pub const DEFAULT_BACKEND: &str = "https://api.nport.link";
+pub const DEFAULT_BACKEND: &str = "https://gw.nport.link";
 impl Api { pub fn new(base: &str) -> Result<Self, ApiError>; pub async fn meta(&self) -> Result<MetaResponse, ApiError>;
   pub async fn nodes(&self) -> Result<NodeListResponse, ApiError>; }
 impl ApiError { pub fn code(&self) -> ErrorCode; }
 // core::discovery
-pub const DEFAULT_REGISTRY: &str = "https://api.nport.link";
+pub const DEFAULT_REGISTRY: &str = "https://gw.nport.link";
 // core::config
 #[serde(deny_unknown_fields)] pub struct Config { subdomain, backend, registry, node, lang: Option<String>, port: Option<u16> }
 pub fn parse(text: &str) -> Result<Config, ParseError>; pub fn to_toml(&Config) -> String;
@@ -991,7 +991,7 @@ field ids `port`, `subdomain`, `backend`, `registry`. Run with a temp `NPORT_HOM
 **tunnels.e2e.ts** (opt-in; claims real leases):
 - Setup: dismiss onboarding. Three local HTTP origins on `127.0.0.1:<ephemeral>` each answering 200
   `text/plain` body `"nport desktop e2e {run}-{i}\n"` (`run` = base36 unix seconds).
-- T1: read backend from `~/.nport/config.toml` (`backend = "…"`, default `https://api.nport.link`);
+- T1: read backend from `~/.nport/config.toml` (`backend = "…"`, default `https://gw.nport.link`);
   GET `{backend}/v1/meta` with header `user-agent: nport/<crates/core version>`; assert
   `maxConcurrentPerSource == 3`.
 - T2–T4 (one test each): click New Tunnel; set `port` to origin port; set `subdomain` to
@@ -1013,7 +1013,7 @@ field ids `port`, `subdomain`, `backend`, `registry`. Run with a temp `NPORT_HOM
 **staging.e2e.ts** (opt-in; reads, never writes, config):
 1. Open Settings: fields `backend` and `registry` displayed; if config has `registry`, field equals it;
    if config has `backend`, field equals it (else log default).
-2. Fetch `{registry or https://api.nport.link}/v1/nodes` (UA header), classify: not-JSON/fetch error,
+2. Fetch `{registry or https://gw.nport.link}/v1/nodes` (UA header), classify: not-JSON/fetch error,
    empty, or nodes. Open Nodes and wait until directory state ≠ loading (≤30s). nodes → each node
    hostname present; not-JSON → text contains "The node directory did not answer" and not "No nodes are
    listed right now"; empty → the reverse.
@@ -1029,7 +1029,7 @@ kittest: use snapshot tests per screen × theme (× language).
 - **stub.mjs** fixtures (use as the fake backend for snapshot tests): `server_limits` =
   `{maxConcurrentPerSource:3, tunnelDurationMs:14_400_000, domain:"nport.link"}`; `network_capacity` =
   `{nodesOnline:2, activeTunnels:47, maxActiveTunnels:380}`; `list_nodes` = nodes hk1 (up, apac,
-  41/190, `https://api.nport.link`, domain nport.link, v3.0.0), fra1 (degraded, eu, 6/190,
+  41/190, `https://gw.nport.link`, domain nport.link, v3.0.0), fra1 (degraded, eu, 6/190,
   `https://api.fra.nport.link`), syd1 (down, apac, no counts, v2.9.0, `https://api.syd.nport.link`),
   same network, refreshAfterMs 300000; `needs_onboarding` from a flag; `__seed` brings each tunnel to 4
   connections (colo `fra05`) then fires exchanges in order.
@@ -1037,7 +1037,7 @@ kittest: use snapshot tests per screen × theme (× language).
   (:5173, now+1.1h); exchanges id 9 POST `/api/webhooks/stripe` 200 38ms (JSON bodies 48/17 B,
   headers content-type, stripe-signature / content-type, x-powered-by), 8 GET `/api/users?page=2` 200
   12ms resp 1204 B, 7 DELETE `/api/sessions/abc` 500 512ms, 6 GET `/assets/app.css` 304 3ms; settings
-  `{backend:"https://api.nport.link", lang:"en"}`; history northloop (null reqs, now−2s), webhooks-dev
+  `{backend:"https://gw.nport.link", lang:"en"}`; history northloop (null reqs, now−2s), webhooks-dev
   (null, now−9s), ui-lab (1204, now−26h), admin-preview :8000 (63, now−11d), demo-acme :3000 (2881,
   −14d), user-4471 :8080 (12, −15d). Shots: all six screens, then vi and es (selected via Settings
   segmented control) of settings, tunnels, inspector, history; light pass; focus-ring shot.

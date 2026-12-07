@@ -89,9 +89,9 @@ describe("orphan removal", () => {
       "content-type": "application/json",
     }
     const challenge = (await (
-      await SELF.fetch("https://api.nport.link/v1/challenge", { headers })
+      await SELF.fetch("https://gw.nport.link/v1/challenge", { headers })
     ).json()) as { challenge: string; difficulty: number }
-    const created = await SELF.fetch("https://api.nport.link/v1/tunnels", {
+    const created = await SELF.fetch("https://gw.nport.link/v1/tunnels", {
       method: "POST",
       headers,
       body: JSON.stringify({

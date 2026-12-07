@@ -75,7 +75,7 @@ describe("the domain proof", () => {
 describe("the node schemas", () => {
   const entry = {
     id: "hk1",
-    url: "https://api.nport.link",
+    url: "https://gw.nport.link",
     domain: "nport.link",
     version: "3.0.0",
     status: "up",
@@ -124,7 +124,7 @@ describe("the node schemas", () => {
     // frozen contract-v1. Absent means unknown, and discovery treats unknown as usable.
     const base = {
       id: "hk1",
-      url: "https://api.nport.link",
+      url: "https://gw.nport.link",
       domain: "nport.link",
       version: "3.0.0",
       challenge: "c",
@@ -142,7 +142,7 @@ describe("the node schemas", () => {
   describe("the node's published limits", () => {
     const registration = {
       id: "hk1",
-      url: "https://api.nport.link",
+      url: "https://gw.nport.link",
       domain: "nport.link",
       version: "3.0.0",
       challenge: "c",
@@ -178,7 +178,7 @@ describe("the node schemas", () => {
     // the registry resolves a DNS name built from `domain` and fetches `url`.
     const tooLong = {
       id: "hk1",
-      url: "https://api.nport.link",
+      url: "https://gw.nport.link",
       domain: `${"a".repeat(MAX_NODE_DOMAIN_LENGTH)}.test`,
       version: "3.0.0",
       challenge: "c",
@@ -213,8 +213,8 @@ describe("the two service documents", () => {
     // **This used to assert two different hosts** — ADR-0046's original argument for two documents.
     // ADR-0049 put both services behind one gateway on one hostname, so that argument is gone and the
     // documents now stand on the two assertions below instead.
-    expect(api.servers[0]?.url).toBe("https://api.nport.link")
-    expect(registry.servers[0]?.url).toBe("https://api.nport.link")
+    expect(api.servers[0]?.url).toBe("https://gw.nport.link")
+    expect(registry.servers[0]?.url).toBe("https://gw.nport.link")
     expect(api.info.title).not.toBe(registry.info.title)
   })
 

@@ -39,7 +39,7 @@ body:
       options:
         - CLI
         - Desktop app
-        - API (api.nport.link)
+        - API (gw.nport.link)
         - Website (nport.link)
     validations:
       required: true

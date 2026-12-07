@@ -8,7 +8,7 @@ applies_to:
 
 # Control-plane API
 
-`https://api.nport.link` — **one hostname for the whole backend** (ADR-0049). Requests arrive at `apps/gateway`, which applies the cross-cutting concerns and dispatches by path prefix:
+`https://gw.nport.link` — **one hostname for the whole backend** (ADR-0049). Requests arrive at `apps/gateway`, which applies the cross-cutting concerns and dispatches by path prefix:
 
 | Path | Served by | |
 | --- | --- | --- |
@@ -133,7 +133,7 @@ Deletion verifies the DNS record is a `CNAME` pointing at exactly `<tunnel_id>.c
 
 Lets clients discover limits instead of hardcoding them, so caps can be tuned without a client release. Returns current caps, PoW difficulty, `MIN_CLIENT_VERSION`, and the tunnel duration.
 
-It also returns `domain` — the domain this node issues tunnels on, bare and without a leading dot — so a client can show a URL before it has one. The registry has carried a `domain` per node since ADR-0049; until this was added, the directory could name the suffix of every node *except* the one a client was pointed at, and it cannot be derived from the backend URL: the gateway is `api.nport.link` while tunnels are `*.nport.link`, and a self-hoster's two hostnames need not be related. It is **display only** — nothing selects on it, and the authoritative URL is the one a lease comes back with.
+It also returns `domain` — the domain this node issues tunnels on, bare and without a leading dot — so a client can show a URL before it has one. The registry has carried a `domain` per node since ADR-0049; until this was added, the directory could name the suffix of every node *except* the one a client was pointed at, and it cannot be derived from the backend URL: the gateway is `gw.nport.link` while tunnels are `*.nport.link`, and a self-hoster's two hostnames need not be related. It is **display only** — nothing selects on it, and the authoritative URL is the one a lease comes back with.
 
 `domain`, `activeTunnels` and `maxActiveTunnels` are all optional, because `contract-v1` is frozen and a required field would make an older node's `/v1/meta` fail to parse — which discovery would read as out of date rather than as terse.
 
@@ -196,7 +196,7 @@ Two v2 behaviours are **deliberately not preserved**, because they were the bugs
 
 ## The registry API
 
-`https://api.nport.link/v1/nodes*` — the Worker in `apps/registry`, behind the same gateway as node #1 (ADR-0049). **It is a directory and nothing else**: it lists nodes and accepts registrations. It holds no Cloudflare credentials, provisions nothing, never touches a tunnel (ADR-0031), and fetches nothing but a DNS resolver.
+`https://gw.nport.link/v1/nodes*` — the Worker in `apps/registry`, behind the same gateway as node #1 (ADR-0049). **It is a directory and nothing else**: it lists nodes and accepts registrations. It holds no Cloudflare credentials, provisions nothing, never touches a tunnel (ADR-0031), and fetches nothing but a DNS resolver.
 
 **Master deployments only.** A node-only deployment omits the gateway's `REGISTRY` binding, so `/v1/nodes` does not exist there rather than 404ing — role is a deployment, not a configuration flag.
 

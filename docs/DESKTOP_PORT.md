@@ -121,7 +121,7 @@ Status: ☐ not started · ◐ in progress · ☑ done
 - [x] CI: `rust-cli`'s `cargo test --all-targets` already runs `crates/ui` on three OSes (not yet seen green there); the e2e stays on demand like `pnpm smoke`; the hook covers `crates/ui` through `crates/*/src/*`, and `apps/desktop` is boot glue with nothing to test
 
 ### 8. Release — ◐
-- [x] macOS `.app` + zip, ad-hoc signed: `pnpm desktop:package` (production) and `pnpm desktop:package:staging` (`api.nport.online`) — `scripts/desktop-package.mjs`
+- [x] macOS `.app` + zip, ad-hoc signed: `pnpm desktop:package` (production) and `pnpm desktop:package:staging` (`gw.nport.online`) — `scripts/desktop-package.mjs`
 - [x] The staging bundle driven by hand through its own window: start, 31 requests, Inspector, Stop, quit, History — every count exact
 - [x] Developer ID signing with the hardened runtime, when the keychain holds the identity (the company team, owner's call 2026-12-04)
 - [x] Notarised and stapled when the keychain holds the `nport` notarytool profile; the zip, unpacked under quarantine, is accepted as `Notarized Developer ID` (2026-12-04)

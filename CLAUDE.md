@@ -14,7 +14,7 @@ NPort tunnels HTTP/HTTPS from localhost to a public `*.nport.link` URL over Clou
 
 | Path | Name | Runtime | Deploys to | Purpose |
 | --- | --- | --- | --- | --- |
-| `apps/gateway` | `@nport/gateway` | Hono on Workers | Worker `nport-gateway` → api.nport.link | **The only public backend Worker.** Shared middleware, dispatch by path |
+| `apps/gateway` | `@nport/gateway` | Hono on Workers | Worker `nport-gateway` → gw.nport.link | **The only public backend Worker.** Shared middleware, dispatch by path |
 | `apps/node` | `@nport/node` | Hono on Workers | Worker `nport-node`, service binding `NODE` | A **node**: provisions tunnels. No route of its own |
 | `apps/registry` | `@nport/registry` | Hono on Workers | Worker `nport-registry`, service binding `REGISTRY` | The node directory. No credentials, no route, fetches no node. Master deployments only |
 | `apps/updater` | `@nport/updater` | Workers cron | Worker `nport-updater`, operators' accounts only | Installs each signed node release over the node and gateway. Never updates itself (ADR-0100) |

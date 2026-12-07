@@ -55,7 +55,7 @@ account_id = "…"            # both on the zone's Overview page
 zone_id = "…"
 api = "api"                 # your node answers at https://api.tunnels.example.com
 public = true               # false keeps it private
-registry = "https://api.nport.online"
+registry = "https://gw.nport.online"
 updater = true
 
 # optional
@@ -90,10 +90,10 @@ With `public = true`, your node shows up in the directory within five minutes, b
 your domain:
 
 ```bash
-curl https://api.nport.online/v1/nodes
+curl https://gw.nport.online/v1/nodes
 ```
 
-**`api.nport.online` is NPort's test directory.** The public one on `nport.link` opens with the next
+**`gw.nport.online` is NPort's test directory.** The public one on `nport.link` opens with the next
 release, and joining it will be the same file with a different `registry`.
 
 ## What you are taking on

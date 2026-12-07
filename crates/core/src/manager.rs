@@ -493,7 +493,7 @@ mod tests {
             local_port: 3000,
             local_host: None,
             subdomain: Some("test".to_owned()),
-            backend: "https://api.nport.link".to_owned(),
+            backend: "https://gw.nport.link".to_owned(),
             // Discovery off: these exercise a node directly, which is also every self-hosted
             // deployment's path (`registry: None` is the switch, ADR-0031).
             registry: None,

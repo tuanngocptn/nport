@@ -168,7 +168,7 @@ mod tests {
             "nodes": [
                 {
                     "id": "hk1",
-                    "url": "https://api.nport.link",
+                    "url": "https://gw.nport.link",
                     "domain": "nport.link",
                     "region": "apac",
                     "version": "3.0.0",

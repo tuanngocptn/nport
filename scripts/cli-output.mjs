@@ -95,7 +95,7 @@ const PATHS = [
   ["port 0", ["0"], EMPTY_HOME],
   ["an invalid subdomain", [OPEN_PORT, "-s", "bad--"], EMPTY_HOME],
   ["a backend with no scheme", [OPEN_PORT, "--backend", "localhost:8787"], EMPTY_HOME],
-  ["nothing listening", ["1", "--backend", "https://api.nport.link"], EMPTY_HOME],
+  ["nothing listening", ["1", "--backend", "https://gw.nport.link"], EMPTY_HOME],
   ["a typo in the config", ["3000"], BROKEN_HOME],
   ["--help", ["--help"], EMPTY_HOME],
   ["--version", ["--version"], EMPTY_HOME],

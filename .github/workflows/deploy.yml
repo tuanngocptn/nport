@@ -81,9 +81,9 @@ permissions:
 env:
   COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
   # Derived rather than passed, so the workflow cannot disagree with itself about where to look.
-  # `api` matches `api_subdomain`'s default in infra/terraform/variables.tf; change one and the
+  # `gw` matches `api_subdomain`'s default in infra/terraform/variables.tf; change one and the
   # verify job fails, which is the intended way to find out.
-  API_HOST: api.${{ inputs.zone || 'nport.online' }}
+  API_HOST: gw.${{ inputs.zone || 'nport.online' }}
   # The tree being deployed: the tag `release.yml` passes, the dispatch input by hand, else `main`.
   NPORT_SHA: ${{ inputs.sha || 'main' }}
 
@@ -654,7 +654,7 @@ jobs:
       - name: A real tunnel carries real traffic
         shell: bash
         env:
-          BACKEND: https://api.${{ inputs.zone || 'nport.online' }}
+          BACKEND: https://gw.${{ inputs.zone || 'nport.online' }}
           # For the ingress lookup this script does when a tunnel never routes (defect 205). It reads
           # the rule *before* the lease is torn down, which is the only moment it exists — see
           # `reportIngress`. Absent locally, where the lookup is skipped rather than failed.

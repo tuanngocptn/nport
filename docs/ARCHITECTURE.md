@@ -28,7 +28,7 @@ ahead of reality is **more than one node**: there is one, and G5 wants two on tw
 └────────────────────────┼─────────┘         │     └─ DNS CNAME          │
                          │                   │        myapp.nport.link   │
                          │ HTTPS             │                           │
-                         └───────────────────┼─► api.nport.link          │
+                         └───────────────────┼─► gw.nport.link          │
                                              │     nport-gateway         │
                                              │       │ service binding   │
                                              │       └─► nport-node       │
@@ -38,7 +38,7 @@ ahead of reality is **more than one node**: there is one, and G5 wants two on tw
 ```
 
 **One hostname per deployment, and one Worker behind it with a route** (ADR-0049). `nport-gateway`
-owns `api.nport.link`, applies the cross-cutting concerns once — client gate, rate limit, request id,
+owns `gw.nport.link`, applies the cross-cutting concerns once — client gate, rate limit, request id,
 source identity — and dispatches over service bindings. `nport-node` and `nport-registry` declare no
 `routes` and set `workers_dev: false`, so a request can reach them only through the binding.
 
@@ -72,12 +72,12 @@ account**, so `*.nport.link` cannot be spread across accounts. Every shard needs
 well as its own account, which is what forces the shape below (ADR-0031).
 
 ```text
-   nport CLI ──────────► https://api.nport.link/v1/nodes   (nport-registry)
+   nport CLI ──────────► https://gw.nport.link/v1/nodes   (nport-registry)
    or desktop            the directory, behind the same hostname as node #1
         │
         │ probes a few, picks the fastest with capacity
         │
-        ├──► api.nport.link   node #1, our account   ──► *.nport.link
+        ├──► gw.nport.link   node #1, our account   ──► *.nport.link
         ├──► api.nport.dev    node #2, someone else  ──► *.nport.dev
         └──► …                anyone may run one
 
@@ -285,7 +285,7 @@ This is an invariant because v2's takeover path was a *deliberate feature*: any 
 
 | Layer | Where | Mechanism |
 | --- | --- | --- |
-| Edge | Cloudflare zone | Rate limiting on `api.nport.link` |
+| Edge | Cloudflare zone | Rate limiting on `gw.nport.link` |
 | Per-source | **`apps/gateway`** | Workers rate-limit binding keyed on `HMAC(source, rotating_secret)` + ASN, where `source` is an IPv4 address whole or an IPv6 address narrowed to its 64-bit prefix. **Raw IPs are never stored, and no other Worker ever sees one** — the gateway forwards the hash (ADR-0049) |
 | Cost | `apps/node`, `apps/registry` | Stateless proof-of-work on create: a challenge endpoint returns an HMAC'd challenge; the write requires a nonce with N leading zero bits. ~100 ms for one user, prohibitive at scale, invisible in the CLI. The node's difficulty rises per source with recent creates (ADR-0028) and for everyone once the node is past half full (ADR-0079). **The two services sign with different secrets**, so a node's challenge is not redeemable at the registry — which is why the registry's sits at `/v1/nodes/challenge` rather than sharing a path |
 | Concurrency | `apps/node` | Per-source cap on simultaneous leases and hourly creates, keyed on the forwarded hash |

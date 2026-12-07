@@ -47,7 +47,7 @@ on:
       backend:
         description: "Control plane to test against"
         required: false
-        default: https://api.nport.online
+        default: https://gw.nport.online
         type: string
       ref:
         description: "Ref to build the CLI from"
@@ -61,7 +61,7 @@ permissions:
 concurrency:
   # Never two matrices at once: they share the environment's tunnel cap and its per-source quota, and
   # a nightly overlapping a dispatch would fail for a reason that has nothing to do with the code.
-  group: nightly-tunnel-${{ inputs.backend || 'https://api.nport.online' }}
+  group: nightly-tunnel-${{ inputs.backend || 'https://gw.nport.online' }}
   cancel-in-progress: false
 
 env:
@@ -112,7 +112,7 @@ jobs:
         shell: bash
         env:
           RUNNER_OS_NAME: ${{ matrix.os }}
-          BACKEND: ${{ inputs.backend || 'https://api.nport.online' }}
+          BACKEND: ${{ inputs.backend || 'https://gw.nport.online' }}
         run: |
           # An `if`, not `[ … ] && assign`: Actions runs bash with `-e`, so a false test as the last
           # command of a line exits 1 — and this test is false on two of the three platforms.
@@ -135,7 +135,7 @@ jobs:
         shell: bash
         env:
           RUNNER_OS_NAME: ${{ matrix.os }}
-          BACKEND: ${{ inputs.backend || 'https://api.nport.online' }}
+          BACKEND: ${{ inputs.backend || 'https://gw.nport.online' }}
         run: |
           if [ "$RUNNER_OS_NAME" = "windows-latest" ]; then
             binary=target/release/nport.exe

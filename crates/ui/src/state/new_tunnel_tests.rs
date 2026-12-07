@@ -120,8 +120,8 @@ fn the_equivalent_command_mirrors_the_form() {
         "nport 3000 --backend http://localhost:8787"
     );
     assert_eq!(
-        equivalent_command("3000", "", "myapp", None, Some("https://api.nport.online")),
-        "nport 3000 -s myapp --registry https://api.nport.online"
+        equivalent_command("3000", "", "myapp", None, Some("https://gw.nport.online")),
+        "nport 3000 -s myapp --registry https://gw.nport.online"
     );
     assert_eq!(
         equivalent_command("3000", "", "", Some(""), Some("")),

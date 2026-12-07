@@ -11,7 +11,7 @@
   },
   "servers": [
     {
-      "url": "https://api.nport.link",
+      "url": "https://gw.nport.link",
       "description": "Production"
     }
   ],
@@ -410,7 +410,7 @@
           "url": {
             "type": "string",
             "format": "uri",
-            "description": "The node's control-plane base URL, e.g. `https://api.nport.link`."
+            "description": "The node's control-plane base URL, e.g. `https://gw.nport.link`."
           },
           "domain": {
             "type": "string",

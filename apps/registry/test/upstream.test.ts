@@ -13,7 +13,7 @@ import { fakeUpstream } from "./fake-upstream"
 
 describe("verifyNodeUrl", () => {
   it("accepts the node's own host and a subdomain of the proved domain", () => {
-    expect(verifyNodeUrl("https://api.nport.link", "nport.link").ok).toBe(true)
+    expect(verifyNodeUrl("https://gw.nport.link", "nport.link").ok).toBe(true)
     expect(verifyNodeUrl("https://nport.link", "nport.link").ok).toBe(true)
     expect(verifyNodeUrl("https://a.b.nport.link", "nport.link").ok).toBe(true)
   })
@@ -38,7 +38,7 @@ describe("verifyNodeUrl", () => {
 
   it("refuses anything but https", () => {
     // Clients send a proof of work to this URL; plaintext would put it on the wire.
-    expect(verifyNodeUrl("http://api.nport.link", "nport.link")).toEqual({
+    expect(verifyNodeUrl("http://gw.nport.link", "nport.link")).toEqual({
       ok: false,
       reason: "not-https",
     })
@@ -54,14 +54,14 @@ describe("verifyNodeUrl", () => {
 
   it("compares hosts case-insensitively, because DNS does", () => {
     expect(verifyNodeUrl("https://API.NPort.Link", "nport.link").ok).toBe(true)
-    expect(verifyNodeUrl("https://api.nport.link", "NPORT.LINK").ok).toBe(true)
+    expect(verifyNodeUrl("https://gw.nport.link", "NPORT.LINK").ok).toBe(true)
   })
 
   it("is not fooled by userinfo or a port", () => {
     // `https://nport.link@evil.test` has hostname `evil.test` — the classic misread. `URL` gets this
     // right, and the assertion is here so a future hand-rolled parser cannot get it wrong quietly.
     expect(verifyNodeUrl("https://nport.link@evil.test", "nport.link").ok).toBe(false)
-    expect(verifyNodeUrl("https://api.nport.link:8443", "nport.link").ok).toBe(true)
+    expect(verifyNodeUrl("https://gw.nport.link:8443", "nport.link").ok).toBe(true)
   })
 })
 

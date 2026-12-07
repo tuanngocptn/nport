@@ -119,7 +119,7 @@ fails the deploy.
 `tunnel.example.com` works the same, which matters when `api` is already taken on your zone. It must
 be one label directly under the zone, and it is written in two places that must agree: the gateway's
 `routes` and the node's `PUBLIC_URL` (`pnpm deploy:check` fails if they do not), plus
-`api_subdomain` if you use the Terraform in `infra/`. The node reserves that label, so no user can
+`api_subdomain` (default `gw`, NPort's own) if you use the Terraform in `infra/`. The node reserves that label, so no user can
 claim it as a tunnel. Tunnels themselves are always `*.<your zone>`. The examples below use `api`.
 
 **Deploy the node first.** The gateway's `services` binding must resolve at deploy time.
@@ -238,7 +238,7 @@ line does. By hand, it is three vars in `apps/node/wrangler.jsonc` § vars, and 
 | Var | What it is |
 | --- | --- |
 | `PUBLIC_URL` | where clients reach you — your **gateway's** hostname, any one label under your `CF_DOMAIN`. Must match the gateway's `routes` |
-| `REGISTRY_URL` | the directory. `https://api.nport.link` for the public one, once production is live — until then it answers no `/v1/nodes` |
+| `REGISTRY_URL` | the directory. `https://gw.nport.link` for the public one, once production is live — until then it answers no `/v1/nodes` |
 | `NODE_VERSION` | display-only, and never verified |
 | `NODE_NAME`, `NODE_REGION`, `ABUSE_CONTACT` | optional, display-only, never verified (ADR-0104) |
 

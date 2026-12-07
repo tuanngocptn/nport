@@ -20,14 +20,14 @@ use serde::{Deserialize, Serialize};
 ///
 /// Here rather than in `api`, which needs the `runtime` feature, because the desktop UI shows it and
 /// the UI also builds for the browser without that feature (ADR-0084). `api` re-exports it.
-pub const DEFAULT_BACKEND: &str = "https://api.nport.link";
+pub const DEFAULT_BACKEND: &str = "https://gw.nport.link";
 
 /// The public node directory: what `--registry` and `registry =` default to. `discovery` re-exports it.
 ///
 /// **The same hostname as node #1**, which is not a mistake (ADR-0049). One hostname fronts a whole
 /// deployment: a gateway Worker dispatches `/v1/nodes*` to the registry and everything else to the
 /// node. It was `registry.nport.link`, which has never resolved, so nothing depends on the old value.
-pub const DEFAULT_REGISTRY: &str = "https://api.nport.link";
+pub const DEFAULT_REGISTRY: &str = "https://gw.nport.link";
 
 /// The file's contents. Every field is optional — this sets defaults, it does not require anything.
 ///
@@ -148,8 +148,8 @@ mod tests {
     fn every_field_round_trips() {
         let config = Config {
             subdomain: Some("myapp".to_owned()),
-            backend: Some("https://api.nport.link".to_owned()),
-            registry: Some("https://api.nport.link".to_owned()),
+            backend: Some("https://gw.nport.link".to_owned()),
+            registry: Some("https://gw.nport.link".to_owned()),
             node: Some("nport-online-1".to_owned()),
             lang: Some("vi".to_owned()),
             port: Some(3000),
