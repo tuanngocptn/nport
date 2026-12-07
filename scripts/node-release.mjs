@@ -20,7 +20,7 @@
  *   node-v<version>   a release holding the bundle
  *   node-staging      latest.json for the canary, replaced on every publish
  *   node-stable       the same latest.json, once the canary passed: the fixed URL every operator's
- *                     node polls (`manifestUrl` in apps/node/src/update.ts)
+ *                     updater polls (`manifestUrl` in apps/updater/src/update.ts)
  *
  * **What a node checks before installing is decided here.** `requires` is each Worker's `env.ts`
  * REQUIRED_* lists, and `migrationTag` is the node's last migration. A node whose deployment lacks
@@ -38,7 +38,7 @@ import { loadWranglerConfig, ROOT, varsFor } from "./lib/wrangler-config.mjs"
 
 const REPO = "tuanngocptn/nport"
 
-/** Exactly what `signedMessage` in `apps/node/src/update.ts` verifies. */
+/** Exactly what `signedMessage` in `apps/updater/src/update.ts` verifies. */
 export const signedMessage = (version, sha256) => `nport-node-update\n${version}\n${sha256}\n`
 
 const sh = (cmd, argv) => execFileSync(cmd, argv, { cwd: ROOT, encoding: "utf8" })

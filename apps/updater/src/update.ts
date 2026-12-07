@@ -1,49 +1,40 @@
 /**
- * Self-update: a node replaces its own code, and its gateway's, with the newest signed release
- * (ADR-0097).
+ * Installing a node release: the updater replaces the node's code, and its gateway's, with the
+ * newest signed release (ADR-0097, moved into its own Worker by ADR-0100).
  *
  * Nodes run in other people's Cloudflare accounts (ADR-0076), and nobody can call into those
- * accounts, so the node asks instead: every cron tick it reads the manifest on the `node-stable`
- * release and, when that names a newer version, uploads it over both Workers. Release to running is
- * one cron tick, five minutes at most.
+ * accounts, so the updater asks instead: every cron tick it reads the manifest on the `node-stable`
+ * release and, when that names a newer version than the one it last installed, uploads it over both
+ * Workers. Release to running is one cron tick, five minutes at most.
  *
  * ## What is trusted, and what is checked
  *
- * - **The signature, before anything is downloaded.** ed25519 over `signedMessage`, with the key the
- *   desktop updater already uses (ADR-0082). The `nport-node-update` prefix means a desktop
- *   signature can never pass for a node one. The version is inside the signed message, so an old
- *   signed release cannot be replayed as a new one.
+ * - **The signature, before anything is downloaded.** ed25519 over `signedMessage`, with NPort's
+ *   update key (ADR-0082). The `nport-node-update` prefix means a desktop signature can never pass
+ *   for a node one. The version is inside the signed message, so an old signed release cannot be
+ *   replayed as a new one.
  * - **The hash, after.** The bundle is the bytes the signature names, or nothing is uploaded.
- * - **The scripts are an NPort node and its gateway.** A Worker cannot learn its own script name, so
- *   the names come from vars with defaults. Before writing over a name, the updater checks the
- *   script has the node's `SUBDOMAIN_LEASE` Durable Object, and that the gateway's `NODE` service
- *   points at it. A wrong name then skips the update. Without that check, a wrong name would put
- *   NPort's code over someone's unrelated Worker.
+ * - **The scripts are an NPort node and its gateway.** The names come from vars with defaults.
+ *   Before writing over a name, the updater checks the script has the node's `SUBDOMAIN_LEASE`
+ *   Durable Object, and that the gateway's `NODE` service points at it. A wrong name then skips the
+ *   update. Without that check, a wrong name would put NPort's code over someone's unrelated Worker.
  * - **The release fits this deployment as it stands.** Every binding the new code requires must
  *   already exist, and the Durable Object migrations must already be applied. A release that adds
  *   either needs a manual deploy (`docs/SELF_HOSTING.md` § Upgrading). Uploading it anyway would
- *   produce a node that answers `INTERNAL` to everything and cannot fix itself.
+ *   produce a node that answers `INTERNAL` to everything.
  *
  * Bindings, vars and secrets are kept as they are (`keep_bindings`), so an operator's configuration
  * survives every update. Routes and cron triggers are not part of a script upload.
  *
- * **Gateway first, node last.** Uploading the node replaces the code running this, and it is also
- * what moves `runningVersion` forward. If the tick dies between the two uploads, the next tick
- * still sees an old node and redoes both. The reverse order would leave a new node in front of an
- * old gateway, with nothing left to notice it.
+ * **Gateway first, node last**, the order a deploy from git uses. Nothing is recorded as installed
+ * until both uploads succeed, so a tick that dies between them is redone whole by the next one.
  *
  * Never throws: an update that fails costs a stale node, and the next tick tries again.
  */
 
 import { compareVersions } from "@nport/worker-kit"
 
-import { CloudflareError, type ScriptSettings } from "./cloudflare/client"
-import { useDevFake } from "./cloudflare/dev-fake"
-import { cloudflareFor } from "./cloudflare/factory"
 import type { Env } from "./types"
-
-/** Set by `pnpm node:release` through `wrangler --define`; absent from a deploy made from git. */
-declare const NPORT_BUILD: string | undefined
 
 /**
  * The one URL a node polls: a fixed prerelease holding only the manifest, as for the desktop.
@@ -52,20 +43,12 @@ declare const NPORT_BUILD: string | undefined
 export const manifestUrl = (env: Pick<Env, "UPDATE_CHANNEL">): string =>
   `https://github.com/tuanngocptn/nport/releases/download/node-${env.UPDATE_CHANNEL === "staging" ? "staging" : "stable"}/latest.json`
 
-/** The desktop updater's public key (`crates/ui/src/update/manifest.rs`); one key, two prefixes. */
+/** NPort's update public key, the desktop's too (`crates/ui/src/update/manifest.rs`). */
 export const UPDATE_PUBLIC_KEY = "0kAPoUIBqu9fICsQpjTY/xtqRGBVAvTf1aETlQCkccc="
-
-/** The `Registry` instance the update runs in, off the cron's 10 ms CPU budget (defect 208). */
-export const UPDATER_INSTANCE = "updater"
 
 /** Exactly what `scripts/node-release.mjs` signs. */
 export const signedMessage = (version: string, sha256: string): string =>
   `nport-node-update\n${version}\n${sha256}\n`
-
-/** What this node's code is: the release it was built as, else the version its config claims. */
-export function buildVersion(env: Pick<Env, "NODE_VERSION">): string | undefined {
-  return typeof NPORT_BUILD === "string" ? NPORT_BUILD : env.NODE_VERSION?.trim() || undefined
-}
 
 interface Manifest {
   readonly version: string
@@ -92,8 +75,23 @@ interface Bundle {
   readonly gateway: WorkerBundle
 }
 
+/** One binding on a deployed Worker, as `GET .../workers/scripts/{name}/settings` reports it. */
+interface ScriptBinding {
+  readonly name: string
+  readonly type: string
+  readonly service?: string
+}
+
+/** The part of a Worker's settings the updater reads. Secrets appear by name and type, never value. */
+interface ScriptSettings {
+  readonly bindings?: readonly ScriptBinding[]
+  readonly observability?: unknown
+  readonly logpush?: boolean
+  readonly tail_consumers?: unknown
+}
+
 export type UpdateOutcome =
-  | "disabled"
+  | "misconfigured"
   | "current"
   | "rejected"
   | "not-nport"
@@ -101,48 +99,57 @@ export type UpdateOutcome =
   | "updated"
   | "failed"
 
-/** Checks for a newer release and installs it. Every outcome is logged here; none throws. */
-export async function selfUpdate(
+/**
+ * Checks for a release newer than `installed` and installs it. Every outcome is logged here; none
+ * throws. With nothing installed yet, the channel's release is installed whatever the node runs, so
+ * a node deployed from git converges on the release.
+ */
+export async function update(
   env: Env,
+  installed: string | undefined,
   publicKey: string = UPDATE_PUBLIC_KEY,
-): Promise<UpdateOutcome> {
-  if (env.AUTO_UPDATE === "false" || useDevFake(env)) return "disabled"
-  const running = buildVersion(env) ?? "0.0.0"
+): Promise<{ outcome: UpdateOutcome; version?: string }> {
+  const { CF_API_TOKEN: token, CF_ACCOUNT_ID: account } = env
+  if (!token || !account) {
+    console.error("node update: CF_API_TOKEN and CF_ACCOUNT_ID must be set (docs/SELF_HOSTING.md)")
+    return { outcome: "misconfigured" }
+  }
+  const running = installed ?? "0.0.0"
 
   try {
     const manifest = parseManifest(await (await fetch(manifestUrl(env))).json())
     if (!manifest) {
       console.error("node update: unreadable manifest")
-      return "rejected"
+      return { outcome: "rejected" }
     }
-    if (compareVersions(manifest.version, running) <= 0) return "current"
+    if (compareVersions(manifest.version, running) <= 0) return { outcome: "current" }
 
     // Verified before downloading anything, so a forged manifest costs one small fetch.
     if (!(await verify(manifest, publicKey))) {
       console.error("node update: bad signature", { version: manifest.version })
-      return "rejected"
+      return { outcome: "rejected" }
     }
     const bytes = await (await fetch(manifest.url)).arrayBuffer()
     if ((await sha256Hex(bytes)) !== manifest.sha256) {
       console.error("node update: bundle does not match its signed hash", {
         version: manifest.version,
       })
-      return "rejected"
+      return { outcome: "rejected" }
     }
     // Typed by the hash check above: these are the exact bytes the release script wrote.
     const bundle = JSON.parse(new TextDecoder().decode(bytes)) as Bundle
     if (bundle.version !== manifest.version) {
       console.error("node update: bundle version differs from the manifest")
-      return "rejected"
+      return { outcome: "rejected" }
     }
 
     const nodeName = env.NODE_SCRIPT_NAME?.trim() || "nport-node"
     const gatewayName = env.GATEWAY_SCRIPT_NAME?.trim() || "nport-gateway"
-    const cloudflare = cloudflareFor(env)
+    const workers = workersApi(token, account)
     const [node, gateway, scripts] = await Promise.all([
-      cloudflare.scriptSettings(nodeName),
-      cloudflare.scriptSettings(gatewayName),
-      cloudflare.listScripts(),
+      workers<ScriptSettings>(`/${encodeURIComponent(nodeName)}/settings`),
+      workers<ScriptSettings>(`/${encodeURIComponent(gatewayName)}/settings`),
+      workers<{ id: string; migration_tag?: string }[]>(""),
     ])
 
     const isNode = node?.bindings?.some(
@@ -157,34 +164,64 @@ export async function selfUpdate(
         gatewayName,
         hint: "set NODE_SCRIPT_NAME and GATEWAY_SCRIPT_NAME to the deployed names",
       })
-      return "not-nport"
+      return { outcome: "not-nport" }
     }
 
     const missing = [
       ...missingFrom(bundle.node.requires, node).map((name) => `node:${name}`),
       ...missingFrom(bundle.gateway.requires, gateway).map((name) => `gateway:${name}`),
     ]
-    const tag = scripts.find((script) => script.id === nodeName)?.migration_tag
+    const tag = (scripts ?? []).find((script) => script.id === nodeName)?.migration_tag
     if (missing.length > 0 || tag !== bundle.migrationTag) {
       console.error("node update: release needs a manual deploy", {
         version: manifest.version,
         missing,
         migrationTag: { deployed: tag, release: bundle.migrationTag },
       })
-      return "needs-manual-deploy"
+      return { outcome: "needs-manual-deploy" }
     }
 
-    await cloudflare.uploadScript(gatewayName, uploadForm(bundle.gateway, gateway))
-    await cloudflare.uploadScript(nodeName, uploadForm(bundle.node, node))
+    await workers(`/${encodeURIComponent(gatewayName)}`, uploadForm(bundle.gateway, gateway))
+    await workers(`/${encodeURIComponent(nodeName)}`, uploadForm(bundle.node, node))
     console.log("node updated", { from: running, to: manifest.version })
-    return "updated"
+    return { outcome: "updated", version: manifest.version }
   } catch (error) {
-    if (error instanceof CloudflareError && error.status === 403) {
+    if (error instanceof WorkersApiError && error.status === 403) {
       console.error("node update: the API token lacks Workers Scripts: Edit")
     } else {
       console.error("node update failed", { error: String(error) })
     }
-    return "failed"
+    return { outcome: "failed" }
+  }
+}
+
+class WorkersApiError extends Error {
+  constructor(readonly status: number) {
+    super(`Workers API answered ${status}`)
+  }
+}
+
+/**
+ * `GET` (or, given a form, `PUT`) under the account's `/workers/scripts`. A 404 is `null`: no Worker
+ * by that name. Cloudflare's error text is logged, never thrown, like `apps/node`'s client.
+ */
+function workersApi(token: string, account: string) {
+  return async <T>(path: string, form?: FormData): Promise<T | null> => {
+    const response = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${account}/workers/scripts${path}`,
+      {
+        method: form ? "PUT" : "GET",
+        headers: { authorization: `Bearer ${token}` },
+        body: form ?? null,
+      },
+    )
+    if (response.status === 404) return null
+    if (!response.ok) {
+      console.error("node update: Workers API", { path, status: response.status })
+      throw new WorkersApiError(response.status)
+    }
+    // Cloudflare's envelope; only `result` is read.
+    return ((await response.json()) as { result: T }).result
   }
 }
 
@@ -215,7 +252,7 @@ async function verify(manifest: Manifest, publicKey: string): Promise<boolean> {
       new TextEncoder().encode(signedMessage(manifest.version, manifest.sha256)),
     )
   } catch {
-    // Not base64, or not a key: either way, not a signature this node accepts.
+    // Not base64, or not a key: either way, not a signature the updater accepts.
     return false
   }
 }

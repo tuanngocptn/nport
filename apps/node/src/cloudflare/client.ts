@@ -12,9 +12,8 @@
  *
  * ## Which endpoints, and why these
  *
- * Exactly the operations provisioning needs, plus the two lookups that make teardown verifiable,
- * plus the three Workers calls self-update makes (`src/update.ts`, ADR-0097). That is a deliberate
- * ceiling: `docs/ARCHITECTURE.md` §6 budgets provisioning at ~4–5 subrequests
+ * Exactly the operations provisioning needs, plus the two lookups that make teardown verifiable.
+ * That is a deliberate ceiling: `docs/ARCHITECTURE.md` §6 budgets provisioning at ~4–5 subrequests
  * out of the free plan's 50.
  *
  * v2 used the older `/accounts/{id}/tunnels` alias. `cfd_tunnel` is the current documented name for
@@ -117,28 +116,6 @@ export interface DnsRecord {
   readonly name: string
   readonly type: string
   readonly content: string
-}
-
-/** One binding on a deployed Worker, as `GET .../workers/scripts/{name}/settings` reports it. */
-export interface ScriptBinding {
-  readonly name: string
-  readonly type: string
-  readonly class_name?: string
-  readonly service?: string
-}
-
-/** The part of a Worker's settings self-update reads. Secrets appear by name and type, never value. */
-export interface ScriptSettings {
-  readonly bindings?: readonly ScriptBinding[]
-  readonly observability?: unknown
-  readonly logpush?: boolean
-  readonly tail_consumers?: unknown
-}
-
-/** One Worker in the account. `migration_tag` is the last Durable Object migration it applied. */
-export interface WorkerScript {
-  readonly id: string
-  readonly migration_tag?: string
 }
 
 interface CloudflareEnvelope<T> {
@@ -531,54 +508,12 @@ export class CloudflareClient {
     return typeof plan === "string" && plan.length > 0 ? plan : null
   }
 
-  /**
-   * A Worker's settings, bindings included, or `null` when the account has no Worker by that name.
-   *
-   * The same endpoint wrangler reads (`getSettings` in its CLI); its SDK describes it as "metadata and
-   * config, such as bindings or usage model".
-   */
-  async scriptSettings(name: string): Promise<ScriptSettings | null> {
-    try {
-      return await this.#call<ScriptSettings>(
-        "script-settings",
-        "GET",
-        `/accounts/${this.#config.accountId}/workers/scripts/${encodeURIComponent(name)}/settings`,
-        null,
-        [404],
-      )
-    } catch (error) {
-      if (error instanceof CloudflareError && error.status === 404) return null
-      throw error
-    }
-  }
-
-  /** Every Worker in the account. Wrangler reads `migration_tag` from this same list. */
-  async listScripts(): Promise<WorkerScript[]> {
-    const result = await this.#call<WorkerScript[] | null>(
-      "list-scripts",
-      "GET",
-      `/accounts/${this.#config.accountId}/workers/scripts`,
-      null,
-    )
-    return result ?? []
-  }
-
-  /** Replaces a Worker's code. `form` is the multipart body wrangler would send: `metadata` + modules. */
-  async uploadScript(name: string, form: FormData): Promise<void> {
-    await this.#call<unknown>(
-      "upload-script",
-      "PUT",
-      `/accounts/${this.#config.accountId}/workers/scripts/${encodeURIComponent(name)}`,
-      form,
-    )
-  }
-
   /** The common case: the caller wants `result` and nothing else. */
   async #call<T>(
     operation: string,
     method: "GET" | "POST" | "PUT" | "DELETE",
     path: string,
-    body: object | FormData | null,
+    body: object | null,
     tolerate: readonly number[] = [],
   ): Promise<T> {
     return (await this.#callFull<T>(operation, method, path, body, tolerate)).result
@@ -588,7 +523,7 @@ export class CloudflareClient {
     operation: string,
     method: "GET" | "POST" | "PUT" | "DELETE",
     path: string,
-    body: object | FormData | null,
+    body: object | null,
     tolerate: readonly number[] = [],
   ): Promise<CloudflareEnvelope<T>> {
     let lastError: CloudflareError | undefined
@@ -606,15 +541,11 @@ export class CloudflareClient {
       try {
         response = await this.#fetcher(`${CF_API_BASE}${path}`, {
           method,
-          // A FormData body sets its own multipart content-type, boundary included.
-          headers:
-            body instanceof FormData
-              ? { authorization: `Bearer ${this.#config.apiToken}` }
-              : {
-                  authorization: `Bearer ${this.#config.apiToken}`,
-                  "content-type": "application/json",
-                },
-          body: body === null ? null : body instanceof FormData ? body : JSON.stringify(body),
+          headers: {
+            authorization: `Bearer ${this.#config.apiToken}`,
+            "content-type": "application/json",
+          },
+          body: body === null ? null : JSON.stringify(body),
         })
       } catch (cause) {
         // A transport failure is indistinguishable from a timeout here, and both are worth

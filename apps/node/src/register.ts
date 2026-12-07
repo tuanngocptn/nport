@@ -31,7 +31,14 @@
 import { nodeIdFor } from "@nport/contract"
 
 import type { Env } from "./types"
-import { buildVersion } from "./update"
+
+/** Set by `pnpm node:release` through `wrangler --define`; absent from a deploy made from git. */
+declare const NPORT_BUILD: string | undefined
+
+/** What this node's code is: the release it was built as, else the version its config claims. */
+export function buildVersion(env: Pick<Env, "NODE_VERSION">): string | undefined {
+  return typeof NPORT_BUILD === "string" ? NPORT_BUILD : env.NODE_VERSION?.trim() || undefined
+}
 
 /** The `Registry` instance that only solves challenges — never `"global"`, which holds the index. */
 export const SOLVER_INSTANCE = "pow-solver"
@@ -96,7 +103,7 @@ export function resolveIdentity(env: Env): Resolution {
       domain: String(env.CF_DOMAIN),
       // Display-only in the contract, so an unset value is a cosmetic gap rather than a reason to
       // refuse to register.
-      // The build's own version once it has self-updated (ADR-0097); the var is only what was deployed.
+      // The build's own version once the updater installed a release (ADR-0100); the var is only what was deployed.
       version: buildVersion(env) ?? "unknown",
       registryUrl: registryUrl as string,
     },

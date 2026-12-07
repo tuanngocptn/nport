@@ -168,8 +168,28 @@ function boundAsScript(name) {
   })
 }
 
+/**
+ * A Worker NPort never deploys: its `package.json` says `"nport": { "deployedBy": "operators" }`.
+ * Declared beside the Worker rather than listed here. `apps/updater` is one (ADR-0100): a cron with
+ * no `fetch`, so it needs no hostname, and no job in `deploy.yml` because our deployments never run it.
+ */
+function operatorsOnly(relative) {
+  const pkg = JSON.parse(
+    readFileSync(join(ROOT, relative.replace(/wrangler\.jsonc$/, "package.json")), "utf8"),
+  )
+  return pkg.nport?.deployedBy === "operators"
+}
+
 function checkReachability(relative, config, where) {
   const routes = Array.isArray(config.routes) ? config.routes : []
+
+  if (operatorsOnly(relative)) {
+    if (routes.length > 0 || config.workers_dev !== false) {
+      console.error(`  ${relative} ${where}: an operators-only Worker must have no hostname at all`)
+      problems += 1
+    }
+    return
+  }
 
   if (!trustsForwardedIdentity(relative)) {
     // A public Worker — the gateway, or the site. The ordinary mistake here is the opposite one: no
@@ -610,6 +630,7 @@ function workflowSuppliesSecret(name) {
       readFileSync(join(ROOT, relative.replace(/wrangler\.jsonc$/, "package.json")), "utf8"),
     ).name
     const job = [...jobs].find(([, j]) => j.pkg === pkg)
+    if (!job && operatorsOnly(relative)) continue
     if (!job) {
       console.error(
         `  ${relative}: \`${config.name}\` has a wrangler config but no job in deploy.yml deploys` +

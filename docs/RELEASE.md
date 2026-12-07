@@ -123,7 +123,7 @@ Release, and they never update themselves.
 To publish a production version, on the Mac that holds the Developer ID identity and the update key:
 
 1. Once: `node scripts/desktop-release.mjs --keygen`, put the printed key in
-   `crates/ui/src/update/manifest.rs`, and **back up** the Keychain item `nport-desktop-update`.
+   `crates/ui/src/update/manifest.rs`, and **back up** the Keychain item `nport-update-signing`.
 2. After the `Release` workflow tagged a released `v3.x.y` (no pre-release suffix — the script refuses
    one): `git checkout v3.x.y`, then `pnpm desktop:release`.
 
@@ -143,18 +143,16 @@ itself on staging** (ADR-0098), and there is no flag to skip that:
 1. **Staging runs it.** Release `v3.x.y` to staging with the `Release` workflow first. The script
    refuses unless staging's registry lists a node on exactly that version, `up`.
 2. **The canary installs it.** The script publishes to `node-staging`, runs `node-canary.yml`, and
-   waits until the staging canary (`nport-node-canary` + `nport-gateway-canary`) has updated itself
-   to the new code. Only then does it replace `latest.json` on `node-stable`. If the canary does not
+   waits until the staging canary's updater (`nport-updater-canary`) has installed the new code over
+   `nport-node-canary` and `nport-gateway-canary`. Only then does it replace `latest.json` on `node-stable`. If the canary does not
    update within 15 minutes, `node-stable` is left alone and the script exits non-zero.
 
 On the release Mac, with the update key in the Keychain from the desktop step: `git checkout v3.x.y`,
-then `pnpm node:release`. NPort's own staging and production nodes are not operators' nodes:
-`deploy.yml` passes `AUTO_UPDATE:false`.
+then `pnpm node:release`. NPort's own staging and production never deploy an updater (ADR-0100).
 
 **The canary, once.** Create a token in the staging account with **Workers Scripts: Edit and nothing
 else**, put it in HCP as `CANARY_CF_API_TOKEN` in `nport-staging`, start a run there, then run
-`node-canary.yml` with `mode=setup`. Setup refuses a token that can list tunnels: the canary runs the
-reconciliation cron, and with tunnel permission it would delete staging's tunnels.
+`node-canary.yml` with `mode=setup`. Only the canary's updater gets that token.
 
 A release that adds a binding, a secret, a var or a Durable Object migration fails the canary the way
 it would fail every operator: nodes decline it and log `release needs a manual deploy`. Run

@@ -20,7 +20,6 @@ src/do/registry.ts          singleton DO: global index, derived cap, challenge l
 src/do/source-quota.ts      DO per source: concurrency, hourly quota, PoW difficulty
 src/reconcile.ts        the cron sweep: orphan tunnels only, and what it may delete
 src/register.ts         registration = heartbeat, fired by cron *and* traffic (ADR-0049)
-src/update.ts           self-update from the signed node-stable release, last in the cron (ADR-0097)
 src/routes/legacy.ts    the v2 method-dispatch shim, and why it is weaker than /v1
 src/cloudflare/client.ts    the only place this Worker calls Cloudflare
 src/cloudflare/factory.ts   the only place a client is constructed

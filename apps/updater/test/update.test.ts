@@ -1,5 +1,5 @@
 /**
- * Self-update (ADR-0097): what a node uploads, and every reason it refuses to.
+ * The updater (ADR-0097, ADR-0100): what it uploads, and every reason it refuses to.
  *
  * The refusals are the point. An update that goes wrong lands in somebody else's Cloudflare account
  * with nobody watching, so each guard in `src/update.ts` gets a test that shows it stops the upload.
@@ -8,19 +8,15 @@
  * lives in a Keychain, not in a test.
  */
 
-import { env as testEnv } from "cloudflare:test"
+import { runInDurableObject, env as testEnv } from "cloudflare:test"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import type { Env } from "../src/types"
-import { manifestUrl, selfUpdate, signedMessage } from "../src/update"
+import { manifestUrl, signedMessage, update } from "../src/update"
 
+// The pool types `env` as its own empty interface; these are this Worker's bindings.
 const baseEnv = testEnv as unknown as Env
-const env = (overrides: Partial<Env> = {}): Env => ({
-  ...baseEnv,
-  AUTO_UPDATE: "",
-  NODE_VERSION: "3.0.0",
-  ...overrides,
-})
+const env = (overrides: Partial<Env> = {}): Env => ({ ...baseEnv, ...overrides })
 
 const UPDATE_MANIFEST_URL = manifestUrl({})
 const BUNDLE_URL =
@@ -88,6 +84,10 @@ afterEach(() => {
   globalThis.fetch = original
 })
 
+/** One tick, with `3.0.0` recorded as installed unless the test says otherwise. */
+const run = async (e: Env = env(), installed: string | undefined = "3.0.0", key = publicKey) =>
+  (await update(e, installed, key)).outcome
+
 const hex = (bytes: ArrayBuffer) =>
   Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("")
 
@@ -150,10 +150,10 @@ async function serve(
   }) as typeof fetch
 }
 
-describe("selfUpdate", () => {
+describe("update", () => {
   it("uploads the gateway then the node, keeping every binding type they have", async () => {
     await serve()
-    expect(await selfUpdate(env(), publicKey)).toBe("updated")
+    expect(await run()).toBe("updated")
 
     expect(uploads.map((u) => u.script)).toEqual(["nport-gateway", "nport-node"])
     const [gateway, node] = uploads
@@ -168,57 +168,73 @@ describe("selfUpdate", () => {
     expect(node?.source).toBe("export default {}")
   })
 
-  it("does nothing when AUTO_UPDATE is false", async () => {
+  it("does nothing without its credentials", async () => {
     await serve()
-    expect(await selfUpdate(env({ AUTO_UPDATE: "false" }), publicKey)).toBe("disabled")
+    expect(await run(env({ CF_API_TOKEN: "" }))).toBe("misconfigured")
     expect(calls).toEqual([])
+  })
+
+  it("installs the channel's release when it has installed nothing yet", async () => {
+    await serve()
+    expect(await update(env(), undefined, publicKey)).toEqual({
+      outcome: "updated",
+      version: "3.1.0",
+    })
+  })
+
+  it("compares against the version its object recorded, not the node's", async () => {
+    await serve()
+    const updater = env().UPDATER.get(env().UPDATER.idFromName("recorded"))
+    await runInDurableObject(updater, (_instance, state) => state.storage.put("installed", "3.1.0"))
+    expect(await updater.run()).toBe("current")
+    expect(calls).toEqual([UPDATE_MANIFEST_URL])
   })
 
   it("stops after the manifest when the node is already on that version", async () => {
     await serve({ version: "3.0.0" })
-    expect(await selfUpdate(env(), publicKey)).toBe("current")
+    expect(await run()).toBe("current")
     expect(calls).toEqual([UPDATE_MANIFEST_URL])
   })
 
   it("never downgrades a node that is ahead of the channel", async () => {
     await serve()
-    expect(await selfUpdate(env({ NODE_VERSION: "3.2.0" }), publicKey)).toBe("current")
+    expect(await run(env(), "3.2.0")).toBe("current")
   })
 
   it("refuses a manifest whose signature does not cover its version, before downloading", async () => {
     await serve({ tamper: true })
-    expect(await selfUpdate(env(), publicKey)).toBe("rejected")
+    expect(await run()).toBe("rejected")
     expect(calls).toEqual([UPDATE_MANIFEST_URL])
   })
 
   it("refuses a manifest signed by any other key", async () => {
     await serve()
-    expect(await selfUpdate(env())).toBe("rejected")
+    expect((await update(env(), "3.0.0")).outcome).toBe("rejected")
     expect(uploads).toEqual([])
   })
 
   it("refuses a candidate version even when it is signed", async () => {
     await serve({ version: "3.1.0-rc.1" })
-    expect(await selfUpdate(env(), publicKey)).toBe("rejected")
+    expect(await run()).toBe("rejected")
   })
 
   it("refuses a bundle that names a different version than the manifest", async () => {
     await serve({ body: bundle({ version: "3.0.5" }) })
-    expect(await selfUpdate(env(), publicKey)).toBe("rejected")
+    expect(await run()).toBe("rejected")
     expect(uploads).toEqual([])
   })
 
   it("never writes over a script that is not an NPort node", async () => {
     await serve({ node: { bindings: [{ name: "KV", type: "kv_namespace" }] } })
-    expect(await selfUpdate(env(), publicKey)).toBe("not-nport")
+    expect(await run()).toBe("not-nport")
     expect(uploads).toEqual([])
   })
 
   it("never writes over a gateway that is missing or bound to another node", async () => {
     await serve({ gateway: null })
-    expect(await selfUpdate(env(), publicKey)).toBe("not-nport")
+    expect(await run()).toBe("not-nport")
     await serve({ gateway: { bindings: [{ name: "NODE", type: "service", service: "other" }] } })
-    expect(await selfUpdate(env(), publicKey)).toBe("not-nport")
+    expect(await run()).toBe("not-nport")
     expect(uploads).toEqual([])
   })
 
@@ -226,13 +242,13 @@ describe("selfUpdate", () => {
     const needsMore = bundle()
     needsMore.node.requires.push("NEW_SECRET")
     await serve({ body: needsMore })
-    expect(await selfUpdate(env(), publicKey)).toBe("needs-manual-deploy")
+    expect(await run()).toBe("needs-manual-deploy")
     expect(uploads).toEqual([])
   })
 
   it("leaves a release with a new Durable Object migration to a manual deploy", async () => {
     await serve({ migrationTag: "v1" })
-    expect(await selfUpdate(env(), publicKey)).toBe("needs-manual-deploy")
+    expect(await run()).toBe("needs-manual-deploy")
     expect(uploads).toEqual([])
   })
 
@@ -244,9 +260,9 @@ describe("selfUpdate", () => {
 
   it("uses the script names an operator configured", async () => {
     await serve()
-    expect(
-      await selfUpdate(env({ NODE_SCRIPT_NAME: "mine", GATEWAY_SCRIPT_NAME: "front" }), publicKey),
-    ).toBe("not-nport")
+    expect(await run(env({ NODE_SCRIPT_NAME: "mine", GATEWAY_SCRIPT_NAME: "front" }))).toBe(
+      "not-nport",
+    )
     expect(calls).toContain(`${CF}/mine/settings`)
   })
 })

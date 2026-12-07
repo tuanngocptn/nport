@@ -1,15 +1,17 @@
 /**
- * The update signing key, shared by the desktop (ADR-0082) and node (ADR-0097) release scripts.
+ * NPort's update signing key, for every release script: desktop (ADR-0082), node (ADR-0097), and
+ * the CLI's when it has one.
  *
- * One key, two message prefixes (`nport-desktop-update`, `nport-node-update`), so a signature made
- * for one can never verify as the other. The key is read from the login Keychain into this process
+ * One key, one message prefix per product (`nport-desktop-update`, `nport-node-update`), so a
+ * signature made for one can never verify as another. The Keychain item was `nport-desktop-update`
+ * until ADR-0100 renamed it; the key itself never changed. The key is read from the login Keychain into this process
  * and nowhere else.
  */
 
 import { execFileSync } from "node:child_process"
 import { createPrivateKey } from "node:crypto"
 
-export const SERVICE = "nport-desktop-update"
+export const SERVICE = "nport-update-signing"
 export const ACCOUNT = "nport"
 
 /** The private key, or `undefined` when `required` is false and the Keychain has none. */
