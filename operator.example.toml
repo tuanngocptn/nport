@@ -23,7 +23,8 @@ public = true
 # The server list to join. NPort's public list; the guide shows which one is current.
 registry = "https://gw.nport.link"
 
-# Installs every signed NPort release over your server by itself. Needs its own token.
+# Installs every signed NPort release over your server by itself. Needs Workers Scripts: Edit
+# on the token.
 # This lets NPort's release key run code in this account. Set false to update by hand instead.
 updater = true
 

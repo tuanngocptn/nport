@@ -23,23 +23,19 @@ dejarlo privado o ponerlo en la lista de servers para todo el mundo.
 2. En su página **Overview**, baja hasta la sección **API**, casi al final.
 3. Copia **Account ID** y **Zone ID** con el botón de copiar que tiene cada uno. Los necesitas en el paso 3.
 
-## 2. Crea dos API tokens
+## 2. Crea un API token
 
-Los dos se crean en **Manage account → Account API tokens**:
+Créalo en **Manage account → Account API tokens**:
 
-1. Pulsa **Create token** y ponle un nombre.
+1. Pulsa **Create token** y llámalo `NPort`.
 2. En **Permission policies**, elige **Start from scratch**.
-3. Añade los permisos de la lista de abajo. Usa **Add policy** cuando un token necesite un segundo scope.
+3. Añade dos policies:
+   - Scope **Entire Account**, permisos **Cloudflare Tunnel: Edit** y **Workers Scripts: Edit**
+   - Pulsa **Add policy** y elige scope **Specified Domains** con tu domain, permiso **DNS: Edit**
 4. Pulsa **Review token** y luego **Create token**.
 5. Copia el token en ese momento. Cloudflare solo lo muestra una vez.
 
-Los dos tokens:
-
-- **`NPort server`**
-  - Scope **Entire Account**, permiso **Cloudflare Tunnel: Edit**
-  - Scope **Specified Domains** con tu domain, permiso **DNS: Edit**
-- **`NPort updater`**
-  - Scope **Entire Account**, permiso **Workers Scripts: Edit**
+**Workers Scripts: Edit** es para el updater. Con `updater = false` puedes no ponerlo.
 
 ## 3. Deploy
 
@@ -90,11 +86,10 @@ Inicia sesión en Cloudflare una vez:
 pnpm --dir apps/node exec wrangler login
 ```
 
-Después pásale los dos tokens del paso 2 y haz deploy:
+Después pásale el token del paso 2 y haz deploy:
 
 ```bash
-export NPORT_NODE_TOKEN="…"      # el token NPort server
-export NPORT_UPDATER_TOKEN="…"   # el token NPort updater
+export NPORT_TOKEN="…"   # el token del paso 2
 pnpm operator
 ```
 

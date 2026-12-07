@@ -23,23 +23,19 @@ dùng riêng, hoặc đưa lên danh sách server cho mọi người cùng dùng
 2. Ở trang **Overview** của domain, kéo xuống mục **API** gần cuối trang.
 3. Bấm nút copy cạnh **Account ID** và **Zone ID**. Bước 3 cần cả hai.
 
-## 2. Tạo hai API token
+## 2. Tạo API token
 
-Cả hai đều tạo ở **Manage account → Account API tokens**:
+Tạo ở **Manage account → Account API tokens**:
 
-1. Bấm **Create token** rồi đặt tên cho token.
+1. Bấm **Create token** rồi đặt tên là `NPort`.
 2. Ở **Permission policies**, chọn **Start from scratch**.
-3. Thêm các quyền liệt kê bên dưới. Token nào cần scope thứ hai thì bấm **Add policy**.
+3. Thêm hai policy:
+   - Scope **Entire Account**, quyền **Cloudflare Tunnel: Edit** và **Workers Scripts: Edit**
+   - Bấm **Add policy**, chọn scope **Specified Domains** với domain của bạn, quyền **DNS: Edit**
 4. Bấm **Review token**, rồi **Create token**.
 5. Copy token ngay. Cloudflare chỉ hiện token đúng một lần.
 
-Hai token cần tạo:
-
-- **`NPort server`**
-  - Scope **Entire Account**, quyền **Cloudflare Tunnel: Edit**
-  - Scope **Specified Domains** chọn domain của bạn, quyền **DNS: Edit**
-- **`NPort updater`**
-  - Scope **Entire Account**, quyền **Workers Scripts: Edit**
+**Workers Scripts: Edit** là cho updater. Nếu để `updater = false` thì bỏ quyền này cũng được.
 
 ## 3. Deploy
 
@@ -89,11 +85,10 @@ Cloudflare chỉ cho khoảng 200 tunnel tổng cộng.
 pnpm --dir apps/node exec wrangler login
 ```
 
-Rồi đưa hai token ở bước 2 vào và deploy:
+Rồi đưa token ở bước 2 vào và deploy:
 
 ```bash
-export NPORT_NODE_TOKEN="…"      # token NPort server
-export NPORT_UPDATER_TOKEN="…"   # token NPort updater
+export NPORT_TOKEN="…"   # token ở bước 2
 pnpm operator
 ```
 

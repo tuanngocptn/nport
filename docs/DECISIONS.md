@@ -124,6 +124,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0109 | Every user-facing word rewritten in a plain voice | Accepted · decided by the project owner |
 | 0110 | A node may set no time limit, and `0` on the wire says so | Accepted · requested by the project owner |
 | 0111 | A server is described by its domain: no name, no region | Accepted · decided by the project owner |
+| 0112 | One API token for an operator's node and updater | Accepted · decided by the project owner |
 
 ---
 
@@ -3715,3 +3716,21 @@ reads a list without them and shows the id and `—`, since both were always opt
 existing columns stay in SQLite, unread and unwritten. An `operator.toml` that still has either key is
 accepted and the key ignored, because it changes nothing.
 
+## ADR-0112 — One API token for an operator's node and updater
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner** · **Amends** the
+operator setup in ADR-0100
+
+**Context.** `pnpm operator` asked for two Cloudflare tokens: `NPORT_NODE_TOKEN` (Cloudflare Tunnel
+and DNS, for the node) and `NPORT_UPDATER_TOKEN` (Workers Scripts, for the updater). Making two
+tokens in the dashboard, each with its own policies, was the step operators found most confusing.
+
+**Decision.** The guide makes one token with all three permissions, and `pnpm operator` reads it from
+`NPORT_TOKEN` and gives it to both Workers. `NPORT_NODE_TOKEN` and `NPORT_UPDATER_TOKEN` still work
+and override it for one Worker each, so an operator who wants the permissions apart keeps that.
+
+**Consequences.** By default the node also holds Workers Scripts: Edit, and the updater holds Tunnel
+and DNS. Both run only code NPort signs, in the operator's own account, and neither ever returns the
+token, so this widens what a bug in one of them could reach rather than what a caller can do. An
+operator with `updater = false` leaves Workers Scripts out of the token. Existing deployments keep
+the tokens they have: secrets are only replaced when a token is passed again.

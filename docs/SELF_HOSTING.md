@@ -51,17 +51,19 @@ You become responsible for: your Cloudflare bill, your own abuse controls and ca
 
 ### 1. API token
 
-Create a scoped token with exactly two permissions, both set to **Edit**:
+Create one scoped token with exactly three permissions, all set to **Edit**:
 
 | Permission group | Policy resource |
 | --- | --- |
 | Cloudflare Tunnel | Entire Account |
+| Workers Scripts | Entire Account |
 | DNS | your zone |
 
-**And a second token for the updater**, with **Workers Scripts: Edit** on the account and nothing
-else (ADR-0100, § Upgrading). The updater is the third Worker you deploy, and with it NPort releases
-run on your account without you doing anything. **Whoever holds NPort's update key can then run code
-in your account.** Skip the updater and you upgrade by hand.
+`pnpm operator` gives it to the node and to the updater (ADR-0112). **Workers Scripts** is the
+updater's (ADR-0100, § Upgrading): with it NPort releases run on your account without you doing
+anything, and **whoever holds NPort's update key can then run code in your account.** Skip the
+updater and leave that permission out. An operator who wants the two apart still can:
+`NPORT_NODE_TOKEN` and `NPORT_UPDATER_TOKEN` override `NPORT_TOKEN` for one Worker each.
 
 They sit in **different policies**, because a policy's resource selector decides which groups it
 offers: an Entire Account policy lists no zone permissions at all. Add the account one, then
@@ -93,7 +95,7 @@ wrangler and nothing else — no GitHub Actions, no Terraform:
 ```bash
 cp operator.example.toml operator.toml     # domain, account_id, zone_id; public = true to be listed
 pnpm --dir apps/node exec wrangler login   # once, as that account
-NPORT_NODE_TOKEN=… NPORT_UPDATER_TOKEN=… pnpm operator     # the two tokens from § 1
+NPORT_TOKEN=… pnpm operator     # the token from § 1
 ```
 
 It deploys node → gateway → updater from the repo's own `wrangler.jsonc` files re-aimed at your
@@ -144,7 +146,7 @@ them straight away, so deploying from `main` or from a tag converges on the same
 ```bash
 cd ../updater
 pnpm wrangler deploy
-pnpm wrangler secret put CF_API_TOKEN     # the Workers Scripts token, not the node's
+pnpm wrangler secret put CF_API_TOKEN     # the same token, with Workers Scripts: Edit
 pnpm wrangler secret put CF_ACCOUNT_ID
 ```
 
@@ -325,7 +327,7 @@ says `node updated`, or why it did not update:
 
 | Log line | What to do |
 | --- | --- |
-| `the API token lacks Workers Scripts: Edit` | Give the updater's token that permission (§ 1) |
+| `the API token lacks Workers Scripts: Edit` | Give the token that permission (§ 1) |
 | `CF_API_TOKEN and CF_ACCOUNT_ID must be set` | Set both on the updater (§ 2) |
 | `scripts are not this node and its gateway` | You renamed the Workers: set `NODE_SCRIPT_NAME` and `GATEWAY_SCRIPT_NAME` in `apps/updater/wrangler.jsonc` § vars |
 | `release needs a manual deploy` | The release adds a binding or a Durable Object migration. Upgrade by hand, below |
