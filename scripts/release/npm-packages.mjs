@@ -35,6 +35,9 @@ const COMMON = {
   license: "SEE LICENSE IN LICENSE",
 }
 
+/** The server's name in the MCP Registry, which checks it against `nport`'s `mcpName` (ADR-0105). */
+const MCP_NAME = "io.github.tuanngocptn/nport"
+
 const args = process.argv.slice(2)
 const partial = args.includes("--partial")
 const [version, out, ...pairs] = args.filter((arg) => arg !== "--partial")
@@ -93,8 +96,9 @@ write(shim, {
   name: "nport",
   version,
   description: "Expose localhost to a public *.nport.link URL. Free, no account needed.",
-  keywords: ["ngrok", "ngrok-alternative", "tunnel", "cloudflare", "localhost", "webhook"],
+  keywords: ["ngrok", "ngrok-alternative", "tunnel", "cloudflare", "localhost", "webhook", "mcp"],
   ...COMMON,
+  mcpName: MCP_NAME,
   bin: { nport: "bin/nport.cjs" },
   engines: { node: ">=18" },
   optionalDependencies: optional,
@@ -104,5 +108,31 @@ copyFileSync(join(HERE, "npm/nport.cjs"), join(shim, "bin/nport.cjs"))
 chmodSync(join(shim, "bin/nport.cjs"), 0o755)
 copyFileSync(join(HERE, "npm/README.md"), join(shim, "README.md"))
 dirs.push(shim)
+
+// The MCP Registry's entry, stamped with the same version: it points at `nport` on npm, so it is
+// published only after `nport` is. Not a package, so not in the printed order.
+writeFileSync(
+  join(resolve(out), "server.json"),
+  `${JSON.stringify(
+    {
+      $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+      name: MCP_NAME,
+      description: "Open a public https://*.nport.link URL to a local port. Free, no account.",
+      repository: { url: "https://github.com/tuanngocptn/nport", source: "github" },
+      version,
+      packages: [
+        {
+          registryType: "npm",
+          identifier: "nport",
+          version,
+          transport: { type: "stdio" },
+          packageArguments: [{ type: "positional", value: "--mcp" }],
+        },
+      ],
+    },
+    null,
+    2,
+  )}\n`,
+)
 
 console.log(dirs.join("\n"))

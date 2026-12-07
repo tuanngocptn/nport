@@ -120,6 +120,10 @@ async fn run(args: Args) -> ExitCode {
         env,
         system_locale().as_deref(),
     );
+    if args.mcp {
+        return mcp(args, configured, lang).await;
+    }
+
     let renderer = Renderer::new(
         lang,
         if args.quiet {
@@ -153,7 +157,7 @@ async fn run(args: Args) -> ExitCode {
         return ExitCode::FAILURE;
     }
 
-    let subdomain = args.subdomain.or(configured.subdomain);
+    let subdomain = args.subdomain.or_else(|| configured.subdomain.clone());
     // The server would refuse this too, and it is authoritative (invariant 3) — but it would refuse
     // it *after* a challenge, a solve, and a round trip, and the answer cannot differ: the rules are
     // the contract's, mirrored in `nport_contract::subdomain` and pinned to the same fixtures.
@@ -203,31 +207,11 @@ async fn run(args: Args) -> ExitCode {
     // the flag or from `~/.nport/config.toml` — is a statement about which server to use, so asking a
     // directory for one instead would be ignoring it. That is also what keeps every self-hosted
     // deployment and `pnpm dev:cli` on exactly the path they were on before federation existed.
-    let backend = args.backend.or(configured.backend);
-    let registry = if backend.is_some() {
-        None
-    } else {
-        Some(
-            args.registry
-                .or(configured.registry)
-                .unwrap_or_else(|| nport_core::discovery::DEFAULT_REGISTRY.to_owned()),
-        )
-    };
-
-    let config = TunnelConfig {
-        local_port: port,
-        local_host: host.clone(),
-        // The **raw** request, not the normalized one. The server normalizes again and owns the value
-        // that becomes a lease key; sending our version would put a second authority on the path.
+    let config = Upstream::resolve(args.backend, args.registry, args.node, &configured).config(
+        port,
+        host.clone(),
         subdomain,
-        backend: backend.unwrap_or_else(|| nport_core::api::DEFAULT_BACKEND.to_owned()),
-        registry,
-        // `None` when there is no home directory to write to, which keeps the list in memory for that
-        // run rather than refusing to work. `core` resolves nothing itself.
-        nodes_cache: config::nodes_path(env),
-        node: args.node.or(configured.node),
-        shutdown_grace: SHUTDOWN_GRACE,
-    };
+    );
 
     // The CLI attaches no inspector: it has nothing to show, and one nobody reads is overhead on
     // every request (`nport_core::inspector`).
@@ -259,6 +243,81 @@ async fn run(args: Args) -> ExitCode {
     // What the banner says it forwards to, as the user wrote it.
     let origin = format!("{}:{port}", host.as_deref().unwrap_or("localhost"));
     serve(tunnel, renderer, &origin, notice).await
+}
+
+/// Where tunnels are provisioned: the flags, then `~/.nport/config.toml`, then the defaults.
+#[derive(Clone)]
+struct Upstream {
+    backend: Option<String>,
+    registry: Option<String>,
+    node: Option<String>,
+}
+
+impl Upstream {
+    fn resolve(
+        backend: Option<String>,
+        registry: Option<String>,
+        node: Option<String>,
+        configured: &config::Config,
+    ) -> Self {
+        // **`--backend` wins, and winning means skipping discovery** (ADR-0031). An explicit
+        // backend — from the flag or from `~/.nport/config.toml` — is a statement about which server
+        // to use, so asking a directory for one instead would be ignoring it. That is also what keeps
+        // every self-hosted deployment and `pnpm dev:cli` on exactly the path they were on before
+        // federation existed.
+        let backend = backend.or_else(|| configured.backend.clone());
+        let registry = if backend.is_some() {
+            None
+        } else {
+            Some(
+                registry
+                    .or_else(|| configured.registry.clone())
+                    .unwrap_or_else(|| nport_core::discovery::DEFAULT_REGISTRY.to_owned()),
+            )
+        };
+        Self {
+            backend,
+            registry,
+            node: node.or_else(|| configured.node.clone()),
+        }
+    }
+
+    fn config(&self, port: u16, host: Option<String>, subdomain: Option<String>) -> TunnelConfig {
+        TunnelConfig {
+            local_port: port,
+            local_host: host,
+            // The **raw** request, not the normalized one. The server normalizes again and owns the
+            // value that becomes a lease key; sending our version would put a second authority on
+            // the path.
+            subdomain,
+            backend: self
+                .backend
+                .clone()
+                .unwrap_or_else(|| nport_core::api::DEFAULT_BACKEND.to_owned()),
+            registry: self.registry.clone(),
+            // `None` when there is no home directory to write to, which keeps the list in memory for
+            // that run rather than refusing to work. `core` resolves nothing itself.
+            nodes_cache: config::nodes_path(env),
+            node: self.node.clone(),
+            shutdown_grace: SHUTDOWN_GRACE,
+        }
+    }
+}
+
+/// `nport --mcp`: serves MCP on stdio until the client closes stdin (ADR-0105). **Prints nothing to
+/// stdout** — stdout is the protocol.
+async fn mcp(args: Args, configured: config::Config, lang: Lang) -> ExitCode {
+    let upstream = Upstream::resolve(args.backend, args.registry, args.node, &configured);
+    let server = nport_cli::mcp::Server::new(
+        Renderer::new(lang, Verbosity::Quiet),
+        Box::new(move |port, host, subdomain| upstream.config(port, host, subdomain)),
+    );
+    let stdin = tokio::io::BufReader::new(tokio::io::stdin());
+    match server.serve(stdin, tokio::io::stdout()).await {
+        Ok(()) => ExitCode::SUCCESS,
+        // The client went away mid-reply; the tunnels are already shut down.
+        Err(_) => ExitCode::FAILURE,
+    }
 }
 
 /// `nport --update`: replaces a downloaded binary, or names the package manager's command.

@@ -94,6 +94,16 @@ pub struct Args {
     )]
     pub update: bool,
 
+    /// Run as an MCP server on stdin and stdout, so an AI assistant can open and close tunnels itself.
+    // A flag for the same reason as `--update`. It opens tunnels per tool call, so every flag that
+    // shapes a single one conflicts; `--backend`, `--registry` and `--node` still apply to all of
+    // them (ADR-0105).
+    #[arg(
+        long,
+        conflicts_with_all = ["port_positional", "port", "host", "subdomain", "quiet", "update"]
+    )]
+    pub mcp: bool,
+
     /// Print version
     #[arg(short = 'v', short_alias = 'V', long, action = clap::ArgAction::Version)]
     pub version: Option<bool>,
@@ -151,6 +161,15 @@ mod tests {
         assert!(parse(&["--update", "--lang", "vi"]).expect("parses").update);
         assert!(parse(&["--update", "3000"]).is_err());
         assert!(parse(&["--update", "-s", "app"]).is_err());
+    }
+
+    #[test]
+    fn mcp_refuses_the_flags_that_shape_one_tunnel() {
+        assert!(parse(&["--mcp"]).expect("parses").mcp);
+        assert!(parse(&["--mcp", "--lang", "vi", "-b", "http://localhost:8787"]).is_ok());
+        assert!(parse(&["--mcp", "3000"]).is_err());
+        assert!(parse(&["--mcp", "-s", "app"]).is_err());
+        assert!(parse(&["--mcp", "--update"]).is_err());
     }
 
     #[test]

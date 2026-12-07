@@ -134,6 +134,8 @@ tokio = { version = "1.53", features = [
   "rt-multi-thread",
   "net",
   "io-util",
+  # `nport --mcp` speaks JSON-RPC over stdin and stdout (ADR-0104).
+  "io-std",
   "macros",
   "signal",
   "time",

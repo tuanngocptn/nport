@@ -35,6 +35,12 @@ Progress and phases: [`docs/ROADMAP.md`](docs/ROADMAP.md). The v3 CLI will still
 
 Exposes a local port at a public HTTPS URL, routed over Cloudflare's global network. Useful for sharing work in progress, receiving webhooks from GitHub or Stripe, testing on real mobile devices, and demoing to clients without deploying.
 
+**From an AI assistant**, `nport --mcp` is an MCP server that opens and closes tunnels itself ([ADR-0105](docs/DECISIONS.md)). In Claude Code:
+
+```
+/plugin install nport --marketplace tuanngocptn/nport
+```
+
 Tunnel traffic goes from Cloudflare's edge to your machine. The control plane creates and cleans up tunnels; it is not in the path of a request.
 
 **NPort is for development and demos, not production.** Your URL is served by the Cloudflare account that provisioned it, which from 3.x may be run by someone other than us ([ADR-0031](docs/DECISIONS.md)). Whoever operates it can see and modify traffic through that URL, the same as any hosting provider you do not control. Do not put credentials, personal data, or anything you would mind a stranger reading through a tunnel.
