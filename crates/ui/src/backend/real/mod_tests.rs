@@ -173,6 +173,26 @@ fn the_menu_bar_preference_is_on_until_turned_off() {
     assert!(keeps_menu_bar(None));
 }
 
+#[test]
+fn the_theme_follows_the_os_until_one_is_chosen() {
+    use egui::ThemePreference::{Dark, Light, System};
+    let dir = scratch("theme");
+    assert_eq!(theme(Some(&dir)), System);
+    set_theme(Some(&dir), Dark);
+    assert_eq!(theme(Some(&dir)), Dark);
+    set_theme(Some(&dir), Light);
+    assert_eq!(theme(Some(&dir)), Light);
+    set_theme(Some(&dir), System);
+    assert!(!dir.join("theme").exists());
+    assert_eq!(theme(Some(&dir)), System);
+    // A file this build cannot read follows the OS rather than guessing.
+    std::fs::write(dir.join("theme"), b"sepia").unwrap();
+    assert_eq!(theme(Some(&dir)), System);
+    set_theme(None, Dark);
+    assert_eq!(theme(None), System);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 fn env(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
     let map: HashMap<String, String> = pairs
         .iter()

@@ -73,7 +73,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0058 | The deploy pipeline moves to the public repository too, credentials and all | Superseded by 0080 |
 | 0059 | The self-service node path is deleted, not just uninvited | Superseded by 0076 |
 | 0060 | Deploying is a versioned release, not a consequence of pushing | Accepted, amends 0057 |
-| 0061 | The theme follows the OS, and Windows keeps its own title bar | Accepted, closes DEC-5 |
+| 0061 | The theme follows the OS, and Windows keeps its own title bar | Accepted, closes DEC-5 · theme half superseded by 0106 |
 | 0062 | The GitHub star count is fetched; it was never invariant 1's question | Accepted, refines 0015 |
 | 0063 | An in-flight streaming `Response` keeps a Durable Object resident | Accepted, answers REL-1 |
 | 0064 | 3.0 ships unsigned; the installer is drag-to-Applications | Accepted, answers OPS-8 |
@@ -118,6 +118,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0103 | Two Vietnamese voices, and the OS locale for whoever has not chosen | Accepted · decided by the project owner |
 | 0104 | A node describes itself and reserves its own names | Accepted · decided by the project owner |
 | 0105 | `nport --mcp`: an MCP server in the CLI, hand-written, crediting under every URL | Accepted · decided by the project owner |
+| 0106 | Settings gets an Appearance choice; the default still follows the OS | Accepted · decided by the project owner |
 
 ---
 
@@ -1830,7 +1831,7 @@ promoted to production has never run anywhere as a tag, which is the property pr
 
 ## ADR-0061 — The theme follows the OS, and Windows keeps its own title bar
 
-**Date** 2026-08-14 · **Status** Accepted · **Decided by the project owner** · **Closes** DEC-5
+**Date** 2026-08-14 · **Status** Accepted · **Decided by the project owner** · **Closes** DEC-5 · **Decision 1 superseded by** ADR-0106
 
 **Context.** `.claude/DESIGN.md` §12 listed three things as undesigned: a "follow system" theme, and
 the Windows and Linux shells. Two of them were live questions; the third was not, and ADR-0050 had
@@ -3514,3 +3515,27 @@ a UI resource; later, on its own decision. *The `rmcp` SDK*: a dependency tree f
 *A hosted MCP endpoint on the gateway*: a remote server cannot reach the user's localhost. *A line
 in `instructions` inviting the assistant to pass the credit on*: the first draft had one, and it is
 the shape the directory refuses.
+
+## ADR-0106 — Settings gets an Appearance choice; the default still follows the OS
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner** · **Supersedes** ADR-0061 decision 1
+
+**Context.** ADR-0061 kept the theme OS-only because the mockup drew no control in the window. In use,
+the owner found that someone whose OS is light, but who wants the app dark (or the reverse), had no
+way to get it short of changing the whole OS.
+
+**Decision.**
+
+1. **Settings has an Appearance section: System, Light, Dark.** It sits above Language, as a segmented
+   control in the same style. A choice applies to the window at once.
+2. **The default is System**: an OS that cannot answer still falls back to dark, as before.
+3. **It is saved in the desktop app's data dir as a `theme` file** (`light` or `dark`; no file is
+   System), next to the `quit-on-close` marker, and not in `~/.nport/config.toml`. That file is shared
+   with the CLI, and a CLI has no window to theme. A file this build cannot read means System.
+
+**Consequences.** ADR-0061's Windows title-bar half stands. `docs/DESKTOP_SPEC.md` §2.2 and §3.6
+describe the control; `Request::ReadTheme`/`SetTheme` and `Msg::Theme` carry it.
+
+**Rejected.** *Default Dark*: briefly asked for, then withdrawn by the owner in the same conversation,
+so that a light OS gets a light window. *Storing it in `config.toml`*: it would put a setting that
+only the desktop app reads in the CLI's file.

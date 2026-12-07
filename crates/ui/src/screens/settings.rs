@@ -123,6 +123,7 @@ impl State {
                     if !cx.shell.embed {
                         support(ui, cx, &t);
                     }
+                    appearance(ui, cx);
                     self.language(ui, &saved, cx, &t);
                     self.status_line(ui, cx.shell.lang, &t);
                 });
@@ -168,7 +169,12 @@ impl State {
                 Err(rejection) => {
                     let line = format!("{} — {}", rejection.reason(), cx.shell.t(Key::NotSaved));
                     ui.add(
-                        Label::new(rich(line, ui_font(11.5, Weight::Regular), accent::RED)).wrap(),
+                        Label::new(rich(
+                            line,
+                            ui_font(11.5, Weight::Regular),
+                            t.ink(accent::RED),
+                        ))
+                        .wrap(),
                     );
                 }
                 Ok(_) => {
@@ -242,7 +248,10 @@ impl State {
                 ui.ctx().request_repaint_after(SAVED_FOR - at.elapsed());
                 (i18n::t(lang, Key::Saved), t.muted)
             }
-            Status::Failed(code) => (i18n::errors::describe(lang, *code).to_owned(), accent::RED),
+            Status::Failed(code) => (
+                i18n::errors::describe(lang, *code).to_owned(),
+                t.ink(accent::RED),
+            ),
             _ => (String::new(), t.muted),
         };
         ui.allocate_ui_with_layout(
@@ -285,6 +294,41 @@ fn hint(ui: &mut Ui, pieces: &[Piece], t: &Tokens) {
 }
 
 /// `launch_at_login` is the first row's switch when this build can launch at login.
+/// System, Light, Dark (ADR-0106). Applies at once and saves beside the menu-bar choice, not in
+/// the config file the CLI shares: the CLI has no window.
+fn appearance(ui: &mut Ui, cx: &mut Cx<'_>) {
+    use egui::ThemePreference;
+    const CHOICES: [ThemePreference; 3] = [
+        ThemePreference::System,
+        ThemePreference::Light,
+        ThemePreference::Dark,
+    ];
+    let labels = [Key::ThemeSystem, Key::ThemeLight, Key::ThemeDark].map(|k| cx.shell.t(k));
+    let labels = labels.each_ref().map(String::as_str);
+    let selected = CHOICES
+        .iter()
+        .position(|c| *c == cx.shell.theme)
+        .unwrap_or(0);
+    ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = 8.0;
+        eyebrow(ui, &cx.shell.t(Key::Theme));
+        ui.horizontal(|ui| {
+            let clicked = segmented(
+                ui,
+                &labels,
+                selected,
+                ui_font(11.5, Weight::Regular),
+                vec2(12.0, 4.0),
+                false,
+            );
+            if let Some(choice) = clicked.and_then(|i| CHOICES.get(i).copied()) {
+                cx.shell.theme = choice;
+                cx.send(Request::SetTheme(choice));
+            }
+        });
+    });
+}
+
 fn preferences(ui: &mut Ui, cx: &mut Cx<'_>, t: &Tokens, launch_at_login: Option<bool>) {
     let rows = [
         (

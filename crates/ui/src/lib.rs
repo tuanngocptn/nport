@@ -121,6 +121,8 @@ pub struct Shell {
     /// Settings' "Keep the menu bar icon": closing the window hides it and tunnels keep serving.
     /// On unless turned off.
     pub keep_menu_bar: bool,
+    /// Settings' Appearance. `System` follows the OS, falling back to dark (ADR-0106).
+    pub theme: egui::ThemePreference,
 }
 
 impl Default for Shell {
@@ -140,6 +142,7 @@ impl Default for Shell {
             embed: false,
             menu_bar: false,
             keep_menu_bar: true,
+            theme: egui::ThemePreference::System,
         }
     }
 }
@@ -201,6 +204,7 @@ impl Shell {
             Msg::Update(status) => self.update = status.clone(),
             Msg::Onboarding(show) => self.onboarding = *show,
             Msg::KeepMenuBar(on) => self.keep_menu_bar = *on,
+            Msg::Theme(choice) => self.theme = *choice,
             // A language in the config wins. Without one, the window keeps what it started with: the
             // OS locale the binary set, or English (ADR-0103).
             Msg::Settings(Ok(config)) => {
@@ -278,6 +282,9 @@ pub struct App {
     restarting: bool,
     /// Quit was chosen from the menu bar: the close goes through, never to the menu bar.
     quitting: bool,
+    /// The Appearance choice last handed to egui. Starts at `System`, which [`theme::install`] set,
+    /// so a host that set the theme itself (the screenshot harness) keeps it until a choice arrives.
+    applied_theme: egui::ThemePreference,
 }
 
 impl App {
@@ -292,6 +299,7 @@ impl App {
             checked: None,
             restarting: false,
             quitting: false,
+            applied_theme: egui::ThemePreference::System,
         }
     }
 
@@ -307,6 +315,7 @@ impl App {
             Request::ReadSettings,
             Request::NeedsOnboarding,
             Request::ReadKeepMenuBar,
+            Request::ReadTheme,
             Request::ListTunnels,
             Request::ServerLimits,
             Request::NetworkCapacity,
@@ -364,6 +373,10 @@ impl App {
         }
         self.pump();
         self.update();
+        if self.applied_theme != self.shell.theme {
+            self.applied_theme = self.shell.theme;
+            ui.ctx().set_theme(self.shell.theme);
+        }
         if self.restarting {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
