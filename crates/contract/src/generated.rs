@@ -16,7 +16,7 @@ pub enum ErrorCode {
     /// That backend address could not be understood.
     #[serde(rename = "BACKEND_INVALID")]
     BackendInvalid,
-    /// NPort is at capacity. Please try again shortly.
+    /// This NPort server is full. Try again shortly.
     #[serde(rename = "CAPACITY_EXHAUSTED")]
     CapacityExhausted,
     /// The proof-of-work challenge has expired.
@@ -37,7 +37,7 @@ pub enum ErrorCode {
     /// You have created too many tunnels this hour.
     #[serde(rename = "CREATE_QUOTA_EXCEEDED")]
     CreateQuotaExceeded,
-    /// A conflicting DNS record exists for that subdomain.
+    /// Another DNS record already uses that subdomain.
     #[serde(rename = "DNS_CONFLICT")]
     DnsConflict,
     /// Could not connect to the Cloudflare edge.
@@ -85,28 +85,28 @@ pub enum ErrorCode {
     /// The proof-of-work solution is not valid.
     #[serde(rename = "POW_INVALID")]
     PowInvalid,
-    /// This request requires a proof-of-work challenge.
+    /// This request needs a solved proof-of-work challenge.
     #[serde(rename = "POW_REQUIRED")]
     PowRequired,
     /// The tunnel could not be created. Nothing was left behind.
     #[serde(rename = "PROVISION_FAILED")]
     ProvisionFailed,
-    /// Too many requests. Please slow down.
+    /// You are sending requests too fast.
     #[serde(rename = "RATE_LIMITED")]
     RateLimited,
-    /// The registry refused this node registration.
+    /// The registry refused to register this node.
     #[serde(rename = "REGISTRATION_REFUSED")]
     RegistrationRefused,
     /// Shutdown took longer than expected.
     #[serde(rename = "SHUTDOWN_TIMEOUT")]
     ShutdownTimeout,
-    /// That subdomain is currently in use.
+    /// That subdomain is in use.
     #[serde(rename = "SUBDOMAIN_IN_USE")]
     SubdomainInUse,
     /// That subdomain is reserved.
     #[serde(rename = "SUBDOMAIN_RESERVED")]
     SubdomainReserved,
-    /// The tunnel connection was lost and could not be re-established.
+    /// The tunnel lost its connection and could not reconnect.
     #[serde(rename = "TUNNEL_LOST")]
     TunnelLost,
     /// No tunnel exists for that subdomain.
@@ -115,7 +115,7 @@ pub enum ErrorCode {
     /// The nport CLI could not update itself.
     #[serde(rename = "UPDATE_FAILED")]
     UpdateFailed,
-    /// An upstream provider request failed.
+    /// A request to Cloudflare failed.
     #[serde(rename = "UPSTREAM_CLOUDFLARE_ERROR")]
     UpstreamCloudflareError,
 }

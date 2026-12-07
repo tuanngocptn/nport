@@ -55,8 +55,8 @@ export const ERRORS = {
     status: 400,
     retryable: false,
     message: "The request body is not valid.",
-    cause: "Body is not valid JSON, or fails schema validation",
-    action: "Upgrade the client; this is a bug if it happens from an official build",
+    cause: "The body is not valid JSON, or does not match the schema",
+    action: "Upgrade the client. If an official build sends this, it is a bug",
   },
   INVALID_SUBDOMAIN: {
     origin: "server",
@@ -71,7 +71,7 @@ export const ERRORS = {
     // nor the `xx--` rule. Guidance shown at the moment of rejection has to cover the likeliest
     // cause of that rejection, and `details.reason` is what says which rule it was.
     action:
-      "Choose a name of 3–63 characters — `a-z`, `0-9` and `-`, starting and ending with a letter or digit. `details.reason` names the rule it broke",
+      "Use 3–63 characters from `a-z`, `0-9` and `-`, starting and ending with a letter or digit. `details.reason` names the rule the name broke",
     details: ["reason"],
   },
   POW_INVALID: {
@@ -79,15 +79,16 @@ export const ERRORS = {
     status: 400,
     retryable: false,
     message: "The proof-of-work solution is not valid.",
-    cause: "Nonce does not satisfy the challenge, or the challenge HMAC does not verify",
-    action: "Re-fetch a challenge and re-solve; a client bug if repeated",
+    cause: "The nonce does not solve the challenge, or the challenge's HMAC does not match",
+    action:
+      "Fetch a new challenge and solve it again. If this keeps happening, the client has a bug",
   },
   CHALLENGE_EXPIRED: {
     origin: "server",
     status: 400,
     retryable: true,
     message: "The proof-of-work challenge has expired.",
-    cause: "Challenge is past its validity window",
+    cause: "The challenge's validity window has passed",
     action: "Fetch a new challenge",
   },
 
@@ -97,7 +98,7 @@ export const ERRORS = {
     status: 403,
     retryable: false,
     message: "That subdomain is reserved.",
-    cause: "Name is on the reserved list",
+    cause: "The name is on the reserved list",
     action: "Choose another name",
   },
   INVALID_OWNER_TOKEN: {
@@ -105,7 +106,7 @@ export const ERRORS = {
     status: 403,
     retryable: false,
     message: "That owner token does not match this tunnel.",
-    cause: "The request did not carry this tunnel's owner token, or carried a different one",
+    cause: "The request had no owner token for this tunnel, or had the wrong one",
     action:
       "Only the client that created a tunnel can change or close it. Use that client, or wait for the tunnel to expire",
   },
@@ -117,11 +118,11 @@ export const ERRORS = {
     origin: "server",
     status: 403,
     retryable: false,
-    message: "The registry refused this node registration.",
+    message: "The registry refused to register this node.",
     cause:
       "The node's domain proof is missing or wrong, or the registry could not reach the node's `/v1/meta`",
     action:
-      "Publish the `_nport-node` TXT record that proves you control the node's domain (`docs/SELF_HOSTING.md` in the NPort repository). `details.reason` says which check failed",
+      "Publish the `_nport-node` TXT record that proves you control the node's domain. `docs/SELF_HOSTING.md` in the NPort repository shows how. `details.reason` says which check failed",
     details: ["reason"],
   },
 
@@ -132,13 +133,13 @@ export const ERRORS = {
     retryable: false,
     message: "No tunnel exists for that subdomain.",
     cause: "No tunnel with that name exists",
-    action: "Nothing to do; it may already have expired",
+    action: "Nothing to do. It may have expired already",
   },
   SUBDOMAIN_IN_USE: {
     origin: "server",
     status: 409,
     retryable: false,
-    message: "That subdomain is currently in use.",
+    message: "That subdomain is in use.",
     cause: "Someone else has a tunnel on that name right now",
     action:
       "Choose another name, or wait until it is free. `details.expiresAt` says when the current tunnel's lease ends",
@@ -148,9 +149,9 @@ export const ERRORS = {
     origin: "server",
     status: 409,
     retryable: false,
-    message: "A conflicting DNS record exists for that subdomain.",
+    message: "Another DNS record already uses that subdomain.",
     cause:
-      "That name already has a DNS record NPort did not create, and NPort never overwrites a record it cannot prove is its own",
+      "The name already has a DNS record that NPort did not create. NPort never overwrites a record it cannot prove is its own",
     action: "Choose another name. If you run this node, remove the conflicting record",
   },
   LEASE_EXPIRED: {
@@ -177,10 +178,10 @@ export const ERRORS = {
     origin: "server",
     status: 428,
     retryable: false,
-    message: "This request requires a proof-of-work challenge.",
+    message: "This request needs a solved proof-of-work challenge.",
     cause: "A tunnel was requested without solving the server's proof-of-work challenge",
     action:
-      "A client bug, not something you did: upgrade nport. API clients fetch `/v1/challenge` first",
+      "This is a bug in the client, not something you did. Upgrade nport. If you call the API yourself, fetch `/v1/challenge` first",
   },
 
   // ── 429 · too much ───────────────────────────────────────────────────────────────
@@ -188,7 +189,7 @@ export const ERRORS = {
     origin: "server",
     status: 429,
     retryable: true,
-    message: "Too many requests. Please slow down.",
+    message: "You are sending requests too fast.",
     cause: "Too many requests from your address in a short time",
     action: "Wait, then try again. The `Retry-After` header says how long",
     details: ["retryAfter"],
@@ -198,7 +199,7 @@ export const ERRORS = {
     status: 429,
     retryable: true,
     message: "You already have the maximum number of open tunnels.",
-    cause: "You already have the most tunnels allowed open at once from your address",
+    cause: "Each address may have only so many tunnels open at once, and yours is at the limit",
     action: "Close one of your open tunnels. Waiting will not help",
     details: ["limit"],
   },
@@ -211,7 +212,7 @@ export const ERRORS = {
     // `Retry-After` is derived from `resetAt` by `apps/node`, so a client that honours the header needs
     // to read nothing; `resetAt` is there for one that wants to show a countdown to a real instant.
     action:
-      "Wait, then try again. `Retry-After` says how long, and `details.resetAt` when the hourly count resets",
+      "Wait, then try again. `Retry-After` says how long, and `details.resetAt` says when the hourly count resets",
     details: ["resetAt"],
   },
 
@@ -221,7 +222,7 @@ export const ERRORS = {
     status: 500,
     retryable: true,
     message: "The tunnel could not be created. Nothing was left behind.",
-    cause: "Setting up the tunnel failed partway, and everything already created was cleaned up",
+    cause: "Setup failed partway through, and NPort removed everything it had already created",
     action: "Try again. If it keeps failing, report it with the `requestId`",
   },
   INTERNAL: {
@@ -229,14 +230,14 @@ export const ERRORS = {
     status: 500,
     retryable: true,
     message: "Something went wrong on our side.",
-    cause: "An unexpected error on the server. Its details are never shown, on purpose",
+    cause: "The server hit an unexpected error. Its details are not shown, on purpose",
     action: "Try again. If it keeps happening, report it with the `requestId`",
   },
   UPSTREAM_CLOUDFLARE_ERROR: {
     origin: "server",
     status: 502,
     retryable: true,
-    message: "An upstream provider request failed.",
+    message: "A request to Cloudflare failed.",
     cause: "A request NPort made to Cloudflare's API failed or timed out",
     action: "Try again in a moment. If it keeps failing, report it with the `requestId`",
   },
@@ -244,9 +245,9 @@ export const ERRORS = {
     origin: "server",
     status: 503,
     retryable: true,
-    message: "NPort is at capacity. Please try again shortly.",
+    message: "This NPort server is full. Try again shortly.",
     cause: "This NPort server already has as many tunnels open as it can hold",
-    action: "Not something you did. Wait, then try again; the `Retry-After` header says how long",
+    action: "Not something you did. Wait, then try again. The `Retry-After` header says how long",
     // The API has always sent this; the registry did not say so, and the registry is the authority a
     // client reads. `apps/node` turns it into the `Retry-After` header too.
     details: ["retryAfter"],
@@ -258,8 +259,9 @@ export const ERRORS = {
     status: null,
     retryable: false,
     message: "Nothing is listening on that port.",
-    cause: "Nothing is listening on the requested port",
-    action: "Start the local server first. Checked **before** provisioning, so no tunnel is wasted",
+    cause: "No local server is accepting connections on the port you gave",
+    action:
+      "Start your local server first. The port is checked before a tunnel is created, so none was wasted",
     details: ["port"],
   },
   LOCAL_PORT_INVALID: {
@@ -267,8 +269,8 @@ export const ERRORS = {
     status: null,
     retryable: false,
     message: "That is not a valid port number.",
-    cause: "Port is not in `1..=65535`",
-    action: "Fix the argument",
+    cause: "The port is not in `1..=65535`",
+    action: "Pass a port between 1 and 65535",
   },
   BACKEND_INVALID: {
     origin: "client",
@@ -276,8 +278,8 @@ export const ERRORS = {
     retryable: false,
     message: "That backend address could not be understood.",
     cause:
-      "`--backend` or `--registry` is not an `http`/`https` URL — a missing scheme is the usual cause",
-    action: "Fix the address; nothing was sent, so retrying it unchanged fails the same way",
+      "`--backend` or `--registry` is not an `http`/`https` URL. Usually the scheme is missing",
+    action: "Fix the address. Nothing was sent, so retrying it unchanged fails the same way",
   },
   CONFIG_UNREADABLE: {
     origin: "client",
@@ -285,7 +287,7 @@ export const ERRORS = {
     retryable: false,
     message: "Your configuration file could not be read.",
     cause: "`~/.nport/config.toml` exists but cannot be parsed",
-    action: "Fix or delete it; the path is in `details`",
+    action: "Fix the file or delete it. Its path is in `details`",
     details: ["path"],
   },
   CONFIG_UNWRITABLE: {
@@ -293,7 +295,7 @@ export const ERRORS = {
     status: null,
     retryable: false,
     message: "Your configuration file could not be written.",
-    cause: "Cannot write the config directory",
+    cause: "nport cannot write to the config directory",
     action: "Check permissions on `~/.nport`",
     details: ["path"],
   },
@@ -309,7 +311,7 @@ export const ERRORS = {
     cause:
       "The newest release could not be fetched, did not match its signature, or could not replace the installed binary",
     action:
-      "Try again later, or download the newest release by hand; the binary you have is unchanged",
+      "Try again later, or download the newest release yourself. The binary you have was not changed",
   },
   /**
    * Discovery ran and produced nothing usable. Distinct from `NODE_UNREACHABLE`, which is about
@@ -328,9 +330,9 @@ export const ERRORS = {
     status: null,
     retryable: true,
     message: "That NPort node did not answer.",
-    cause: "The client's own probe of a node's `GET /v1/meta` failed or timed out",
+    cause: "The client's check of the node's `GET /v1/meta` failed or timed out",
     action:
-      "Usually transient, and nport moves on to the next node. Only fatal when `--node` pinned this one",
+      "Usually temporary: nport moves on to the next node. It only fails when `--node` pinned this node",
     details: ["nodeId"],
   },
   EDGE_DISCOVERY_FAILED: {
@@ -346,7 +348,7 @@ export const ERRORS = {
     // belongs. Naming it here sends someone with a working resolver and a blocked 853 to inspect a
     // port nothing has touched yet.
     action:
-      "Check DNS resolution. The DNS-over-TLS fallback needs outbound TCP to 1.1.1.1:853, and the edge's own port is not reached until this step succeeds",
+      "Check that DNS works on this machine. The DNS-over-TLS fallback needs outbound TCP to 1.1.1.1:853. The edge's own port is not used until this step succeeds",
   },
   EDGE_CONNECT_FAILED: {
     origin: "client",
@@ -361,7 +363,7 @@ export const ERRORS = {
     // whose firewall blocks UDP, which is the single likeliest way to reach this code. An action has
     // to be something the reader can actually do.
     action:
-      "Allow outbound UDP to port 7844. There is no TCP fallback yet, so a network that blocks it cannot be worked around client-side",
+      "Allow outbound UDP to port 7844. There is no TCP fallback yet, so nport cannot work on a network that blocks it",
   },
   EDGE_REGISTRATION_REFUSED: {
     origin: "client",
@@ -370,7 +372,7 @@ export const ERRORS = {
     message: "The Cloudflare edge refused this connection.",
     cause: "Cloudflare's edge refused to register the tunnel connection",
     action:
-      "A duplicate connection is retried automatically. Otherwise the tunnel's token has most likely expired: start nport again",
+      "If the edge saw a duplicate connection, nport retries on its own. Otherwise the tunnel's token has most likely expired, so start nport again",
     details: ["cause"],
   },
   EDGE_PROTOCOL_ERROR: {
@@ -380,15 +382,15 @@ export const ERRORS = {
     message: "NPort could not understand the Cloudflare edge's response.",
     cause: "nport received a message from Cloudflare's edge that it could not read",
     action:
-      "**Likely a Cloudflare protocol change.** Upgrade NPort; if that does not help, report it",
+      "Cloudflare has probably changed its protocol. Upgrade NPort, and report it if that does not help",
   },
   TUNNEL_LOST: {
     origin: "client",
     status: null,
     retryable: false,
-    message: "The tunnel connection was lost and could not be re-established.",
-    cause: "All edge connections dropped and reconnection was exhausted",
-    action: "Check the network; the CLI exits non-zero",
+    message: "The tunnel lost its connection and could not reconnect.",
+    cause: "Every edge connection dropped, and nport ran out of reconnect attempts",
+    action: "Check your network. The CLI exits with a non-zero status",
   },
   LOCAL_REQUEST_FAILED: {
     origin: "client",
@@ -396,15 +398,15 @@ export const ERRORS = {
     retryable: false,
     message: "Your local server refused or reset the request.",
     cause: "The local server refused or reset a proxied request",
-    action: "The tunnel is fine; the local app is not",
+    action: "The tunnel is working. Check your local app",
   },
   SHUTDOWN_TIMEOUT: {
     origin: "client",
     status: null,
     retryable: false,
     message: "Shutdown took longer than expected.",
-    cause: "Graceful shutdown exceeded its deadline",
-    action: "Informational; the lease still expires server-side",
+    cause: "Shutting down cleanly took longer than its deadline",
+    action: "Nothing to do. The lease still expires on the server",
   },
 } as const satisfies Record<string, ErrorDefinition>
 
