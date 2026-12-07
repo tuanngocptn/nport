@@ -58,7 +58,7 @@ fn the_fields_show_the_saved_addresses() {
     );
     assert!(window_text(&h).len() > 200, "{}", window_text(&h));
     // Inert, not deleted: the menu-bar and notification switches are drawn and cannot be used.
-    for title in ["Keep the menu bar icon", "Notify before auto-cleanup"] {
+    for title in ["Keep the menu bar icon", "Warn before a tunnel closes"] {
         let switch = h
             .get_all_by_label_contains(title)
             .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Switch);
@@ -71,7 +71,7 @@ fn the_fields_show_the_saved_addresses() {
 
 fn launch_switch(h: &Harness<'static, App>) -> (bool, Option<Toggled>) {
     let node = h
-        .get_all_by_label_contains("Launch at login")
+        .get_all_by_label_contains("Open at login")
         .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Switch)
         .expect("the launch-at-login switch");
     let node = node.accesskit_node();
@@ -83,7 +83,7 @@ fn launch_at_login_turns_on_and_off_through_the_backend() {
     let fake = Fake::new();
     let mut h = opened(&fake);
     assert_eq!(launch_switch(&h), (false, Some(Toggled::False)));
-    h.get_all_by_label_contains("Launch at login")
+    h.get_all_by_label_contains("Open at login")
         .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Switch)
         .expect("switch")
         .click();
@@ -239,7 +239,7 @@ fn with_a_menu_bar_icon_the_keep_switch_works_and_is_saved() {
     assert!(fake.state().sent.contains(&Request::KeepMenuBar(false)));
     // Notify still has nothing behind it.
     let notify = h
-        .get_all_by_label_contains("Notify before auto-cleanup")
+        .get_all_by_label_contains("Warn before a tunnel closes")
         .find(|n| n.accesskit_node().role() == egui::accesskit::Role::Switch);
     assert!(notify.is_some_and(|n| n.accesskit_node().is_disabled()));
 }

@@ -709,8 +709,9 @@ max width 576, gap 24, padding 24. Sections gap 8:
    answer arrives. `None` (no installed app, the web demo) leaves it inert like the other two.
    **Inert** rows (whole row 45% opacity, tooltip = reason, gap 14, padding 12×15; title 12.5 `text`; second line 11 muted shows the **reason**, the
    description is screen-reader only; switch off). Rows: `prefLaunchAtLogin`/`arrivesWithMenuBar`;
-   `prefKeepMenuBar`/`arrivesWithMenuBar`; `prefNotify`/`arrivesWithNotifications`. Then `noAnalytics`
-   11/1.625 muted. (Mockup's "Anonymous analytics" switch is never drawn.)
+   `prefKeepMenuBar`/`arrivesWithMenuBar`; `prefNotify`/`arrivesWithNotifications`. The mockup's
+   "Anonymous analytics" switch is never drawn, and no line explains its absence: an ADR number is
+   not something to show a user (ADR-0015 is why there is no switch).
 4. **Support** (eyebrow `support`) — card, clips:
    - Row 1 (wrap, gap 20, padding 18, bottom hairline): text column (flex, basis 260, gap 6):
      `supportTitle` 13.5/590/1.3 `text`; `supportBody` 11.5/1.5 muted. Coffee pill → BMC link: pill,
@@ -1332,7 +1333,6 @@ Placeholders in `{braces}`. Plural entries show `one:`/`other:`. Order = source 
 | `menuBarOpen` | Open NPort | Mở NPort | Abrir NPort |
 | `menuBarQuit` | Quit NPort | Thoát NPort | Salir de NPort |
 | `menuBarNone` | No tunnels running | Không có tunnel nào đang chạy | Ningún túnel en marcha |
-| `noAnalytics` | The design also draws an anonymous-analytics switch. There is none, and there will not be: this app sends nothing anywhere (ADR-0015). | Bản thiết kế còn vẽ một công tắc thống kê ẩn danh. Không có và sẽ không có: ứng dụng này không gửi gì đi đâu cả (ADR-0015). | El diseño también dibuja un interruptor de analíticas anónimas. No lo hay, ni lo habrá: esta app no envía nada a ninguna parte (ADR-0015). |
 | `language` | Language | Ngôn ngữ | Idioma |
 | `languageHint` | Three, not two: the {cmd} command already speaks all three, and the window offering fewer would be a step back. This also sets the language {cmd2} uses. | Ba chứ không phải hai: lệnh {cmd} đã nói cả ba thứ tiếng, và cửa sổ mà ít hơn thì là một bước lùi. Đây cũng là ngôn ngữ mà {cmd2} sẽ dùng. | Tres, no dos: el comando {cmd} ya habla los tres, y que la ventana ofreciera menos sería un paso atrás. Esto también fija el idioma que usa {cmd2}. |
 | `support` | Support | Ủng hộ | Apoyo |

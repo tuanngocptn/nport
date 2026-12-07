@@ -16,11 +16,11 @@ fn stars_group_the_en_us_way_and_unknown_is_a_dash() {
 fn the_tunnels_subtitle_names_the_lease_in_hours_or_says_the_server_decides() {
     assert_eq!(
         subtitle(Lang::En, Screen::Tunnels, Some(14_400_000)),
-        "Pooled across relay nodes · auto-cleanup after 4 hours"
+        "Pooled across relay nodes · each tunnel closes after 4 hours"
     );
     assert_eq!(
         subtitle(Lang::En, Screen::Tunnels, Some(3_600_000)),
-        "Pooled across relay nodes · auto-cleanup after 1 hour"
+        "Pooled across relay nodes · each tunnel closes after 1 hour"
     );
     assert_eq!(
         subtitle(Lang::En, Screen::Tunnels, None),
