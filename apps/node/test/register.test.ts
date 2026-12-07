@@ -29,7 +29,7 @@ const REGISTRY = "https://registry.nport.link"
 function federated(overrides: Partial<Env> = {}): Env {
   return {
     ...baseEnv,
-    PUBLIC_URL: "https://api.nport.link",
+    PUBLIC_URL: "https://gw.nport.link",
     REGISTRY_URL: REGISTRY,
     NODE_VERSION: "3.0.0",
     ...overrides,
@@ -197,7 +197,7 @@ describe("registerWithRegistry", () => {
 
     const posted = registry.posts[0] as Record<string, string>
     expect(posted.id).toBe(await nodeIdFor(String(baseEnv.CF_DOMAIN)))
-    expect(posted.url).toBe("https://api.nport.link")
+    expect(posted.url).toBe("https://gw.nport.link")
     expect(posted.domain).toBe(String(baseEnv.CF_DOMAIN))
     expect(posted.version).toBe("3.0.0")
     // The node's own limits travel with it, so the directory can show them per domain.

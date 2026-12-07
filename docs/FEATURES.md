@@ -18,8 +18,8 @@ hostname of their own. ADR-0049, `docs/ARCHITECTURE.md` §1.
 
 > **Naming.** Older material calls these "control plane" and "relay node"; the repo calls them
 > **registry** and **node** (ADR-0031). The rename is not cosmetic, and ADR-0049 finished it: the
-> provisioning service is `apps/node`, not `apps/api`, because "api" belonged to the hostname and
-> `api.nport.link` is the gateway's. `docs/API.md` keeps its "Control-plane API" title, since it
+> provisioning service is `apps/node`, not `apps/api`, because "api" belonged to the hostname (then
+> `api.nport.link`, `gw.nport.link` since ADR-0108), which is the gateway's. `docs/API.md` keeps its "Control-plane API" title, since it
 > documents the API a client speaks rather than the service behind it. `relay` is also misleading:
 > a node provisions tunnels, it does not relay their traffic.
 

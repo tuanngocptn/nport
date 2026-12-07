@@ -45,7 +45,7 @@ afterEach(async () => {
 })
 
 async function post(path: string, body: unknown, headers: Record<string, string> = {}) {
-  return SELF.fetch(`https://api.nport.link${path}`, {
+  return SELF.fetch(`https://gw.nport.link${path}`, {
     method: "POST",
     headers: asGateway({ "user-agent": UA, "content-type": "application/json", ...headers }),
     body: JSON.stringify(body),
@@ -54,7 +54,7 @@ async function post(path: string, body: unknown, headers: Record<string, string>
 
 /** A solved challenge. Difficulty is lowered per-test so the work does not dominate the run. */
 async function solvedChallenge(): Promise<{ challenge: string; nonce: string }> {
-  const response = await SELF.fetch("https://api.nport.link/v1/challenge", {
+  const response = await SELF.fetch("https://gw.nport.link/v1/challenge", {
     headers: asGateway({ "user-agent": UA }),
   })
   const body = (await response.json()) as { challenge: string; difficulty: number }
@@ -166,7 +166,7 @@ describe("POST /v1/tunnels", () => {
 
     const body = (await created.json()) as CreatedTunnel
     const before = cloudflare.calls.length
-    const released = await SELF.fetch(`https://api.nport.link/v1/tunnels/budget`, {
+    const released = await SELF.fetch(`https://gw.nport.link/v1/tunnels/budget`, {
       method: "DELETE",
       headers: asGateway({ "user-agent": UA, "content-type": "application/json" }),
       body: JSON.stringify({ ownerToken: body.ownerToken }),
@@ -345,7 +345,7 @@ describe("POST /v1/tunnels", () => {
   })
 
   it("refuses an unsolved challenge", async () => {
-    const response = await SELF.fetch("https://api.nport.link/v1/challenge", {
+    const response = await SELF.fetch("https://gw.nport.link/v1/challenge", {
       headers: asGateway({ "user-agent": UA }),
     })
     const { challenge, difficulty } = (await response.json()) as {
@@ -558,7 +558,7 @@ describe("POST /v1/tunnels/:subdomain/heartbeat", () => {
 
 describe("DELETE /v1/tunnels/:subdomain", () => {
   async function del(subdomain: string, ownerToken: string) {
-    return SELF.fetch(`https://api.nport.link/v1/tunnels/${subdomain}`, {
+    return SELF.fetch(`https://gw.nport.link/v1/tunnels/${subdomain}`, {
       method: "DELETE",
       headers: asGateway({ "user-agent": UA, "content-type": "application/json" }),
       body: JSON.stringify({ ownerToken }),
@@ -630,7 +630,7 @@ describe("GET /v1/tunnels/:subdomain", () => {
   it("reports an active lease without leaking anything", async () => {
     const created = (await (await createTunnel("public")).json()) as CreatedTunnel
 
-    const response = await SELF.fetch("https://api.nport.link/v1/tunnels/public", {
+    const response = await SELF.fetch("https://gw.nport.link/v1/tunnels/public", {
       headers: asGateway({ "user-agent": UA }),
     })
     expect(response.status).toBe(200)
@@ -645,7 +645,7 @@ describe("GET /v1/tunnels/:subdomain", () => {
   })
 
   it("reports a free name as not found", async () => {
-    const response = await SELF.fetch("https://api.nport.link/v1/tunnels/unclaimed", {
+    const response = await SELF.fetch("https://gw.nport.link/v1/tunnels/unclaimed", {
       headers: asGateway({ "user-agent": UA }),
     })
     expect(response.status).toBe(404)
@@ -662,7 +662,7 @@ describe("GET /v1/tunnels/:subdomain", () => {
       state.storage.sql.exec("UPDATE lease SET expires_at = ?", Date.now() - 1000)
     })
 
-    const response = await SELF.fetch("https://api.nport.link/v1/tunnels/stale", {
+    const response = await SELF.fetch("https://gw.nport.link/v1/tunnels/stale", {
       headers: asGateway({ "user-agent": UA }),
     })
     const body = (await response.json()) as { active: boolean }
@@ -681,7 +681,7 @@ describe("GET /v1/meta capacity", () => {
    */
   it("counts a live tunnel, and stops counting it after a release", async () => {
     const meta = async () => {
-      const response = await SELF.fetch("https://api.nport.link/v1/meta", {
+      const response = await SELF.fetch("https://gw.nport.link/v1/meta", {
         headers: asGateway({ "user-agent": UA }),
       })
       return (await response.json()) as { activeTunnels: number; maxActiveTunnels: number }
@@ -693,7 +693,7 @@ describe("GET /v1/meta capacity", () => {
     const created = (await (await createTunnel("counted")).json()) as CreatedTunnel
     expect((await meta()).activeTunnels).toBe(before.activeTunnels + 1)
 
-    const deleted = await SELF.fetch("https://api.nport.link/v1/tunnels/counted", {
+    const deleted = await SELF.fetch("https://gw.nport.link/v1/tunnels/counted", {
       method: "DELETE",
       headers: asGateway({ "user-agent": UA, "content-type": "application/json" }),
       body: JSON.stringify({ ownerToken: created.ownerToken }),
@@ -717,7 +717,7 @@ describe("a node accepts back the URL it handed out", () => {
     const created = (await (await createTunnel("pasted")).json()) as CreatedTunnel
     expect(created.url).toBe(`https://pasted.${env.CF_DOMAIN}`)
 
-    await SELF.fetch(`https://api.nport.link/v1/tunnels/pasted`, {
+    await SELF.fetch(`https://gw.nport.link/v1/tunnels/pasted`, {
       method: "DELETE",
       headers: asGateway({ "user-agent": UA, "content-type": "application/json" }),
       body: JSON.stringify({ ownerToken: created.ownerToken }),

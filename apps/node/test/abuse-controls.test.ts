@@ -55,13 +55,13 @@ function sourceFor(ip: string): string {
 }
 
 async function challenge(ip: string) {
-  const response = await SELF.fetch("https://api.nport.link/v1/challenge", { headers: headers(ip) })
+  const response = await SELF.fetch("https://gw.nport.link/v1/challenge", { headers: headers(ip) })
   return (await response.json()) as { challenge: string; difficulty: number }
 }
 
 async function create(ip: string, subdomain?: string) {
   const proof = await challenge(ip)
-  return SELF.fetch("https://api.nport.link/v1/tunnels", {
+  return SELF.fetch("https://gw.nport.link/v1/tunnels", {
     method: "POST",
     headers: headers(ip),
     body: JSON.stringify({
@@ -112,7 +112,7 @@ describe("per-source concurrent lease cap", () => {
     }
     expect((await create(ip, "blocked")).status).toBe(429)
 
-    const deleted = await SELF.fetch("https://api.nport.link/v1/tunnels/recycle0", {
+    const deleted = await SELF.fetch("https://gw.nport.link/v1/tunnels/recycle0", {
       method: "DELETE",
       headers: headers(ip),
       body: JSON.stringify({ ownerToken: first.ownerToken }),
@@ -236,7 +236,7 @@ describe("proof-of-work difficulty rises per source", () => {
       const response = await create(ip, `busy${index % concurrent}`)
       expect(response.status, `create ${index}`).toBe(201)
       const body = (await response.json()) as { subdomain: string; ownerToken: string }
-      await SELF.fetch(`https://api.nport.link/v1/tunnels/${body.subdomain}`, {
+      await SELF.fetch(`https://gw.nport.link/v1/tunnels/${body.subdomain}`, {
         method: "DELETE",
         headers: headers(ip),
         body: JSON.stringify({ ownerToken: body.ownerToken }),
@@ -272,7 +272,7 @@ describe("the request-rate limiter", () => {
     // Rule 11: raw IPs are never stored, and that has to include the platform's own counters. The
     // check is that two addresses are distinct sources — which is only true if something derived from
     // the address reaches the limiter — while nothing anywhere echoes the address back.
-    const response = await SELF.fetch("https://api.nport.link/v1/challenge", {
+    const response = await SELF.fetch("https://gw.nport.link/v1/challenge", {
       headers: headers("198.51.100.99"),
     })
     expect(response.status).toBe(200)
@@ -281,7 +281,7 @@ describe("the request-rate limiter", () => {
 
   it("does not gate health, so a monitor cannot rate-limit itself out of existence", async () => {
     for (let index = 0; index < 8; index += 1) {
-      const response = await SELF.fetch("https://api.nport.link/v1/health")
+      const response = await SELF.fetch("https://gw.nport.link/v1/health")
       expect(response.status, `poll ${index}`).toBe(200)
     }
   })
@@ -331,7 +331,7 @@ describe("the concurrency cap under concurrent creates", () => {
     const proofs = await Promise.all(Array.from({ length: limit + 2 }, () => challenge(ip)))
     const responses = await Promise.all(
       proofs.map(async (proof) =>
-        SELF.fetch("https://api.nport.link/v1/tunnels", {
+        SELF.fetch("https://gw.nport.link/v1/tunnels", {
           method: "POST",
           headers: headers(ip),
           body: JSON.stringify({

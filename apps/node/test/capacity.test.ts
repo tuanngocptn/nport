@@ -181,7 +181,7 @@ describe("the reconciliation cron measures the zone", () => {
     await sweep()
 
     const body = (await (
-      await SELF.fetch("https://api.nport.link/v1/meta", { headers: asGateway() })
+      await SELF.fetch("https://gw.nport.link/v1/meta", { headers: asGateway() })
     ).json()) as Record<string, number>
 
     // Reported as-is: exactly 200 on Free (ADR-0094).

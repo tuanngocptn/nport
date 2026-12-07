@@ -119,6 +119,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0104 | A node describes itself and reserves its own names | Accepted · decided by the project owner |
 | 0105 | `nport --mcp`: an MCP server in the CLI, hand-written, crediting under every URL | Accepted · decided by the project owner |
 | 0106 | Settings gets an Appearance choice; the default still follows the OS | Accepted · decided by the project owner |
+| 0108 | The gateway is `gw.<zone>`, and v3 production runs beside v2 until the sunset | Accepted · decided by the project owner |
 
 ---
 
@@ -3544,3 +3545,33 @@ describe the control; `Request::ReadTheme`/`SetTheme` and `Msg::Theme` carry it.
 **Rejected.** *Default Dark*: briefly asked for, then withdrawn by the owner in the same conversation,
 so that a light OS gets a light window. *Storing it in `config.toml`*: it would put a setting that
 only the desktop app reads in the CLI's file.
+
+## ADR-0108 — The gateway is `gw.<zone>`, and v3 production runs beside v2 until the sunset
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** Both deployments' gateways were `api.<zone>`, and production's `api.nport.link` is
+still v2's backend. v3 production could only go live by taking that name, so the first v3 deploy,
+the first CLI release and v2's end had to fall on one day (2026-12-18), and nothing on `nport.link`
+could be tried with real users first. The owner wants v3 production up beside v2 before then.
+
+**Decision.** The gateway's label is `gw`, "gateway", on both deployments: `gw.nport.link` and
+`gw.nport.online`. It is `api_subdomain`'s default in `infra/terraform` and the label `deploy.yml`
+derives; the client's default backend and directory are `https://gw.nport.link`. ADR-0095 stands:
+an operator still picks any label, and `operator.toml`'s default stays `api`.
+
+Until the sunset, v3 serves `gw.nport.link` and v2 keeps `api.nport.link`, in one account and one
+zone, and tunnels from both share `*.nport.link`. v3 already refuses a record it cannot prove is
+its own (`DNS_CONFLICT`) and its sweep only touches `nport-*` tunnels; v2 does neither, so v2's
+server is patched first (`docs/DEPLOYMENT.md` § The checklist, step 1). On the sunset day the gateway
+takes `api.nport.link` as a second route, and every 2.x client gets the `426` from then on. `api`
+stays on the reserved list.
+
+**Consequences.** The first CLI release no longer waits for the cut-over. Staging moves once: CLI and
+desktop builds made before this point at `api.nport.online` and stop working once that name is removed.
+History in `docs/ROADMAP.md`, `docs/TASKS.md` and the ADRs above keeps the names as they were.
+
+**Rejected.** *`api3.nport.link` for the parallel run, `api` after*: a name that exists for two weeks
+and then needs a second migration of every client default. *Tunnels under `*.v3.nport.link`*: a
+two-level wildcard needs Advanced Certificate Manager, and ADR-0095 already declined deeper suffixes.
+*Keeping staging on `api`*: two rules where one will do.

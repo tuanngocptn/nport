@@ -58,7 +58,7 @@ fn only_ever_hands_the_save_path_a_string_the_parser_accepts() {
 #[test]
 fn accepts_the_spec_examples() {
     for ok in [
-        "https://api.nport.link",
+        "https://gw.nport.link",
         "http://localhost:8787",
         "https://example.test/nport",
         "http://[::1]:8787",
@@ -80,9 +80,9 @@ fn treats_blank_as_the_built_in_default() {
 fn names_why_an_address_is_refused() {
     use Rejection::*;
     for (input, reason) in [
-        ("api.nport.link", NoScheme),
-        ("ftp://api.nport.link", UnsupportedScheme),
-        ("wss://api.nport.link", UnsupportedScheme),
+        ("gw.nport.link", NoScheme),
+        ("ftp://gw.nport.link", UnsupportedScheme),
+        ("wss://gw.nport.link", UnsupportedScheme),
         ("https://", NoHost),
         ("https:///v1", NoHost),
         ("http://:8787", NoHost),
@@ -109,5 +109,5 @@ fn every_reason_has_its_own_english_sentence() {
             assert_ne!(a.reason(), b.reason());
         }
     }
-    assert_eq!(NoScheme.reason(), "Needs a scheme — https://api.nport.link");
+    assert_eq!(NoScheme.reason(), "Needs a scheme — https://gw.nport.link");
 }

@@ -8,7 +8,7 @@
 //! used to lose.
 //!
 //! ```text
-//! NPORT_STAGING_BACKEND=https://api.nport.online cargo test -p nport-ui --test staging -- --ignored --nocapture
+//! NPORT_STAGING_BACKEND=https://gw.nport.online cargo test -p nport-ui --test staging -- --ignored --nocapture
 //! ```
 
 use std::collections::BTreeMap;
@@ -74,7 +74,7 @@ fn status(url: &str) -> (u16, String) {
 #[ignore = "claims a real lease on a deployed backend"]
 fn a_desktop_tunnel_serves_every_request_with_the_inspector_attached() {
     let backend = std::env::var("NPORT_STAGING_BACKEND")
-        .unwrap_or_else(|_| "https://api.nport.online".to_owned());
+        .unwrap_or_else(|_| "https://gw.nport.online".to_owned());
     let dir = std::env::temp_dir().join(format!("nport-desktop-staging-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let config = dir.join("home/.nport/config.toml");

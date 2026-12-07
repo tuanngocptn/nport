@@ -15,7 +15,7 @@ set -uo pipefail
 
 PORT="${1:-builtin}"
 SUBDOMAIN="${2:-pool-spike}"
-API="${NPORT_BACKEND:-https://api.nport.link}"
+API="${NPORT_BACKEND:-https://gw.nport.link}"
 export NPORT_POOL_MINUTES="${NPORT_POOL_MINUTES:-30}"
 export NPORT_POOL_KILL_EVERY="${NPORT_POOL_KILL_EVERY:-300}"
 

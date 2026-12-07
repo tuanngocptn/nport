@@ -28,7 +28,7 @@ function concrete(path: string): string {
 }
 
 async function routedTo(path: string): Promise<string> {
-  const response = await SELF.fetch(`https://api.nport.link${concrete(path)}`, { headers: UA })
+  const response = await SELF.fetch(`https://gw.nport.link${concrete(path)}`, { headers: UA })
   const body = (await response.json()) as { service?: string; error?: { code: string } }
   return body.service ?? `unrouted (${body.error?.code ?? response.status})`
 }
@@ -39,7 +39,7 @@ describe("the routes the front door owns", () => {
     // binding would report on the binding too, and an uptime monitor is asking whether the front door
     // is open. So a shared route reaching `node` or `registry` is a routing bug, not a pass.
     for (const route of SHARED_ROUTES) {
-      const response = await SELF.fetch(`https://api.nport.link${concrete(route.path)}`, {
+      const response = await SELF.fetch(`https://gw.nport.link${concrete(route.path)}`, {
         headers: UA,
       })
       expect(response.status, route.path).toBe(route.successStatus)
@@ -51,7 +51,7 @@ describe("the routes the front door owns", () => {
 
   it("answers them with the shape the contract promises", async () => {
     for (const route of SHARED_ROUTES) {
-      const response = await SELF.fetch(`https://api.nport.link${concrete(route.path)}`, {
+      const response = await SELF.fetch(`https://gw.nport.link${concrete(route.path)}`, {
         headers: UA,
       })
       const parsed = route.response?.safeParse(await response.json())
@@ -63,7 +63,7 @@ describe("the routes the front door owns", () => {
     // Rule 6: exempt from the gate and the limiter. A monitor sends no NPort headers, and it has to be
     // able to tell a running-but-misconfigured deployment from a dead one.
     for (const route of SHARED_ROUTES) {
-      const response = await SELF.fetch(`https://api.nport.link${concrete(route.path)}`)
+      const response = await SELF.fetch(`https://gw.nport.link${concrete(route.path)}`)
       expect(response.status, route.path).toBe(route.successStatus)
     }
   })

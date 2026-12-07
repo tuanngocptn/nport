@@ -16,7 +16,7 @@ api = "api"
 public = true
 
 # The directory to join. This is NPort's staging directory until production is live.
-registry = "https://api.nport.online"
+registry = "https://gw.nport.online"
 
 # Installs every signed NPort release over your node by itself (ADR-0100). Needs its own token.
 updater = true

@@ -7,7 +7,7 @@ const GOOD = {
   domain: "Tunnels.Example.com",
   account_id: "0123456789abcdef0123456789abcdef",
   zone_id: "fedcba9876543210fedcba9876543210",
-  registry: "https://api.nport.online",
+  registry: "https://gw.nport.online",
   public: true,
 }
 
@@ -48,7 +48,7 @@ test("the node id matches the contract's (nport.link is a0635adf, ADR-0096)", ()
 test("a public node points at its own gateway and the directory", () => {
   const { node, gateway, updater } = wranglerConfigs(validate(GOOD))
   assert.equal(node.vars.PUBLIC_URL, "https://api.tunnels.example.com")
-  assert.equal(node.vars.REGISTRY_URL, "https://api.nport.online")
+  assert.equal(node.vars.REGISTRY_URL, "https://gw.nport.online")
   assert.deepEqual(gateway.routes, [{ pattern: "api.tunnels.example.com", custom_domain: true }])
   assert.deepEqual(
     gateway.services.map((s) => s.binding),

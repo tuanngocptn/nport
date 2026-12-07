@@ -8,7 +8,7 @@
 
 **Not responsible for:** carrying tunnel traffic (it never touches the data path), user identity (there is none), the connector protocol, or the cross-cutting middleware — client gate, rate limiter and request id are the gateway's. Under ADR-0031 it is **a node**: one deployment, one Cloudflare account, one domain. It self-registers with `apps/registry` when `REGISTRY_URL` is set, and is a private deployment when it is not.
 
-**Status: deployed to staging** and serving real tunnels since 2026-08-06. **It was `apps/api`** until ADR-0049: the name belonged to the hostname rather than to this Worker, and `api.nport.link` is the gateway's. Commits before the rename use the `api` scope, which is no longer accepted.
+**Status: deployed to staging** and serving real tunnels since 2026-08-06. **It was `apps/api`** until ADR-0049: the name belonged to the hostname (then `api.nport.link`, `gw.nport.link` since ADR-0108), which is the gateway's. Commits before the rename use the `api` scope, which is no longer accepted.
 ## Layout
 
 ```

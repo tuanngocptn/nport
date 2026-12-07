@@ -205,7 +205,7 @@ export const metaResponseSchema = z
      * left a hole: the directory can tell you the suffix of every node *except* the one you are
      * pointed at. The desktop app's New Tunnel form draws `name` + `.suffix` as one field, and with
      * nothing to fill the second half it shipped without it — the suffix cannot be guessed from the
-     * backend URL, because the gateway is `api.nport.link` while tunnels are `*.nport.link`, and a
+     * backend URL, because the gateway is `gw.nport.link` while tunnels are `*.nport.link`, and a
      * self-hoster's two hostnames need not be related at all.
      *
      * Optional for the same reason the pair below is: `contract-v1` is frozen, a required field would
@@ -300,7 +300,7 @@ export const nodeSchema = z
     url: z
       .string()
       .url()
-      .describe("The node's control-plane base URL, e.g. `https://api.nport.link`."),
+      .describe("The node's control-plane base URL, e.g. `https://gw.nport.link`."),
     domain: z
       .string()
       .describe(

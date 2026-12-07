@@ -2,7 +2,7 @@
 /**
  * `nport --mcp` against a **deployed** control plane, driven the way an AI client drives it (ADR-0105).
  *
- *   node scripts/smoke-mcp.mjs --backend https://api.nport.online --binary target/release/nport
+ *   node scripts/smoke-mcp.mjs --backend https://gw.nport.online --binary target/release/nport
  *
  * It runs on every OS in `nightly-tunnel.yml`, and it exists mostly for Windows, where nobody
  * develops. What it proves:
@@ -30,7 +30,7 @@ import { platform, tmpdir } from "node:os"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
 
-const BACKEND = argOf("backend") ?? "https://api.nport.online"
+const BACKEND = argOf("backend") ?? "https://gw.nport.online"
 const BINARY =
   argOf("binary") ?? (platform() === "win32" ? "target/release/nport.exe" : "target/release/nport")
 const IS_WINDOWS = platform() === "win32"
