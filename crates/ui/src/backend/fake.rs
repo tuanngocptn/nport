@@ -208,6 +208,7 @@ impl Backend for Fake {
                             url: summary.url.clone(),
                             subdomain,
                             expires_at: summary.expires_at,
+                            limits: None,
                         },
                     });
                     Msg::Started(Ok(summary))

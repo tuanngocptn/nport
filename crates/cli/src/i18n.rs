@@ -137,6 +137,9 @@ pub enum Message {
     /// Contains `{time}`.
     TimeRemaining,
     NoTimeLimit,
+    ServerLimits,
+    LimitAtOnce,
+    LimitPerHour,
     FooterTitle,
     FooterSubtitle,
     DropStar,
@@ -187,6 +190,9 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         (Lang::En, M::TunnelLive) => "🚀 Your tunnel is up",
         (Lang::En, M::TimeRemaining) => "⏱️  Time left: {time}",
         (Lang::En, M::NoTimeLimit) => "⏱️  No time limit",
+        (Lang::En, M::ServerLimits) => "Server limits:",
+        (Lang::En, M::LimitAtOnce) => "{count} tunnels at once",
+        (Lang::En, M::LimitPerHour) => "{count} new per hour",
         (Lang::En, M::FooterTitle) => "🔥 Help keep NPort running",
         (Lang::En, M::FooterSubtitle) => "(No paid tier. Coffees cover the server bill.)",
         (Lang::En, M::DropStar) => "⭐️  Star on GitHub: ",
@@ -229,6 +235,9 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         (Lang::Vi, M::TunnelLive) => "🚀 Tunnel đã chạy",
         (Lang::Vi, M::TimeRemaining) => "⏱️  Thời gian còn lại: {time}",
         (Lang::Vi, M::NoTimeLimit) => "⏱️  Không giới hạn thời gian",
+        (Lang::Vi, M::ServerLimits) => "Giới hạn server:",
+        (Lang::Vi, M::LimitAtOnce) => "{count} tunnel cùng lúc",
+        (Lang::Vi, M::LimitPerHour) => "{count} tunnel mới mỗi giờ",
         (Lang::Vi, M::FooterTitle) => "🔥 Ủng hộ NPort",
         (Lang::Vi, M::FooterSubtitle) => {
             "(Không có gói trả phí. Tiền cà phê dùng để trả tiền server.)"
@@ -273,6 +282,9 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         (Lang::Vibe, M::TunnelLive) => "🚀 Lên sóng rồi nè",
         (Lang::Vibe, M::TimeRemaining) => "⏱️  Còn {time} nữa là hết giờ",
         (Lang::Vibe, M::NoTimeLimit) => "⏱️  Không giới hạn giờ, xài thoải mái",
+        (Lang::Vibe, M::ServerLimits) => "Server giới hạn:",
+        (Lang::Vibe, M::LimitAtOnce) => "mở cùng lúc {count} tunnel",
+        (Lang::Vibe, M::LimitPerHour) => "tạo {count} tunnel mỗi giờ",
         (Lang::Vibe, M::FooterTitle) => "🔥 Thấy được thì ủng hộ NPort nha",
         (Lang::Vibe, M::FooterSubtitle) => "(Không có gói trả phí, tiền cà phê là tiền server đó)",
         (Lang::Vibe, M::DropStar) => "⭐️  Thả star:       ",
@@ -315,6 +327,9 @@ pub fn text(lang: Lang, message: Message) -> &'static str {
         (Lang::Es, M::TunnelLive) => "🚀 Tu tunnel está listo",
         (Lang::Es, M::TimeRemaining) => "⏱️  Tiempo restante: {time}",
         (Lang::Es, M::NoTimeLimit) => "⏱️  Sin límite de tiempo",
+        (Lang::Es, M::ServerLimits) => "Límites del server:",
+        (Lang::Es, M::LimitAtOnce) => "{count} tunnels a la vez",
+        (Lang::Es, M::LimitPerHour) => "{count} nuevos por hora",
         (Lang::Es, M::FooterTitle) => "🔥 Ayuda a mantener NPort",
         (Lang::Es, M::FooterSubtitle) => "(No hay plan de pago. Los cafés pagan el server.)",
         (Lang::Es, M::DropStar) => "⭐️  Dale una estrella: ",
@@ -623,7 +638,7 @@ mod tests {
 
     /// Listed rather than derived: `Message` has no `ALL`, and writing one only for tests would be a
     /// second place to forget a variant; `text`'s exhaustive match catches a variant that is missing.
-    fn all_messages() -> [Message; 35] {
+    fn all_messages() -> [Message; 38] {
         use Message as M;
         [
             M::Forwarding,
@@ -643,6 +658,9 @@ mod tests {
             M::TunnelLive,
             M::TimeRemaining,
             M::NoTimeLimit,
+            M::ServerLimits,
+            M::LimitAtOnce,
+            M::LimitPerHour,
             M::FooterTitle,
             M::FooterSubtitle,
             M::DropStar,

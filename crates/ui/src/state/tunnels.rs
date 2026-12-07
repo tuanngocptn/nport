@@ -57,6 +57,7 @@ pub fn apply_event(rows: &mut Vec<Row>, subdomain: &str, event: &TunnelEvent) {
         url,
         subdomain: sub,
         expires_at,
+        ..
     } = event
     {
         // The command result carries the real target and may arrive second; 0 until then.

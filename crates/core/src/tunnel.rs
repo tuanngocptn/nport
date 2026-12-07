@@ -32,7 +32,7 @@ use tokio::sync::{broadcast, oneshot};
 use crate::api::{Api, ApiError};
 use crate::connector::QuicConnector;
 use crate::discovery;
-use crate::event::{ShutdownReason, StartPhase, TunnelEvent};
+use crate::event::{ServerLimits, ShutdownReason, StartPhase, TunnelEvent};
 use crate::inspector::Observer;
 
 use crate::manager::{Connector, TunnelConfig, TunnelHandle, TunnelManager};
@@ -324,7 +324,8 @@ impl Tunnel {
         // read from it, and a tunnel that provisioned fine should not be refused because `/v1/meta`
         // hiccuped — so this is an `Option`, not a `?`. It moved below the claim because the node is
         // not known until the claim has happened on the federated path.
-        let published = api.meta().await.ok().map(|meta| meta.heartbeat_interval_ms);
+        let published = api.meta().await.ok();
+        let limits = published.as_ref().map(ServerLimits::from);
 
         // Everything from here to a live connector can fail with the lease already claimed, and
         // **every one of those paths must release it**. Written as one closure rather than a `?` per
@@ -360,7 +361,8 @@ impl Tunnel {
             }
         };
 
-        let mut tunnel = Self::serve(config, api, lease, connector, heartbeat_interval(published));
+        let beat = heartbeat_interval(published.map(|meta| meta.heartbeat_interval_ms));
+        let mut tunnel = Self::serve(config, api, lease, connector, beat, limits);
         progress(StartPhase::Registering);
         if let Some(readiness) = tunnel.readiness.take() {
             until_ready(readiness, CONNECTIONS, READY_TIMEOUT).await;
@@ -375,6 +377,7 @@ impl Tunnel {
         lease: nport_contract::CreateTunnelResponse,
         connector: C,
         beat: Duration,
+        limits: Option<ServerLimits>,
     ) -> Self {
         let (events, backlog) = broadcast::channel(EVENT_BUFFER);
         let readiness = events.subscribe();
@@ -385,6 +388,7 @@ impl Tunnel {
             url: lease.url.clone(),
             subdomain: lease.subdomain.clone(),
             expires_at,
+            limits,
         });
 
         let handle = TunnelManager::spawn(config, connector);
@@ -395,6 +399,7 @@ impl Tunnel {
             events.clone(),
             stopped,
             beat,
+            limits,
         ));
 
         Self {
@@ -494,6 +499,7 @@ async fn run(
     events: broadcast::Sender<TunnelEvent>,
     stopped: oneshot::Receiver<()>,
     beat: Duration,
+    limits: Option<ServerLimits>,
 ) {
     // The manager has its own stream; consumers of a `Tunnel` see one. Forwarding rather than
     // handing the manager this channel keeps `TunnelManager` usable on its own, which is what its
@@ -509,7 +515,7 @@ async fn run(
 
     let reason = tokio::select! {
         _ = stopped => ShutdownReason::Requested,
-        () = heartbeat(&api, &lease, &events, beat) => ShutdownReason::LeaseExpired,
+        () = heartbeat(&api, &lease, &events, beat, limits) => ShutdownReason::LeaseExpired,
         _ = manager_ended => ShutdownReason::ConnectionsExhausted,
     };
 
@@ -569,6 +575,7 @@ async fn heartbeat(
     lease: &nport_contract::CreateTunnelResponse,
     events: &broadcast::Sender<TunnelEvent>,
     beat: Duration,
+    limits: Option<ServerLimits>,
 ) {
     let mut announced = i64::try_from(lease.expires_at).unwrap_or(i64::MAX);
 
@@ -589,6 +596,7 @@ async fn heartbeat(
                         url: lease.url.clone(),
                         subdomain: lease.subdomain.clone(),
                         expires_at,
+                        limits,
                     });
                 }
             }
@@ -1134,7 +1142,14 @@ mod tests {
         let (backend, _) = control_plane("HTTP/1.1 200 OK\r\nconnection: close\r\n\r\n").await;
         let api = Api::new(&backend).expect("backend");
 
-        let tunnel = Tunnel::serve(config(backend), api, lease(), AlwaysUp, HEARTBEAT_INTERVAL);
+        let tunnel = Tunnel::serve(
+            config(backend),
+            api,
+            lease(),
+            AlwaysUp,
+            HEARTBEAT_INTERVAL,
+            None,
+        );
         let events = tunnel.events();
 
         assert_eq!(tunnel.url(), "https://myapp.nport.link");
@@ -1159,7 +1174,14 @@ mod tests {
             control_plane("HTTP/1.1 200 OK\r\nconnection: close\r\n\r\n").await;
         let api = Api::new(&backend).expect("backend");
 
-        let tunnel = Tunnel::serve(config(backend), api, lease(), AlwaysUp, HEARTBEAT_INTERVAL);
+        let tunnel = Tunnel::serve(
+            config(backend),
+            api,
+            lease(),
+            AlwaysUp,
+            HEARTBEAT_INTERVAL,
+            None,
+        );
         let _ = collect(tunnel.events(), 1).await;
         tunnel.shutdown().await;
 
@@ -1177,7 +1199,14 @@ mod tests {
         let (backend, _) = control_plane("HTTP/1.1 200 OK\r\nconnection: close\r\n\r\n").await;
         let api = Api::new(&backend).expect("backend");
 
-        let tunnel = Tunnel::serve(config(backend), api, lease(), AlwaysUp, HEARTBEAT_INTERVAL);
+        let tunnel = Tunnel::serve(
+            config(backend),
+            api,
+            lease(),
+            AlwaysUp,
+            HEARTBEAT_INTERVAL,
+            None,
+        );
         let seen = collect(tunnel.events(), 2).await;
 
         assert!(
@@ -1268,7 +1297,14 @@ mod tests {
         // they would never see `Provisioned` or the connections, and draw a tunnel at 0 of 4.
         let (backend, _) = control_plane("HTTP/1.1 200 OK\r\nconnection: close\r\n\r\n").await;
         let api = Api::new(&backend).expect("backend");
-        let mut tunnel = Tunnel::serve(config(backend), api, lease(), AlwaysUp, HEARTBEAT_INTERVAL);
+        let mut tunnel = Tunnel::serve(
+            config(backend),
+            api,
+            lease(),
+            AlwaysUp,
+            HEARTBEAT_INTERVAL,
+            None,
+        );
         until_ready(
             tunnel.readiness.take().expect("readiness"),
             1,
@@ -1317,6 +1353,7 @@ mod tests {
             lease(),
             AlwaysFatal,
             HEARTBEAT_INTERVAL,
+            None,
         );
         // Four: the first receiver opens with `Provisioned`.
         let seen = collect(tunnel.events(), 4).await;
