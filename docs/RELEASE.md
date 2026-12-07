@@ -247,7 +247,7 @@ run `npm install -g nport@latest`; without PKG-2 that reinstalls v2, which no lo
    (`{"sunsetDate": "YYYY-MM-DD", "message": null}`), so moving it needs a commit there, not a release.
    `message` is an optional extra line for anything else v2 users must hear. **Nothing is built into
    the client**: `"sunsetDate": null` drops the date line, and a file that cannot be fetched shows nothing.
-3. **The server side is no longer the v3 deploy** (ADR-0106). v3 serves `gw.nport.link` and v2 keeps
+3. **The server side is no longer the v3 deploy** (ADR-0109). v3 serves `gw.nport.link` and v2 keeps
    `api.nport.link`, so a 2.x client never reaches the v3 gateway and its `426` answer to `POST /` and
    `DELETE /`. v2 stops only when its own backend on `api.nport.link` is switched off, and that day
    is the one the JSON date must match.

@@ -41,7 +41,7 @@ type DocModule = typeof import("./docs/index.mdx")
 type Loaders = Readonly<Record<string, () => Promise<DocModule>>>
 
 /**
- * Every page in every language, English at `docs/` and the rest under `docs/<locale>/` (ADR-0104).
+ * Every page in every language, English at `docs/` and the rest under `docs/<locale>/` (ADR-0107).
  *
  * Literal `import()`s rather than a template literal, because a bundler can only follow the former:
  * `import(`../content/docs/${slug}.mdx`)` makes it include every match it can guess at, or none, and

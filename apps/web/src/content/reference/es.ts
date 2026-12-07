@@ -1,4 +1,4 @@
-/** Error-code pages and the CLI reference in Spanish, keyed by the English sentence (ADR-0104). */
+/** Error-code pages and the CLI reference in Spanish, keyed by the English sentence (ADR-0107). */
 export const REFERENCE: Readonly<Record<string, string>> = {
   "The request body is not valid.": "El body del request no es válido.",
   "The body is not valid JSON, or does not match the schema":

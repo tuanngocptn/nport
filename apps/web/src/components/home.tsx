@@ -13,7 +13,7 @@ import { LiveDemo } from "./sections/live-demo"
 import { Navbar } from "./sections/navbar"
 
 /**
- * The marketing page in one language, served at `/` and at `/[lang]` (ADR-0104).
+ * The marketing page in one language, served at `/` and at `/[lang]` (ADR-0107).
  *
  * `display: contents` so the wrapper exists only to carry `lang`: the root layout's `<html lang="en">`
  * is shared by every route, and the layout's script corrects it for readers that run JavaScript.

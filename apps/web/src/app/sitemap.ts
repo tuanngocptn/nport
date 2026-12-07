@@ -34,7 +34,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     // The docs, from the same registry the route uses — a page added there appears here without anyone
     // remembering to, which is the property `apps/web/CLAUDE.md` § Common tasks used to ask for by hand.
-    // Every page below exists in every language (ADR-0104), so each is listed once per locale.
+    // Every page below exists in every language (ADR-0107), so each is listed once per locale.
     ...LOCALES.flatMap((locale) => [
       ...DOC_PAGES.map((page) => ({
         url: `${SITE_URL}${localePath(locale, docHref(page.slug))}`,

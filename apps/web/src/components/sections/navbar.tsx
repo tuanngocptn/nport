@@ -31,7 +31,7 @@ import { GitHubMark } from "../marks"
  */
 /**
  * `locale` is the page's language and `path` its English path, so the switcher can offer the same page
- * in the others (ADR-0104).
+ * in the others (ADR-0107).
  */
 export function Navbar({
   locale = "en",

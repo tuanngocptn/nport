@@ -4,7 +4,7 @@ import { homeMetadata } from "../lib/seo"
 export const metadata = homeMetadata("en")
 
 /**
- * The marketing page, in English; `[lang]/page.tsx` serves the others (ADR-0104). Design: `docs/mockup/site/index.html`.
+ * The marketing page, in English; `[lang]/page.tsx` serves the others (ADR-0107). Design: `docs/mockup/site/index.html`.
  *
  * **The section order is fixed** and carried from v2 because it converts (`apps/web/CLAUDE.md` rule 1):
  * navbar → hero → how-it-works → features → CTA → footer. `#compare` is the mockup's sixth section,

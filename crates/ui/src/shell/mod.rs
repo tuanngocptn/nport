@@ -68,7 +68,7 @@ pub fn frame(
 }
 
 /// A page of the site's docs in `lang`: English at `/docs/…`, every other language under its tag,
-/// the same URLs the site serves (ADR-0104).
+/// the same URLs the site serves (ADR-0107).
 pub fn docs_url(lang: crate::i18n::Lang, page: &str) -> String {
     match lang {
         crate::i18n::Lang::En => format!("{SITE_URL}/docs/{page}"),

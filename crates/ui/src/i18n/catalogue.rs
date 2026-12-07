@@ -1284,7 +1284,7 @@ pub const fn es(key: Key) -> Phrase {
 
 /// Vietnamese in the voice NPort launched with: what a Vietnamese user sees unless they pick plain
 /// [`vi`]. Same facts as `vi`, said the way a dev group chat would; buttons stay short enough to read
-/// at a glance, and the slang goes where it lands rather than into every line (ADR-0105).
+/// at a glance, and the slang goes where it lands rather than into every line (ADR-0108).
 pub const fn vibe(key: Key) -> Phrase {
     match key {
         Key::NavTunnels => Phrase::One("Tunnel"),

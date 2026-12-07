@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 import { DocsView, docsMetadata, docsStaticParams } from "../../../../components/docs-view"
 import { isLocale, LOCALES } from "../../../../content/i18n"
 
-/** The docs in every language but English, which is `/docs` (ADR-0104). */
+/** The docs in every language but English, which is `/docs` (ADR-0107). */
 export function generateStaticParams(): Array<{ lang: string; slug: string[] }> {
   return LOCALES.filter((locale) => locale !== "en").flatMap((lang) =>
     docsStaticParams().map(({ slug }) => ({ lang, slug })),

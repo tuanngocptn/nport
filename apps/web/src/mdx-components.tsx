@@ -41,7 +41,7 @@ type Components = Record<string, unknown>
 /**
  * `locale` reaches the two components that carry words of their own: the code block's Copy button, and
  * `<CliTable />`, which every language's `cli.mdx` uses without importing it so that it arrives here
- * already bound to the page's language (ADR-0104).
+ * already bound to the page's language (ADR-0107).
  */
 export function useMDXComponents(components: Components, locale: Locale = "en"): Components {
   const copyLabels = { copy: t(locale, "Copy"), copied: t(locale, "Copied") }

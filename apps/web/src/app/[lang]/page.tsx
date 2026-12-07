@@ -6,7 +6,7 @@ import { isLocale, LOCALES } from "../../content/i18n"
 import { homeMetadata } from "../../lib/seo"
 
 /**
- * The home page in every language but English, which is `/` (ADR-0104).
+ * The home page in every language but English, which is `/` (ADR-0107).
  *
  * Prerendered per language, and nothing else matches: a static route (`/docs`, `/errors`) always wins
  * over this segment, and `dynamicParams = false` makes any other single segment a 404.

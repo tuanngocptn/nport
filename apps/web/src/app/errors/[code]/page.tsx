@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { ErrorCodeView, errorCodeMetadata } from "../../../components/error-code-view"
 
 /**
- * One error code in English; `components/error-code-view.tsx` is the page (ADR-0104).
+ * One error code in English; `components/error-code-view.tsx` is the page (ADR-0107).
  *
  * `generateStaticParams` is a **re-export, not a wrapper**: the implementation lives in
  * `src/lib/error-codes.ts` where a unit test can reach it, and `dynamicParams = false` stops a Worker

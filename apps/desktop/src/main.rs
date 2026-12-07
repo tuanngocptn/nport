@@ -53,7 +53,7 @@ fn main() {
     use eframe::wasm_bindgen::JsCast as _;
 
     let window = web_sys::window();
-    // The site's language, from the iframe's `?lang=` (ADR-0104); English when absent.
+    // The site's language, from the iframe's `?lang=` (ADR-0107); English when absent.
     let lang = window
         .as_ref()
         .and_then(|w| w.location().search().ok())

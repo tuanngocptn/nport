@@ -1,5 +1,5 @@
 /**
- * The site's languages: the same four as the CLI and the desktop app (ADR-0104), English at `/`.
+ * The site's languages: the same four as the CLI and the desktop app (ADR-0107), English at `/`.
  *
  * **Keyed by the English sentence**, not by an invented id, so a component reads as the page reads:
  * `t(locale, "How it works")`. `i18n.test.ts` collects every key the home page uses and fails if a

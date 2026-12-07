@@ -82,7 +82,7 @@ export function pageMetadata({
   title: string
   description: string
   locale?: Locale
-  /** `hreflang` alternates, for the one page that has them: the home page (ADR-0104). */
+  /** `hreflang` alternates, for the one page that has them: the home page (ADR-0107). */
   languages?: Record<string, string>
 }): Metadata {
   return {
@@ -221,7 +221,7 @@ export function homeJsonLd(locale: Locale = "en"): ReadonlyArray<Record<string, 
   ]
 }
 
-/** The home page's metadata in a language, with its `hreflang` siblings (ADR-0104). */
+/** The home page's metadata in a language, with its `hreflang` siblings (ADR-0107). */
 export function homeMetadata(locale: Locale): Metadata {
   return pageMetadata({
     path: homePath(locale),
@@ -247,7 +247,7 @@ export function serializeJsonLd(block: Record<string, unknown>): string {
 
 /**
  * Any page but the home page, in a language: its own canonical under the language's prefix and the
- * shared `hreflang` set, from the page's English path (ADR-0104).
+ * shared `hreflang` set, from the page's English path (ADR-0107).
  */
 export function localizedMetadata(
   locale: Locale,

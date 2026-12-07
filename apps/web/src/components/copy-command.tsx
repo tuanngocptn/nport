@@ -26,7 +26,7 @@ export function CopyBlock({
   children,
 }: {
   code: string
-  /** Translated on the server (ADR-0104), so the translation table stays out of the browser. */
+  /** Translated on the server (ADR-0107), so the translation table stays out of the browser. */
   labels?: { readonly copy: string; readonly copied: string }
   children: ReactNode
 }) {

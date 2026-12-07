@@ -251,7 +251,7 @@ fn es(code: ErrorCode) -> &'static str {
     }
 }
 
-/// The same facts as [`vi`], in the launch-day voice, with the slang where it lands (ADR-0105). Screens are named as the vibe catalogue names
+/// The same facts as [`vi`], in the launch-day voice, with the slang where it lands (ADR-0108). Screens are named as the vibe catalogue names
 /// them (`Chỉnh chọt`, not `Cài đặt`), because that is what this reader sees in the sidebar.
 fn vibe(code: ErrorCode) -> &'static str {
     use ErrorCode as E;

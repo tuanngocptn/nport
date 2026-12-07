@@ -116,9 +116,9 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0101 | The CLI updates from a signed manifest, and replaces itself only where no package manager owns it | Accepted · decided by the project owner |
 | 0102 | npm as built: six platform packages, a shim that forwards no Ctrl+C, no download fallback | Accepted, **amends 0012, 0101** |
 | 0103 | Two Vietnamese voices, and the OS locale for whoever has not chosen | Accepted · decided by the project owner |
-| 0104 | The site in all four languages, one URL per page each | Accepted · decided by the project owner |
-| 0105 | Every user-facing word rewritten in a plain voice | Accepted · decided by the project owner |
-| 0106 | v3 serves `gw.<zone>`; `api.nport.link` stays with v2 | Accepted · decided by the project owner |
+| 0107 | The site in all four languages, one URL per page each | Accepted · decided by the project owner |
+| 0108 | Every user-facing word rewritten in a plain voice | Accepted · decided by the project owner |
+| 0109 | v3 serves `gw.<zone>`; `api.nport.link` stays with v2 | Accepted · decided by the project owner |
 
 ---
 
@@ -3421,7 +3421,7 @@ not set and a macOS terminal often sets to `C.UTF-8`, and the desktop app read t
 **Consequences.**
 
 - Anyone with `vi` already set gets the plain voice, including people who chose it for v2's banner.
-- The site's embedded demo started in English: it runs in a browser and does not ask. ADR-0104
+- The site's embedded demo started in English: it runs in a browser and does not ask. ADR-0107
   passes it the page's language.
 
 **Rejected.** *`vi` as the playful voice and a new tag for the plain one*: the plain one is the
@@ -3429,7 +3429,7 @@ exception, so it gets to be the deliberate choice. *Writing the detected languag
 first run*: it would turn a guess into a choice the user never made. *Platform calls by hand*:
 `unsafe` is forbidden in every crate, and `sys-locale` is the smallest crate that already does it.
 
-## ADR-0104 — The site in all four languages, one URL per page each
+## ADR-0107 — The site in all four languages, one URL per page each
 
 **Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
 
@@ -3481,7 +3481,7 @@ is prerendered HTML.
 language. *Ids instead of English keys*: they hide what a component says, and the test already catches
 drift.
 
-## ADR-0105 — Every user-facing word rewritten in a plain voice
+## ADR-0108 — Every user-facing word rewritten in a plain voice
 
 **Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
 
@@ -3508,7 +3508,7 @@ OpenGraph card change with the hero.
 translation of it inherits them.
 
 
-## ADR-0106 — v3 serves `gw.<zone>`; `api.nport.link` stays with v2
+## ADR-0109 — v3 serves `gw.<zone>`; `api.nport.link` stays with v2
 
 **Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
 

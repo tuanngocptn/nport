@@ -88,7 +88,7 @@ describe("the site's translations", () => {
     })
   }
 
-  it("keeps technical terms in English, in the tables and in the translated docs (ADR-0104)", () => {
+  it("keeps technical terms in English, in the tables and in the translated docs (ADR-0107)", () => {
     // The translations of them that were tried first and read worse than the word developers know.
     // Whole words only: "hầm" must not trip on "âm thầm" (silently).
     const jargon =
@@ -112,7 +112,7 @@ describe("the site's translations", () => {
     expect(found).toEqual([])
   })
 
-  it("never shows a user the word node: they read server (ADR-0105)", () => {
+  it("never shows a user the word node: they read server (ADR-0108)", () => {
     // Code, backtick spans and link targets are names a user types (`--node`, `/errors/node-unreachable`),
     // not prose. `Node.js` is the runtime, not ours. "server (node)" is allowed: it is how the docs tie
     // the word a user reads to the `--node` flag and the code.

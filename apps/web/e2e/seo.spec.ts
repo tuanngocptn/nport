@@ -85,7 +85,7 @@ test("sitemap.xml lists every real page and no fragment", async ({ request }) =>
   const xml = await response.text()
 
   const locations = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1] ?? "")
-  // Home in four languages (ADR-0104), the error index, one per code, and one per doc page.
+  // Home in four languages (ADR-0107), the error index, one per code, and one per doc page.
   expect(locations).toHaveLength(4 * (2 + ERROR_CODES.length + DOC_PAGES.length))
   expect(locations).toContain("https://nport.link/")
   // v2 listed four `#fragment` URLs as separate documents; Google collapses them into one page.
@@ -187,7 +187,7 @@ test("the card says what the page says", async ({ page, request }) => {
 })
 
 /**
- * The home page in each language (ADR-0104): its own canonical, the shared `hreflang` set, its words,
+ * The home page in each language (ADR-0107): its own canonical, the shared `hreflang` set, its words,
  * and the demo told which language to draw. Plain `vi` is a real page but not an `hreflang` target.
  */
 for (const [path, lang, heading] of [

@@ -1,4 +1,4 @@
-/** Error-code pages and the CLI reference in VN Viber, keyed by the English sentence (ADR-0104). */
+/** Error-code pages and the CLI reference in VN Viber, keyed by the English sentence (ADR-0107). */
 export const REFERENCE: Readonly<Record<string, string>> = {
   "The request body is not valid.": "Request body không hợp lệ.",
   "The body is not valid JSON, or does not match the schema":

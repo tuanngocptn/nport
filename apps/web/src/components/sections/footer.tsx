@@ -55,7 +55,7 @@ export function Footer({ locale = "en" }: { readonly locale?: Locale } = {}) {
             <span className="font-display text-[15px] font-semibold tracking-tight">NPort</span>
           </a>
 
-          {/* Not the design's sentence since ADR-0105's plain-voice rewrite; the design keeps the
+          {/* Not the design's sentence since ADR-0108's plain-voice rewrite; the design keeps the
               layout, not the wording. */}
           <p className="text-xs leading-relaxed text-muted">
             {t(locale, "Gives localhost a public URL through Cloudflare's edge.")}

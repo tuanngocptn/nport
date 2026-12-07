@@ -52,7 +52,7 @@ const THEME_SCRIPT = `try{
 }catch(e){}`
 
 /**
- * The home page's language, before first paint (ADR-0104).
+ * The home page's language, before first paint (ADR-0107).
  *
  * On `/` only: a language picked in the switcher (`data-lang`, remembered here) wins, then the
  * browser's first language, so a Vietnamese browser lands on `/vibe` and a Spanish one on `/es`.

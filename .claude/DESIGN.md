@@ -315,14 +315,14 @@ Buttons in a divided footer row, the affirmative on the right in green.
 - Users read **server**, never *node* or *relay node*: "NPort server" where it could be mistaken for
   their own dev server, "server list" for the node directory, "run your own server" for operating
   one. *Node* stays the word in code, config (`node`), the `--node` flag and error codes, which users
-  type but do not read as prose (ADR-0105). Say **control plane**, not master/slave.
+  type but do not read as prose (ADR-0108). Say **control plane**, not master/slave.
 - Sponsored placeholder sells the slot: "Your message here / One sponsored card per screen,
   no tracking." CTA "Sponsor NPort".
 - Buy Me a Coffee labels are always set in Cookie with the cup icon and `#FFDD00`.
 - Attribution: "Created by Nick — Ngoc Pham", "Made with ❤️ in Vietnam", footer only.
 - State the reason with the ask: "No paid tier. Coffees cover the server bill."
 
-### Voice (ADR-0105)
+### Voice (ADR-0108)
 
 Every word a user reads — site, docs, CLI, desktop app, in all four languages — is written the way
 a developer explains NPort to a colleague. The first draft read like generated text and the owner
@@ -339,7 +339,7 @@ rejected it, so these are the tells to remove:
 - **Write each language from the meaning, not from the English sentence.** Structure may differ;
   a sentence may split in two. `vi` is how a Vietnamese dev says it plainly, `vibe` the same in a
   dev group chat (slang where it lands, not in every line), `es` neutral Spanish with *tú*.
-- **Technical terms stay in English** in every language (ADR-0104): tunnel, subdomain, domain,
+- **Technical terms stay in English** in every language (ADR-0107): tunnel, subdomain, domain,
   node, control plane, request, header, port, token, lease, server, edge and the like.
 - Facts do not change in a rewrite: numbers, limits, and which claims ship (`site.ts`).
 

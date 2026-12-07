@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 import { ErrorsView, errorsMetadata } from "../../../components/errors-view"
 import { isLocale, LOCALES } from "../../../content/i18n"
 
-/** The error index in every language but English, which is `/errors` (ADR-0104). */
+/** The error index in every language but English, which is `/errors` (ADR-0107). */
 export function generateStaticParams(): Array<{ lang: string }> {
   return LOCALES.filter((locale) => locale !== "en").map((lang) => ({ lang }))
 }

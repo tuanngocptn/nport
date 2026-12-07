@@ -12,7 +12,7 @@ import { Navbar } from "./sections/navbar"
 
 /**
  * `/docs` and `/docs/<slug>` — the user documentation (`apps/web/CLAUDE.md` rule 9), in any language:
- * `app/docs` serves English and `app/[lang]/docs` the rest, both through this (ADR-0104).
+ * `app/docs` serves English and `app/[lang]/docs` the rest, both through this (ADR-0107).
  *
  * **An optional catch-all**, so `/docs` and `/docs/cli` are one route with one layout. The index is the
  * page whose slug is `""`, which keeps "the first doc page" and "the docs landing page" from being two

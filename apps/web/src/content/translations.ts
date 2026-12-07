@@ -3,7 +3,7 @@
  *
  * `vibe` is the voice NPort launched with and what a Vietnamese browser gets (ADR-0103): the same facts
  * as `vi`, said like a friend would. Commands, hostnames and flags are never translated.
- * Each value is written from the meaning, not from the English line (ADR-0105, `.claude/DESIGN.md` §8).
+ * Each value is written from the meaning, not from the English line (ADR-0108, `.claude/DESIGN.md` §8).
  * `i18n.test.ts` fails on a missing key, an unused one, or a dropped `{placeholder}`.
  */
 
@@ -601,7 +601,7 @@ const es: Table = {
     "Tres pasos para pasar de un port local a una URL que cualquiera puede abrir.",
 }
 
-/** Error codes and CLI flags are long and many, so each language keeps them in `reference/` (ADR-0104). */
+/** Error codes and CLI flags are long and many, so each language keeps them in `reference/` (ADR-0107). */
 export const TRANSLATIONS: Readonly<Record<"vibe" | "vi" | "es", Table>> = {
   vibe: { ...vibe, ...VIBE_REFERENCE },
   vi: { ...vi, ...VI_REFERENCE },

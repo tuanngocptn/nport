@@ -658,7 +658,7 @@ mod tests {
         ]
     }
 
-    /// Technical terms stay English in every language (ADR-0104): these are the translations of them
+    /// Technical terms stay English in every language (ADR-0107): these are the translations of them
     /// that were tried first and read worse than the word every developer already knows.
     const TRANSLATED_JARGON: &[&str] = &[
         "đường hầm",
@@ -699,7 +699,7 @@ mod tests {
         }
     }
 
-    /// Users read "server", never "node" (ADR-0105). The `--node` flag and code spans are
+    /// Users read "server", never "node" (ADR-0108). The `--node` flag and code spans are
     /// identifiers a user types, so they are the only place the word may appear.
     #[test]
     fn no_sentence_says_node() {

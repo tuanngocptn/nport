@@ -77,7 +77,7 @@ fn parts_lets_the_translation_place_the_slots() {
 #[test]
 fn no_language_is_left_as_a_copy_of_the_english() {
     // Words that are genuinely the same, each a deliberate claim (old i18n.test.ts, UI-49, defect 148).
-    // Technical terms stay in English in every language (ADR-0104), so a label that
+    // Technical terms stay in English in every language (ADR-0107), so a label that
     // is only the term is the English on purpose.
     let same_vi = [
         Key::NavTunnels,
@@ -242,7 +242,7 @@ fn an_os_locale_maps_to_a_language_and_vietnamese_to_the_vibe() {
     assert_eq!(Lang::from_locale("de-DE"), None);
 }
 
-/// Technical terms stay English in every language (ADR-0104): these are the translations of them
+/// Technical terms stay English in every language (ADR-0107): these are the translations of them
 /// that were tried first and read worse than the word every developer already knows.
 #[test]
 fn technical_terms_stay_in_english() {
@@ -284,7 +284,7 @@ fn technical_terms_stay_in_english() {
     }
 }
 
-/// Users read "server", never "node" (ADR-0105): they do not know what a node is. Code spans and
+/// Users read "server", never "node" (ADR-0108): they do not know what a node is. Code spans and
 /// the `--node` flag are identifiers a user types, so they are the only place the word may appear.
 #[test]
 fn no_user_facing_string_says_node() {
