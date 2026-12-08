@@ -5,7 +5,8 @@ name: Release CLI
 # what `apps/cli/Cargo.toml` already says. `docs/RELEASE.md` § CLI release has the checklist.
 #
 # A pre-release version (`3.1.0-rc.1`) stops at the GitHub Release and npm's `next` tag: the three
-# package managers only ever see a version meant for everyone.
+# package managers only ever see a version meant for everyone. The npm job fails on purpose until the
+# repository variable `NPM_PUBLISH` is `true` (the launch, 2026-12-18).
 #
 # Installed copies hear about a release only once `pnpm cli:release` signs it on the release Mac and
 # replaces `cli-stable/latest.json` (ADR-0101): the update key never reaches CI.
@@ -209,6 +210,15 @@ jobs:
       # `--provenance`: npm links each package to this run.
       id-token: write
     steps:
+      # **Off until the launch.** Every current user installed v2 from npm, so publishing moves them
+      # all; the other channels have no users yet and ship first. The job fails rather than skips so
+      # that turning it on is a re-run of this job: set the repository variable `NPM_PUBLISH` to
+      # `true`, then "Re-run failed jobs" (`docs/RELEASE.md` § npm: the first release).
+      - name: npm publishing is switched on
+        if: vars.NPM_PUBLISH != 'true'
+        run: |
+          echo "::error::npm publishing is off until the repository variable NPM_PUBLISH is true. Set it, then re-run this job."
+          exit 1
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
