@@ -676,7 +676,7 @@ pub const fn en(key: Key) -> Phrase {
         ),
         Key::RunNode => Phrase::One("Run your own NPort server"),
         Key::RunNodeBody => Phrase::One(
-            "If you have a domain on Cloudflare, you can deploy an NPort server to your own account and give out tunnel URLs on that domain. It runs beside what you already have there, and your existing DNS records and tunnels keep working as before.",
+            "If you have a domain on Cloudflare, you can deploy an NPort server to your own account and give out tunnel URLs on that domain. The NPort server runs alongside the apps you already have. Nothing else is affected.",
         ),
         Key::RunNodeGuide => Phrase::One("Read the guide"),
         Key::Version => Phrase::One("Version"),
@@ -925,7 +925,7 @@ pub const fn vi(key: Key) -> Phrase {
         ),
         Key::RunNode => Phrase::One("Tự chạy server NPort"),
         Key::RunNodeBody => Phrase::One(
-            "Nếu có domain trên Cloudflare, bạn có thể deploy một server NPort lên account của mình và cấp URL tunnel trên domain đó. Server chạy song song với những gì bạn đang có, DNS record và tunnel sẵn có vẫn chạy bình thường.",
+            "Nếu có domain trên Cloudflare, bạn có thể deploy một server NPort lên account của mình và cấp URL tunnel trên domain đó. Server NPort chạy song song với những ứng dụng bạn đang có. Không ảnh hưởng gì cả.",
         ),
         Key::RunNodeGuide => Phrase::One("Xem hướng dẫn"),
         Key::Version => Phrase::One("Phiên bản"),
@@ -1176,7 +1176,7 @@ pub const fn es(key: Key) -> Phrase {
         ),
         Key::RunNode => Phrase::One("Monta tu propio server de NPort"),
         Key::RunNodeBody => Phrase::One(
-            "Si tienes un domain en Cloudflare, puedes hacer deploy de un server de NPort en tu Cloudflare account y dar URLs de tunnel en ese domain. Funciona junto a lo que ya tienes, y tus DNS records y tunnels de antes siguen funcionando igual.",
+            "Si tienes un domain en Cloudflare, puedes hacer deploy de un server de NPort en tu Cloudflare account y dar URLs de tunnel en ese domain. El server de NPort funciona junto a las aplicaciones que ya tienes. No afecta a nada más.",
         ),
         Key::RunNodeGuide => Phrase::One("Ver la guía"),
         Key::Version => Phrase::One("Versión"),
@@ -1434,7 +1434,7 @@ pub const fn vibe(key: Key) -> Phrase {
         ),
         Key::RunNode => Phrase::One("Tự chạy server NPort"),
         Key::RunNodeBody => Phrase::One(
-            "Có domain trên Cloudflare là deploy được server NPort lên account của bạn, rồi phát URL tunnel trên domain đó luôn. Server chạy kế bên đồ bạn đang có, DNS record với tunnel cũ vẫn chạy ngon như thường.",
+            "Có domain trên Cloudflare là deploy được server NPort lên account của bạn, rồi phát URL tunnel trên domain đó luôn. Server NPort chạy song song với mấy ứng dụng bạn đang có, không ảnh hưởng gì hết.",
         ),
         Key::RunNodeGuide => Phrase::One("Coi hướng dẫn"),
         Key::Version => Phrase::One("Bản"),
