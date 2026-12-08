@@ -207,12 +207,12 @@
         // Twenty is roughly an afternoon of debugging from a single address — it locked the
         // maintainer out of the environment on its first day.
         "MAX_CREATES_PER_HOUR_PER_SOURCE": 60,
-        // Staging registers with staging's directory, **and with production's as a second node**
-        // (ADR-0115, owner 2026-12-08): real users can land on nport.online, which runs whatever
-        // staging runs. It used to be "never production's", for exactly that reason.
+        // Staging registers with staging's directory only. Production's second node on this zone is
+        // node.nport.online, deployed with `pnpm operator` (ADR-0116); both share the id the domain
+        // hashes to, so staging joining production's directory too would overwrite that listing.
         "PUBLIC_URL": "https://gw.nport.online",
         "REGISTRY_URL": "https://gw.nport.online",
-        "EXTRA_REGISTRY_URLS": "https://gw.nport.link",
+        "EXTRA_REGISTRY_URLS": "",
         "NODE_VERSION": "3.0.2",
         // What the directory shows (ADR-0104).
         "ABUSE_CONTACT": "https://github.com/tuanngocptn/nport/issues",
