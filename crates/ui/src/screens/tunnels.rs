@@ -114,6 +114,9 @@ impl State {
                             ui.spacing_mut().item_spacing.y = 7.0;
                             self.url_row(ui, cx, row, t);
                             meta_row(ui, cx, row, now, t);
+                            if let Some(message) = &row.message {
+                                operator_message(ui, message, t);
+                            }
                         });
                         let measured = body.response.rect.height();
                         if (measured - height).abs() > 0.5 {
@@ -287,6 +290,16 @@ fn meta_row(ui: &mut Ui, cx: &Cx<'_>, row: &Row, now: i64, t: &Tokens) {
         };
         ui.label(rich(left, font, t.muted));
     });
+}
+
+/// The node operator's line for its users (ADR-0114), wrapped, in quotes so it reads as theirs.
+pub(super) fn operator_message(ui: &mut Ui, message: &str, t: &Tokens) {
+    let label = ui.add(Label::new(rich(
+        format!("“{message}”"),
+        ui_font(11.5, Weight::Regular),
+        t.muted,
+    )));
+    tag(&label, "operator-message");
 }
 
 /// The 3pt rail along the card's bottom edge, following its rounded corners, filled `fraction` of

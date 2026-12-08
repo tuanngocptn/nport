@@ -14,6 +14,7 @@ fn directory(n: usize) -> NodeListResponse {
                 max_concurrent_per_source: None,
                 max_creates_per_hour_per_source: None,
                 abuse_contact: None,
+                message: None,
                 status: NodeStatus::Up,
                 tunnel_duration_ms: None,
                 url: "https://gw.nport.link".into(),

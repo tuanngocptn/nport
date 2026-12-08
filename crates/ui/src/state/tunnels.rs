@@ -27,6 +27,8 @@ pub struct Row {
     pub connections_up: u8,
     pub status: Status,
     pub colo: Option<String>,
+    /// The line the node's operator left for its users (ADR-0114), from `Provisioned`.
+    pub message: Option<String>,
 }
 
 /// A command result. Absent → appended as starting; present → only url, expiry and port change.
@@ -47,6 +49,7 @@ pub fn upsert_summary(rows: &mut Vec<Row>, summary: &TunnelSummary) {
             connections_up: 0,
             status: Status::Starting,
             colo: None,
+            message: None,
         }),
     }
 }
@@ -57,6 +60,7 @@ pub fn apply_event(rows: &mut Vec<Row>, subdomain: &str, event: &TunnelEvent) {
         url,
         subdomain: sub,
         expires_at,
+        message,
         ..
     } = event
     {
@@ -75,6 +79,9 @@ pub fn apply_event(rows: &mut Vec<Row>, subdomain: &str, event: &TunnelEvent) {
                 local_host,
             },
         );
+        if let Some(row) = rows.iter_mut().find(|r| r.subdomain == *sub) {
+            row.message.clone_from(message);
+        }
         return;
     }
     if matches!(event, TunnelEvent::Stopped { .. }) {

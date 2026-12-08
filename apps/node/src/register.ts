@@ -28,7 +28,7 @@
  * sweep running beside it, which does have a job that matters.
  */
 
-import { nodeIdFor } from "@nport/contract"
+import { cleanNodeMessage, nodeIdFor } from "@nport/contract"
 
 import type { Env } from "./types"
 
@@ -316,10 +316,11 @@ export function claimedLimits(env: Env): {
   )
 }
 
-/** What the operator says about this node, trimmed, omitting what is unset (the contract rejects ""). */
-export function operatorDetails(env: Env): { abuseContact?: string } {
+/** What the operator says about this node, cleaned, omitting what is unset (the contract rejects ""). */
+export function operatorDetails(env: Env): { abuseContact?: string; message?: string } {
   const abuseContact = env.ABUSE_CONTACT?.trim()
-  return abuseContact ? { abuseContact } : {}
+  const message = cleanNodeMessage(env.NODE_MESSAGE)
+  return { ...(abuseContact ? { abuseContact } : {}), ...(message ? { message } : {}) }
 }
 
 interface IssuedChallenge {

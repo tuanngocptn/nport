@@ -287,6 +287,9 @@ fn node_row(ui: &mut Ui, node: &Node, preferred: bool, cx: &Cx<'_>, t: &Tokens) 
                         egui::Label::new(rich(&node.url, mono(11.0, Weight::Regular), t.muted))
                             .truncate(),
                     );
+                    if let Some(message) = &node.message {
+                        super::tunnels::operator_message(ui, message, t);
+                    }
                 });
                 fact(ui, &cx.shell.t(Key::Latency), "—", t);
                 capacity(ui, node, cx, t);

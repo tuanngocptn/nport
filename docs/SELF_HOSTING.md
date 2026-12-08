@@ -243,6 +243,7 @@ line does. By hand, it is three vars in `apps/node/wrangler.jsonc` § vars, and 
 | `REGISTRY_URL` | the directory. `https://gw.nport.link` for the public one, once production is live — until then it answers no `/v1/nodes` |
 | `NODE_VERSION` | display-only, and never verified |
 | `ABUSE_CONTACT` | optional, never verified (ADR-0104). The server list shows the domain as the name and carries no region (ADR-0111) |
+| `NODE_MESSAGE` | optional, never verified (ADR-0114): one line, at most 140 characters, that clients show beside your domain. `message` in `operator.toml` |
 
 `RESERVED_SUBDOMAINS` (comma-separated) works on a private node too: those names are refused on top of
 the contract's list, as `SUBDOMAIN_RESERVED`.

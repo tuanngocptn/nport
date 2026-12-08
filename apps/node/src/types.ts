@@ -60,6 +60,11 @@ interface NodeIdentity {
   /** An email or URL for abuse reports about tunnels on this node. */
   ABUSE_CONTACT?: string
   /**
+   * The operator's line for the people using this node: a greeting, a thanks, an ad (ADR-0114).
+   * Published on `GET /v1/meta` and in the registration, cleaned by `cleanNodeMessage` first.
+   */
+  NODE_MESSAGE?: string
+  /**
    * Names this node refuses on top of the contract's list, comma-separated (`shop, mail2`): labels
    * the operator uses on the zone or keeps for later. Unset reserves nothing extra.
    */

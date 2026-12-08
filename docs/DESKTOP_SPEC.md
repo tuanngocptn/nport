@@ -437,6 +437,8 @@ shadow (220ms spring).
     - Meta row: wrap as whole items, gap 4×14, mono 11.5/1.5 muted: `localhost:{localPort}` ·
       `⬡ {colo}` (only if known; tooltip `edgeLocation`) · `connections{up,total:4}` "3 of 4 connections"
       · time left.
+    - Operator's line (only if the node published one, ADR-0114): `“{message}”` 11.5 regular muted,
+      wraps; tag `operator-message`. From `Provisioned.message`.
   - Actions gap 8: **Inspect** (radius 9, hairline, `chip`, padding 7×14, 12/510 muted; hover fill+spec)
     → screen `inspector`. **Stop** (same, `text` colour; hover `hover-danger` fill, `hover-danger-text`,
     spec; disabled at 40% while stopping; label `stopping` "Stopping…" else `stop`). Stop calls
@@ -685,6 +687,7 @@ Vertical gap 16, padding 24. Exposes `directory-state` = loading|unreachable|emp
      - status dot 9×9: up green, degraded orange, down red (no halo);
      - name column (flex, basis 210, gap 5): `domain` 13.5/510 `text` (ADR-0111) + if preferred a badge `preferred`
        (radius 5, green @18% fill, padding 3×6, 9/590 uppercase .07em green); URL mono 11 muted ellipsis;
+       then the operator's line, as on the tunnel card, if the node has one;
      - column (basis 92, gap 5) `latency`: label 10 muted, value mono 12/510 `—`;
      - capacity column (basis 130, gap 6): row label `capacity` 10 muted + mono `slotsCount{used,cap}`
        or `—`; 5px meter (same as sidebar; known iff both present and cap > 0);

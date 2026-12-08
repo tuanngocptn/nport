@@ -387,6 +387,7 @@ mod tests {
             max_concurrent_per_source: None,
             max_creates_per_hour_per_source: None,
             abuse_contact: None,
+            message: None,
             tunnel_duration_ms: None,
             last_seen_at: 1,
         }

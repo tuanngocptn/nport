@@ -46,6 +46,8 @@ pub struct FakeState {
 pub struct Fake(Arc<Mutex<FakeState>>);
 
 pub const DOMAIN: &str = "nport.link";
+/// The line the fake node's operator left (ADR-0114).
+pub const MESSAGE: &str = "Chúc anh em code vui, deploy không lỗi!";
 
 impl Default for Fake {
     fn default() -> Self {
@@ -113,6 +115,7 @@ fn limits() -> MetaResponse {
     MetaResponse {
         active_tunnels: None,
         domain: Some(DOMAIN.to_owned()),
+        message: Some(MESSAGE.to_owned()),
         heartbeat_interval_ms: 30_000,
         max_active_tunnels: None,
         max_concurrent_per_source: 3,
@@ -139,6 +142,8 @@ fn node(
         max_concurrent_per_source: Some(3),
         max_creates_per_hour_per_source: Some(20),
         abuse_contact: None,
+        // The public node's operator left a line; the others did not.
+        message: (id == "hk1").then(|| MESSAGE.to_owned()),
         status,
         tunnel_duration_ms: Some(14_400_000),
         url: url.to_owned(),
@@ -215,6 +220,7 @@ impl Backend for Fake {
                             subdomain,
                             expires_at: summary.expires_at,
                             limits: None,
+                            message: Some(MESSAGE.to_owned()),
                         },
                     });
                     Msg::Started(Ok(summary))

@@ -876,6 +876,13 @@
             "type": "string",
             "minLength": 1
           },
+          "message": {
+            "description": "A line from the operator for the people using this server: a greeting, a thanks, an ad. Display only.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 140,
+            "pattern": "^[^\\p{Cc}‪-‮⁦-⁩]+$"
+          },
           "activeTunnels": {
             "description": "DNS records in use on this node's zone: live tunnels plus the zone's other records, so `maxActiveTunnels − activeTunnels` is the headroom.",
             "type": "integer",

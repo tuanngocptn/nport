@@ -1,6 +1,6 @@
 import { Hono } from "hono"
 
-import { registerWithRegistry } from "../register"
+import { operatorDetails, registerWithRegistry } from "../register"
 import type { Env, Variables } from "../types"
 
 /**
@@ -56,6 +56,7 @@ export const metaRoute = new Hono<{ Bindings: Env; Variables: Variables }>().get
       context.executionCtx.waitUntil(registerWithRegistry(env))
     }
 
+    const { message } = operatorDetails(env)
     return context.json({
       minClientVersion: String(env.MIN_CLIENT_VERSION),
       tunnelDurationMs: Number(env.LEASE_TTL_SECONDS) * 1000,
@@ -73,6 +74,8 @@ export const metaRoute = new Hono<{ Bindings: Env; Variables: Variables }>().get
       // deployment that does not own it is how defect 36 happened in the other direction. Sent bare,
       // without the leading dot — it is a domain, and the client joins it.
       domain: env.CF_DOMAIN,
+      // The same cleaned line the registration sends, so a `--backend` user sees what the list shows.
+      ...(message === undefined ? {} : { message }),
       activeTunnels,
       // **The zone plan's budget, as-is: 200 or 1000** (ADR-0094). `activeTunnels` counts the zone's
       // other records as in use, so the pair reads `6 of 200` and the difference is the headroom.

@@ -55,6 +55,36 @@ impl From<&nport_contract::MetaResponse> for ServerLimits {
     }
 }
 
+/// The longest operator message a consumer is handed, in UTF-16 units like the contract's bound.
+/// `packages/contract/src/node.ts` → `MAX_NODE_MESSAGE_LENGTH`
+const MAX_OPERATOR_MESSAGE: usize = 140;
+
+/// The operator's line from `GET /v1/meta`, made safe to print, or `None` if nothing is left.
+///
+/// Cleaned here and not only by the node, because `/v1/meta` comes straight from the node and no
+/// registry checks it: a hostile one could send an escape sequence that a terminal would run. Control
+/// characters and bidi overrides become spaces, runs of space collapse, and it is cut at a whole
+/// character — the same rules as `cleanNodeMessage` in the contract.
+#[must_use]
+pub fn operator_message(raw: &str) -> Option<String> {
+    let bidi = |c: char| matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}');
+    let spaced: String = raw
+        .chars()
+        .map(|c| if c.is_control() || bidi(c) { ' ' } else { c })
+        .collect();
+    let line = spaced.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut units = 0;
+    let kept: String = line
+        .chars()
+        .take_while(|c| {
+            units += c.len_utf16();
+            units <= MAX_OPERATOR_MESSAGE
+        })
+        .collect();
+    let kept = kept.trim_end();
+    (!kept.is_empty()).then(|| kept.to_owned())
+}
+
 /// Everything `crates/core` can tell a consumer.
 ///
 /// `#[non_exhaustive]` so adding a variant is not a breaking change for `apps/desktop`, which
@@ -73,6 +103,9 @@ pub enum TunnelEvent {
         expires_at: i64,
         /// The server's per-source limits, for display. `None` when `/v1/meta` did not answer.
         limits: Option<ServerLimits>,
+        /// The operator's line for the people using their server (ADR-0114), already cleaned by
+        /// [`operator_message`]. `None` when they left none or `/v1/meta` did not answer.
+        message: Option<String>,
     },
 
     /// A connection registered and is carrying traffic.
@@ -214,6 +247,26 @@ mod tests {
     }
 
     #[test]
+    fn an_operator_message_is_one_printable_line_cut_at_a_whole_character() {
+        assert_eq!(
+            operator_message("  Chào anh em,\n\tcode vui! ").as_deref(),
+            Some("Chào anh em, code vui!")
+        );
+        // An escape sequence a terminal would run, and an override that reorders the line.
+        assert_eq!(
+            operator_message("a\u{1b}[2Jb\u{202E}c").as_deref(),
+            Some("a [2Jb c")
+        );
+        assert_eq!(operator_message(" \u{7} "), None);
+        // An emoji is two UTF-16 units, so it does not fit in the last one.
+        let long = format!("{}🚀", "a".repeat(MAX_OPERATOR_MESSAGE - 1));
+        assert_eq!(
+            operator_message(&long),
+            Some("a".repeat(MAX_OPERATOR_MESSAGE - 1))
+        );
+    }
+
+    #[test]
     fn provisioned_carries_no_credential() {
         // Deliberately asserted rather than assumed: the desktop app forwards this stream into a
         // WebView, so a token here would cross a boundary it must never cross.
@@ -222,6 +275,7 @@ mod tests {
             subdomain: "myapp".to_owned(),
             expires_at: 1_785_000_000_000,
             limits: None,
+            message: None,
         };
         let rendered = format!("{event:?}").to_lowercase();
         assert!(!rendered.contains("token"));

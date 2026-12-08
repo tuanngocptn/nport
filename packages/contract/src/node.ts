@@ -55,6 +55,39 @@ export const MAX_NODE_VERSION_LENGTH = 32
 export const MAX_ABUSE_CONTACT_LENGTH = 254
 
 /**
+ * The line an operator leaves for the people tunnelling through their server: a greeting, a thanks,
+ * an ad. Clients show it beside the server's domain. Never verified, like the abuse contact, so the
+ * bound and the pattern are the whole validation: one short line of plain text. Counted in UTF-16
+ * units, which is what zod's `max` counts.
+ */
+export const MAX_NODE_MESSAGE_LENGTH = 140
+
+/**
+ * No control characters, which a terminal would act on (an escape sequence in a CLI's output), and no
+ * bidi overrides, which reorder what a reader sees. Everything else, emoji included, is allowed.
+ */
+export const NODE_MESSAGE_PATTERN = /^[^\p{Cc}‪-‮⁦-⁩]+$/u
+
+/**
+ * What an operator wrote, as one line the pattern and the bound accept, or `undefined` for nothing.
+ *
+ * The node runs this rather than sending the raw value, because a message the registry refuses is a
+ * registration refused, and a typo in a greeting must not unlist a server. Cut at a whole character.
+ */
+export function cleanNodeMessage(raw: string | undefined): string | undefined {
+  const line = (raw ?? "")
+    .replace(/[\p{Cc}‪-‮⁦-⁩]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+  let kept = ""
+  for (const char of line) {
+    if (kept.length + char.length > MAX_NODE_MESSAGE_LENGTH) break
+    kept += char
+  }
+  return kept.trim() || undefined
+}
+
+/**
  * The label the proof record lives under.
  *
  * Underscore-prefixed so it cannot collide with a tunnel: `_` is a reserved prefix in

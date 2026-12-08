@@ -33,6 +33,10 @@ updater = true
 # so use a shared address rather than a personal one.
 # abuse_contact = "abuse@example.com"
 
+# Optional. One line, up to 140 characters, that people see next to your domain in the server
+# list and when they open a tunnel on your server: a greeting, a thank-you, an ad for your project.
+# message = "Free tunnels from example.com. Have a good one!"
+
 # Optional. Names nobody may claim on your zone, comma-separated, on top of NPort's own list
 # (www, mail, admin, login, … are already refused). Names that already have a DNS record are refused too.
 # reserved = "shop, status2"

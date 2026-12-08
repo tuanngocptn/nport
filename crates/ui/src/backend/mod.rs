@@ -13,7 +13,7 @@ pub mod real;
 pub mod stars;
 
 pub use demo::Demo;
-pub use fake::Fake;
+pub use fake::{Fake, MESSAGE};
 pub use nport_contract::{
     ErrorCode, MetaResponse, NetworkCapacity, Node, NodeListResponse, NodeStatus,
 };

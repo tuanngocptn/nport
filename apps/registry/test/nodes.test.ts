@@ -139,6 +139,7 @@ describe("GET /v1/nodes", () => {
           maxConcurrentPerSource: 3,
           maxCreatesPerHourPerSource: 20,
           abuseContact: "abuse@nport.link",
+          message: "Chúc anh em deploy không lỗi 🚀",
           // An older node still sends this; it is dropped, never stored (ADR-0111).
           name: "Ngoc's VPS",
         })
@@ -161,9 +162,18 @@ describe("GET /v1/nodes", () => {
       maxConcurrentPerSource: 3,
       maxCreatesPerHourPerSource: 20,
       abuseContact: "abuse@nport.link",
+      message: "Chúc anh em deploy không lỗi 🚀",
     })
     expect(body.nodes[0]).not.toHaveProperty("name")
     expect(body.nodes[0]).not.toHaveProperty("region")
+  })
+
+  it("refuses a message a client's terminal would act on", async () => {
+    const app = createApp(upstream().fetch)
+    const response = await register(app, { ...REGISTRATION, message: "hi\u001b[2J" })
+    expect(response.status).toBe(400)
+    const listed = await app.request("/v1/nodes", { headers: GATEWAY }, env)
+    expect(((await listed.json()) as { nodes: unknown[] }).nodes).toHaveLength(0)
   })
 
   it("lists a node with no time limit as 0, not as unknown (ADR-0110)", async () => {
