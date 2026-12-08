@@ -99,6 +99,7 @@ jobs:
           exe=target/$TARGET/release/nport
           if [ "$RUNNER_OS" = Windows ]; then exe=$exe.exe; fi
           if [ "$RUNNER_OS" = Linux ]; then bash scripts/release/glibc-floor.sh "$exe"; fi
+          if [ "$RUNNER_OS" = Windows ]; then node scripts/release/windows-runtime.mjs "$exe"; fi
           bash scripts/release/package-cli.sh "$TARGET" "$VERSION" "$exe" out
           ls -l out
       - uses: actions/upload-artifact@v7

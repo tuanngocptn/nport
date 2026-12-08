@@ -140,6 +140,11 @@ jobs:
       # `--all-targets` skips doctests, so they need their own run. Nothing has one yet; the step
       # exists so the first one added is not silently unrun.
       - run: cargo test --doc --all-features
+      # The exes a release ships, as built here: neither may need the Visual C++ Redistributable.
+      - if: runner.os == 'Windows'
+        run: |
+          cargo build -p nport -p nport-desktop
+          node scripts/release/windows-runtime.mjs target/debug/nport.exe target/debug/nport-desktop.exe
       - name: Documentation consistency
         if: runner.os == 'Linux'
         run: cargo xtask verify-docs

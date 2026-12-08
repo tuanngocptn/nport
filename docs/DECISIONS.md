@@ -129,6 +129,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0114 | An operator leaves one line for the people using their server | Accepted · decided by the project owner, **amends 0104** |
 | 0115 | Staging is also a node in production's directory | Accepted · decided by the project owner |
 | 0116 | Two NPort servers can share a Cloudflare account | Accepted · decided by the project owner, **supersedes 0115 once node.nport.online serves** |
+| 0117 | Windows builds carry the C runtime inside the exe | Accepted · requested by the project owner |
 
 ---
 
@@ -3930,4 +3931,28 @@ that already has one, so two nodes on one zone cannot take each other's names.
 **Rejected.** *A separate Cloudflare account for the second node*: a zone belongs to one account, so
 it would need its own domain. *No cron on one of the two*, as the canary does: the other's sweep
 still reaps it, and orphans then pile up on the side without one.
+
+---
+
+## ADR-0117 — Windows builds carry the C runtime inside the exe
+
+**Status:** Accepted · requested by the project owner · 2026-12-08
+
+**Context.** Rust's MSVC targets link the C runtime dynamically by default, so `nport.exe` and
+`nport-desktop.exe` 3.0.0 import `VCRUNTIME140.dll`. Windows does not ship it; the Visual C++
+Redistributable does. A machine without it cannot start either program, with a system error before
+any of our code runs. winget's validation, which runs on a clean machine, flagged the CLI's 3.0.0
+submission with `Validation-Executable-Error`. Every CI runner has the Redistributable, so no test saw it.
+
+**Decision.** `.cargo/config.toml` builds every `windows-msvc` target with `+crt-static`. Both exes
+then import only DLLs Windows 10 and 11 ship, the UCRT's `api-ms-win-crt-*` included.
+`scripts/release/windows-runtime.mjs` reads an exe's import table and fails on `VCRUNTIME*` or
+`MSVCP*`; it runs on every PR (`ci.yml`, Windows) and on every release build of both apps.
+
+**Consequences.** The exes grow by a few hundred kilobytes. Nothing to install alongside them, so the
+installer, the zip, winget and the self-updater all keep shipping one file.
+
+**Rejected.** *Bundling the Redistributable in the installer*: the zip, winget's portable install and
+the updater's swap of one exe would still be missing it. *Documenting it as a prerequisite*: the error
+names a DLL, not NPort, and a user who meets it has no reason to read our docs first.
 
