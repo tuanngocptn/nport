@@ -48,7 +48,11 @@ Push `cli-v3.x.y`, where `3.x.y` is what `apps/cli/Cargo.toml` already says. `re
    binary at its root, plus a `.deb` for each Linux architecture.
 4. Creates the GitHub Release with the archives, `SHA256SUMS`, and build-provenance attestations.
 5. Publishes the npm packages from those archives (ADR-0102): the six `@nport/cli-<os>-<cpu>`, then
-   `nport`. A pre-release goes to the `next` tag and stops here; a release goes to `latest`.
+   `nport`. A pre-release goes to the `next` tag and stops here; a release goes to `latest`. **Only
+   when the repository variable `NPM_PUBLISH` is `true`**; otherwise the job fails on purpose and the
+   other channels carry on. It is off until the launch (owner, 2026-12-08): every current user
+   installed v2 from npm, so npm moves them all, while the other channels have no users and ship
+   first to be tried.
 6. In parallel with npm: writes the formula into `tuanngocptn/homebrew-tap`, opens a winget-pkgs pull
    request, and rebuilds and uploads the apt repository.
 
@@ -136,14 +140,17 @@ sunset). In order:
    such a token's life; note its expiry. Once all seven packages exist, trusted publishing (this
    repository, `release-cli.yml`) can replace it, configured per package on npmjs.com. v2's own
    `NPM_TOKEN` was deleted with `main-v2`'s other secrets on 2026-12-07, so this is a new one.
-3. **A pre-release first:** `cli-v3.0.0-rc.1`. It goes to npm's `next` tag, so `latest` stays v2 and
-   nobody is moved yet. Then on a real Mac, Windows PC and Linux machine, each:
+3. **A pre-release first:** `cli-v3.0.0-rc.1`. It would go to npm's `next` tag, so `latest` stays v2
+   and nobody is moved, but nothing reaches npm before the launch while `NPM_PUBLISH` is off (owner,
+   2026-12-08), so until then the shim is tried through a local registry, as on 2026-12-07. Then on a real Mac, Windows PC and Linux machine, each:
    `npm i -g nport@next`, `nport --version`, one real tunnel and a request through it, one Ctrl+C
    (`--backend https://gw.nport.online` until production answers on `gw.nport.link`),
    `nport --update`, and the same again with `--ignore-scripts`. Windows is the one that matters:
    nothing has tried the shim there.
-4. **`cli-v3.0.0` on 2026-12-18, the launch, with production already up and the cut-over right
-   after**, which goes to `latest`. The order and why: `docs/DEPLOYMENT.md` § The checklist, in order, steps 8–10. Check `npm view nport dist-tags`
+4. **npm gets `3.0.0` on 2026-12-18, the launch, with production already up and the cut-over right
+   after.** `cli-v3.0.0` itself may go out earlier for the other channels, with the npm job failing
+   by design. On the day: `gh variable set NPM_PUBLISH --body true`, then re-run that run's failed
+   `npm` job, which goes to `latest`. The order and why: `docs/DEPLOYMENT.md` § The checklist, in order, steps 8–10. Check `npm view nport dist-tags`
    shows `latest: 3.0.0`, then `npm i -g nport@latest` over a v2 install on one machine.
 5. **Production, then `pnpm cli:release`** on the release Mac, so installed copies hear about it.
 6. **Then** Z-1: `npm deprecate nport@"<3" "v2 is retired. Update: npm install -g nport@latest"`.
