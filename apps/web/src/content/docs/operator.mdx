@@ -65,18 +65,18 @@ abuse_contact = "abuse@example.com"
 reserved = "shop, status2"  # names nobody may claim, on top of www, mail, admin, login, …
 
 # limits, optional. Leave one out to keep the default shown here.
-tunnel_hours = 4            # how long one tunnel lasts, 0 for no time limit
-tunnels_per_ip = 3          # tunnels one IP address can have open at once
-creates_per_hour = 20       # tunnels one IP address can create in an hour
+tunnel_hours = 0            # how long one tunnel lasts, 0 for no time limit
+tunnels_per_ip = 50         # tunnels one IP address can have open at once
+creates_per_hour = 250      # tunnels one IP address can create in an hour
 ```
 
 A name that already has a DNS record on your zone is refused too, so tunnels never take over a record
 you made.
 
-With `tunnel_hours = 0`, a tunnel stays up until its owner stops it. It still closes about two
-minutes after the CLI or app goes quiet, for example when a laptop sleeps, so a crashed client doesn't
-hold a name forever. Think twice before using it on a public server: strangers could keep names as
-long as they like, and Cloudflare's free plan allows about 200 tunnels in total.
+By default a tunnel has no time limit: it stays up until its owner stops it. It still closes about
+two minutes after the CLI or app goes quiet, for example when a laptop sleeps, so a crashed client
+doesn't hold a name forever. On a public server, think about setting `tunnel_hours`: strangers could
+keep names as long as they like, and Cloudflare's free plan allows about 200 tunnels in total.
 
 Log in to Cloudflare once:
 

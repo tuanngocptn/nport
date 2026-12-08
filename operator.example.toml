@@ -37,8 +37,8 @@ updater = true
 # (www, mail, admin, login, … are already refused). Names that already have a DNS record are refused too.
 # reserved = "shop, status2"
 
-# Optional limits. Leave one out to keep the public server's default, shown here.
-# tunnel_hours = 4          # how long one tunnel lasts; 0 for no time limit. A tunnel still closes
+# Optional limits. Leave one out to keep the default shown here.
+# tunnel_hours = 0          # how long one tunnel lasts; 0 for no time limit. A tunnel still closes
 #                           # about two minutes after its client goes quiet.
-# tunnels_per_ip = 3        # tunnels one IP address can have open at once
-# creates_per_hour = 20     # tunnels one IP address can create in an hour
+# tunnels_per_ip = 50       # tunnels one IP address can have open at once
+# creates_per_hour = 250    # tunnels one IP address can create in an hour

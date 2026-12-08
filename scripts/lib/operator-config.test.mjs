@@ -136,10 +136,11 @@ test("limits reach the node's vars, and 0 hours means no time limit", () => {
     wranglerConfigs(validate({ ...GOOD, tunnel_hours: 24 })).node.vars.LEASE_TTL_SECONDS,
     86400,
   )
-  // Unset keeps the committed defaults rather than writing something of ours.
+  // Unset is an operator's default, not the public server's.
   const bare = wranglerConfigs(validate(GOOD)).node.vars
-  assert.equal(bare.LEASE_TTL_SECONDS, 14400)
-  assert.equal(bare.MAX_CONCURRENT_PER_SOURCE, 3)
+  assert.equal(bare.LEASE_TTL_SECONDS, 0)
+  assert.equal(bare.MAX_CONCURRENT_PER_SOURCE, 50)
+  assert.equal(bare.MAX_CREATES_PER_HOUR_PER_SOURCE, 250)
 })
 
 test("refuses a limit that is not a whole number in range", () => {
