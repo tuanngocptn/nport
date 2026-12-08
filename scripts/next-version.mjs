@@ -116,6 +116,17 @@ function read(path, pattern) {
 }
 
 const cargoVersion = (dir) => read(join(ROOT, dir, "Cargo.toml"), CARGO_VERSION)
+const LOCK = join(ROOT, "Cargo.lock")
+/** A member's own entry in `Cargo.lock`: left behind, it fails `Codegen drift` on every pull request. */
+const lockEntry = (dir) => {
+  const name = read(join(ROOT, dir, "Cargo.toml"), /^name\s*=\s*"([^"]+)"/m)
+  return new RegExp(`(\\[\\[package\\]\\]\\nname = "${name}"\\nversion = )"([^"]+)"`)
+}
+const lockVersion = (dir) => {
+  const match = lockEntry(dir).exec(readFileSync(LOCK, "utf8"))
+  if (!match) throw new Error(`no ${dir} entry in ${LOCK}`)
+  return match[2]
+}
 const internalRequirement = (name) =>
   read(WORKSPACE, new RegExp(`${name}\\s*=\\s*\\{[^}]*version\\s*=\\s*"([^"]+)"`))
 
@@ -127,6 +138,7 @@ function current() {
 /** Every place the number lives, and how to read it back out again. */
 const CARRIERS = [
   ...CRATES.map((dir) => [`${dir}/Cargo.toml`, () => cargoVersion(dir)]),
+  ...CRATES.map((dir) => [`Cargo.lock ${dir}`, () => lockVersion(dir)]),
   ...INTERNAL.map((name) => [
     `Cargo.toml [workspace.dependencies] ${name}`,
     () => internalRequirement(name),
@@ -150,6 +162,10 @@ function write(version) {
       () => cargoVersion(dir),
       version,
     )
+  }
+
+  for (const dir of CRATES) {
+    replace(LOCK, lockEntry(dir), `$1"${version}"`, () => lockVersion(dir), version)
   }
 
   for (const name of INTERNAL) {

@@ -148,7 +148,7 @@ sunset). In order:
    `nport --update`, and the same again with `--ignore-scripts`. Windows is the one that matters:
    nothing has tried the shim there.
 4. **npm gets `3.0.0` on 2026-12-18, the launch, with production already up and the cut-over right
-   after.** `cli-v3.0.0` itself may go out earlier for the other channels, with the npm job failing
+   after.** `cli-v3.0.0` went out on 2026-12-08 for the other channels, with the npm job failing
    by design. On the day: `gh variable set NPM_PUBLISH --body true`, then re-run that run's failed
    `npm` job, which goes to `latest`. The order and why: `docs/DEPLOYMENT.md` § The checklist, in order, steps 8–10. Check `npm view nport dist-tags`
    shows `latest: 3.0.0`, then `npm i -g nport@latest` over a v2 install on one machine.

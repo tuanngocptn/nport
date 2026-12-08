@@ -205,8 +205,8 @@ ADR-0077; its open tasks went with it. REL-0, the zone-derived cap (ADR-0052), s
 
 - [ ] **PKG-1 — Cross-compile matrix on native runners, and GitHub Releases with provenance
       attestation.** **Written, never run** (ADR-0086): `release-cli.yml` builds six targets and
-      releases them. The packaging and apt scripts were tested in a Debian container, the formula
-      parsed; the workflow itself runs for the first time on the first `cli-v` tag. The two musl
+      releases them. Ran for real on `cli-v3.0.0` (2026-12-08): six targets, the release and Homebrew
+      green; apt needed `apt-utils` on the runner (#92). The two musl
       targets are still open.
 - [ ] **PKG-2 — The npm packages** (ADR-0012, ADR-0102). **Written and tried on staging**
       (2026-12-07): `scripts/release/npm-packages.mjs`, the shim, the `npm` job in `release-cli.yml`.
@@ -218,12 +218,12 @@ ADR-0077; its open tasks went with it. REL-0, the zone-derived cap (ADR-0052), s
       publishing under a permissive licence anyway, or shipping a source-available crate — both
       re-open DEC-6. **Every other channel is unaffected**: npm, Homebrew, Scoop and GitHub Releases
       all distribute binaries, and `UNLICENSED` is npm's own token for this case.
-- [ ] **PKG-4 — Homebrew tap and Scoop manifest.** The tap is written and set up (ADR-0086): the
-      repository and its deploy key exist, and the first `cli-v` tag fills it. Scoop is not started.
-- [ ] **PKG-8 — winget**, unsigned, portable zip (ADR-0086). Written; the first version is a manual
-      `komac new` after the first release.
-- [ ] **PKG-9 — apt repository on R2** at `apt.nport.link` (ADR-0086). Written; waits on production's
-      `terraform apply`, the R2 token and the signing key. Then: an install page on the site.
+- [ ] **PKG-4 — Homebrew tap and Scoop manifest.** The tap is live (ADR-0086): `cli-v3.0.0` wrote
+      `Formula/nport.rb` on 2026-12-08. Scoop is not started.
+- [ ] **PKG-8 — winget**, unsigned, portable zip (ADR-0086). 3.0.0 submitted by hand on 2026-12-08
+      (microsoft/winget-pkgs#499583); the job updates it from the next release on.
+- [ ] **PKG-9 — apt repository on R2** at `apt.nport.link` (ADR-0086). Live since 2026-12-08: `nport` and
+      `nport-desktop` 3.0.0 both index there. Left: an install page on the site.
 - [ ] **PKG-10 — Desktop installers** (ADR-0113): a notarised DMG, an Inno Setup installer, a `.deb`
       in the apt repository, the app's move-to-Applications offer and apt-owned update notice. Built
       and installed on CI for every target. Open: a real translocated launch on a downloaded DMG,

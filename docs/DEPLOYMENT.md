@@ -428,10 +428,12 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    take from it: the canary is set up (`docs/RELEASE.md` § Operators' nodes) and the tag you promote
    has passed `node-canary.yml` `mode=verify`, so our own production node never runs code that
    operators' nodes have not already installed by themselves.
-8. **The launch: the first CLI release, on 2026-12-18.** Before it, set `MIN_CLIENT_VERSION` back to
-   `3.0.0` in the `env.production` blocks of the gateway, node and registry, and run the caller with
-   `site` on. `nport.link` and `www` belong to the old site until then: move them off it first, or
-   the site's custom domains are expected to fail on records that already exist. The `rc` comes first
+8. **The launch: the first CLI release, on 2026-12-18.** **Done early on 2026-12-08 for everything
+   but npm and the floor:** `Release` `mode=release` tagged `v3.0.0`, `cli-v3.0.0` went out to GitHub
+   Releases, Homebrew and apt, desktop `3.0.0` through `pnpm desktop:release`, and the site moved to
+   `nport.link`. What is left for the day is `MIN_CLIENT_VERSION` and `NPM_PUBLISH`. Before it, set `MIN_CLIENT_VERSION` back to
+   `3.0.0` in the `env.production` blocks of the gateway, node and registry, and run the caller (the site is already on `nport.link`; the old Pages project `nport-site` is
+   kept with no domain until after the launch). The `rc` comes first
    (`docs/RELEASE.md` § npm: the first release, steps 1–3). Run `Release` with `mode=release` (it
    writes `3.0.0` everywhere; § CLI release → Pre-flight), push `cli-v3.0.0` on its commit and wait
    for `release-cli.yml` to finish, npm included (`npm view nport dist-tags` says `latest: 3.0.0`).
@@ -443,10 +445,12 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    `v3.0.0-test.g0b4961a` (Terraform applied the eight planned additions and nothing else; `pnpm
    smoke:live --backend https://gw.nport.link` passed from a Mac; node `a0635adf` listed `up`, with
    169 of 200 records in use). On the launch day it is the same check on the released tag. Then `pnpm cli:release` on the release Mac
-   (`docs/RELEASE.md` § CLI release), which creates `cli-stable`; until it exists, released copies
+   (`docs/RELEASE.md` § CLI release), which creates `cli-stable` (**done 2026-12-08** for 3.0.0); until it exists, released copies
    never mention an update and `nport --update` answers `UPDATE_FAILED` with HTTP 404 (ADR-0101).
    Then submit winget's first version by hand, `komac new Tuanngocptn.NPort` (§ CLI channels): the
-   job only updates a package that exists, so it failed on this release. Then install through every
+   job only updates a package that exists, so it failed on this release (**submitted 2026-12-08**,
+   microsoft/winget-pkgs#499583, by hand-written manifests and `komac submit`: `komac new` needs a
+   terminal). Then install through every
    channel on a clean machine (§ Verify). Last, `npm deprecate` v2 and the README (§ npm: the first
    release, steps 6–7).
 10. **The cut-over, on the sunset day** (the date in `v2-notice.json`, `docs/RELEASE.md` § v2 sunset).

@@ -20,7 +20,7 @@ NPort tunnels HTTP/HTTPS from localhost to a public `*.nport.link` URL over Clou
 | `apps/updater` | `@nport/updater` | Workers cron | Worker `nport-updater`, operators' accounts only | Installs each signed node release over the node and gateway. Never updates itself (ADR-0100) |
 | `apps/web` | `@nport/web` | vinext (Next.js API on Vite) | Worker `nport-web` → nport.link | The site: marketing page, user docs, one page per error code |
 | `apps/cli` + `crates/cli` | `nport`, `nport-cli` | native Rust binary | GitHub Releases, Homebrew tap, winget, apt (ADR-0086) | The CLI everyone uses: a thin binary over the CLI library, which links `crates/core` in-process (ADR-0087) |
-| `apps/desktop` + `crates/ui` | `nport-desktop`, `nport-ui` | native Rust, egui + eframe | not yet released | The desktop app: a thin binary over the UI library, which links `crates/core` in-process |
+| `apps/desktop` + `crates/ui` | `nport-desktop`, `nport-ui` | native Rust, egui + eframe | GitHub Releases (`desktop-v*`), apt; nport.link/download | The desktop app: a thin binary over the UI library, which links `crates/core` in-process |
 
 ## Invariants
 
