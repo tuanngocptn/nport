@@ -61,7 +61,7 @@ pub enum DiscoveryError {
     /// A list was obtained, but nothing in it answered or had room.
     #[error("no node is available")]
     NoNodeAvailable,
-    /// `--node` named something the directory does not list.
+    /// `--node` named an id or domain the directory does not list.
     #[error("no node named `{0}` is listed")]
     UnknownNode(String),
     /// The pinned node is listed but did not answer.
@@ -336,6 +336,12 @@ pub async fn probe(nodes: Vec<Node>) -> Vec<Probed> {
     rank(probed)
 }
 
+/// Whether `--node` names this node: by id, or by the domain users see as its name. Both name the
+/// same server, because the registry refuses an id that is not its domain's hash (ADR-0117).
+fn pins(node: &Node, pin: &str) -> bool {
+    node.id == pin || node.domain.eq_ignore_ascii_case(pin)
+}
+
 /// The full sequence: list, probe, rank — and honour `--node` if one was pinned.
 ///
 /// # Errors
@@ -352,7 +358,7 @@ pub async fn select(
     if let Some(id) = pinned {
         let node = nodes
             .into_iter()
-            .find(|node| node.id == id)
+            .find(|node| pins(node, id))
             .ok_or_else(|| DiscoveryError::UnknownNode(id.to_owned()))?;
         let probed = probe(vec![node]).await;
         // `probe` filters unofferable nodes, so an empty result means the pin named a node the
@@ -399,6 +405,17 @@ mod tests {
             latency: latency.map(Duration::from_millis),
             headroom,
         }
+    }
+
+    #[test]
+    fn a_pin_names_a_node_by_id_or_by_domain() {
+        let listed = node("c6075c87", NodeStatus::Up, None, None);
+        assert!(pins(&listed, "c6075c87"));
+        assert!(pins(&listed, "c6075c87.test"));
+        // Domains are case-insensitive; ids are lowercase hex by construction and compared exactly.
+        assert!(pins(&listed, "C6075C87.TEST"));
+        assert!(!pins(&listed, "c6075c8"));
+        assert!(!pins(&listed, "other.test"));
     }
 
     #[test]

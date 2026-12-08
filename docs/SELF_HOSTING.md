@@ -260,7 +260,7 @@ _nport-node.<your domain>   TXT   "nport-node=<your node id>"
 
 **Your node id is not something you choose**: it is the first 8 hex characters of the SHA-256 of
 your domain, like a short commit hash (`nodeIdFor` in `packages/contract/src/node.ts`, ADR-0096).
-`nport.link` is `a0635adf`; `printf %s example.com | shasum -a 256 | cut -c1-8` prints yours.
+`nport.link` is `a0635adf`; `printf %s example.com | shasum -a 256 | cut -c1-8` prints yours. The registry refuses any other id for your domain (ADR-0117).
 
 The registry resolves that record and lists you. `PUBLIC_URL` has to be under your domain because that record proves control of the domain and nothing else — a URL outside it would be a listing the proof does not cover.
 

@@ -54,13 +54,13 @@
     },
     {
       "builtin": false,
-      "help": "Use the NPort server with this id instead of letting nport pick one",
+      "help": "Use the NPort server with this id or domain instead of letting nport pick one",
       "id": "node",
       "long": "node",
       "required": false,
       "short": null,
       "takesValue": true,
-      "valueName": "ID"
+      "valueName": "ID|DOMAIN"
     },
     {
       "builtin": false,

@@ -36,10 +36,12 @@ const env = testEnv as unknown as Env
 const GATEWAY = { "x-nport-source-hash": "test-source-hash" }
 const ORIGIN = "https://gw.nport.link"
 const PROOF = "_nport-node.nport.link"
+/** `nodeIdFor("nport.link")`. A literal, so the test also notices if the derivation ever changes. */
+const ID = "a0635adf"
 
 /** A registration that should succeed, before the challenge is filled in. */
 const REGISTRATION = {
-  id: "hk1",
+  id: ID,
   url: ORIGIN,
   domain: "nport.link",
   region: "apac", // an older node still sends this; it is dropped (ADR-0111)
@@ -52,7 +54,7 @@ const REGISTRATION = {
  * fetched a node's `/v1/meta` should fail loudly rather than quietly succeed.
  */
 function upstream(overrides: { dns?: FakeDns; nodes?: FakeNodes } = {}) {
-  return fakeUpstream(overrides.dns ?? { [PROOF]: ["nport-node=hk1"] }, overrides.nodes ?? {})
+  return fakeUpstream(overrides.dns ?? { [PROOF]: [`nport-node=${ID}`] }, overrides.nodes ?? {})
 }
 
 /** Fetches a real challenge and solves it, exactly as a node would. */
@@ -150,7 +152,7 @@ describe("GET /v1/nodes", () => {
     const body = (await response.json()) as { nodes: Array<Record<string, unknown>> }
     expect(body.nodes).toHaveLength(1)
     expect(body.nodes[0]).toMatchObject({
-      id: "hk1",
+      id: ID,
       url: ORIGIN,
       domain: "nport.link",
       version: "3.0.0",
@@ -213,7 +215,7 @@ describe("POST /v1/nodes", () => {
 
     expect(response.status).toBe(201)
     const body = (await response.json()) as { node: Record<string, unknown> }
-    expect(body.node).toMatchObject({ id: "hk1", status: "up", activeTunnels: 7 })
+    expect(body.node).toMatchObject({ id: ID, status: "up", activeTunnels: 7 })
 
     // **One subrequest, and it is the resolver.** It was two — the second fetched the node's own
     // `/v1/meta` — and that probe is gone with ADR-0049. A registration must never fetch the URL it
@@ -365,38 +367,36 @@ describe("POST /v1/nodes", () => {
     expect(body.nodes[0]?.version).toBe("3.0.1")
   })
 
-  it("refuses a different domain claiming a listed id", async () => {
-    // **The takeover case.** Proving your own domain must not let you take an id someone else holds,
-    // or the directory would happily point every client at you.
-    const app = createApp(
-      fakeUpstream(
-        {
-          [PROOF]: ["nport-node=hk1"],
-          "_nport-node.attacker.test": ["nport-node=hk1"],
-        },
-        {
-          [ORIGIN]: { activeTunnels: 1 },
-          "https://api.attacker.test": { activeTunnels: 0 },
-        },
-      ).fetch,
-    )
-
-    expect((await register(app)).status).toBe(201)
-
-    const stolen = await register(app, {
-      id: "hk1",
-      url: "https://api.attacker.test",
+  it("refuses an id that is not its domain's own", async () => {
+    // **The takeover case** (ADR-0117). A TXT record on your own domain must not let you claim the id
+    // of someone else's: clients pin a node by id, so whoever holds the id gets their traffic.
+    const fake = fakeUpstream({ "_nport-node.attacker.test": [`nport-node=${ID}`] }, {})
+    const stolen = await register(createApp(fake.fetch), {
+      id: ID,
+      url: "https://gw.attacker.test",
       domain: "attacker.test",
       version: "3.0.0",
     })
     expect(stolen.status).toBe(403)
     const body = (await stolen.json()) as { error: { details?: { reason?: string } } }
+    expect(body.error.details?.reason).toBe("invalid-node-id")
+    // Refused before the resolver: a mismatched id costs no subrequest.
+    expect(fake.calls).toEqual([])
+  })
+
+  it("refuses a listed id whose row names another domain, as on a hash collision", async () => {
+    // Two domains sharing a 32-bit id is the only way left to reach `id-taken`. Seeded, because
+    // finding a real collision is not a test's job.
+    await seedNode({ id: ID, domain: "collider.test" })
+    const app = createApp(upstream().fetch)
+    const response = await register(app)
+    expect(response.status).toBe(403)
+    const body = (await response.json()) as { error: { details?: { reason?: string } } }
     expect(body.error.details?.reason).toBe("id-taken")
 
-    // And the original entry is untouched.
     const list = await app.request("/v1/nodes", { headers: GATEWAY }, env)
-    const listed = (await list.json()) as { nodes: Array<{ url: string }> }
-    expect(listed.nodes[0]?.url).toBe(ORIGIN)
+    const listed = (await list.json()) as { nodes: Array<{ domain: string }> }
+    expect(listed.nodes[0]?.domain).toBe("collider.test")
   })
 
   it("refuses an id that is not a usable identifier", async () => {
@@ -434,6 +434,7 @@ describe("POST /v1/nodes", () => {
  */
 async function seedNode(node: {
   id: string
+  domain?: string
   status?: "up" | "degraded" | "down"
   activeTunnels?: number
   maxActiveTunnels?: number
@@ -446,7 +447,7 @@ async function seedNode(node: {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       node.id,
       `https://api.${node.id}.nport.link`,
-      "nport.link",
+      node.domain ?? "nport.link",
       "apac",
       "3.0.0",
       node.status ?? "up",
