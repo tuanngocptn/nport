@@ -45,6 +45,10 @@ pkg="$stage/deb"
 install -Dm755 "$binary" "$pkg/usr/bin/nport"
 install -Dm644 "$root/LICENSE" "$pkg/usr/share/doc/nport/copyright"
 mkdir -p "$pkg/DEBIAN"
+# The apt repository, so `apt upgrade` updates a .deb installed by hand; shared with the desktop
+# app's package, which is why removing either one leaves it for the other (scripts/release/deb).
+install -Dm644 "$root/scripts/release/deb/nport-archive-keyring.asc" "$pkg/usr/share/nport/nport-archive-keyring.asc"
+install -m755 "$root/scripts/release/deb/postinst" "$root/scripts/release/deb/postrm" "$pkg/DEBIAN/"
 cat >"$pkg/DEBIAN/control" <<CONTROL
 Package: nport
 Version: $deb_version

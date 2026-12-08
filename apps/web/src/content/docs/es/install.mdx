@@ -28,8 +28,9 @@ En macOS y Windows se actualiza sola. En Debian y Ubuntu la actualiza apt.
 - **Debian y Ubuntu:** haz doble clic en `nport-desktop_<version>_<arch>.deb` para abrirlo en tu
   centro de software, o ejecuta `sudo apt install ./nport-desktop_<version>_<arch>.deb`. Añade el
   repositorio apt que se explica más abajo, así que las versiones nuevas llegan con el resto de tus
-  actualizaciones, y la app te avisa cuando sale una. `sudo apt remove nport-desktop` la quita junto
-  con el repositorio que añadió.
+  actualizaciones, y la app te avisa cuando sale una. `sudo apt remove nport-desktop` la quita. El
+  repositorio se va con el último paquete de NPort, así que si también tienes la CLI instalada desde
+  ahí, la CLI lo conserva.
 - **Otros Linux:** el `.tar.gz` trae solo el binary, que se actualiza solo. Necesita X11 o Wayland,
   con EGL o Vulkan.
 
@@ -107,9 +108,10 @@ con el tag `cli-v<version>`. Busca el archivo de tu máquina:
 - Debian/Ubuntu: `nport_<version>_amd64.deb`, `nport_<version>_arm64.deb`
 
 Cada archivo comprimido trae `nport` (`nport.exe` en Windows) y la licencia. Copia el binary a una
-carpeta que esté en tu `PATH`. Para instalar un `.deb`, ejecuta `sudo apt install ./nport_<version>_amd64.deb`.
+carpeta que esté en tu `PATH`. Para instalar un `.deb`, ejecuta `sudo apt install ./nport_<version>_amd64.deb`. También añade el
+repositorio apt de arriba, así que desde entonces lo actualiza apt.
 
-Un binary instalado así se actualiza solo con `nport --update`, que verifica la firma del build nuevo
+Un binary sacado de un archivo comprimido se actualiza solo con `nport --update`, que verifica la firma del build nuevo
 antes de reemplazar nada. Además, cualquier `nport` publicado te avisa cuando sale una versión nueva
 y te da el comando de actualización que corresponde a cómo lo instalaste. Lo comprueba como mucho una
 vez al día, solo cuando tu tunnel ya está activo, y nunca con `--quiet`.

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Takes NPort's apt repository away with the last NPort package, and not before: while `nport` or
+# `nport-desktop` is still installed it updates from that repository (ADR-0113). A line the user wrote
+# names their own key and always stays.
+set -e
+case "$1" in remove | purge) ;; *) exit 0 ;; esac
+for other in nport nport-desktop; do
+  [ "$other" = "$DPKG_MAINTSCRIPT_PACKAGE" ] && continue
+  if dpkg-query -W -f '${db:Status-Abbrev}' "$other" 2>/dev/null | grep -q '^ii'; then exit 0; fi
+done
+list=/etc/apt/sources.list.d/nport.list
+if grep -qsF nport-archive-keyring "$list"; then rm -f "$list"; fi
+rm -f /etc/apt/keyrings/nport-archive-keyring.asc
