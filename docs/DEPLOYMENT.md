@@ -431,7 +431,10 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
 8. **The launch: the first CLI release, on 2026-12-18.** **Done early on 2026-12-08 for everything
    but npm and the floor:** `Release` `mode=release` tagged `v3.0.0`, `cli-v3.0.0` went out to GitHub
    Releases, Homebrew and apt, desktop `3.0.0` through `pnpm desktop:release`, and the site moved to
-   `nport.link`. What is left for the day is `MIN_CLIENT_VERSION` and `NPM_PUBLISH`. Before it, set `MIN_CLIENT_VERSION` back to
+   `nport.link`. What is left for the day is `MIN_CLIENT_VERSION` and `NPM_PUBLISH`.
+   **Raising the floor delists `nport.online`** (ADR-0115): staging registers with production's
+   directory as `nport/0.0.0`, and a `3.0.0` floor refuses it. Decide how a node is gated before
+   raising it, or accept losing the second node. Before it, set `MIN_CLIENT_VERSION` back to
    `3.0.0` in the `env.production` blocks of the gateway, node and registry, and run the caller (the site is already on `nport.link`; the old Pages project `nport-site` is
    kept with no domain until after the launch). The `rc` comes first
    (`docs/RELEASE.md` § npm: the first release, steps 1–3). Run `Release` with `mode=release` (it

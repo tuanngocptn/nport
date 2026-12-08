@@ -42,7 +42,8 @@ export function canaryConfigs() {
   const updater = loadWranglerConfig("apps/updater/wrangler.jsonc")
   const vars = { ...varsFor(node, "staging") }
   // Private: no listing, so no id, no public URL, no registry.
-  for (const name of ["NODE_ID", "PUBLIC_URL", "REGISTRY_URL"]) delete vars[name]
+  for (const name of ["NODE_ID", "PUBLIC_URL", "REGISTRY_URL", "EXTRA_REGISTRY_URLS"])
+    delete vars[name]
   return {
     node: {
       ...node,

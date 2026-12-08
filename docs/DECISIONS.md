@@ -127,6 +127,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0112 | One API token for an operator's node and updater | Accepted · decided by the project owner |
 | 0113 | The desktop app ships installers: a DMG, an Inno Setup installer and a .deb in the apt repository | Accepted · decided by the project owner, **amends 0064, 0082, 0086** |
 | 0114 | An operator leaves one line for the people using their server | Accepted · decided by the project owner, **amends 0104** |
+| 0115 | Staging is also a node in production's directory | Accepted · decided by the project owner |
 
 ---
 
@@ -3842,4 +3843,40 @@ shows it in quotes under the tunnel's URL and on the node's row; the CLI prints 
 
 **Consequences.** A stranger's words now appear in NPort's own UI, attributed by the quotes and by
 sitting beside their domain. Older nodes send nothing and older clients ignore the field.
+
+## ADR-0115 — Staging is also a node in production's directory
+
+**Date** 2026-12-08 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** The owner wanted `nport.online` serving production users as a second node, and staging
+kept for testing. Two deployments cannot share the staging account: each node's reconciliation reaps
+every `nport-*` tunnel in its account that it holds no lease for (`apps/node/src/reconcile.ts`), so a
+second node there would delete staging's tunnels and staging would delete its. A zone also belongs to
+one account, so a separate account would have meant a new domain for one of the two.
+
+**Decision.** The staging node registers with its own directory and **also** with production's.
+`EXTRA_REGISTRY_URLS` on the node is a comma-separated list, at most three, joined after
+`REGISTRY_URL` and only when it is set; each gets its own challenge and solve, and one directory being
+down costs only that listing. Staging sets `https://gw.nport.link`; production and operators set
+nothing. One node, one account, one zone: nothing reaps anything it should not, and the
+`_nport-node` TXT record already proves the id both directories check, since the id is derived from
+the domain.
+
+**Consequences.**
+
+- **Real users can land on `nport.online`, which runs whatever staging runs**: every Release deploys
+  test and candidate builds there first, and staging's limits (60 creates an hour, a one-hour
+  tunnel) are what they get. This reverses the comment that said staging registers with production
+  "never", for exactly that reason; the owner chose it.
+- **Production's client floor will refuse it.** A node identifies itself to a directory as
+  `nport/<its own MIN_CLIENT_VERSION>`, and staging's is `0.0.0` so that pre-release clients work.
+  When production's floor goes to `3.0.0` at the launch, staging's registration there is refused as
+  `CLIENT_TOO_OLD` and `nport.online` drops out of the list about ten minutes later. Deciding how a
+  node is gated (by its own floor, its build, or not at all) is open, and `docs/DEPLOYMENT.md` step 8
+  carries it.
+- Wiping staging now wipes a production node's tunnels too.
+
+**Rejected.** *A second node in the staging account*: the two reap each other. *A new account with
+`nport.online` moved into it*: staging would need a new domain and every place that names
+`nport.online`. *Taking turns*: every Release deploys staging, so the node would be overwritten.
 

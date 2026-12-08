@@ -12,7 +12,12 @@ import { nodeIdFor } from "@nport/contract"
 import { hasLeadingZeroBits, issueChallenge } from "@nport/worker-kit"
 import { describe, expect, it } from "vitest"
 
-import { registerWithRegistry, resolveIdentity, SOLVER_INSTANCE } from "../src/register"
+import {
+  extraRegistries,
+  registerWithRegistry,
+  resolveIdentity,
+  SOLVER_INSTANCE,
+} from "../src/register"
 import registerSource from "../src/register.ts?raw"
 import type { Env } from "../src/types"
 import wranglerConfig from "../wrangler.jsonc?raw"
@@ -419,6 +424,49 @@ describe("registerWithRegistry", () => {
 
     expect(registry.calls).toEqual(["GET /v1/health", "GET /v1/nodes/challenge"])
     expect(registry.posts).toEqual([])
+  })
+})
+
+describe("more than one directory", () => {
+  /** The fake registry, recording which host each registration went to. */
+  function byHost(down: string[] = []) {
+    const registry = fakeRegistry()
+    const posted: string[] = []
+    const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input))
+      if (down.includes(url.host)) throw new TypeError("fetch failed")
+      if (url.pathname === "/v1/nodes") posted.push(url.host)
+      return registry.fetch(input, init)
+    }) as typeof fetch
+    return { fetcher, posted, posts: registry.posts }
+  }
+
+  it("registers with each extra directory after its own, each with its own solve", async () => {
+    const { fetcher, posted, posts } = byHost()
+    const env = federated({
+      EXTRA_REGISTRY_URLS: " https://gw.nport.link , https://other.example ",
+    })
+    await registerWithRegistry(env, fetcher)
+    expect(posted).toEqual(["registry.nport.link", "gw.nport.link", "other.example"])
+    expect(new Set(posts.map((p) => p.challenge)).size).toBe(3)
+  })
+
+  it("keeps registering with the rest when one directory is down", async () => {
+    const { fetcher, posted } = byHost(["registry.nport.link"])
+    await registerWithRegistry(federated({ EXTRA_REGISTRY_URLS: "https://gw.nport.link" }), fetcher)
+    expect(posted).toEqual(["gw.nport.link"])
+  })
+
+  it("registers nowhere extra without its own REGISTRY_URL", async () => {
+    const { fetcher, posted } = byHost()
+    const env = federated({ REGISTRY_URL: undefined, EXTRA_REGISTRY_URLS: "https://gw.nport.link" })
+    await registerWithRegistry(env, fetcher)
+    expect(posted).toEqual([])
+  })
+
+  it("drops empty entries and stops at three", () => {
+    expect(extraRegistries({ EXTRA_REGISTRY_URLS: "a,, b ,c,d" })).toEqual(["a", "b", "c"])
+    expect(extraRegistries({})).toEqual([])
   })
 })
 

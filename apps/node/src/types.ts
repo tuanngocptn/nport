@@ -50,6 +50,11 @@ interface NodeIdentity {
   /** The directory to register with. **Absent means never register.** */
   REGISTRY_URL?: string
   /**
+   * More directories to register with, comma-separated, after `REGISTRY_URL` and only when it is set.
+   * Staging lists itself in production's this way (ADR-0115).
+   */
+  EXTRA_REGISTRY_URLS?: string
+  /**
    * What this node reports as its build.
    *
    * Display-only and never verified — the registry stores it and a UI shows it. A stale value costs
