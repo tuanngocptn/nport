@@ -103,7 +103,8 @@ sudo apt update && sudo apt install nport
 
 ### Verify
 
-On a clean machine per platform, install through each channel and run `nport --version`, then one
+`verify-install.yml` does this on GitHub's runners: `gh workflow run verify-install.yml -f version=3.x.y`
+(`-f winget=true` once the winget pull request is merged). By hand, on a clean machine per platform, install through each channel and run `nport --version`, then one
 real tunnel: `brew install tuanngocptn/tap/nport` on macOS, `winget install Tuanngocptn.NPort` on
 Windows once the pull request is merged, the apt lines above on Ubuntu or Debian.
 
