@@ -128,6 +128,8 @@ jobs:
           node scripts/release/npm-packages.mjs "$VERSION" npm "${pairs[@]}" >/dev/null
           mkdir tgz
           for dir in npm/*/; do npm pack "./$dir" --silent --pack-destination tgz; done
+          # Over v2, as every npm user today will update. Its scripts only fetched cloudflared.
+          npm install -g --ignore-scripts nport@2.2.0
           platform=$(node -p 'process.platform + "-" + process.arch')
           npm install -g "./tgz/nport-cli-$platform-$VERSION.tgz" "./tgz/nport-$VERSION.tgz"
           prefix=$(npm prefix -g)
@@ -151,3 +153,22 @@ jobs:
         env:
           BACKEND: ${{ inputs.backend }}
         run: node scripts/smoke-live.mjs --backend "$BACKEND" --binary "$NPORT"
+
+      - name: npm's --update and --ignore-scripts
+        if: matrix.channel == 'npm'
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          # A copy npm installed refuses to replace itself and names npm's command instead.
+          if out=$("$NPORT" --update --lang en 2>&1); then
+            echo "::error::--update replaced a copy npm installed"; exit 1
+          fi
+          echo "$out"
+          case $out in *"npm install -g nport@latest"*) ;; *) echo "::error::--update did not name npm's command"; exit 1 ;; esac
+          platform=$(node -p 'process.platform + "-" + process.arch')
+          npm uninstall -g nport "@nport/cli-$platform"
+          npm install -g --ignore-scripts "./tgz/nport-cli-$platform-$VERSION.tgz" "./tgz/nport-$VERSION.tgz"
+          got=$("$NPORT" --version)
+          [ "$got" = "nport $VERSION" ] || { echo "::error::with --ignore-scripts, got $got"; exit 1; }
+          echo "--ignore-scripts: $got"
