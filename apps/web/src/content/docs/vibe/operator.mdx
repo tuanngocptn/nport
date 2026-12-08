@@ -16,8 +16,9 @@ thường:
 
 - DNS record nào không phải nó tạo thì nó không sửa, không xóa. Tên nào đã có record rồi thì tunnel
   cũng không giành được.
-- Nó chỉ dọn tunnel do nó tự đặt tên (`nport-…`), Cloudflare Tunnel khác của bạn vẫn y nguyên. Có điều
-  đừng nhét hai server NPort chung một account, hai đứa sẽ dọn tunnel của nhau.
+- Nó chỉ dọn tunnel do nó tự đặt tên (`nport-…`), Cloudflare Tunnel khác của bạn vẫn y nguyên. Muốn
+  chạy server NPort thứ hai chung account thì đặt `instance` (bước 3), hai đứa sẽ không đụng tunnel
+  của nhau.
 - Worker nó deploy là của nó, tên toàn `nport-…`, updater cũng chỉ thay đúng mấy Worker đó thôi.
 
 Có hai chỗ cần để ý:
