@@ -59,25 +59,25 @@ registry = "%SERVER_LIST%"
 updater = true
 
 # không bắt buộc
-# Email hay link để người ta báo khi có tunnel trên domain của bạn bị xài bậy, kiểu
-# trang lừa đảo. Ai cũng đọc được trong danh sách server, nên xài địa chỉ chung nha,
-# đừng để email cá nhân.
+# Email nhận khiếu nại khi có người xài tunnel trên domain của bạn làm bậy, kiểu làm trang
+# lừa đảo. Để link tới một form cũng được. Ai cũng đọc được trong danh sách server, nên
+# xài địa chỉ chung nha, đừng để email cá nhân.
 abuse_contact = "abuse@example.com"
 reserved = "shop, status2"  # tên cấm claim, cộng thêm www, mail, admin, login, …
 
 # giới hạn, không bắt buộc. Bỏ dòng nào thì xài mặc định ghi ở đây.
-tunnel_hours = 4            # một tunnel sống bao lâu, 0 là không giới hạn giờ
-tunnels_per_ip = 3          # một IP mở cùng lúc được mấy tunnel
-creates_per_hour = 20       # một IP tạo được mấy tunnel mỗi giờ
+tunnel_hours = 0            # một tunnel sống bao lâu, 0 là không giới hạn giờ
+tunnels_per_ip = 50         # một IP mở cùng lúc được mấy tunnel
+creates_per_hour = 250      # một IP tạo được mấy tunnel mỗi giờ
 ```
 
 Tên nào đã có DNS record trên zone của bạn rồi thì cũng bị chặn, nên tunnel không bao giờ giành record
 bạn tự tạo.
 
-Để `tunnel_hours = 0` thì tunnel chạy hoài tới khi chủ nó tắt. CLI hay app mà im luôn, kiểu laptop ngủ,
-thì khoảng hai phút sau tunnel vẫn tự đóng, nên client crash không ôm tên mãi được. Server public thì
-nghĩ kỹ rồi hẵng bật: người lạ giữ tên bao lâu cũng được, mà gói free của Cloudflare chỉ có khoảng 200
-tunnel tổng cộng thôi.
+Mặc định tunnel không giới hạn giờ, chạy hoài tới khi chủ nó tắt. CLI hay app mà im luôn, kiểu laptop
+ngủ, thì khoảng hai phút sau tunnel vẫn tự đóng, nên client crash không ôm tên mãi được. Server public
+thì nên đặt `tunnel_hours`: người lạ giữ tên bao lâu cũng được, mà gói free của Cloudflare chỉ có
+khoảng 200 tunnel tổng cộng thôi.
 
 Login Cloudflare một lần:
 

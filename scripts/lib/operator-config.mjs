@@ -59,10 +59,10 @@ export function validate(raw) {
       .split(",")
       .map((name) => name.trim().toLowerCase())
       .filter(Boolean),
-    // Limits. Unset keeps the public server's defaults from apps/node/wrangler.jsonc.
-    tunnel_hours: raw.tunnel_hours,
-    tunnels_per_ip: raw.tunnels_per_ip,
-    creates_per_hour: raw.creates_per_hour,
+    // Limits. An operator's server is more relaxed than the public one in apps/node/wrangler.jsonc.
+    tunnel_hours: raw.tunnel_hours ?? 0,
+    tunnels_per_ip: raw.tunnels_per_ip ?? 50,
+    creates_per_hour: raw.creates_per_hour ?? 250,
   }
   const problems = []
   if (!DOMAIN.test(config.domain))
@@ -87,7 +87,7 @@ export function validate(raw) {
   const badReserved = config.reserved.filter((name) => !LABEL.test(name))
   if (badReserved.length > 0)
     problems.push(`reserved: hostname labels separated by commas, not ${badReserved.join(", ")}`)
-  const whole = (value, min) => value === undefined || (Number.isSafeInteger(value) && value >= min)
+  const whole = (value, min) => Number.isSafeInteger(value) && value >= min
   if (!whole(config.tunnel_hours, 0))
     problems.push("tunnel_hours: a whole number of hours, or 0 for no time limit")
   if (!whole(config.tunnels_per_ip, 1)) problems.push("tunnels_per_ip: a whole number, at least 1")
@@ -155,11 +155,9 @@ export function wranglerConfigs(config) {
   }
   // Always written, empty included: the committed top-level values describe our node, not theirs.
   Object.assign(vars, extra)
-  // Written only when set, so an operator who never mentions a limit follows ours.
-  if (config.tunnel_hours !== undefined) vars.LEASE_TTL_SECONDS = config.tunnel_hours * 3600
-  if (config.tunnels_per_ip !== undefined) vars.MAX_CONCURRENT_PER_SOURCE = config.tunnels_per_ip
-  if (config.creates_per_hour !== undefined)
-    vars.MAX_CREATES_PER_HOUR_PER_SOURCE = config.creates_per_hour
+  vars.LEASE_TTL_SECONDS = config.tunnel_hours * 3600
+  vars.MAX_CONCURRENT_PER_SOURCE = config.tunnels_per_ip
+  vars.MAX_CREATES_PER_HOUR_PER_SOURCE = config.creates_per_hour
   const gateway = base("gateway", config)
   const configs = {
     node: { ...node, vars },

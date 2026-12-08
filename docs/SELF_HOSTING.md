@@ -182,7 +182,7 @@ backend = "https://gw.example.com"
 
 ## Tuning
 
-With `pnpm operator`, set the first three limits in `operator.toml` instead (`tunnel_hours`, `tunnels_per_ip`, `creates_per_hour`): it writes them into the node's `vars` on every deploy, and editing the committed file would conflict with every `git pull`. Otherwise set these as `vars` in `apps/node/wrangler.jsonc`, except `MIN_CLIENT_VERSION`, which is the gateway's — it applies the version gate. The public instance's values are chosen for a free service shared by strangers; a private instance can be far more relaxed.
+With `pnpm operator`, set the first three limits in `operator.toml` instead (`tunnel_hours`, `tunnels_per_ip`, `creates_per_hour`): it writes them into the node's `vars` on every deploy, and editing the committed file would conflict with every `git pull`. Left out, they are `0`, `50` and `250`: an operator's server has no time limit and looser caps than the public one, whose values are the table below. Otherwise set these as `vars` in `apps/node/wrangler.jsonc`, except `MIN_CLIENT_VERSION`, which is the gateway's — it applies the version gate. The public instance's values are chosen for a free service shared by strangers; a private instance can be far more relaxed.
 
 | Var | Public default | Notes |
 | --- | --- | --- |
