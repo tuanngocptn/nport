@@ -138,7 +138,7 @@ jobs:
     name: Installs on ${{ matrix.target }}
     needs: build
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -185,14 +185,14 @@ jobs:
           $null = $p.Handle  # keeps the handle open, or ExitCode can read as nothing after the exit
           $done = $p.WaitForExit(420000)
           Get-Content $log, "$log.err" -ErrorAction SilentlyContinue
-          # Everything started since this step began, named and then stopped: whichever one inherited
-          # this step's output pipe would otherwise keep the step open after the test has ended.
-          $system = 'svchost', 'WmiPrvSE', 'conhost', 'csrss', 'dwm', 'sihost', 'ctfmon', 'taskhostw', 'dllhost',
-            'RuntimeBroker', 'SearchHost', 'StartMenuExperienceHost', 'TextInputHost', 'ShellExperienceHost',
-            'backgroundTaskHost', 'smartscreen', 'MsMpEng', 'MpCmdRun', 'SecurityHealthService', 'audiodg'
-          $left = Get-Process | Where-Object { $_.Id -ne $PID -and $system -notcontains $_.ProcessName -and
-            $(try { $_.StartTime -gt $t0 } catch { $false }) }
-          Write-Output "started during the test and still running: $(@($left).Count)"
+          # What the test can leave behind, named and stopped: the app, setup, the uninstaller's copy of
+          # itself in %TEMP%, and the wsl.exe Windows starts around them. Only those: stopping a process
+          # Windows counts as critical takes the machine down, and the job and its log with it.
+          $ours = 'nport-desktop', 'wsl', 'wslhost', 'unins000', '_unins'
+          $left = Get-Process | Where-Object { $_.Id -ne $PID -and $(try { $_.StartTime -gt $t0 } catch { $false }) -and
+            ($ours -contains $_.ProcessName -or "$($_.Path)" -like "$env:TEMP*" -or "$($_.Path)" -like "$env:RUNNER_TEMP*" -or
+             "$($_.Path)" -like "$env:LOCALAPPDATA\Programs\NPort*") }
+          Write-Output "left running by the test: $(@($left).Count)"
           $left | Format-Table Id, ProcessName, StartTime, Path -AutoSize | Out-String -Width 250
           $left | Stop-Process -Force -ErrorAction SilentlyContinue
           $stuck = $left | Where-Object { Get-Process -Id $_.Id -ErrorAction SilentlyContinue }
