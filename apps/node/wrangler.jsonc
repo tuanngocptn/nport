@@ -105,7 +105,7 @@
     "EXTRA_REGISTRY_URLS": "",
     // Display-only and never verified. CI can overwrite it at deploy time; a stale value costs one
     // confusing line in a node list and nothing else.
-    "NODE_VERSION": "3.0.1",
+    "NODE_VERSION": "3.0.1-test.gf7b02e3",
     // What the directory shows (ADR-0104). Empty means unset and is not sent. Empty here, not
     // ours, because `pnpm operator` copies these top-level vars to every self-hoster's node.
     "ABUSE_CONTACT": "",
@@ -158,7 +158,7 @@
         "PUBLIC_URL": "https://gw.nport.link",
         "REGISTRY_URL": "https://gw.nport.link",
         "EXTRA_REGISTRY_URLS": "",
-        "NODE_VERSION": "3.0.1",
+        "NODE_VERSION": "3.0.1-test.gf7b02e3",
         "ABUSE_CONTACT": "",
         "NODE_MESSAGE": ""
       }
@@ -213,7 +213,7 @@
         "PUBLIC_URL": "https://gw.nport.online",
         "REGISTRY_URL": "https://gw.nport.online",
         "EXTRA_REGISTRY_URLS": "https://gw.nport.link",
-        "NODE_VERSION": "3.0.1",
+        "NODE_VERSION": "3.0.1-test.gf7b02e3",
         // What the directory shows (ADR-0104).
         "ABUSE_CONTACT": "https://github.com/tuanngocptn/nport/issues",
         "NODE_MESSAGE": ""
