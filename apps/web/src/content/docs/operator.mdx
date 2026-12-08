@@ -9,6 +9,25 @@ export const meta = {
 An NPort server hands out tunnels on your domain, with URLs like `myapp.example.com`. Keep it
 private, or put it on the server list for everyone.
 
+## Next to what you already have
+
+The server works beside whatever already runs on your domain and Cloudflare account, and all of
+that keeps working as before:
+
+- It never changes or deletes a DNS record it didn't create, and a tunnel can't take a name that
+  already has one.
+- It only cleans up tunnels it named itself (`nport-…`), so your other Cloudflare Tunnels are left
+  alone. Don't put two NPort servers in one account, though: each would clean up the other's tunnels.
+- Its Workers are its own, all named `nport-…`, and the updater only ever replaces those.
+
+Two things to plan for:
+
+- The server takes one name for itself, `gw` by default. If you already use `gw`, set `gateway` to
+  a name you don't use in step 3. Otherwise the deploy can replace your `gw` record with the server.
+- Every live tunnel uses one DNS record, and the zone's limit counts your own records too (200 on
+  Cloudflare's free plan). A busy server can fill the room you'd need for a new record later. Set
+  `tunnel_hours` and the per-IP limits, or keep the server private.
+
 ## What you need
 
 - A domain on Cloudflare, bought there or moved there from another provider. Use the domain itself

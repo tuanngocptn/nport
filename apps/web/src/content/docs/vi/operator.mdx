@@ -9,6 +9,27 @@ export const meta = {
 Server NPort cấp tunnel trên domain của bạn, với URL dạng `myapp.example.com`. Bạn có thể để
 dùng riêng, hoặc đưa lên danh sách server cho mọi người cùng dùng.
 
+## Chạy song song với hệ thống đang có
+
+Server chạy song song với những gì đang có trên domain và account Cloudflare của bạn, và mọi thứ đó
+vẫn chạy bình thường:
+
+- Server không bao giờ sửa hay xóa DNS record mà nó không tạo, và tunnel không lấy được tên đã có
+  record.
+- Server chỉ dọn tunnel do chính nó đặt tên (`nport-…`), nên các Cloudflare Tunnel khác của bạn vẫn
+  giữ nguyên. Nhưng đừng chạy hai server NPort trong cùng một account: server này sẽ dọn tunnel của
+  server kia.
+- Các Worker nó deploy là của riêng nó, tên đều bắt đầu bằng `nport-`, và updater chỉ thay đúng các
+  Worker đó.
+
+Hai điều cần tính trước:
+
+- Server lấy một tên cho riêng nó, mặc định là `gw`. Nếu bạn đang dùng `gw` rồi, ở bước 3 hãy đặt
+  `gateway` thành một tên chưa dùng. Nếu không, lúc deploy có thể thay record `gw` của bạn bằng server.
+- Mỗi tunnel đang chạy chiếm một DNS record, và giới hạn record của zone tính cả record của bạn (200
+  với gói free của Cloudflare). Server nhiều người dùng có thể chiếm hết chỗ, đến lúc bạn cần thêm
+  record mới thì không còn. Hãy đặt `tunnel_hours` và các giới hạn theo IP, hoặc để server dùng riêng.
+
 ## Cần chuẩn bị gì
 
 - Một domain trên Cloudflare: mua ở Cloudflare hoặc mua chỗ khác rồi chuyển DNS về Cloudflare đều được.
