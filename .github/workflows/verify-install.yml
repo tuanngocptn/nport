@@ -2,9 +2,10 @@ name: Verify install
 
 # Installs a released CLI the way a user does, on a clean runner per platform, then runs one real
 # tunnel through the installed binary (`docs/RELEASE.md` § Verify). Nothing is built here: what runs
-# is what the channel serves. npm joins once it publishes (2026-12-18); winget once its pull request
-# on microsoft/winget-pkgs is merged — until then the Windows jobs run the release's own zip, which
-# is the file winget installs.
+# is what the channel serves. winget joins once its pull request on microsoft/winget-pkgs is merged —
+# until then the Windows jobs run the release's own zip, which is the file winget installs. The npm
+# jobs pack the release into the packages `release-cli.yml` would publish and `npm i -g` those, so
+# the shim is tried before npm has it (switch to the registry once it publishes, 2026-12-18).
 
 on:
   workflow_dispatch:
@@ -41,6 +42,9 @@ jobs:
           - { os: ubuntu-24.04-arm, channel: apt }
           - { os: windows-latest, channel: windows }
           - { os: windows-11-arm, channel: windows }
+          - { os: windows-latest, channel: npm }
+          - { os: windows-11-arm, channel: npm }
+          - { os: ubuntu-latest, channel: npm }
     steps:
       # Only for scripts/smoke-live.mjs, which takes the installed binary.
       - uses: actions/checkout@v7
@@ -48,6 +52,9 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             scripts/smoke-live.mjs
+            scripts/release/npm-packages.mjs
+            scripts/release/npm/
+            LICENSE
             .nvmrc
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v7
@@ -94,6 +101,41 @@ jobs:
           gh release download "cli-v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "nport-$VERSION-$arch-pc-windows-msvc.zip" --dir dl
           unzip -q dl/*.zip -d nport-bin
           echo "NPORT=$PWD/nport-bin/nport.exe" >>"$GITHUB_ENV"
+
+      # The same unpacking as release-cli.yml's npm job, then only this machine's package and the
+      # shim: npm refuses a tarball for another platform when it is named outright.
+      - name: npm, packed from the release
+        if: matrix.channel == 'npm'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh release download "cli-v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern 'nport-*' --pattern SHA256SUMS --dir archives
+          (cd archives && sha256sum --check --ignore-missing SHA256SUMS)
+          pairs=()
+          for archive in archives/nport-*; do
+            target=${archive#"archives/nport-$VERSION-"}
+            target=${target%.tar.gz}
+            target=${target%.zip}
+            mkdir -p "bin/$target"
+            case $archive in
+              *.zip) unzip -q "$archive" -d "bin/$target" && exe=nport.exe ;;
+              *) tar -xzf "$archive" -C "bin/$target" && exe=nport ;;
+            esac
+            pairs+=("$target=bin/$target/$exe")
+          done
+          node scripts/release/npm-packages.mjs "$VERSION" npm "${pairs[@]}" >/dev/null
+          mkdir tgz
+          for dir in npm/*/; do npm pack "./$dir" --silent --pack-destination tgz; done
+          platform=$(node -p 'process.platform + "-" + process.arch')
+          npm install -g "./tgz/nport-cli-$platform-$VERSION.tgz" "./tgz/nport-$VERSION.tgz"
+          prefix=$(npm prefix -g)
+          if [ "$RUNNER_OS" = Windows ]; then
+            echo "NPORT=$(cygpath -m "$prefix")/nport.cmd" >>"$GITHUB_ENV"
+          else
+            echo "NPORT=$prefix/bin/nport" >>"$GITHUB_ENV"
+          fi
 
       - name: The version is the one released
         shell: bash
