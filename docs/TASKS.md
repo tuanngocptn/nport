@@ -111,8 +111,8 @@ Each blocks real work. None can be unblocked by writing code.
       the `staging` Environment already held all four secrets and they work — `Release` → `test`
       deployed staging end to end, `Prove a tunnel` included. Outside collaborators need approval,
       `GITHUB_TOKEN` defaults to read, and `nport-server` and `nport-link/ppap` are archived.
-      **Production:** the `production` Environment exists without reviewers, and `deploy-production.yml`
-      and the `env.production` blocks landed 2026-12-07; it has not run yet
+      **Production:** the backend is live on `gw.nport.link` since 2026-12-08 as a rehearsal, through
+      `deploy-production.yml` with a required reviewer; the site and the launch wait for 2026-12-18
       (`docs/DEPLOYMENT.md` § The checklist, in order).
 - [ ] **OPS-3 — A second Cloudflare account** for node #2. Gate G5. **The code is not what holds
       this up**; the account and a domain on it are, and only the owner can supply them. A node

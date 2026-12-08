@@ -417,8 +417,9 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    to every machine it is installed on (ADR-0113), so publishing it first makes every `apt update` on
    those machines fail.
 6. **The repository side:** `env.production` in every `wrangler.jsonc` and the caller above, both
-   done 2026-12-07; required reviewers on the `production` GitHub Environment (step 4) are optional
-   and not set. Run the caller with `site` off until the launch: `nport.link` and `www` are the old
+   done 2026-12-07. The `production` GitHub Environment has a required reviewer (step 4), and
+   because every job in `deploy.yml` declares the Environment, a run asks once per stage:
+   Terraform, node and registry, gateway, verify. Run the caller with `site` off until the launch: `nport.link` and `www` are the old
    site's, which v2's users read, and they are not Workers custom domains yet.
 7. **The canary stays in staging.** `nport-updater-canary` over `nport-node-canary` and
    `nport-gateway-canary` lives only in the staging account, and `CANARY_CF_API_TOKEN` only in
@@ -438,7 +439,10 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    follows the same day: before it the two share a zone with real users on both (step 1), after it
    every v2 client prints `npm install -g nport@latest`, so `latest` must already be v3.
 9. **Prove it:** run the caller on that tag, then check `https://gw.nport.link`, a real tunnel, and
-   `/v1/nodes` listing the production node. Then `pnpm cli:release` on the release Mac
+   `/v1/nodes` listing the production node. The rehearsal did all three on 2026-12-08 with
+   `v3.0.0-test.g0b4961a` (Terraform applied the eight planned additions and nothing else; `pnpm
+   smoke:live --backend https://gw.nport.link` passed from a Mac; node `a0635adf` listed `up`, with
+   169 of 200 records in use). On the launch day it is the same check on the released tag. Then `pnpm cli:release` on the release Mac
    (`docs/RELEASE.md` § CLI release), which creates `cli-stable`; until it exists, released copies
    never mention an update and `nport --update` answers `UPDATE_FAILED` with HTTP 404 (ADR-0101).
    Then submit winget's first version by hand, `komac new Tuanngocptn.NPort` (§ CLI channels): the
