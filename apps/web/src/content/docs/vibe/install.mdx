@@ -25,7 +25,8 @@ macOS với Windows thì app tự update. Debian với Ubuntu thì để apt lo.
 - **Debian với Ubuntu:** nhấp đúp file `nport-desktop_<version>_<arch>.deb` cho nó mở trong kho phần
   mềm, hoặc gõ `sudo apt install ./nport-desktop_<version>_<arch>.deb`. Gói này tự thêm apt repository
   ở dưới, nên có bản mới là về chung với mấy bản update khác, app cũng báo luôn.
-  `sudo apt remove nport-desktop` là gỡ cả app lẫn repository nó thêm.
+  `sudo apt remove nport-desktop` là gỡ app. Repository chỉ đi theo gói NPort cuối cùng, máy còn
+  CLI cài từ đó thì CLI vẫn giữ.
 - **Linux khác:** file `.tar.gz` chỉ có mỗi binary, tự update được. Cần X11 hoặc Wayland, có EGL hoặc
   Vulkan.
 
@@ -102,9 +103,10 @@ tag `cli-v<version>`. Lựa file hợp với máy:
 - Debian/Ubuntu: `nport_<version>_amd64.deb`, `nport_<version>_arm64.deb`
 
 Archive nào cũng có `nport` (`nport.exe` trên Windows) với file licence. Chép binary vào thư mục nào nằm
-trong `PATH` là xong. File `.deb` thì cài bằng `sudo apt install ./nport_<version>_amd64.deb`.
+trong `PATH` là xong. File `.deb` thì cài bằng `sudo apt install ./nport_<version>_amd64.deb`. Gói này cũng tự thêm
+apt repository ở trên, từ đó để apt lo update.
 
-Binary cài kiểu này tự update bằng `nport --update`, và nó check chữ ký của build mới trước khi thay bất
+Binary lấy từ archive tự update bằng `nport --update`, và nó check chữ ký của build mới trước khi thay bất
 cứ thứ gì. Bản `nport` chính thức nào cũng báo khi có bản mới, kèm lệnh update đúng kiểu bạn đã cài. Mỗi
 ngày nó check nhiều nhất một lần, chỉ check sau khi tunnel đã lên, và có `--quiet` thì không check.
 

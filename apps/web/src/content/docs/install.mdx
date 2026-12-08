@@ -26,7 +26,8 @@ On macOS and Windows it updates itself. On Debian and Ubuntu, apt updates it.
 - **Debian and Ubuntu:** double-click `nport-desktop_<version>_<arch>.deb` to open it in your software
   centre, or run `sudo apt install ./nport-desktop_<version>_<arch>.deb`. It adds the apt repository
   described below, so new versions arrive with your other updates, and the app tells you when one is
-  out. `sudo apt remove nport-desktop` removes the app and the repository it added.
+  out. `sudo apt remove nport-desktop` removes the app. The repository goes with the last NPort
+  package, so if the CLI is installed from it too, the CLI keeps it.
 - **Other Linux:** the `.tar.gz` holds only the binary, which updates itself. It needs X11 or Wayland,
   with EGL or Vulkan.
 
@@ -103,9 +104,10 @@ tagged `cli-v<version>`. Pick the file for your machine:
 - Debian/Ubuntu: `nport_<version>_amd64.deb`, `nport_<version>_arm64.deb`
 
 Each archive contains `nport` (`nport.exe` on Windows) and the licence. Copy the binary to a folder
-on your `PATH`. To install a `.deb`, run `sudo apt install ./nport_<version>_amd64.deb`.
+on your `PATH`. To install a `.deb`, run `sudo apt install ./nport_<version>_amd64.deb`. It adds the apt
+repository above, so apt updates it from then on.
 
-A binary installed this way updates itself with `nport --update`, which checks the new build's
+A binary from an archive updates itself with `nport --update`, which checks the new build's
 signature before it replaces anything. Every released `nport` also tells you when a newer version is
 out, with the update command for however you installed it. It checks at most once a day, only after
 your tunnel is up, and never with `--quiet`.

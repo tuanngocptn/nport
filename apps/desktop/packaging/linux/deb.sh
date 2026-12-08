@@ -52,8 +52,9 @@ DESKTOP
 
 mkdir -p "$pkg/DEBIAN"
 if [ -z "$staging" ]; then
-  install -Dm644 "$here/nport-archive-keyring.asc" "$pkg/usr/share/keyrings/nport-archive-keyring.asc"
-  install -m755 "$here/postinst" "$here/postrm" "$pkg/DEBIAN/"
+  # The apt repository, shared with the CLI's package: scripts/release/deb.
+  install -Dm644 "$root/scripts/release/deb/nport-archive-keyring.asc" "$pkg/usr/share/$package/nport-archive-keyring.asc"
+  install -m755 "$root/scripts/release/deb/postinst" "$root/scripts/release/deb/postrm" "$pkg/DEBIAN/"
 fi
 # The libraries the app loads with dlopen, which no linker records: X11 cursor and input, xkbcommon,
 # and EGL for wgpu. EGL alone, not `libegl1 | libvulkan1`: the Vulkan loader is often present with no

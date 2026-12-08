@@ -1,0 +1,23 @@
+#!/bin/sh
+# Adds NPort's apt repository, so a .deb installed by hand or by double-click updates with the system
+# from then on (Software Updater, `apt upgrade`). Shared by `nport` and `nport-desktop` (ADR-0113).
+#
+# The key is copied out of the package to a path no package owns, so removing one NPort package
+# cannot take the key from under the other; postrm removes it with the last one.
+#
+# Never a second line for the same repository. Two `signed-by` values for one source make apt refuse
+# to read every source, which stops all updates on the machine, not only ours. The file is the one the
+# install page writes, so following the page afterwards replaces this line instead of doubling it.
+set -e
+[ "$1" = configure ] || exit 0
+repo=https://apt.nport.link
+list=/etc/apt/sources.list.d/nport.list
+key=/etc/apt/keyrings/nport-archive-keyring.asc
+install -d -m 755 /etc/apt/keyrings
+install -m 644 "/usr/share/$DPKG_MAINTSCRIPT_PACKAGE/nport-archive-keyring.asc" "$key"
+# nport-desktop 3.0.0 wrote its line naming the key inside the package, which an upgrade removes.
+old=/usr/share/keyrings/nport-archive-keyring.asc
+if grep -qsF "$old" "$list"; then sed -i "s#$old#$key#" "$list"; fi
+if ! grep -rqsF "${repo#https://}" /etc/apt/sources.list /etc/apt/sources.list.d/; then
+  echo "deb [signed-by=$key] $repo stable main" >"$list"
+fi

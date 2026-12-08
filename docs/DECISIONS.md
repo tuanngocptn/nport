@@ -3784,6 +3784,13 @@ was, because installed copies update from it.
   `nport.list` the install page writes, and only when no source already names the repository, because
   two `signed-by` values for one source make apt refuse to read any source. The postrm removes the line
   only if the package wrote it.
+- **The CLI's `.deb` gets the same scripts, and the repository leaves with the last NPort package**
+  (amended 2026-12-08, after 3.0.0). 3.0.0 kept the key inside `nport-desktop`, so removing the app
+  took the key and the line with it, and a CLI installed from that repository stopped updating. Both
+  packages now run `scripts/release/deb/`: postinst copies the key to `/etc/apt/keyrings`, which no
+  package owns, and moves a line 3.0.0 wrote over to it; postrm removes line and key only when neither
+  `nport` nor `nport-desktop` is still installed. A CLI `.deb` installed by hand now adds the
+  repository too, which its `apt upgrade` hint always assumed.
 - **An app under `/usr` is apt's to update.** The updater still checks and verifies, then says a newer
   version exists and how to install it, and downloads nothing. Decided from the path, not a build
   flag, so one binary serves the tarball and the package.
@@ -3803,7 +3810,10 @@ was, because installed copies update from it.
 
 - **`apt.nport.link` must serve before the first production `.deb` is published.** Otherwise every
   machine that installs it gets an error on each `apt update`. It is in the production checklist.
-- Rotating the apt key now means shipping a desktop release with the new public key first.
+- Rotating the apt key now means shipping a CLI and a desktop release with the new public key first.
+- A machine that keeps `nport-desktop` 3.0.0 without upgrading still has 3.0.0's postrm, which removes
+  the line whatever else is installed. Any later desktop release replaces it; the CLI still announces
+  its own updates meanwhile.
 - Windows' Apps & features shows the version that was installed, not the one the app updated itself
   to. The uninstaller is unaffected.
 - The DMG's background is English. The Windows wizard's Vietnamese is a community translation we

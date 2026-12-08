@@ -70,7 +70,7 @@ jobs:
           key=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')
           # nport-desktop ships the public half and trusts only it, so a re-keyed repository would
           # fail every desktop user's `apt update`. Rotating means shipping the new key first.
-          shipped=$(gpg --show-keys --with-colons apps/desktop/packaging/linux/nport-archive-keyring.asc | awk -F: '/^fpr/ { print $10; exit }')
+          shipped=$(gpg --show-keys --with-colons scripts/release/deb/nport-archive-keyring.asc | awk -F: '/^fpr/ { print $10; exit }')
           if [ "$key" != "$shipped" ]; then
             echo "::error::signing key $key is not the one nport-desktop ships ($shipped)"
             exit 1
