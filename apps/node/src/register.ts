@@ -141,8 +141,38 @@ export async function registerWithRegistry(env: Env, fetcher: typeof fetch = fet
     if ((await selfCheck(identity.url, fetcher)) === "refused") {
       return
     }
+  } catch (error) {
+    console.error("node registration failed", { nodeId: id, error: String(error) })
+    return
+  }
 
-    const challenge = await fetchChallenge(identity.registryUrl, env, fetcher)
+  // One at a time, each failing alone: a directory that is down costs that listing and no other.
+  for (const registryUrl of [identity.registryUrl, ...extraRegistries(env)]) {
+    await registerAt(registryUrl, identity, id, env, fetcher)
+  }
+}
+
+/** `EXTRA_REGISTRY_URLS`, split. A bounded list: each entry costs ~3 subrequests and a solve. */
+export function extraRegistries(env: Pick<Env, "EXTRA_REGISTRY_URLS">): string[] {
+  return (env.EXTRA_REGISTRY_URLS ?? "")
+    .split(",")
+    .map((url) => url.trim())
+    .filter(Boolean)
+    .slice(0, MAX_EXTRA_REGISTRIES)
+}
+
+const MAX_EXTRA_REGISTRIES = 3
+
+/** One registration against one directory. Logs and returns on every failure. */
+async function registerAt(
+  registryUrl: string,
+  identity: NodeIdentity,
+  id: string,
+  env: Env,
+  fetcher: typeof fetch,
+): Promise<void> {
+  try {
+    const challenge = await fetchChallenge(registryUrl, env, fetcher)
     if (!challenge) {
       return
     }
@@ -151,7 +181,7 @@ export async function registerWithRegistry(env: Env, fetcher: typeof fetch = fet
     const solver = env.REGISTRY.get(env.REGISTRY.idFromName(SOLVER_INSTANCE))
     const nonce = await solver.solve(challenge.challenge, challenge.difficulty)
 
-    const response = await fetcher(registryEndpoint(identity.registryUrl, "/v1/nodes"), {
+    const response = await fetcher(registryEndpoint(registryUrl, "/v1/nodes"), {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -186,17 +216,18 @@ export async function registerWithRegistry(env: Env, fetcher: typeof fetch = fet
       const refusal = await refusalDetail(response)
       console.error("node registration refused", {
         nodeId: id,
+        registryUrl,
         status: response.status,
         ...refusal,
       })
       return
     }
 
-    console.log("node registered", { nodeId: id })
+    console.log("node registered", { nodeId: id, registryUrl })
   } catch (error) {
     // A registry that is down, a timeout, a DNS failure. All of them mean "not listed this tick", and
     // the next tick tries again — which is the whole reason this is a schedule rather than a one-off.
-    console.error("node registration failed", { nodeId: id, error: String(error) })
+    console.error("node registration failed", { nodeId: id, registryUrl, error: String(error) })
   }
 }
 
