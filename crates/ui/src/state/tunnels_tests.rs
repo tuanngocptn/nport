@@ -21,6 +21,7 @@ fn provisioned(sub: &str) -> TunnelEvent {
         subdomain: sub.into(),
         expires_at: 1_000,
         limits: None,
+        message: None,
     }
 }
 
@@ -125,6 +126,24 @@ fn connections_are_capped_at_four_and_never_go_below_zero() {
         (rows[0].connections_up, rows[0].status),
         (0, Status::Starting)
     );
+}
+
+#[test]
+fn the_operators_message_rides_in_on_provisioned_and_follows_a_re_announce() {
+    let mut rows = started("a");
+    assert_eq!(rows[0].message, None);
+    let with = |message: Option<&str>| TunnelEvent::Provisioned {
+        url: "https://a.nport.link".into(),
+        subdomain: "a".into(),
+        expires_at: 1_000,
+        limits: None,
+        message: message.map(Into::into),
+    };
+    apply_event(&mut rows, "a", &with(Some("Chào anh em")));
+    assert_eq!(rows[0].message.as_deref(), Some("Chào anh em"));
+    // The node is the authority: a later announcement without one clears it.
+    apply_event(&mut rows, "a", &with(None));
+    assert_eq!(rows[0].message, None);
 }
 
 #[test]

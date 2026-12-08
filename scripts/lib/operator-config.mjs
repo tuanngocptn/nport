@@ -55,6 +55,8 @@ export function validate(raw) {
     updater: raw.updater ?? true,
     // Where abuse reports go, and names nobody may claim on this node. Both optional.
     abuse_contact: String(raw.abuse_contact ?? "").trim(),
+    // A line for the people using this server, shown beside its domain. Optional.
+    message: String(raw.message ?? "").trim(),
     reserved: String(raw.reserved ?? "")
       .split(",")
       .map((name) => name.trim().toLowerCase())
@@ -84,6 +86,8 @@ export function validate(raw) {
   }
   // The registry's bounds (`packages/contract/src/node.ts`): past them it refuses the registration.
   if (config.abuse_contact.length > 254) problems.push("abuse_contact: at most 254 characters")
+  // The node cuts a longer one at 140 (`cleanNodeMessage`); saying so here beats a silent cut.
+  if (config.message.length > 140) problems.push("message: at most 140 characters, one line")
   const badReserved = config.reserved.filter((name) => !LABEL.test(name))
   if (badReserved.length > 0)
     problems.push(`reserved: hostname labels separated by commas, not ${badReserved.join(", ")}`)
@@ -151,6 +155,7 @@ export function wranglerConfigs(config) {
   }
   const extra = {
     ABUSE_CONTACT: config.abuse_contact,
+    NODE_MESSAGE: config.message,
     RESERVED_SUBDOMAINS: config.reserved.join(","),
   }
   // Always written, empty included: the committed top-level values describe our node, not theirs.

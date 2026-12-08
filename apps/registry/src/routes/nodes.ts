@@ -154,6 +154,7 @@ export function createNodesRoute(fetcher: typeof fetch = fetch) {
         url: body.url,
         domain: body.domain,
         ...(body.abuseContact === undefined ? {} : { abuseContact: body.abuseContact }),
+        ...(body.message === undefined ? {} : { message: body.message }),
         version: body.version,
         // **`up` because it just called, and it does not get to claim otherwise.** `status` is not in
         // `registerNodeRequestSchema` at all: a node reporting itself `down` would be asking to stay

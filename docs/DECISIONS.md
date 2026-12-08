@@ -126,6 +126,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0111 | A server is described by its domain: no name, no region | Accepted · decided by the project owner |
 | 0112 | One API token for an operator's node and updater | Accepted · decided by the project owner |
 | 0113 | The desktop app ships installers: a DMG, an Inno Setup installer and a .deb in the apt repository | Accepted · decided by the project owner, **amends 0064, 0082, 0086** |
+| 0114 | An operator leaves one line for the people using their server | Accepted · decided by the project owner, **amends 0104** |
 
 ---
 
@@ -3443,7 +3444,7 @@ first run*: it would turn a guess into a choice the user never made. *Platform c
 
 ## ADR-0104 — A node describes itself and reserves its own names
 
-**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner** · **Amended by** ADR-0114 (the operator's message)
 
 **Context.** Once anyone can run a node (`pnpm operator`), the directory listed each one by an
 8-character id and nothing else. Nobody could tell whose node it was or where to report abuse. Every
@@ -3816,3 +3817,29 @@ admin install into Program Files by default, which breaks the updater, in far mo
 same result as Inno Setup in a harder script. *AppImage*: no menu entry without a helper the user
 installs. *Snap*: Ubuntu-only in practice. *Flatpak / Flathub*: worth doing for distributions without
 apt, but a sandbox, a review and an updater that must stay off; later, by its own ADR.
+
+## ADR-0114 — An operator leaves one line for the people using their server
+
+**Date** 2026-12-08 · **Status** Accepted · **Decided by the project owner** · **Amends** ADR-0104
+
+**Context.** Every server in the list is someone's own domain and Cloudflare account, lent to
+strangers for nothing. Its operator had no way to say anything to the people using it: a greeting,
+a thank-you, an ad for whatever pays for the domain.
+
+**Decision.** `message` in `operator.toml` (`NODE_MESSAGE` on the node) is one line of plain text,
+at most 140 UTF-16 units, with no control characters and no bidi overrides
+(`MAX_NODE_MESSAGE_LENGTH` and `NODE_MESSAGE_PATTERN` in `packages/contract`). The node publishes it
+on `GET /v1/meta` and in its registration, and the directory lists it, all optional. The desktop app
+shows it in quotes under the tunnel's URL and on the node's row; the CLI prints it under the URL.
+
+- **The node cleans it before sending** (`cleanNodeMessage`): a message the registry refused would be
+  a registration refused, and a typo in a greeting must not unlist a server.
+- **`crates/core` cleans it again** (`operator_message`), because `/v1/meta` comes from the node with
+  no registry in between, and a hostile one could put an escape sequence in a user's terminal.
+- **Not moderated, and never a link.** It is shown as text and never opened, like the abuse contact.
+  An operator who uses it for something vile is reported through that contact and delisted, the same
+  as one whose tunnels are.
+
+**Consequences.** A stranger's words now appear in NPort's own UI, attributed by the quotes and by
+sitting beside their domain. Older nodes send nothing and older clients ignore the field.
+

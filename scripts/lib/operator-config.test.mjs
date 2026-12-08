@@ -101,22 +101,33 @@ test("what the operator says about the node reaches the node's vars", () => {
     validate({
       ...GOOD,
       abuse_contact: "abuse@example.com",
+      message: " Chúc anh em code vui ",
       reserved: "Shop, mail2",
     }),
   )
   assert.equal(node.vars.ABUSE_CONTACT, "abuse@example.com")
+  assert.equal(node.vars.NODE_MESSAGE, "Chúc anh em code vui")
   assert.equal(node.vars.RESERVED_SUBDOMAINS, "shop,mail2")
   const bare = wranglerConfigs(validate(GOOD)).node.vars
   // Empty is unset to the node (src/register.ts), and overwrites whatever our committed file says.
   assert.equal(bare.ABUSE_CONTACT, "")
+  assert.equal(bare.NODE_MESSAGE, "")
   assert.equal(bare.RESERVED_SUBDOMAINS, "")
 })
 
 test("refuses a reserved name that is not a label, and a contact too long to register", () => {
   assert.throws(
-    () => validate({ ...GOOD, reserved: "shop, bad name", abuse_contact: "x".repeat(255) }),
+    () =>
+      validate({
+        ...GOOD,
+        reserved: "shop, bad name",
+        abuse_contact: "x".repeat(255),
+        message: "x".repeat(141),
+      }),
     (error) =>
-      error.message.includes("bad name") && error.message.includes("abuse_contact: at most 254"),
+      error.message.includes("bad name") &&
+      error.message.includes("abuse_contact: at most 254") &&
+      error.message.includes("message: at most 140"),
   )
 })
 

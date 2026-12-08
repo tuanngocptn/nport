@@ -62,6 +62,7 @@ export class Directory extends DurableObject<Env> {
         // `name TEXT` was here until ADR-0111. A column already added stays, unread; SQLite
         // cannot drop it cheaply and nothing writes it any more.
         "abuse_contact TEXT",
+        "message TEXT",
       ]) {
         try {
           ctx.storage.sql.exec(`ALTER TABLE node ADD COLUMN ${column}`)
@@ -155,15 +156,16 @@ export class Directory extends DurableObject<Env> {
   async upsert(entry: Node): Promise<void> {
     const now = Date.now()
     this.ctx.storage.sql.exec(
-      `INSERT INTO node (id, url, domain, abuse_contact, version, status,
+      `INSERT INTO node (id, url, domain, abuse_contact, message, version, status,
                          active_tunnels, max_active_tunnels, tunnel_duration_ms,
                          max_concurrent_per_source, max_creates_per_hour_per_source,
                          last_seen_at, registered_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          url = excluded.url,
          domain = excluded.domain,
          abuse_contact = excluded.abuse_contact,
+         message = excluded.message,
          version = excluded.version,
          status = excluded.status,
          active_tunnels = excluded.active_tunnels,
@@ -176,6 +178,7 @@ export class Directory extends DurableObject<Env> {
       entry.url,
       entry.domain,
       entry.abuseContact ?? null,
+      entry.message ?? null,
       entry.version,
       entry.status,
       entry.activeTunnels ?? null,
@@ -298,6 +301,7 @@ interface NodeRow extends Record<string, SqlStorageValue> {
   url: string
   domain: string
   abuse_contact: string | null
+  message: string | null
   version: string
   status: string
   active_tunnels: number | null
@@ -323,6 +327,7 @@ function toNode(row: NodeRow): Node {
     url: row.url,
     domain: row.domain,
     ...(row.abuse_contact === null ? {} : { abuseContact: row.abuse_contact }),
+    ...(row.message === null ? {} : { message: row.message }),
     version: row.version,
     status: row.status as NodeStatus,
     ...(row.active_tunnels === null ? {} : { activeTunnels: row.active_tunnels }),

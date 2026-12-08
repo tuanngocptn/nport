@@ -147,6 +147,11 @@ describe("GET /v1/meta", () => {
     expect(body.domain?.startsWith(".")).toBe(false)
   })
 
+  it("publishes no message when the operator left none, because the contract rejects an empty one", async () => {
+    const body = (await (await get("/v1/meta")).json()) as Record<string, unknown>
+    expect(body).not.toHaveProperty("message")
+  })
+
   // The half that makes this mean something — a count that is always zero is not a count — lives in
   // `test/tunnels.test.ts`, where the Cloudflare fake needed to create a real tunnel already is.
 })

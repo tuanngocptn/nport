@@ -4,8 +4,10 @@ import { fileURLToPath } from "node:url"
 
 import { describe, expect, it } from "vitest"
 import {
+  cleanNodeMessage,
   isValidNodeId,
   MAX_NODE_DOMAIN_LENGTH,
+  MAX_NODE_MESSAGE_LENGTH,
   NODE_PROOF_LABEL,
   nodeIdFor,
   nodeProofRecordName,
@@ -316,6 +318,45 @@ describe("nodeIdFor", () => {
     expect(await nodeIdFor("NPort.Link")).toBe("a0635adf")
     for (const domain of ["a.io", "my-company-tunnels.example-corp.com"]) {
       expect(isValidNodeId(await nodeIdFor(domain)), domain).toBe(true)
+    }
+  })
+})
+
+describe("the operator's message", () => {
+  const field = registerNodeRequestSchema.shape.message
+
+  it("is one line with no control characters or bidi overrides, cut at a whole character", () => {
+    expect(cleanNodeMessage("  Chào anh em,\n\tcode vui!  ")).toBe("Chào anh em, code vui!")
+    // An escape a terminal would act on, and a right-to-left override that reorders the line.
+    expect(cleanNodeMessage("a\u001b[2Jb\u202Ec")).toBe("a [2Jb c")
+    expect(cleanNodeMessage("   ")).toBeUndefined()
+    expect(cleanNodeMessage(undefined)).toBeUndefined()
+    // An emoji is two UTF-16 units: cutting between them would leave half a character.
+    const long = cleanNodeMessage(`${"a".repeat(MAX_NODE_MESSAGE_LENGTH - 1)}🚀`)
+    expect(long).toBe("a".repeat(MAX_NODE_MESSAGE_LENGTH - 1))
+  })
+
+  it("passes the schema whatever the operator wrote, so a message never costs a listing", () => {
+    for (const raw of [
+      "Quảng cáo: thuê VPS 👨‍👩‍👧 giá rẻ",
+      "x\u0000y",
+      "🚀".repeat(200),
+      "\u2066z",
+    ]) {
+      const cleaned = cleanNodeMessage(raw)
+      expect(field.safeParse(cleaned).success, raw).toBe(true)
+    }
+  })
+
+  it("is refused raw when it carries what a client would act on", () => {
+    for (const raw of [
+      "",
+      "a\nb",
+      "a\u001bb",
+      "a\u202Eb",
+      "x".repeat(MAX_NODE_MESSAGE_LENGTH + 1),
+    ]) {
+      expect(field.safeParse(raw).success, JSON.stringify(raw)).toBe(false)
     }
   })
 })

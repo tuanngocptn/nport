@@ -2,7 +2,7 @@ use egui::OutputCommand;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use nport_contract::ErrorCode;
-use nport_ui::backend::{Fake, Msg, Request, TunnelSummary};
+use nport_ui::backend::{Fake, MESSAGE, Msg, Request, TunnelEvent, TunnelSummary};
 use nport_ui::{App, Screen};
 
 use crate::{click, harness, id, settle, window_text};
@@ -172,4 +172,26 @@ fn the_error_banner_shows_the_code_not_prose() {
     fake.push(Msg::Tunnels(Err(ErrorCode::UpstreamCloudflareError)));
     settle(&mut h);
     h.get_by_label("UPSTREAM_CLOUDFLARE_ERROR");
+}
+
+#[test]
+fn a_card_quotes_the_line_its_nodes_operator_left() {
+    let fake = Fake::new();
+    let mut h = with_tunnels(&fake, &["myapp"]);
+    assert!(
+        h.query(id("operator-message")).is_none(),
+        "nothing before the node says"
+    );
+    fake.push(Msg::Event {
+        subdomain: "myapp".into(),
+        event: TunnelEvent::Provisioned {
+            url: "https://myapp.nport.link".into(),
+            subdomain: "myapp".into(),
+            expires_at: nport_ui::format::now_ms() + 14_400_000,
+            limits: None,
+            message: Some(MESSAGE.into()),
+        },
+    });
+    settle(&mut h);
+    h.get_by_label(&format!("“{MESSAGE}”"));
 }

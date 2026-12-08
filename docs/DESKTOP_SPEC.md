@@ -437,6 +437,8 @@ shadow (220ms spring).
     - Meta row: wrap as whole items, gap 4×14, mono 11.5/1.5 muted: `localhost:{localPort}` ·
       `⬡ {colo}` (only if known; tooltip `edgeLocation`) · `connections{up,total:4}` "3 of 4 connections"
       · time left.
+    - Operator's line (only if the node published one, ADR-0114): `“{message}”` 11.5 regular muted,
+      wraps; tag `operator-message`. From `Provisioned.message`.
   - Actions gap 8: **Inspect** (radius 9, hairline, `chip`, padding 7×14, 12/510 muted; hover fill+spec)
     → screen `inspector`. **Stop** (same, `text` colour; hover `hover-danger` fill, `hover-danger-text`,
     spec; disabled at 40% while stopping; label `stopping` "Stopping…" else `stop`). Stop calls
@@ -665,14 +667,18 @@ Rules (tested):
 ### 3.5 Nodes (`views/nodes.tsx`, `lib/nodes-state.ts`)
 
 Vertical gap 16, padding 24. Exposes `directory-state` = loading|unreachable|empty|listed for tests.
-1. Stat grid 3 cols gap 12 — card **without shadow** (old class `shadow-spec` resolved to nothing),
+1. Run-a-node card, first so it is seen first; same frame as the explainer (no shadow, padding 16,
+   gap 7): `runNode` 12.5/510 `text`; `runNodeBody` 11.5 muted; a chip button `runNodeGuide` (tag `action:run-node-guide`) opening the site's `/docs/operator` in the window's
+   language (`shell::docs_url`). The mockup's "Run your own relay node →" link was withdrawn while no
+   self-hosting path existed; `pnpm operator` (PR #57) is that path, so it is back as a card.
+2. Stat grid 3 cols gap 12 — card **without shadow** (old class `shadow-spec` resolved to nothing),
    padding 16, gap 6: label 11 muted; value mono 21/590/−.02em or `—`.
    `nodesOnline` = `network.nodesOnline`; `slotsAvailable` = `max(0, maxActiveTunnels − activeTunnels)`;
    `bestLatency` always `—`.
-2. Head row (wrap, gap 12): eyebrow `relayNodes`; 11 muted text = first node's URL without scheme, or
+3. Head row (wrap, gap 12): eyebrow `relayNodes`; 11 muted text = first node's URL without scheme, or
    `—`; right-aligned pill button padding 6×14, 11.5/510 `text`, hairline, `chip`, hover fill+spec:
    `recheckAll` "Re-check all" / while fetching `rechecking` "Checking…" (disabled). Click → refetch.
-3. List gap 10:
+4. List gap 10:
    - State (`directoryState(directory, unreachable)`): **unreachable checked first** (a failed refresh
      after a success still reports unreachable), then null → loading, empty list → empty, else listed.
    - loading/unreachable/empty → one panel (radius 14, hairline, `card`, padding 16, 11.5 muted, no
@@ -681,18 +687,15 @@ Vertical gap 16, padding 24. Exposes `directory-state` = loading|unreachable|emp
      - status dot 9×9: up green, degraded orange, down red (no halo);
      - name column (flex, basis 210, gap 5): `domain` 13.5/510 `text` (ADR-0111) + if preferred a badge `preferred`
        (radius 5, green @18% fill, padding 3×6, 9/590 uppercase .07em green); URL mono 11 muted ellipsis;
+       then the operator's line, as on the tunnel card, if the node has one;
      - column (basis 92, gap 5) `latency`: label 10 muted, value mono 12/510 `—`;
      - capacity column (basis 130, gap 6): row label `capacity` 10 muted + mono `slotsCount{used,cap}`
        or `—`; 5px meter (same as sidebar; known iff both present and cap > 0);
      - button (radius 9, hairline, `chip`, padding 8×15, 12/510 `text`, hover fill+spec; disabled 50%):
        down → `nodeOffline` disabled; preferred → `unpreferNode` "Preferred" (click un-prefers);
        else `preferNode` "Prefer".
-4. Explainer card (no shadow, padding 16, gap 7): `howNodesWork` 12.5/510 `text`; `howNodesWorkBody`
+5. Explainer card (no shadow, padding 16, gap 7): `howNodesWork` 12.5/510 `text`; `howNodesWorkBody`
    11.5/1.55 muted.
-5. Run-a-node card, same frame: `runNode` 12.5/510 `text`; `runNodeBody` 11.5 muted; a chip button
-   `runNodeGuide` (tag `action:run-node-guide`) opening the site's `/docs/operator` in the window's
-   language (`shell::docs_url`). The mockup's "Run your own relay node →" link was withdrawn while no
-   self-hosting path existed; `pnpm operator` (PR #57) is that path, so it is back as a card.
 - Fetch on open: `list_nodes()`; success → unreachable=false, directory=it; failure → unreachable=true,
   directory={nodes:[]}.
 - Prefer: optimistic local update, then read settings, set `node = id|None`, write whole settings

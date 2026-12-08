@@ -253,6 +253,7 @@ impl Renderer {
                 url,
                 expires_at,
                 limits,
+                message,
                 ..
             } if self.pretty => {
                 // Both streams are terminals, so nothing is capturing stdout and the URL can sit in
@@ -262,8 +263,13 @@ impl Renderer {
                     .limits_line(limits.as_ref())
                     .map(|line| format!("\n   {}", self.paint(GRAY, &format!("🚦 {line}"))))
                     .unwrap_or_default();
+                // The operator's line (ADR-0114), already made printable by `nport_core`.
+                let note = message
+                    .as_ref()
+                    .map(|m| format!("\n   {}", self.paint(GRAY, &format!("💬 “{m}”"))))
+                    .unwrap_or_default();
                 let banner = format!(
-                    "   {}\n\n   {}\n\n   {rule}\n\n   {}{caps}\n   {}\n\n   {rule}\n\n   {}\n\n      {}\n\n   {}{GITHUB_URL}\n   {}{COFFEE_URL}\n\n   {}\n",
+                    "   {}\n\n   {}\n\n   {rule}\n\n   {}{caps}{note}\n   {}\n\n   {rule}\n\n   {}\n\n      {}\n\n   {}{GITHUB_URL}\n   {}{COFFEE_URL}\n\n   {}\n",
                     self.paint(GREEN, text(self.lang, Message::TunnelLive)),
                     self.paint(&format!("{BOLD}{CYAN}"), &format!("👉  {url}  👈")),
                     self.paint(GRAY, &self.time_left(*expires_at)),
@@ -290,6 +296,7 @@ impl Renderer {
                 url,
                 expires_at,
                 limits,
+                message,
                 ..
             } => {
                 // The URL alone on stdout, so a shell substitution works **without** `--quiet` — and
@@ -304,6 +311,9 @@ impl Renderer {
                 banner.push_str(&self.expires_suffix(*expires_at, "\n  "));
                 if let Some(line) = self.limits_line(limits.as_ref()) {
                     let _ = write!(banner, "\n  {line}");
+                }
+                if let Some(message) = message {
+                    let _ = write!(banner, "\n  “{message}”");
                 }
                 let _ = write!(banner, "\n  {}", text(self.lang, Message::StopHint));
                 vec![(Stream::Stdout, url.clone()), (Stream::Stderr, banner)]
@@ -484,6 +494,7 @@ mod tests {
                 max_concurrent_per_source: 3,
                 max_creates_per_hour_per_source: 20,
             }),
+            message: Some("Chúc anh em code vui".to_owned()),
         }
     }
 
@@ -579,6 +590,7 @@ mod tests {
             subdomain: "myapp".to_owned(),
             expires_at: 1_785_000_000_000,
             limits: None,
+            message: None,
         };
         let plain = on(&renderer(Verbosity::Normal), &unpublished, Stream::Stderr);
         assert!(!plain.contains("Server limits"), "{plain}");
@@ -589,6 +601,31 @@ mod tests {
         );
     }
 
+    /// The operator's line goes under the URL in both layouts, and nowhere when they left none.
+    #[test]
+    fn the_banner_carries_the_operators_message_when_there_is_one() {
+        let plain = on(&renderer(Verbosity::Normal), &provisioned(), Stream::Stderr);
+        let pretty = on(
+            &renderer(Verbosity::Normal).pretty(true),
+            &provisioned(),
+            Stream::Stderr,
+        );
+        for banner in [&plain, &pretty] {
+            assert!(banner.contains("“Chúc anh em code vui”"), "{banner}");
+        }
+        let quiet = on(&renderer(Verbosity::Quiet), &provisioned(), Stream::Stdout);
+        assert_eq!(quiet, "https://myapp.nport.link");
+        let silent = TunnelEvent::Provisioned {
+            url: "https://myapp.nport.link".to_owned(),
+            subdomain: "myapp".to_owned(),
+            expires_at: 1_785_000_000_000,
+            limits: None,
+            message: None,
+        };
+        let plain = on(&renderer(Verbosity::Normal), &silent, Stream::Stderr);
+        assert!(!plain.contains('“'), "{plain}");
+    }
+
     /// `expires_at == 0` is a node with no time limit (ADR-0110): say so, and never print an expiry.
     #[test]
     fn a_tunnel_with_no_time_limit_says_so_and_shows_no_expiry() {
@@ -597,6 +634,7 @@ mod tests {
             subdomain: "myapp".to_owned(),
             expires_at: 0,
             limits: None,
+            message: None,
         };
         let plain = on(&renderer(Verbosity::Normal), &forever, Stream::Stderr);
         let pretty = on(

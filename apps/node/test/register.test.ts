@@ -183,6 +183,15 @@ describe("registerWithRegistry", () => {
     })
   })
 
+  it("sends the operator's message as one clean line", async () => {
+    const registry = fakeRegistry()
+    await registerWithRegistry(
+      federated({ NODE_MESSAGE: "  Chào anh em\n\u001b[31m 🚀  " }),
+      registry.fetch,
+    )
+    expect(registry.posts[0]).toMatchObject({ message: "Chào anh em [31m 🚀" })
+  })
+
   it("sends a duration of 0 for no time limit, so the list can tell it from unknown", async () => {
     const registry = fakeRegistry()
     await registerWithRegistry(federated({ LEASE_TTL_SECONDS: 0 }), registry.fetch)
@@ -207,6 +216,7 @@ describe("registerWithRegistry", () => {
     expect(posted.maxCreatesPerHourPerSource).toBe(Number(baseEnv.MAX_CREATES_PER_HOUR_PER_SOURCE))
     // Nothing the operator left unset is sent: the contract rejects an empty string.
     expect(posted).not.toHaveProperty("abuseContact")
+    expect(posted).not.toHaveProperty("message")
 
     // **The nonce actually satisfies the challenge.** Asserting a nonce was merely *present* would
     // pass with a solver that returned "0" — and the registry would then refuse every registration

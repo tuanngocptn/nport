@@ -23,6 +23,7 @@ fn row(sub: &str, colo: Option<&str>) -> Row {
         connections_up: 0,
         status: Status::Starting,
         colo: colo.map(Into::into),
+        message: None,
     }
 }
 

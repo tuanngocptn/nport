@@ -420,6 +420,13 @@
             "description": "Where to report abuse on this node: an email or URL, as the operator gave it.",
             "type": "string"
           },
+          "message": {
+            "description": "The operator's line for the people using this node, as `GET /v1/meta` publishes it.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 140,
+            "pattern": "^[^\\p{Cc}‪-‮⁦-⁩]+$"
+          },
           "version": {
             "type": "string",
             "description": "The node's build version, as it declared at registration."
@@ -534,6 +541,13 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 254
+          },
+          "message": {
+            "description": "The operator's line for the people using this node.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 140,
+            "pattern": "^[^\\p{Cc}‪-‮⁦-⁩]+$"
           },
           "version": {
             "type": "string",

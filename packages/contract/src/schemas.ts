@@ -17,9 +17,11 @@ import { ERROR_CODES } from "./errors"
 import {
   MAX_ABUSE_CONTACT_LENGTH,
   MAX_NODE_DOMAIN_LENGTH,
+  MAX_NODE_MESSAGE_LENGTH,
   MAX_NODE_URL_LENGTH,
   MAX_NODE_VERSION_LENGTH,
   NODE_ID_MAX_LENGTH,
+  NODE_MESSAGE_PATTERN,
 } from "./node"
 import { MAX_INPUT_LENGTH, MAX_LENGTH, MIN_LENGTH } from "./subdomain"
 
@@ -201,6 +203,21 @@ export const tunnelStatusResponseSchema = z
 
 // ── GET /v1/meta ───────────────────────────────────────────────────────────────────
 
+/**
+ * The operator's message (`MAX_NODE_MESSAGE_LENGTH`), one definition for its three places: what a node
+ * publishes, what it registers, and what the directory lists. Optional everywhere, because a node on
+ * an older build does not send it and `contract-v1` is frozen.
+ */
+function nodeMessageSchema(description: string) {
+  return z
+    .string()
+    .min(1)
+    .max(MAX_NODE_MESSAGE_LENGTH)
+    .regex(NODE_MESSAGE_PATTERN)
+    .optional()
+    .describe(description)
+}
+
 export const metaResponseSchema = z
   .object({
     minClientVersion: z.string().describe("Below this, requests get 426 CLIENT_TOO_OLD."),
@@ -235,6 +252,10 @@ export const metaResponseSchema = z
       .min(1)
       .optional()
       .describe("The domain this node issues tunnels on, e.g. `nport.link`. Display only."),
+    /** Optional for the same reason `domain` is. A client shows it beside the URL. */
+    message: nodeMessageSchema(
+      "A line from the operator for the people using this server: a greeting, a thanks, an ad. Display only.",
+    ),
     /**
      * Current usage, so discovery can pick a node with room (ADR-0031).
      *
@@ -325,6 +346,9 @@ export const nodeSchema = z
       .string()
       .optional()
       .describe("Where to report abuse on this node: an email or URL, as the operator gave it."),
+    message: nodeMessageSchema(
+      "The operator's line for the people using this node, as `GET /v1/meta` publishes it.",
+    ),
     version: z.string().describe("The node's build version, as it declared at registration."),
     status: nodeStatusSchema,
     activeTunnels: z
@@ -431,6 +455,7 @@ export const registerNodeRequestSchema = z
     url: z.string().url().max(MAX_NODE_URL_LENGTH),
     domain: z.string().min(1).max(MAX_NODE_DOMAIN_LENGTH),
     abuseContact: z.string().min(1).max(MAX_ABUSE_CONTACT_LENGTH).optional(),
+    message: nodeMessageSchema("The operator's line for the people using this node."),
     version: z.string().min(1).max(MAX_NODE_VERSION_LENGTH),
     // Same gate as a tunnel create, reusing the same solver and the same ledger. Bounded here for
     // ADR-0034's reason: both are hashed before anything about them is trusted.

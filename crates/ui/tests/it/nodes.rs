@@ -1,5 +1,5 @@
 use egui_kittest::kittest::{NodeT, Queryable};
-use nport_ui::backend::{Config, ErrorCode, Fake, NodeListResponse, Request};
+use nport_ui::backend::{Config, ErrorCode, Fake, MESSAGE, NodeListResponse, Request};
 use nport_ui::i18n::{Key, Lang, t};
 
 use crate::{click, harness, id, window_text};
@@ -154,4 +154,33 @@ fn the_node_guide_opens_on_the_site_in_the_windows_language() {
         }
     }
     assert_eq!(urls, ["https://nport.link/vibe/docs/operator"]);
+}
+
+#[test]
+fn the_run_a_node_card_comes_first() {
+    let fake = Fake::new();
+    let h = opened(&fake);
+    // It is first so people see it: above the stat grid, the head row and the node list.
+    let card = h.get(id("action:run-node-guide")).rect().top();
+    for below in ["action:recheck-nodes", "action:prefer-hk1"] {
+        let top = h.get(id(below)).rect().top();
+        assert!(
+            card < top,
+            "run-node-guide top {card} should be above {below} top {top}\n{}",
+            window_text(&h)
+        );
+    }
+}
+
+#[test]
+fn a_node_row_quotes_its_operators_line_and_only_its_own() {
+    let fake = Fake::new();
+    let h = opened(&fake);
+    // Only hk1's operator left one in the fake directory.
+    assert_eq!(
+        h.get_all_by_label(&format!("“{MESSAGE}”")).count(),
+        1,
+        "{}",
+        window_text(&h)
+    );
 }

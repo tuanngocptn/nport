@@ -515,6 +515,9 @@ pub struct MetaResponse {
     pub max_concurrent_per_source: u64,
     #[serde(rename = "maxCreatesPerHourPerSource")]
     pub max_creates_per_hour_per_source: u64,
+    /// A line from the operator for the people using this server: a greeting, a thanks, an ad. Display only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
     /// Below this, requests get 426 CLIENT_TOO_OLD.
     #[serde(rename = "minClientVersion")]
     pub min_client_version: String,
@@ -567,6 +570,9 @@ pub struct Node {
     #[serde(rename = "maxCreatesPerHourPerSource")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_creates_per_hour_per_source: Option<u64>,
+    /// The operator's line for the people using this node, as `GET /v1/meta` publishes it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
     pub status: NodeStatus,
     /// How long one tunnel lives on this node, 0 for no time limit (ADR-0110). As the node reported it; absent means unknown.
     #[serde(rename = "tunnelDurationMs")]
@@ -621,6 +627,9 @@ pub struct RegisterNodeRequest {
     #[serde(rename = "maxCreatesPerHourPerSource")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_creates_per_hour_per_source: Option<u64>,
+    /// The operator's line for the people using this node.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
     pub nonce: String,
     #[serde(rename = "tunnelDurationMs")]
     #[serde(skip_serializing_if = "Option::is_none")]

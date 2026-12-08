@@ -106,7 +106,10 @@
     "NODE_VERSION": "3.0.0",
     // What the directory shows (ADR-0104). Empty means unset and is not sent. Empty here, not
     // ours, because `pnpm operator` copies these top-level vars to every self-hoster's node.
-    "ABUSE_CONTACT": ""
+    "ABUSE_CONTACT": "",
+    // The operator's line for the people using this node, shown beside its domain (ADR-0114).
+    // Empty means none. Empty here for the same reason as ABUSE_CONTACT.
+    "NODE_MESSAGE": ""
   },
 
   // The staging deployment, on a **separate Cloudflare account** with its own zone (ADR-0038).
@@ -153,7 +156,8 @@
         "PUBLIC_URL": "https://gw.nport.link",
         "REGISTRY_URL": "https://gw.nport.link",
         "NODE_VERSION": "3.0.0",
-        "ABUSE_CONTACT": ""
+        "ABUSE_CONTACT": "",
+        "NODE_MESSAGE": ""
       }
     },
     "staging": {
@@ -206,7 +210,8 @@
         "REGISTRY_URL": "https://gw.nport.online",
         "NODE_VERSION": "3.0.0",
         // What the directory shows (ADR-0104).
-        "ABUSE_CONTACT": "https://github.com/tuanngocptn/nport/issues"
+        "ABUSE_CONTACT": "https://github.com/tuanngocptn/nport/issues",
+        "NODE_MESSAGE": ""
       }
     }
   }
