@@ -296,7 +296,15 @@ function startTunnel(port) {
       ? ["cargo", ["run", "-q", "-p", "nport", "--", String(port), "--backend", BACKEND]]
       : [BINARY, [String(port), "--backend", BACKEND]]
 
-  const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] })
+  // npm installs `nport.cmd` on Windows, which Node runs only through the shell.
+  const shell = IS_WINDOWS && /\.cmd$/i.test(command)
+  // Its own process group off Windows, so Ctrl+C can go to the whole group as a terminal sends it:
+  // behind npm's shim nport is a grandchild, and the shim leaves a SIGINT to itself alone.
+  const child = spawn(command, args, {
+    stdio: ["ignore", "pipe", "pipe"],
+    shell,
+    detached: !IS_WINDOWS,
+  })
   children.push(child)
 
   let output = ""
@@ -426,6 +434,22 @@ async function echoOverWebSocket(url, messages = 20) {
 }
 
 /**
+ * Kills a child and everything under it: behind npm's shim nport is a grandchild, and a survivor
+ * holds our pipes open so this process never ends.
+ */
+function kill(child) {
+  if (IS_WINDOWS) {
+    spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" })
+    return
+  }
+  try {
+    process.kill(-child.pid, "SIGKILL")
+  } catch {
+    // Already gone; nothing to do.
+  }
+}
+
+/**
  * Stops the children and the origin, and **waits for them**.
  *
  * The wait is the point. Killing a child and then calling `process.exit()` in the same tick crashes
@@ -435,13 +459,7 @@ async function echoOverWebSocket(url, messages = 20) {
  */
 async function shutdown() {
   for (const child of children) {
-    if (child.exitCode === null) {
-      try {
-        child.kill("SIGKILL")
-      } catch {
-        // Already gone; nothing to do.
-      }
-    }
+    if (child.exitCode === null) kill(child)
   }
   await Promise.all(
     children.map((child) =>
@@ -568,9 +586,9 @@ try {
     )
   } else if (IS_WINDOWS) {
     console.log("\n  graceful shutdown: skipped — Windows has no SIGINT to send a child")
-    tunnel.child.kill()
+    kill(tunnel.child)
   } else {
-    tunnel.child.kill("SIGINT")
+    process.kill(-tunnel.child.pid, "SIGINT")
     const exited = await Promise.race([
       new Promise((resolve) => tunnel.child.once("exit", () => resolve(true))),
       sleep(45_000).then(() => false),
