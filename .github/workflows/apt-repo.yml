@@ -48,6 +48,9 @@ jobs:
         run: scripts/ci/hcp-secrets.sh nport-production APT_GPG_PRIVATE_KEY APT_R2_ACCESS_KEY_ID APT_R2_SECRET_ACCESS_KEY CLOUDFLARE_ACCOUNT_ID
         env:
           TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      # apt-ftparchive writes the Release file; the runner image no longer ships it.
+      - name: Tools
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends apt-utils
       - name: Build and sign
         env:
           GH_TOKEN: ${{ github.token }}
