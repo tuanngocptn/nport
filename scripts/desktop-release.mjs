@@ -140,7 +140,15 @@ function publish() {
     builds.push({ target: `macos-${arch}`, file: join(ROOT, "target/package", zip) })
     installers[`macos-${arch}`] = join(ROOT, "target/package", zip.replace(/\.zip$/, ".dmg"))
   }
-  run("gh", ["run", "watch", String(runId), "--repo", REPO, "--exit-status"])
+  try {
+    run("gh", ["run", "watch", String(runId), "--repo", REPO, "--exit-status"])
+  } catch {
+    // Once, for the failed jobs only. A Windows runner has stopped answering mid-step and timed out
+    // with every check passing in the runs that kept a log; a real failure fails again and stops here.
+    run("gh", ["run", "rerun", String(runId), "--repo", REPO, "--failed"])
+    execFileSync("sleep", ["10"])
+    run("gh", ["run", "watch", String(runId), "--repo", REPO, "--exit-status"])
+  }
   run("gh", ["run", "download", String(runId), "--repo", REPO, "--dir", join(out, "ci")])
 
   for (const dir of readdirSync(join(out, "ci"))) {
