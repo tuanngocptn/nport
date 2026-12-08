@@ -173,8 +173,8 @@ export const REFERENCE: Readonly<Record<string, string>> = {
     "Xài control plane self-hosted thay cho bản công khai",
   "The server list nport picks a server from. Ignored when `--backend` is set":
     "Danh sách server mà nport bốc server từ đó ra. Có `--backend` thì cái này bị bỏ qua",
-  "Use the NPort server with this id instead of letting nport pick one":
-    "Xài server NPort có id này, khỏi để nport tự chọn",
+  "Use the NPort server with this id or domain instead of letting nport pick one":
+    "Xài server NPort có id hoặc domain này, khỏi để nport tự chọn",
   "Run as an MCP server on stdin and stdout, so an AI assistant can open and close tunnels itself":
     "Chạy thành MCP server qua stdin với stdout, cho trợ lý AI tự mở tự đóng tunnel",
   "The language nport speaks: `en`, `es`, `vibe` (casual Vietnamese, used by default on a Vietnamese system) or `vi` (plain Vietnamese). Without it, nport goes by your environment":
