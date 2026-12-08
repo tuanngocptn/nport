@@ -1,6 +1,6 @@
 [package]
 name = "nport-core"
-version = "3.0.2-rc.1"
+version = "3.0.2"
 description = "Headless NPort tunnel lifecycle: provision, connect, proxy, teardown."
 edition.workspace = true
 rust-version.workspace = true
