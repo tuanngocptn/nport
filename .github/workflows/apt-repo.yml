@@ -1,4 +1,4 @@
-name: apt repository
+name: "Release / apt repository"
 
 # Publishes a release's .debs into apt.nport.link (ADR-0086, ADR-0113). Two callers:
 #

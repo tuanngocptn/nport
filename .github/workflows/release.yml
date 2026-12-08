@@ -1,4 +1,4 @@
-name: Release
+name: "Release / version, tag, deploy staging"
 
 # **The only thing that deploys.** A push to `main` runs CI and nothing else; deploying is a button
 # somebody presses here, with a version attached.

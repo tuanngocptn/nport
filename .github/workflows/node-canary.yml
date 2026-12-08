@@ -1,4 +1,4 @@
-name: Node canary
+name: "Release / node canary"
 
 # The gate between a node release and every operator's node (ADR-0098). `pnpm node:release` publishes
 # to `node-staging`, dispatches this with mode=verify, and promotes to `node-stable` only if it passes.

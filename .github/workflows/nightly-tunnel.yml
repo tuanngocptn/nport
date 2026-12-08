@@ -1,4 +1,4 @@
-name: Nightly tunnel
+name: "Monitor / nightly tunnel"
 
 # **The only test anywhere that opens a port on the internet.**
 #

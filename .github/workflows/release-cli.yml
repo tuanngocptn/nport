@@ -1,4 +1,4 @@
-name: Release CLI
+name: "Release / CLI"
 
 # Builds the `nport` CLI for six targets, publishes a GitHub Release, then updates the Homebrew tap,
 # winget, the apt repository (ADR-0086) and npm (ADR-0102). Triggered by pushing `cli-v<version>`, where <version> is
