@@ -163,3 +163,27 @@ test("refuses a limit that is not a whole number in range", () => {
       ),
   )
 })
+
+test("a second server in the account gets its own Workers, tunnel prefix and rate limits", () => {
+  const first = wranglerConfigs(validate(GOOD))
+  const second = wranglerConfigs(validate({ ...GOOD, instance: "Node", gateway: "node" }))
+  assert.equal(second.node.name, "nport-node-node")
+  assert.equal(second.gateway.name, "nport-gateway-node")
+  assert.equal(second.updater.name, "nport-updater-node")
+  assert.deepEqual(second.gateway.services, [{ binding: "NODE", service: "nport-node-node" }])
+  assert.equal(second.updater.vars.NODE_SCRIPT_NAME, "nport-node-node")
+  assert.equal(second.updater.vars.GATEWAY_SCRIPT_NAME, "nport-gateway-node")
+  assert.equal(second.node.vars.TUNNEL_PREFIX, "nportnode-")
+  assert.notEqual(
+    second.gateway.ratelimits[0].namespace_id,
+    first.gateway.ratelimits[0].namespace_id,
+  )
+  // Without an instance nothing changes, so existing servers redeploy onto the same Workers.
+  assert.equal(first.node.name, "nport-node")
+  assert.equal(first.node.vars.TUNNEL_PREFIX, undefined)
+  assert.equal(first.updater.vars?.NODE_SCRIPT_NAME, undefined)
+})
+
+test("refuses an instance that is not letters and digits", () => {
+  assert.throws(() => validate({ ...GOOD, instance: "a-b" }), /instance/)
+})

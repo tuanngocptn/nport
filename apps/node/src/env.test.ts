@@ -73,6 +73,13 @@ describe("missingBindings", () => {
     expect(missingBindings(rest as Parameters<typeof missingBindings>[0])).toContain("SOURCE_QUOTA")
   })
 
+  it("accepts a tunnel prefix of its own, and refuses one that could match every tunnel", () => {
+    expect(missingBindings({ ...COMPLETE, TUNNEL_PREFIX: "nportnode-" })).toEqual([])
+    for (const bad of ["-", "nport", "Nport-", "nport--", "1nport-", "nport.x-"]) {
+      expect(missingBindings({ ...COMPLETE, TUNNEL_PREFIX: bad })).toEqual(["TUNNEL_PREFIX"])
+    }
+  })
+
   it("lists every missing binding, not just the first", () => {
     // An operator fixing one at a time is a slow way to learn there were eighteen.
     expect(missingBindings({}).length).toBe(16)

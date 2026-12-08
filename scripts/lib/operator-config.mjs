@@ -55,6 +55,10 @@ export function validate(raw) {
     updater: raw.updater ?? true,
     // Where abuse reports go, and names nobody may claim on this node. Both optional.
     abuse_contact: String(raw.abuse_contact ?? "").trim(),
+    // A second server in an account that already has one names itself here (ADR-0116). Optional.
+    instance: String(raw.instance ?? "")
+      .trim()
+      .toLowerCase(),
     // A line for the people using this server, shown beside its domain. Optional.
     message: String(raw.message ?? "").trim(),
     reserved: String(raw.reserved ?? "")
@@ -77,6 +81,8 @@ export function validate(raw) {
   // The key was `api` until ADR-0108; ignoring it would quietly move an operator's gateway.
   if (raw.api !== undefined)
     problems.push(`api: renamed to gateway, so write gateway = "${raw.api}"`)
+  if (config.instance && !/^[a-z0-9]{1,20}$/.test(config.instance))
+    problems.push('instance: letters and digits only, like "node"')
   if (typeof config.public !== "boolean") problems.push("public: true or false")
   if (typeof config.updater !== "boolean") problems.push("updater: true or false")
   if (config.public && !/^https:\/\/[^/]+$/.test(config.registry)) {
@@ -142,9 +148,20 @@ function base(app, config) {
   }
 }
 
-/** The three configs, keyed by app directory, in deploy order: the gateway binds to the node. */
+/**
+ * The three configs, keyed by app directory, in deploy order: the gateway binds to the node.
+ *
+ * With `instance`, every Worker, the tunnel prefix and the gateway's rate-limit namespace get their
+ * own name, so a second server can share an account with a first (ADR-0116). The prefixes cannot
+ * collide: `nport-` is the default and an instance's is `nport<letters and digits>-`, so neither
+ * ever starts another.
+ */
 export function wranglerConfigs(config) {
-  const node = base("node", config)
+  const named = (app) => {
+    const wrangler = base(app, config)
+    return config.instance ? { ...wrangler, name: `${wrangler.name}-${config.instance}` } : wrangler
+  }
+  const node = named("node")
   const vars = { ...node.vars }
   // REGISTRY_URL is the switch: unset, the node never registers and stays private (src/register.ts).
   delete vars.PUBLIC_URL
@@ -163,16 +180,38 @@ export function wranglerConfigs(config) {
   vars.LEASE_TTL_SECONDS = config.tunnel_hours * 3600
   vars.MAX_CONCURRENT_PER_SOURCE = config.tunnels_per_ip
   vars.MAX_CREATES_PER_HOUR_PER_SOURCE = config.creates_per_hour
-  const gateway = base("gateway", config)
+  if (config.instance) vars.TUNNEL_PREFIX = `nport${config.instance}-`
+  const gateway = named("gateway")
   const configs = {
     node: { ...node, vars },
     gateway: {
       ...gateway,
       routes: [{ pattern: `${config.gateway}.${config.domain}`, custom_domain: true }],
       // No REGISTRY: an operator runs a node, not a directory (apps/gateway/CLAUDE.md rule 5).
-      services: gateway.services.filter((service) => service.binding === "NODE"),
+      services: gateway.services
+        .filter((service) => service.binding === "NODE")
+        .map((service) => ({ ...service, service: node.name })),
+      // A namespace is per account: a second gateway sharing the first's would share its buckets.
+      ...(config.instance && {
+        ratelimits: gateway.ratelimits.map((limit) => ({
+          ...limit,
+          namespace_id: String(2000 + (Number.parseInt(nodeIdFor(config.instance), 16) % 1000)),
+        })),
+      }),
     },
   }
-  if (config.updater) configs.updater = base("updater", config)
+  if (config.updater) {
+    const updater = named("updater")
+    configs.updater = config.instance
+      ? {
+          ...updater,
+          vars: {
+            ...updater.vars,
+            NODE_SCRIPT_NAME: node.name,
+            GATEWAY_SCRIPT_NAME: gateway.name,
+          },
+        }
+      : updater
+  }
   return configs
 }

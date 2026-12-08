@@ -7,7 +7,6 @@ import {
   cnameTargetFor,
   DNS_RECORD_EXISTS,
   DNS_RECORD_QUOTA_EXCEEDED,
-  tunnelNameFor,
 } from "../cloudflare/client"
 import { cloudflareFor } from "../cloudflare/factory"
 import { hashesMatch } from "../domain/owner-token"
@@ -460,7 +459,7 @@ export class SubdomainLease extends DurableObject<Env> {
    */
   async #provision(row: LeaseRow): Promise<ClaimResult> {
     const client = this.#cloudflare()
-    const name = tunnelNameFor(row.subdomain)
+    const name = client.tunnelName(row.subdomain)
     const fqdn = client.fqdn(row.subdomain)
 
     let tunnelId: string
@@ -706,7 +705,7 @@ export class SubdomainLease extends DurableObject<Env> {
       if (row.tunnel_id !== null) {
         await client.deleteTunnel(row.tunnel_id)
       } else {
-        for (const tunnel of await client.findTunnelsByName(tunnelNameFor(row.subdomain))) {
+        for (const tunnel of await client.findTunnelsByName(client.tunnelName(row.subdomain))) {
           await client.deleteTunnel(tunnel.id)
         }
       }

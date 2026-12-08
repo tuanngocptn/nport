@@ -24,6 +24,8 @@ export function cloudflareFor(env: Env): CloudflareClient {
     accountId: env.CF_ACCOUNT_ID,
     zoneId: env.CF_ZONE_ID,
     domain: env.CF_DOMAIN,
+    // Validated by `missingBindings`, which every caller of this passes first.
+    tunnelPrefix: env.TUNNEL_PREFIX || undefined,
   }
   // `undefined` rather than `globalThis.fetch`: the constructor's own default resolves it, and
   // naming it here would be a second place that has to be kept in step.

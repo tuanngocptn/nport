@@ -7,7 +7,7 @@
 
 import { describe, expect, it, vi } from "vitest"
 
-import { CloudflareClient, CloudflareError, cnameTargetFor, tunnelNameFor } from "./client"
+import { CloudflareClient, CloudflareError, cnameTargetFor } from "./client"
 
 const CONFIG = {
   apiToken: "test-token",
@@ -31,7 +31,20 @@ describe("naming", () => {
   it("namespaces every tunnel it creates", () => {
     // Reconciliation deletes by name, so this prefix is the only thing standing between a
     // self-hoster's unrelated tunnels and our sweeper.
-    expect(tunnelNameFor("myapp")).toBe("nport-myapp")
+    const client = new CloudflareClient(CONFIG)
+    expect(client.tunnelName("myapp")).toBe("nport-myapp")
+    expect(client.subdomainOfTunnel("nport-myapp")).toBe("myapp")
+    expect(client.subdomainOfTunnel("myapp")).toBeUndefined()
+    expect(client.subdomainOfTunnel("nport-")).toBeUndefined()
+  })
+
+  it("names with its own prefix, and leaves the default prefix's tunnels alone", () => {
+    // Two servers in one account (ADR-0116): each must see only its own tunnels as candidates.
+    const second = new CloudflareClient({ ...CONFIG, tunnelPrefix: "nportnode-" })
+    const first = new CloudflareClient(CONFIG)
+    expect(second.tunnelName("nport-abc")).toBe("nportnode-nport-abc")
+    expect(second.subdomainOfTunnel("nport-myapp")).toBeUndefined()
+    expect(first.subdomainOfTunnel("nportnode-nport-abc")).toBeUndefined()
   })
 
   it("builds the CNAME target the edge routes on", () => {

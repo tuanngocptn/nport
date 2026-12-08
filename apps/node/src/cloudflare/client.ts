@@ -67,12 +67,18 @@ export const DNS_RECORD_EXISTS = 81053
  */
 export const DNS_RECORD_QUOTA_EXCEEDED = 81045
 
-/** The tunnel name NPort gives a subdomain's tunnel. */
-export function tunnelNameFor(subdomain: string): string {
-  // Namespaced on purpose. A self-hoster's account may hold tunnels NPort did not create, and
-  // reconciliation must be able to tell them apart before it deletes anything.
-  return `nport-${subdomain}`
-}
+/**
+ * What every tunnel this node creates is named with, unless `TUNNEL_PREFIX` says otherwise.
+ *
+ * Namespaced on purpose. A self-hoster's account may hold tunnels NPort did not create, and
+ * reconciliation must be able to tell them apart before it deletes anything. **A second server in
+ * the same account needs its own prefix**, one neither starts the other, or each would reap the
+ * other's tunnels as orphans (ADR-0116).
+ */
+export const DEFAULT_TUNNEL_PREFIX = "nport-"
+
+/** What `TUNNEL_PREFIX` may be: lowercase, starting with a letter, ending in exactly one `-`. */
+export const TUNNEL_PREFIX_PATTERN = /^[a-z][a-z0-9]*-$/
 
 /** The CNAME content a subdomain's DNS record must have for NPort to own it. */
 export function cnameTargetFor(tunnelId: string): string {
@@ -85,6 +91,8 @@ export interface CloudflareConfig {
   readonly zoneId: string
   /** The zone every tunnel lives under, e.g. `nport.link`. */
   readonly domain: string
+  /** `DEFAULT_TUNNEL_PREFIX` when absent. */
+  readonly tunnelPrefix?: string
 }
 
 export interface CreatedTunnel {
@@ -223,6 +231,20 @@ export class CloudflareClient {
   /** `myapp` → `myapp.nport.link`. */
   fqdn(subdomain: string): string {
     return `${subdomain}.${this.#config.domain}`
+  }
+
+  /** The tunnel name NPort gives a subdomain's tunnel. */
+  tunnelName(subdomain: string): string {
+    return `${this.#config.tunnelPrefix ?? DEFAULT_TUNNEL_PREFIX}${subdomain}`
+  }
+
+  /** `nport-myapp` → `myapp`. `undefined` for any tunnel this node did not name. */
+  subdomainOfTunnel(tunnelName: string): string | undefined {
+    const prefix = this.tunnelName("")
+    if (!tunnelName.startsWith(prefix) || tunnelName.length === prefix.length) {
+      return undefined
+    }
+    return tunnelName.slice(prefix.length)
   }
 
   /**
