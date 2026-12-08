@@ -85,6 +85,8 @@ jobs:
           cargo build --release -p nport-desktop
       - if: runner.os == 'Linux'
         run: bash scripts/release/glibc-floor.sh target/release/nport-desktop
+      - if: runner.os == 'Windows'
+        run: node scripts/release/windows-runtime.mjs target/release/nport-desktop.exe
       - name: Package
         shell: bash
         env:

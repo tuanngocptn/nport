@@ -1,3 +1,10 @@
 [alias]
 # Every doc that says `cargo xtask <command>` depends on this alias.
 xtask = "run --quiet --package xtask --"
+
+# The C runtime inside the exe, not in VCRUNTIME140.dll: Windows does not ship that DLL, so a machine
+# without the Visual C++ Redistributable could not start NPort at all, and winget's validation, which
+# runs on a clean machine, rejected 3.0.0. CI runners always have it, which is why nothing caught it.
+# scripts/release/windows-runtime.mjs fails a release whose exe still needs it.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
