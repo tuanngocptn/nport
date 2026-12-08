@@ -129,6 +129,7 @@ export function nodeProofSatisfied(records: readonly string[], nodeId: string): 
 
 /** Why a node registration was refused. Travels in `details.reason` on `REGISTRATION_REFUSED`. */
 export const NODE_REJECTION_REASONS = [
+  /** Not a usable identifier, or not `nodeIdFor(domain)` for the domain sent with it (ADR-0117). */
   "invalid-node-id",
   "invalid-domain",
   "invalid-url",
@@ -145,7 +146,10 @@ export const NODE_REJECTION_REASONS = [
    * stopped handling it would break if a future registry found a reason to send it again.
    */
   "unreachable",
-  /** The id is listed already, against a different domain. */
+  /**
+   * The id is listed already, against a different domain. Since ADR-0117 an id must be its domain's
+   * `nodeIdFor`, so this is only reachable on a 32-bit hash collision.
+   */
   "id-taken",
 ] as const
 
