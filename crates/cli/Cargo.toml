@@ -1,6 +1,6 @@
 [package]
 name = "nport-cli"
-version = "3.0.0"
+version = "3.0.1-rc.1"
 # What `nport --help` prints and `schema/cli.json` publishes: clap's bare `about` reads this crate's
 # description, because `Args` lives here (apps/cli/src/main.rs only parses it). Defect 161.
 description = "Put localhost online at a public *.nport.link URL. Free, no account needed."
