@@ -13,6 +13,26 @@ versiones de la CLI.
 **La CLI** se instala con un package manager. No necesitas cuenta ni clave. Cuando la tengas,
 `nport 3000` te da una URL.
 
+## La app de escritorio
+
+En macOS y Windows se actualiza sola. En Debian y Ubuntu la actualiza apt.
+
+- **macOS:** abre el `.dmg` y arrastra **NPort** a **Applications**. Si la abres directamente desde la
+  imagen de disco, te ofrece moverse a Aplicaciones, porque desde ahí no puede actualizarse. Para
+  quitarla, arrástrala de Aplicaciones a la Papelera.
+- **Windows:** ejecuta `NPort-Setup-<version>-<target>.exe`. Se instala solo para tu usuario, así que
+  no pide permisos de administrador, y añade NPort al menú Inicio y al escritorio. El instalador
+  todavía no está firmado, así que SmartScreen puede mostrar *Windows protegió su PC*. Haz clic en
+  **Más información** y luego en **Ejecutar de todas formas**. Para quitarla, ve a **Configuración →
+  Aplicaciones → Aplicaciones instaladas**.
+- **Debian y Ubuntu:** haz doble clic en `nport-desktop_<version>_<arch>.deb` para abrirlo en tu
+  centro de software, o ejecuta `sudo apt install ./nport-desktop_<version>_<arch>.deb`. Añade el
+  repositorio apt que se explica más abajo, así que las versiones nuevas llegan con el resto de tus
+  actualizaciones, y la app te avisa cuando sale una. `sudo apt remove nport-desktop` la quita junto
+  con el repositorio que añadió.
+- **Otros Linux:** el `.tar.gz` trae solo el binary, que se actualiza solo. Necesita X11 o Wayland,
+  con EGL o Vulkan.
+
 ## macOS
 
 Apple silicon o Intel. Homebrew instala el build que corresponde.

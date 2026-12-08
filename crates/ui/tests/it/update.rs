@@ -71,6 +71,22 @@ fn a_ready_update_installs_itself_once_no_tunnel_runs() {
 }
 
 #[test]
+fn a_package_managed_copy_announces_the_update_and_installs_nothing() {
+    let fake = Fake::new();
+    fake.state().update = Status::Managed {
+        version: "3.1.0".into(),
+    };
+    let mut h = harness(&fake);
+    settle(&mut h);
+    assert_eq!(installs(&fake), 0);
+    assert!(
+        window_text(&h).contains("3.1.0 is out"),
+        "{}",
+        window_text(&h)
+    );
+}
+
+#[test]
 fn an_up_to_date_build_says_so() {
     let fake = Fake::new();
     fake.state().update = Status::UpToDate;

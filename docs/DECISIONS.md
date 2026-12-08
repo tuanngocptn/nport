@@ -125,6 +125,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0110 | A node may set no time limit, and `0` on the wire says so | Accepted · requested by the project owner |
 | 0111 | A server is described by its domain: no name, no region | Accepted · decided by the project owner |
 | 0112 | One API token for an operator's node and updater | Accepted · decided by the project owner |
+| 0113 | The desktop app ships installers: a DMG, an Inno Setup installer and a .deb in the apt repository | Accepted · decided by the project owner, **amends 0064, 0082, 0086** |
 
 ---
 
@@ -2004,7 +2005,7 @@ keepalive, or a Worker-side stream hand-off to keep a streaming response alive.
 ## ADR-0064 — 3.0 ships unsigned; the installer is drag-to-Applications
 
 **Date** 2026-08-17 · **Status** Accepted · **Decided by the project owner** · **Answers** OPS-8 ·
-**Amends** `docs/RELEASE.md`
+**Amends** `docs/RELEASE.md` · **Amended by** ADR-0113 (the DMG, and installers on Windows and Linux)
 
 **Context.** OPS-8 asked for an Apple Developer ID with notarisation and a Windows code-signing
 certificate. Both cost money annually, and NPort has no revenue — §8's own copy rule says so in the
@@ -3736,3 +3737,82 @@ and DNS. Both run only code NPort signs, in the operator's own account, and neit
 token, so this widens what a bug in one of them could reach rather than what a caller can do. An
 operator with `updater = false` leaves Workers Scripts out of the token. Existing deployments keep
 the tokens they have: secrets are only replaced when a token is passed again.
+## ADR-0113 — The desktop app ships installers: a DMG, an Inno Setup installer and a .deb in the apt repository
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner** · **Amends** ADR-0064,
+ADR-0082, ADR-0086
+
+**Context.** Every desktop build was one archive per target, the same file the updater downloads: a
+zip holding `NPort.app`, a zip holding a bare `nport-desktop.exe`, a tarball holding a bare binary.
+ADR-0064 had promised a drag-to-Applications DMG and nothing made one. On Windows and Linux there was
+no shortcut, no app-menu entry and no uninstall, and the site's download button sent everyone to the
+updater's archive. The owner asked for the install people expect on each system, with these choices:
+a DMG with an arrow background, a desktop shortcut ticked by default, and on Linux a newer version
+announced but not installed by the app.
+
+**Decision.** Each target gets an installer **beside** its archive. The archive stays exactly what it
+was, because installed copies update from it.
+
+- **macOS: a DMG** with the app, an Applications link and a background drawn at package time
+  (`apps/desktop/packaging/macos/background.swift`). Laid out by **`dmgbuild` 1.6.7** (MIT, pinned with
+  `ds_store` and `mac_alias`), which writes Finder's `.DS_Store` itself, so a headless runner gets the
+  same window as the release Mac; `create-dmg` scripts Finder, which needs a logged-in session. Finder
+  draws icon labels black over any background picture, in dark mode too, so the row the icons sit on
+  is a mid-tone grey-green (about 18% luminance, 4.6:1 against black) under a dark top that carries a
+  white title; the owner chose it over a light version. The image is signed, notarised and stapled
+  like the app.
+- **The app offers to move itself** when it runs from the DMG or from App Translocation: it cannot
+  update itself there, and a login item would point at a path that disappears. It copies itself to
+  `/Applications` (`~/Applications` if that refuses), replacing an older copy whole, and relaunches.
+- **Windows: an Inno Setup installer** (`apps/desktop/packaging/windows/nport.iss`). Inno Setup 6 is
+  on both Windows runner images, so nothing is installed to build it. **Per user, into
+  `%LOCALAPPDATA%\Programs`, with no directory page and no admin prompt**: the updater swaps its own
+  exe, which works only in a folder the user can write, so Program Files would turn every update into
+  a download link. Start-menu and desktop shortcuts (the latter ticked), an Apps & features entry, and
+  an uninstaller that stops a copy hidden in the tray and removes the open-at-login value. The wizard
+  wears NPort's panel and icon (drawn at package time by `make-art.ps1`) and speaks the system's
+  language without asking: English, Spanish, or Vietnamese from Inno Setup's community translation.
+- **The Windows exe carries its own icon and name**, embedded by `apps/desktop/build.rs` through
+  **`winresource` 0.1.34** (MIT, a Windows-only build dependency) from an `.ico` it makes out of
+  `icon.png`. Without it a pinned taskbar button and Explorer show Windows' blank program icon and Task
+  Manager says `nport-desktop.exe`; the runtime window icon covers only the open window.
+- **Linux: a `.deb`** with a launcher named after the window's app id (so GNOME groups the window
+  under it) and the libraries the app loads with `dlopen` in `Depends`, which no linker records and
+  whose absence is a crash on launch. **Its postinst adds `apt.nport.link`**, so a package installed
+  by double-click updates with the system; it ships the repository's public key and writes the same
+  `nport.list` the install page writes, and only when no source already names the repository, because
+  two `signed-by` values for one source make apt refuse to read any source. The postrm removes the line
+  only if the package wrote it.
+- **An app under `/usr` is apt's to update.** The updater still checks and verifies, then says a newer
+  version exists and how to install it, and downloads nothing. Decided from the path, not a build
+  flag, so one binary serves the tarball and the package.
+- **The apt repository holds both packages.** `apt-repo.yml` syncs the bucket's pool down and indexes
+  all of it; indexing one release alone dropped the package that did not just release. The desktop
+  release starts it, since the signing key is in HCP and only CI reads it. It refuses a signing key
+  other than the one `nport-desktop` ships.
+- **`latest.json` gains `installer` per target**, which the site's download button prefers. It is not
+  signed: installed apps never read it, and `Manifest` ignores fields it does not know, which a test
+  now pins, so an older app keeps updating.
+- **Every installer is exercised on CI as a user meets it** (`desktop-build.yml`): Windows installs,
+  upgrades over a running copy and uninstalls with checks on each promise; the `.deb` is installed and
+  launched on Ubuntu 22.04 and latest, Debian stable, and the tarball on Fedora; its repository handling
+  is run in the five orders people install things; the DMG's contents and signature are checked.
+
+**Consequences.**
+
+- **`apt.nport.link` must serve before the first production `.deb` is published.** Otherwise every
+  machine that installs it gets an error on each `apt update`. It is in the production checklist.
+- Rotating the apt key now means shipping a desktop release with the new public key first.
+- Windows' Apps & features shows the version that was installed, not the one the app updated itself
+  to. The uninstaller is unaffected.
+- The DMG's background is English. The Windows wizard's Vietnamese is a community translation we
+  carry; an Inno Setup upgrade that adds messages leaves those few in English until it is updated.
+- `hdiutil create`, which dmgbuild calls, is deprecated on macOS 27 and still works; `diskutil image
+  create from` is the replacement when it stops.
+
+**Rejected.** *A zip on Windows plus the app installing itself on first run*: a hand-written `.lnk`
+over COM and an uninstall registry entry, which is an installer with fewer tests. *MSI (WiX)*: an
+admin install into Program Files by default, which breaks the updater, in far more XML. *NSIS*: the
+same result as Inno Setup in a harder script. *AppImage*: no menu entry without a helper the user
+installs. *Snap*: Ubuntu-only in practice. *Flatpak / Flathub*: worth doing for distributions without
+apt, but a sandbox, a review and an updater that must stay off; later, by its own ADR.

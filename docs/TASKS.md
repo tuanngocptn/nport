@@ -224,6 +224,10 @@ ADR-0077; its open tasks went with it. REL-0, the zone-derived cap (ADR-0052), s
       `komac new` after the first release.
 - [ ] **PKG-9 — apt repository on R2** at `apt.nport.link` (ADR-0086). Written; waits on production's
       `terraform apply`, the R2 token and the signing key. Then: an install page on the site.
+- [ ] **PKG-10 — Desktop installers** (ADR-0113): a notarised DMG, an Inno Setup installer, a `.deb`
+      in the apt repository, the app's move-to-Applications offer and apt-owned update notice. Built
+      and installed on CI for every target. Open: a real translocated launch on a downloaded DMG,
+      which needs the first production release, and `apt.nport.link` serving before that release.
 - [ ] **PKG-7 — Gate G3**: seven consecutive green nightly smoke runs across six OS targets before
       `3.0.0` is tagged `latest`. Blocked by PKG-1.
 

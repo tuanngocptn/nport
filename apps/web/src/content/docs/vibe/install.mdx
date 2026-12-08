@@ -11,6 +11,24 @@ dropdown kế bên có mấy build còn lại và đủ bản CLI.
 
 **CLI** thì cài qua package manager. Khỏi tài khoản, khỏi key. Cài xong gõ `nport 3000` là có link.
 
+## App desktop
+
+macOS với Windows thì app tự update. Debian với Ubuntu thì để apt lo.
+
+- **macOS:** mở file `.dmg`, kéo **NPort** thả vào **Applications**. Lỡ mở thẳng từ ổ đĩa ảo thì app
+  sẽ hỏi để tự dời qua Applications, vì chạy trong đó nó không update được. Gỡ thì kéo từ
+  Applications bỏ vô Thùng rác.
+- **Windows:** chạy `NPort-Setup-<version>-<target>.exe`. Nó cài cho riêng user của bạn nên không hỏi
+  quyền admin, có sẵn shortcut ở Start menu với ngoài desktop. Bộ cài chưa ký code nên SmartScreen có
+  thể hiện *Windows protected your PC*, bấm **More info** rồi **Run anyway** là được. Gỡ thì vào
+  **Settings → Apps → Installed apps**.
+- **Debian với Ubuntu:** nhấp đúp file `nport-desktop_<version>_<arch>.deb` cho nó mở trong kho phần
+  mềm, hoặc gõ `sudo apt install ./nport-desktop_<version>_<arch>.deb`. Gói này tự thêm apt repository
+  ở dưới, nên có bản mới là về chung với mấy bản update khác, app cũng báo luôn.
+  `sudo apt remove nport-desktop` là gỡ cả app lẫn repository nó thêm.
+- **Linux khác:** file `.tar.gz` chỉ có mỗi binary, tự update được. Cần X11 hoặc Wayland, có EGL hoặc
+  Vulkan.
+
 ## macOS
 
 Chip Apple hay Intel đều được, Homebrew tự lấy đúng build.

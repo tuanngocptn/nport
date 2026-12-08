@@ -16,10 +16,9 @@ use crate::widgets::{Button, rich, tag};
 const PANEL_WIDTH: f32 = 420.0;
 const PADDING: i8 = 36;
 
-pub fn show(ctx: &Context, cx: &mut Cx<'_>) {
-    let t = theme::tokens(ctx);
-    let mut dismiss = false;
-    let panel = Frame::new()
+/// The floating panel both overlays draw in: onboarding and the "Move to Applications" offer.
+pub(super) fn panel(t: &theme::Tokens) -> Frame {
+    Frame::new()
         .fill(t.popover)
         .stroke(Stroke::new(HAIRLINE, t.popover_edge))
         .corner_radius(CornerRadius::same(radius::SHEET))
@@ -29,12 +28,20 @@ pub fn show(ctx: &Context, cx: &mut Cx<'_>) {
             blur: 64,
             spread: 0,
             color: Color32::from_black_alpha(if t.dark { 140 } else { 40 }),
-        });
+        })
+}
+
+/// The panel's width inside its padding.
+pub(super) const INNER_WIDTH: f32 = PANEL_WIDTH - 2.0 * PADDING as f32;
+
+pub fn show(ctx: &Context, cx: &mut Cx<'_>) {
+    let t = theme::tokens(ctx);
+    let mut dismiss = false;
     let modal = Modal::new(Id::unique("nport-onboarding"))
         .backdrop_color(t.sheet)
-        .frame(panel)
+        .frame(panel(&t))
         .show(ctx, |ui| {
-            let inner = PANEL_WIDTH - 2.0 * f32::from(PADDING);
+            let inner = INNER_WIDTH;
             ui.set_width(inner);
             ui.with_layout(Layout::top_down(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
@@ -96,7 +103,7 @@ pub fn show(ctx: &Context, cx: &mut Cx<'_>) {
 }
 
 /// The mark on a 64pt glass tile with a soft green glow and the `np-ring` pulse.
-fn logo(ui: &mut egui::Ui, dark: bool, base: Color32, fill: Color32, rim: Color32) {
+pub(super) fn logo(ui: &mut egui::Ui, dark: bool, base: Color32, fill: Color32, rim: Color32) {
     let (tile, _) = ui.allocate_exact_size(Vec2::splat(64.0), Sense::hover());
     let painter = ui.painter();
     let glow = if dark { 70 } else { 50 };

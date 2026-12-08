@@ -168,7 +168,7 @@ npm packages cannot be unpublished after 72 h — plan on `npm deprecate` plus a
 | GitHub Release | mark as pre-release, edit the notes |
 | Homebrew | revert the formula commit in `tuanngocptn/homebrew-tap` |
 | winget | close the pull request if it is open; once merged, ship a fixed version, since winget-pkgs takes removals only through its own review |
-| apt | rerun `release-cli.yml`'s `apt repository` job on the previous `cli-v` tag, which rewrites the index to that version |
+| apt | delete the bad `.deb` from `s3://nport-apt/pool`, then run `apt-repo.yml` on any release with `.deb`s: the whole pool is indexed (ADR-0113), so apt then offers the newest version left |
 | self-update | publish a higher version: `nport --update` never installs an older one. Until then, leave `cli-stable` alone |
 
 Retagging `latest` on npm is the fastest and highest-impact step. Do it first.
@@ -191,6 +191,13 @@ It packages and notarises macOS here (Apple silicon and Intel), has `desktop-bui
 and Linux (x86_64 and ARM) at the tag, signs all six, creates `desktop-v3.x.y`, and replaces
 `latest.json` on `desktop-stable` last. Installed copies pick it up within six hours, or at their next
 launch.
+
+Each target also gets an installer beside its archive (ADR-0113): a notarised DMG on macOS,
+`NPort-Setup-3.x.y-<target>.exe` on Windows, `nport-desktop_3.x.y_<arch>.deb` on Linux. They are
+uploaded to the same release, listed as `installer` in `latest.json` for the site's download button,
+and the script then starts `apt-repo.yml` to publish the `.deb`s to `apt.nport.link`. **Not before
+that repository serves** (`docs/DEPLOYMENT.md` § The checklist): the package adds it to every machine
+it is installed on.
 
 **Rollback** is publishing a higher version: the app never installs an older one.
 

@@ -109,6 +109,55 @@ fn onboarding_is_absent_when_not_needed() {
     let fake = Fake::new();
     let h = harness(&fake);
     assert!(h.query(id("onboarding:overlay")).is_none());
+    assert!(h.query(id("move:overlay")).is_none());
+}
+
+#[test]
+fn moving_to_applications_is_offered_before_onboarding_and_closes_the_window() {
+    let fake = Fake::new();
+    fake.state().offer_move = true;
+    fake.state().onboarding = true;
+    let mut h = harness(&fake);
+    h.get(id("move:overlay"));
+    assert!(h.query(id("onboarding:overlay")).is_none());
+    // A kept menu bar icon would otherwise turn the close into a hide.
+    h.state_mut().shell.menu_bar = true;
+    assert!(h.state().closes_to_menu_bar());
+    click(&mut h, "move:go");
+    assert!(fake.state().sent.contains(&Request::MoveToApplications));
+    assert!(
+        !h.state().closes_to_menu_bar(),
+        "the moved copy runs; this one quits"
+    );
+}
+
+#[test]
+fn not_now_hides_the_move_offer_and_shows_onboarding() {
+    let fake = Fake::new();
+    fake.state().offer_move = true;
+    fake.state().onboarding = true;
+    let mut h = harness(&fake);
+    click(&mut h, "move:later");
+    assert!(h.query(id("move:overlay")).is_none());
+    h.get(id("onboarding:overlay"));
+    assert!(!fake.state().sent.contains(&Request::MoveToApplications));
+}
+
+#[test]
+fn a_failed_move_says_so_and_keeps_this_copy_running() {
+    let fake = Fake::new();
+    fake.state().offer_move = true;
+    fake.state().moves = false;
+    let mut h = harness(&fake);
+    click(&mut h, "move:go");
+    h.get(id("move:overlay"));
+    assert!(
+        crate::window_text(&h).contains("Couldn't move it"),
+        "{}",
+        crate::window_text(&h)
+    );
+    h.state_mut().shell.menu_bar = true;
+    assert!(h.state().closes_to_menu_bar());
 }
 
 #[test]

@@ -30,6 +30,12 @@ tray-icon = { workspace = true }
 tray-icon = { workspace = true, features = ["ksni"] }
 zbus = { workspace = true }
 
+# The exe's icon and name, embedded at build time (build.rs, ADR-0113). Build dependencies follow the
+# host, and Windows builds are native, so this is the Windows build.
+[target.'cfg(windows)'.build-dependencies]
+png = { workspace = true }
+winresource = { workspace = true }
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 eframe = { workspace = true, features = ["glow"] }
 nport-ui = { workspace = true }

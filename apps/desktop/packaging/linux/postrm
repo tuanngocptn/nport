@@ -1,0 +1,8 @@
+#!/bin/sh
+# The key leaves with the package, so a line naming it must too, or every `apt update` afterwards
+# fails on a missing key. A line the user wrote names their own key and stays.
+set -e
+list=/etc/apt/sources.list.d/nport.list
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+  if grep -qsF nport-archive-keyring "$list"; then rm -f "$list"; fi
+fi

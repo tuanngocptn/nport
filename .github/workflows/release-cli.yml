@@ -266,43 +266,8 @@ jobs:
     name: apt repository
     needs: [check, release]
     if: needs.check.outputs.prerelease == 'false'
-    runs-on: ubuntu-latest
-    # The bucket lives in the production account, next to nport.link (infra/terraform/apt.tf).
-    environment: production
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
-      - name: Credentials from HCP
-        id: hcp
-        run: scripts/ci/hcp-secrets.sh nport-production APT_GPG_PRIVATE_KEY APT_R2_ACCESS_KEY_ID APT_R2_SECRET_ACCESS_KEY CLOUDFLARE_ACCOUNT_ID
-        env:
-          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
-      - name: Build and sign
-        env:
-          GH_TOKEN: ${{ github.token }}
-          APT_GPG_PRIVATE_KEY: ${{ steps.hcp.outputs.APT_GPG_PRIVATE_KEY }}
-        run: |
-          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern '*.deb' --dir debs
-          echo "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
-          key=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')
-          bash scripts/release/apt-repo.sh debs repo "$key"
-      - name: Upload to R2
-        env:
-          AWS_ACCESS_KEY_ID: ${{ steps.hcp.outputs.APT_R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ steps.hcp.outputs.APT_R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
-          # R2 does not take the newer CLI's default checksum headers.
-          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
-          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
-          ENDPOINT: https://${{ steps.hcp.outputs.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
-        run: |
-          s3() { aws s3 "$@" --endpoint-url "$ENDPOINT" --no-progress; }
-          # Packages before the index that lists them, and the index before the signed Release that
-          # names its hash, so a client mid-update never sees a file that is not there yet.
-          s3 sync repo/pool s3://nport-apt/pool --cache-control "public, max-age=31536000, immutable"
-          s3 sync repo/dists s3://nport-apt/dists --cache-control "no-cache" --exclude "*Release*"
-          s3 sync repo/dists s3://nport-apt/dists --cache-control "no-cache" --exclude "*" --include "*Release*"
-          s3 cp repo/nport.gpg s3://nport-apt/nport.gpg --cache-control "public, max-age=3600"
-          s3 cp repo/nport.asc s3://nport-apt/nport.asc --cache-control "public, max-age=3600"
+    # Shared with the desktop release, which publishes nport-desktop into the same repository.
+    uses: ./.github/workflows/apt-repo.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit

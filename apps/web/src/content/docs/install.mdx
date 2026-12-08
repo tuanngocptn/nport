@@ -12,6 +12,24 @@ The dropdown next to it has every other build and every CLI.
 **The CLI** comes from a package manager. You don't need an account or a key. Once it's installed,
 `nport 3000` gives you a URL.
 
+## The desktop app
+
+On macOS and Windows it updates itself. On Debian and Ubuntu, apt updates it.
+
+- **macOS:** open the `.dmg` and drag **NPort** onto **Applications**. If you open it straight from
+  the disk image, it offers to move itself there, because it can't update from the disk image. To
+  remove it, drag it from Applications to the Bin.
+- **Windows:** run `NPort-Setup-<version>-<target>.exe`. It installs for your user only, so there is
+  no admin prompt, and it adds NPort to the Start menu and the desktop. The installer isn't
+  code-signed yet, so SmartScreen may say *Windows protected your PC*. Click **More info**, then
+  **Run anyway**. To remove it, go to **Settings → Apps → Installed apps**.
+- **Debian and Ubuntu:** double-click `nport-desktop_<version>_<arch>.deb` to open it in your software
+  centre, or run `sudo apt install ./nport-desktop_<version>_<arch>.deb`. It adds the apt repository
+  described below, so new versions arrive with your other updates, and the app tells you when one is
+  out. `sudo apt remove nport-desktop` removes the app and the repository it added.
+- **Other Linux:** the `.tar.gz` holds only the binary, which updates itself. It needs X11 or Wayland,
+  with EGL or Vulkan.
+
 ## macOS
 
 Apple silicon or Intel. Homebrew picks the right build.

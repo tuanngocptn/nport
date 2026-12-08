@@ -1,0 +1,15 @@
+#!/bin/sh
+# Adds NPort's apt repository, so a .deb installed by double-click updates with the system from then
+# on (Software Updater, `apt upgrade`). The key ships in this package. Skipped when any source already
+# lists the repository: a CLI user who followed the install page has it.
+#
+# Never a second line for the same repository. Two `signed-by` values for one source make apt refuse
+# to read every source, which stops all updates on the machine, not only ours. The file is the one the
+# install page writes, so following the page afterwards replaces this line instead of doubling it.
+# Tested both ways round on Debian 12 and Ubuntu 22.04 and 24.04.
+set -e
+repo=https://apt.nport.link
+list=/etc/apt/sources.list.d/nport.list
+if [ "$1" = configure ] && ! grep -rqsF "${repo#https://}" /etc/apt/sources.list /etc/apt/sources.list.d/; then
+  echo "deb [signed-by=/usr/share/keyrings/nport-archive-keyring.asc] $repo stable main" >"$list"
+fi

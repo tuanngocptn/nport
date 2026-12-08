@@ -37,6 +37,7 @@ fn the_real_backend_answers_every_local_request_and_shuts_down_twice() {
             data_dir: Some(dir.join("data")),
             update: None,
             login: None,
+            moving: None,
         },
     )
     .unwrap();
@@ -151,6 +152,7 @@ fn shutdown_finishes_every_request_sent_before_it() {
             data_dir: Some(dir.join("data")),
             update: None,
             login: None,
+            moving: None,
         },
     )
     .unwrap();

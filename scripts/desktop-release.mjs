@@ -122,6 +122,9 @@ function publish() {
   if (!runId) throw new Error("desktop-build.yml did not start")
 
   const builds = []
+  // What a person downloads first, per target: the DMG, the Windows setup, the .deb. The site sends
+  // its download button there; installed apps never read it, so it is not signed (ADR-0113).
+  const installers = {}
   for (const [arch, file] of [
     ["aarch64", "arm64"],
     ["x86_64", "x64"],
@@ -135,18 +138,26 @@ function publish() {
     ])
     const zip = `NPort-${version}-macos-${file}.zip`
     builds.push({ target: `macos-${arch}`, file: join(ROOT, "target/package", zip) })
+    installers[`macos-${arch}`] = join(ROOT, "target/package", zip.replace(/\.zip$/, ".dmg"))
   }
   run("gh", ["run", "watch", String(runId), "--repo", REPO, "--exit-status"])
   run("gh", ["run", "download", String(runId), "--repo", REPO, "--dir", join(out, "ci")])
 
   for (const dir of readdirSync(join(out, "ci"))) {
     for (const file of readdirSync(join(out, "ci", dir))) {
-      const target = /-(windows|linux)-(x86_64|aarch64)\./.exec(file)?.[0].slice(1, -1)
-      if (target) builds.push({ target, file: join(out, "ci", dir, file) })
+      const path = join(out, "ci", dir, file)
+      const update = /-((?:windows|linux)-(?:x86_64|aarch64))\.(?:zip|tar\.gz)$/.exec(file)?.[1]
+      const setup = /-Setup-.+-(windows-(?:x86_64|aarch64))\.exe$/.exec(file)?.[1]
+      const deb = { amd64: "linux-x86_64", arm64: "linux-aarch64" }[
+        /_(amd64|arm64)\.deb$/.exec(file)?.[1]
+      ]
+      if (update) builds.push({ target: update, file: path })
+      else if (setup ?? deb) installers[setup ?? deb] = path
     }
   }
   for (const want of TARGETS) {
     if (!builds.some((b) => b.target === want)) throw new Error(`no ${want} build was made`)
+    if (!installers[want]) throw new Error(`no ${want} installer was made`)
   }
 
   const release = `desktop-v${version}`
@@ -159,6 +170,7 @@ function publish() {
       url: `https://github.com/${REPO}/releases/download/${release}/${basename(file)}`,
       sha256,
       signature: signature.toString("base64"),
+      installer: `https://github.com/${REPO}/releases/download/${release}/${basename(installers[target])}`,
     }
   }
   const manifest = join(out, "latest.json")
@@ -178,6 +190,7 @@ function publish() {
     head,
     "--latest=false",
     ...builds.map((b) => b.file),
+    ...Object.values(installers),
   ])
 
   // The pointer last, so no installed app is told about a build before it can be downloaded.
@@ -202,7 +215,21 @@ function publish() {
     ])
   }
   run("gh", ["release", "upload", pointer, manifest, "--repo", REPO, "--clobber"])
-  console.log(`\nPublished ${version} on ${channel}: ${page}`)
+  // The .debs into apt.nport.link, which only CI can sign and upload (the key is in HCP).
+  run("gh", [
+    "workflow",
+    "run",
+    "apt-repo.yml",
+    "--repo",
+    REPO,
+    "--ref",
+    "main",
+    "-f",
+    `tag=${release}`,
+  ])
+  console.log(
+    `\nPublished ${version} on ${channel}: ${page}\napt: apt-repo.yml started for ${release}`,
+  )
 }
 
 if (args.includes("--selftest")) {

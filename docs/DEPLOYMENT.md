@@ -412,7 +412,10 @@ Written on 2026-12-07, when `nport-production` held only the CLI's release crede
    on the rate-limit period, see § When it fails.
 5. **apt:** once that run has made the bucket, an R2 token with Object Read & Write on `nport-apt`,
    stored as `APT_R2_ACCESS_KEY_ID` and `APT_R2_SECRET_ACCESS_KEY` (`docs/RELEASE.md` § CLI channels),
-   then another run.
+   then another run. **Before the first production desktop release**, check `curl -fsSI
+   https://apt.nport.link/dists/stable/InRelease` answers 200: the desktop `.deb` adds this repository
+   to every machine it is installed on (ADR-0113), so publishing it first makes every `apt update` on
+   those machines fail.
 6. **The repository side:** `env.production` in every `wrangler.jsonc` and the caller above, both
    done 2026-12-07; required reviewers on the `production` GitHub Environment (step 4) are optional
    and not set. Run the caller with `site` off until the launch: `nport.link` and `www` are the old

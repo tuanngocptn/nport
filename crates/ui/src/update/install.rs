@@ -34,6 +34,68 @@ pub fn installed(exe: &Path, os: Os) -> Option<PathBuf> {
     }
 }
 
+/// Whether the system's package manager owns the installed copy: on Linux, anything under `/usr`,
+/// where the `.deb` puts it. apt updates it, so the app only says a newer version is out.
+pub fn managed(installed: &Path, os: Os) -> bool {
+    os == Os::Linux && installed.starts_with("/usr")
+}
+
+/// Whether the bundle runs from somewhere it cannot stay: the disk image it came in, or the
+/// read-only copy App Translocation runs a quarantined app from. It can neither update nor launch
+/// at login from there.
+// shortcut: an app kept on an external disk under /Volumes is offered the move too ("Not now"
+// dismisses it per launch); check the volume is read-only if anyone runs it that way.
+pub fn needs_move(app: &Path) -> bool {
+    app.starts_with("/Volumes")
+        || app
+            .components()
+            .any(|part| part.as_os_str() == "AppTranslocation")
+}
+
+/// Copies the bundle into `dir` and returns the copy. It is copied beside its final place first,
+/// then swapped in, so an older copy already there is replaced whole or kept on failure.
+///
+/// # Errors
+///
+/// When `dir` cannot be written, `ditto` fails, or the swap does.
+pub fn move_into(app: &Path, dir: &Path) -> io::Result<PathBuf> {
+    let name = app
+        .file_name()
+        .ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
+    let target = dir.join(name);
+    let copy = staging(&target);
+    clean(&target);
+    // `ditto` keeps the bundle's signature, symlinks and extended attributes, as `stage` relies on.
+    let status = Command::new("ditto").arg(app).arg(&copy).status()?;
+    if !status.success() {
+        clean(&target);
+        return Err(io::Error::other(format!("ditto failed: {status}")));
+    }
+    let placed = if target.exists() {
+        swap(&target, &copy)
+    } else {
+        std::fs::rename(&copy, &target)
+    };
+    clean(&target);
+    placed.map(|()| target)
+}
+
+/// Moves the bundle to `/Applications`, or to `~/Applications` when that cannot be written, and
+/// starts the copy. The caller then closes this one.
+///
+/// # Errors
+///
+/// When neither folder takes the copy, or it cannot be started.
+pub fn move_to_applications(app: &Path, home: Option<&Path>) -> io::Result<PathBuf> {
+    let moved = move_into(app, Path::new("/Applications")).or_else(|first| {
+        let mine = home.ok_or(first)?.join("Applications");
+        std::fs::create_dir_all(&mine)?;
+        move_into(app, &mine)
+    })?;
+    relaunch(&moved, Os::Mac)?;
+    Ok(moved)
+}
+
 /// Unpacks `archive` beside `installed` and returns the new app inside the staging folder.
 ///
 /// # Errors
