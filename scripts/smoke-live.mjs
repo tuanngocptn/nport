@@ -298,7 +298,13 @@ function startTunnel(port) {
 
   // npm installs `nport.cmd` on Windows, which Node runs only through the shell.
   const shell = IS_WINDOWS && /\.cmd$/i.test(command)
-  const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"], shell })
+  // Its own process group off Windows, so Ctrl+C can go to the whole group as a terminal sends it:
+  // behind npm's shim nport is a grandchild, and the shim leaves a SIGINT to itself alone.
+  const child = spawn(command, args, {
+    stdio: ["ignore", "pipe", "pipe"],
+    shell,
+    detached: !IS_WINDOWS,
+  })
   children.push(child)
 
   let output = ""
@@ -428,8 +434,8 @@ async function echoOverWebSocket(url, messages = 20) {
 }
 
 /**
- * Kills a child and, on Windows, everything under it: behind npm's `.cmd` shim nport is a
- * grandchild, and a survivor holds our pipes open so this process never ends.
+ * Kills a child and everything under it: behind npm's shim nport is a grandchild, and a survivor
+ * holds our pipes open so this process never ends.
  */
 function kill(child) {
   if (IS_WINDOWS) {
@@ -437,7 +443,7 @@ function kill(child) {
     return
   }
   try {
-    child.kill("SIGKILL")
+    process.kill(-child.pid, "SIGKILL")
   } catch {
     // Already gone; nothing to do.
   }
@@ -582,7 +588,7 @@ try {
     console.log("\n  graceful shutdown: skipped — Windows has no SIGINT to send a child")
     kill(tunnel.child)
   } else {
-    tunnel.child.kill("SIGINT")
+    process.kill(-tunnel.child.pid, "SIGINT")
     const exited = await Promise.race([
       new Promise((resolve) => tunnel.child.once("exit", () => resolve(true))),
       sleep(45_000).then(() => false),
