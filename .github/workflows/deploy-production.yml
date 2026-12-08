@@ -1,4 +1,4 @@
-name: Deploy production
+name: "Deploy / production"
 
 # Promotes a tag that already ran on staging to production, through the same `deploy.yml` (ADR-0038,
 # ADR-0060). `docs/DEPLOYMENT.md` § Adding production is the checklist this belongs to.

@@ -1,4 +1,4 @@
-name: Deploy staging
+name: "Deploy / staging"
 
 # **One deploy definition for every environment.** Staging and production run the same
 # infrastructure in separate Cloudflare accounts (ADR-0038) and the same Workers from the same

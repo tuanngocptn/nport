@@ -1,4 +1,4 @@
-name: Desktop build
+name: "Release / desktop build"
 
 # Builds the desktop app and uploads the archives as this run's artifacts (ADR-0082). Two callers:
 #
