@@ -1,0 +1,111 @@
+name: Verify install
+
+# Installs a released CLI the way a user does, on a clean runner per platform, then runs one real
+# tunnel through the installed binary (`docs/RELEASE.md` § Verify). Nothing is built here: what runs
+# is what the channel serves. npm joins once it publishes (2026-12-18); winget once its pull request
+# on microsoft/winget-pkgs is merged — until then the Windows jobs run the release's own zip, which
+# is the file winget installs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The released version, e.g. 3.0.0"
+        required: true
+        type: string
+      backend:
+        description: "Control plane the tunnel goes through"
+        required: false
+        default: https://gw.nport.link
+        type: string
+      winget:
+        description: "Install through winget instead of the zip (once the package is merged)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: ${{ matrix.channel }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, channel: homebrew }
+          - { os: ubuntu-latest, channel: apt }
+          - { os: ubuntu-24.04-arm, channel: apt }
+          - { os: windows-latest, channel: windows }
+          - { os: windows-11-arm, channel: windows }
+    steps:
+      # Only for scripts/smoke-live.mjs, which takes the installed binary.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/smoke-live.mjs
+            .nvmrc
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install through Homebrew
+        if: matrix.channel == 'homebrew'
+        run: |
+          brew install tuanngocptn/tap/nport
+          echo "NPORT=$(brew --prefix)/bin/nport" >>"$GITHUB_ENV"
+
+      - name: Install through apt
+        if: matrix.channel == 'apt'
+        run: |
+          sudo install -d /etc/apt/keyrings
+          curl -fsSL https://apt.nport.link/nport.gpg | sudo tee /etc/apt/keyrings/nport.gpg >/dev/null
+          echo "deb [signed-by=/etc/apt/keyrings/nport.gpg] https://apt.nport.link stable main" \
+            | sudo tee /etc/apt/sources.list.d/nport.list
+          sudo apt-get update
+          sudo apt-get install -y nport
+          # The desktop package too: its dependencies must resolve from a stock Ubuntu.
+          sudo apt-get install -y --no-install-recommends nport-desktop
+          dpkg -s nport-desktop | grep '^Version:'
+          echo "NPORT=$(command -v nport)" >>"$GITHUB_ENV"
+
+      - name: Install through winget
+        if: matrix.channel == 'windows' && inputs.winget
+        shell: pwsh
+        run: |
+          winget install --id Tuanngocptn.NPort --exact --version $env:VERSION --accept-source-agreements --accept-package-agreements --disable-interactivity
+          "NPORT=$env:LOCALAPPDATA\Microsoft\WinGet\Links\nport.exe" >> $env:GITHUB_ENV
+        env:
+          VERSION: ${{ inputs.version }}
+
+      - name: The release's zip
+        if: matrix.channel == 'windows' && !inputs.winget
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          arch=x86_64; [ "$RUNNER_ARCH" = ARM64 ] && arch=aarch64
+          gh release download "cli-v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "nport-$VERSION-$arch-pc-windows-msvc.zip" --dir dl
+          unzip -q dl/*.zip -d nport-bin
+          echo "NPORT=$PWD/nport-bin/nport.exe" >>"$GITHUB_ENV"
+
+      - name: The version is the one released
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          got=$("$NPORT" --version)
+          echo "$got"
+          [ "$got" = "nport $VERSION" ] || { echo "::error::expected nport $VERSION, got $got"; exit 1; }
+
+      - name: A real tunnel carries real traffic
+        shell: bash
+        env:
+          BACKEND: ${{ inputs.backend }}
+        run: node scripts/smoke-live.mjs --backend "$BACKEND" --binary "$NPORT"
