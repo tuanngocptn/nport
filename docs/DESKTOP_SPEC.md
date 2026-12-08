@@ -665,14 +665,18 @@ Rules (tested):
 ### 3.5 Nodes (`views/nodes.tsx`, `lib/nodes-state.ts`)
 
 Vertical gap 16, padding 24. Exposes `directory-state` = loading|unreachable|empty|listed for tests.
-1. Stat grid 3 cols gap 12 — card **without shadow** (old class `shadow-spec` resolved to nothing),
+1. Run-a-node card, first so it is seen first; same frame as the explainer (no shadow, padding 16,
+   gap 7): `runNode` 12.5/510 `text`; `runNodeBody` 11.5 muted; a chip button `runNodeGuide` (tag `action:run-node-guide`) opening the site's `/docs/operator` in the window's
+   language (`shell::docs_url`). The mockup's "Run your own relay node →" link was withdrawn while no
+   self-hosting path existed; `pnpm operator` (PR #57) is that path, so it is back as a card.
+2. Stat grid 3 cols gap 12 — card **without shadow** (old class `shadow-spec` resolved to nothing),
    padding 16, gap 6: label 11 muted; value mono 21/590/−.02em or `—`.
    `nodesOnline` = `network.nodesOnline`; `slotsAvailable` = `max(0, maxActiveTunnels − activeTunnels)`;
    `bestLatency` always `—`.
-2. Head row (wrap, gap 12): eyebrow `relayNodes`; 11 muted text = first node's URL without scheme, or
+3. Head row (wrap, gap 12): eyebrow `relayNodes`; 11 muted text = first node's URL without scheme, or
    `—`; right-aligned pill button padding 6×14, 11.5/510 `text`, hairline, `chip`, hover fill+spec:
    `recheckAll` "Re-check all" / while fetching `rechecking` "Checking…" (disabled). Click → refetch.
-3. List gap 10:
+4. List gap 10:
    - State (`directoryState(directory, unreachable)`): **unreachable checked first** (a failed refresh
      after a success still reports unreachable), then null → loading, empty list → empty, else listed.
    - loading/unreachable/empty → one panel (radius 14, hairline, `card`, padding 16, 11.5 muted, no
@@ -687,12 +691,8 @@ Vertical gap 16, padding 24. Exposes `directory-state` = loading|unreachable|emp
      - button (radius 9, hairline, `chip`, padding 8×15, 12/510 `text`, hover fill+spec; disabled 50%):
        down → `nodeOffline` disabled; preferred → `unpreferNode` "Preferred" (click un-prefers);
        else `preferNode` "Prefer".
-4. Explainer card (no shadow, padding 16, gap 7): `howNodesWork` 12.5/510 `text`; `howNodesWorkBody`
+5. Explainer card (no shadow, padding 16, gap 7): `howNodesWork` 12.5/510 `text`; `howNodesWorkBody`
    11.5/1.55 muted.
-5. Run-a-node card, same frame: `runNode` 12.5/510 `text`; `runNodeBody` 11.5 muted; a chip button
-   `runNodeGuide` (tag `action:run-node-guide`) opening the site's `/docs/operator` in the window's
-   language (`shell::docs_url`). The mockup's "Run your own relay node →" link was withdrawn while no
-   self-hosting path existed; `pnpm operator` (PR #57) is that path, so it is back as a card.
 - Fetch on open: `list_nodes()`; success → unreachable=false, directory=it; failure → unreachable=true,
   directory={nodes:[]}.
 - Prefer: optimistic local update, then read settings, set `node = id|None`, write whole settings

@@ -155,3 +155,19 @@ fn the_node_guide_opens_on_the_site_in_the_windows_language() {
     }
     assert_eq!(urls, ["https://nport.link/vibe/docs/operator"]);
 }
+
+#[test]
+fn the_run_a_node_card_comes_first() {
+    let fake = Fake::new();
+    let h = opened(&fake);
+    // It is first so people see it: above the stat grid, the head row and the node list.
+    let card = h.get(id("action:run-node-guide")).rect().top();
+    for below in ["action:recheck-nodes", "action:prefer-hk1"] {
+        let top = h.get(id(below)).rect().top();
+        assert!(
+            card < top,
+            "run-node-guide top {card} should be above {below} top {top}\n{}",
+            window_text(&h)
+        );
+    }
+}
