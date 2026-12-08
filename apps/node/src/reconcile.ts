@@ -30,7 +30,7 @@
 
 import { isProtectedFromCleanup } from "@nport/contract"
 import type { CloudflareClient } from "./cloudflare/client"
-import { cnameTargetFor, tunnelNameFor } from "./cloudflare/client"
+import { cnameTargetFor } from "./cloudflare/client"
 import { cloudflareFor } from "./cloudflare/factory"
 import { missingBindings } from "./env"
 import type { Env } from "./types"
@@ -115,7 +115,7 @@ export async function reconcile(env: Env): Promise<ReconcileReport> {
   let skippedReserved = 0
   const subdomains: string[] = []
   for (const tunnel of tunnels) {
-    const subdomain = subdomainOf(tunnel.name)
+    const subdomain = client.subdomainOfTunnel(tunnel.name)
     if (subdomain === undefined) {
       // Not ours. A self-hoster's account may hold tunnels NPort did not create, and the `nport-`
       // prefix is the only thing that distinguishes them.
@@ -220,7 +220,7 @@ async function removeOrphan(
   client: CloudflareClient,
   subdomain: string,
 ): Promise<"removed" | "conflict" | "already-gone"> {
-  const name = tunnelNameFor(subdomain)
+  const name = client.tunnelName(subdomain)
   const fqdn = client.fqdn(subdomain)
 
   // Look the tunnel up by name rather than trusting the listing we already have: the listing is a page
@@ -257,15 +257,6 @@ async function removeOrphan(
   }
   console.warn("reconciliation removed an orphan", { subdomain })
   return "removed"
-}
-
-/** `nport-myapp` → `myapp`. `undefined` for any tunnel NPort did not name. */
-function subdomainOf(tunnelName: string): string | undefined {
-  const prefix = tunnelNameFor("")
-  if (!tunnelName.startsWith(prefix) || tunnelName.length === prefix.length) {
-    return undefined
-  }
-  return tunnelName.slice(prefix.length)
 }
 
 /** Whether Cloudflare's ISO timestamp is before `cutoff`. An unparseable or absent date is not. */

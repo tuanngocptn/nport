@@ -7,8 +7,8 @@
 domain = "example.com"
 
 # Both on the domain's Overview page in the Cloudflare dashboard, in the API section.
-# Use an account with no other NPort server in it: a server deletes every NPort tunnel in its
-# account that it does not know about.
+# A server deletes every NPort tunnel in its account that it does not know about, so a second
+# server in the same account needs instance (below).
 account_id = ""
 zone_id = ""
 
@@ -46,3 +46,8 @@ updater = true
 #                           # about two minutes after its client goes quiet.
 # tunnels_per_ip = 50       # tunnels one IP address can have open at once
 # creates_per_hour = 250    # tunnels one IP address can create in an hour
+
+# Optional. Only for a second NPort server in an account that already has one: a short name of
+# letters and digits. Its Workers and tunnels get their own names, so the two never touch each
+# other's. Give it its own gateway too.
+# instance = "node"

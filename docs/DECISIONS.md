@@ -128,6 +128,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0113 | The desktop app ships installers: a DMG, an Inno Setup installer and a .deb in the apt repository | Accepted · decided by the project owner, **amends 0064, 0082, 0086** |
 | 0114 | An operator leaves one line for the people using their server | Accepted · decided by the project owner, **amends 0104** |
 | 0115 | Staging is also a node in production's directory | Accepted · decided by the project owner |
+| 0116 | Two NPort servers can share a Cloudflare account | Accepted · decided by the project owner, **supersedes 0115 once node.nport.online serves** |
 
 ---
 
@@ -3889,4 +3890,44 @@ the domain.
 **Rejected.** *A second node in the staging account*: the two reap each other. *A new account with
 `nport.online` moved into it*: staging would need a new domain and every place that names
 `nport.online`. *Taking turns*: every Release deploys staging, so the node would be overwritten.
+
+## ADR-0116 — Two NPort servers can share a Cloudflare account
+
+**Date** 2026-12-08 · **Status** Accepted · **Decided by the project owner** · **Supersedes**
+ADR-0115 once `node.nport.online` serves
+
+**Context.** ADR-0115 made staging a production node, so every staging deploy reached real users.
+The owner wanted to keep staging for work and add a node running released code on the same zone,
+`node.nport.online`, for the capacity. Two servers in one account collided three ways: the same
+Worker names; one rate-limit namespace; and each node's reconciliation reaping every `nport-*` tunnel
+it holds no lease for, which is the other node's.
+
+**Decision.** `instance` in `operator.toml`, letters and digits, for a second server only. It
+suffixes the three Workers (`nport-node-<instance>` and so on, with the gateway's binding and the
+updater's script names following), gives the gateway its own rate-limit namespace, and sets the
+node's new `TUNNEL_PREFIX` to `nport<instance>-`. The node names its tunnels with that prefix and
+reconciles only tunnels carrying it (`CloudflareClient.tunnelName`, `subdomainOfTunnel`); unset, it
+is `nport-` as before. No prefix starts another, because an instance has no `-` in it. A prefix that
+is not lowercase, letter first, ending in one `-` makes the node refuse to serve or reconcile
+(`missingBindings`): an empty one would make every tunnel in the account look like its own.
+
+DNS needs nothing: a node deletes only a record that points at its own tunnel, and refuses a name
+that already has one, so two nodes on one zone cannot take each other's names.
+
+**Consequences.**
+
+- `node.nport.online` is deployed with `pnpm operator`, `instance = "node"`, `gateway = "node"`, and
+  its updater follows `node-stable` like any operator's. **It must not run a release older than
+  this change**: one would name its tunnels `nport-`, and staging would reap them. So a node release
+  carrying it goes out before the deploy.
+- Then staging stops joining production's directory (`EXTRA_REGISTRY_URLS` empty), and ADR-0115's
+  consequence for real users ends.
+- Both nodes count against the zone's one record allowance, and each reports the whole of it as its
+  own capacity, so the directory's total overstates the zone. A full zone is still answered with
+  `CAPACITY_EXHAUSTED`.
+- Each server is another cron or two in the account; Workers Free allows five.
+
+**Rejected.** *A separate Cloudflare account for the second node*: a zone belongs to one account, so
+it would need its own domain. *No cron on one of the two*, as the canary does: the other's sweep
+still reaps it, and orphans then pile up on the side without one.
 

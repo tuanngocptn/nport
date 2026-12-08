@@ -21,6 +21,7 @@
 
 import { checkSubdomain, type SubdomainCheck } from "@nport/contract"
 
+import { TUNNEL_PREFIX_PATTERN } from "./cloudflare/client"
 import type { Env } from "./types"
 
 /**
@@ -85,6 +86,12 @@ export function missingBindings(env: Partial<Env>): string[] {
     if (name !== "MIN_CLIENT_VERSION" && !Number.isFinite(Number(value))) {
       missing.push(name)
     }
+  }
+
+  // Optional, but a wrong one is worse than none: an empty prefix would make every tunnel in the
+  // account look like this node's to reconcile.
+  if (env.TUNNEL_PREFIX && !TUNNEL_PREFIX_PATTERN.test(env.TUNNEL_PREFIX)) {
+    missing.push("TUNNEL_PREFIX")
   }
 
   for (const name of REQUIRED_BINDINGS) {
