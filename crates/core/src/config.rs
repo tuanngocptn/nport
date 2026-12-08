@@ -46,7 +46,7 @@ pub struct Config {
     /// Default node directory. `docs/FEATURES.md` §6's "Registry URL" setting.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub registry: Option<String>,
-    /// Default node to pin.
+    /// Default node to pin, by id or domain (ADR-0117).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub node: Option<String>,
     /// Default interface language.

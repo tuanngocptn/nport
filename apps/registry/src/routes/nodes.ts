@@ -3,6 +3,7 @@ import {
   isValidNodeId,
   MAX_NODE_DOMAIN_LENGTH,
   type Node,
+  nodeIdFor,
   registerNodeRequestSchema,
 } from "@nport/contract"
 import { ApiError, verifyChallenge } from "@nport/worker-kit"
@@ -101,6 +102,12 @@ export function createNodesRoute(fetcher: typeof fetch = fetch) {
       }
       if (!looksLikeDomain(body.domain)) {
         throw new ApiError("REGISTRATION_REFUSED", { reason: "invalid-domain" })
+      }
+      // The id must be the domain's own (ADR-0096, ADR-0117). A node always sends it, but a
+      // hand-written registration could otherwise claim a freed id from another domain and inherit
+      // every client that pinned it.
+      if (body.id !== (await nodeIdFor(body.domain))) {
+        throw new ApiError("REGISTRATION_REFUSED", { reason: "invalid-node-id" })
       }
       const url = verifyNodeUrl(body.url, body.domain)
       if (!url.ok) {

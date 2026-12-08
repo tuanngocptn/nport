@@ -70,10 +70,10 @@ pub struct Args {
     #[arg(long, value_name = "URL")]
     pub registry: Option<String>,
 
-    /// Use the NPort server with this id instead of letting nport pick one.
+    /// Use the NPort server with this id or domain instead of letting nport pick one.
     // `--node` and not `-n`: short flags are scarce and this is a rare option. `docs/FEATURES.md` §6
     // notes `-h <host>` is unavailable for the same class of reason — `-h` is `--help`.
-    #[arg(long, value_name = "ID")]
+    #[arg(long, value_name = "ID|DOMAIN")]
     pub node: Option<String>,
 
     /// The language nport speaks: `en`, `es`, `vibe` (casual Vietnamese, used by default on a Vietnamese system) or `vi` (plain Vietnamese). Without it, nport goes by your environment.

@@ -108,7 +108,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0093 | A tunnel can forward to any host the user's machine reaches, chosen with `--host` | Accepted · decided by the project owner |
 | 0094 | A node reads its record budget from the zone's plan, and reports its per-source limits | Accepted, **amends 0052** · decided by the project owner |
 | 0095 | The gateway's hostname is the operator's choice; tunnels stay one label under the zone | Accepted · decided by the project owner |
-| 0096 | A node's id is derived from its domain, never configured | Accepted · decided by the project owner |
+| 0096 | A node's id is derived from its domain, never configured | Accepted · decided by the project owner · amended by 0117 |
 | 0097 | Nodes update themselves from a signed release, on by default | Accepted · decided by the project owner |
 | 0098 | A node release reaches `node-stable` only through a staging canary | Accepted, **amends 0097** · decided by the project owner |
 | 0099 | One HCP workspace per environment, in remote execution mode | Accepted, **refines 0042, 0091** · decided by the project owner |
@@ -129,6 +129,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0114 | An operator leaves one line for the people using their server | Accepted · decided by the project owner, **amends 0104** |
 | 0115 | Staging is also a node in production's directory | Accepted · decided by the project owner |
 | 0116 | Two NPort servers can share a Cloudflare account | Accepted · decided by the project owner, **supersedes 0115 once node.nport.online serves** |
+| 0117 | The registry refuses a node id that is not its domain's hash; `--node` takes the domain too | Accepted · decided by the project owner |
 
 ---
 
@@ -3143,7 +3144,7 @@ already keeps equal. *A `GATEWAY_HOSTNAME` var beside `PUBLIC_URL`*: a third cop
 
 ## ADR-0096 — A node's id is derived from its domain, never configured
 
-**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner**
+**Date** 2026-12-04 · **Status** Accepted · **Decided by the project owner** · **Amended by** ADR-0117
 
 **Context.** `NODE_ID` was a var an operator invented (`nport-online-1`) and then had to write twice,
 in `apps/node/wrangler.jsonc` and in Terraform's `node_id`, because the `_nport-node` TXT proof names
@@ -3931,3 +3932,35 @@ that already has one, so two nodes on one zone cannot take each other's names.
 it would need its own domain. *No cron on one of the two*, as the canary does: the other's sweep
 still reaps it, and orphans then pile up on the side without one.
 
+## ADR-0117 — The registry refuses a node id that is not its domain's hash; `--node` takes the domain too
+
+**Date** 2026-12-08 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** ADR-0096 made every node *send* `nodeIdFor(domain)`, but the registry never checked it:
+any id that passed `isValidNodeId` was accepted, with a TXT record `nport-node=<id>` on whatever
+domain came with it. A listing is deleted after `NODE_DELIST_AFTER_SECONDS` of silence and its id is
+free again, so a hand-written registration could take a departed node's id on another domain. Clients
+pin by id (`--node`, `node` in `config.toml`, the desktop's preferred server), and every client that
+had pinned it would follow the id to the new domain without being told. What users see as a server's
+name is its domain; the id was the one thing that could quietly move.
+
+**Decision.** `POST /v1/nodes` refuses `id !== nodeIdFor(domain)` as `REGISTRATION_REFUSED` /
+`invalid-node-id`, before the proof of work and the resolver, so a mismatch costs no subrequest. A
+pin now names a domain in all but spelling, so `--node` (and `node` in `config.toml`) accepts the
+domain as well as the id: `--node nport.online` and `--node c6075c87` pick the same server.
+
+**Consequences.**
+
+- `id-taken` is reachable only when two domains share a 32-bit id. Finding one is a brute force of
+  about four billion names followed by buying the result, which is accepted rather than lengthening
+  the id and breaking every pin.
+- A domain that lapses and is bought by someone else yields the same id. It is not a takeover: the
+  TXT record stops resolving long before a domain can change hands, the listing is down after
+  `NODE_DOWN_AFTER_SECONDS` and gone after `NODE_DELIST_AFTER_SECONDS`, a pinned client gets an
+  error meanwhile rather than another server, and the new owner has to deploy and register
+  like any new node (ADR-0076). Pinning a domain trusts whoever owns it, as a URL does.
+- Both listed nodes already send their derived ids (`a0635adf`, `c6075c87`), so no listing changes.
+
+**Rejected.** *Binding a listing to a key the node holds*, so a domain's next owner cannot inherit it:
+the scenario it guards needs the domain to change hands while still listed, which expiry rules out.
+*A distinct rejection reason*: an operator never picks the id, so only a hand-written request sees it.
