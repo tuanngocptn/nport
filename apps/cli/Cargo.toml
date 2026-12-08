@@ -2,7 +2,7 @@
 name = "nport"
 # The version users mean by "NPort version". npm `nport`, the eight `@nport/cli-*`
 # packages, and the crates.io `nport` crate all carry this number (docs/RELEASE.md).
-version = "3.0.1-rc.1"
+version = "3.0.1"
 description = "The nport binary: a thin main over nport-cli, which holds the flags, i18n and rendering."
 edition.workspace = true
 rust-version.workspace = true
