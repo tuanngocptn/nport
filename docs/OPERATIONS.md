@@ -2,7 +2,7 @@
 
 Runbook for the production service. v2 ran for years with no runbook; this is the correction.
 
-**Status: staging is live and the inventory below is real for it.** Production is not deployed, so the `nport.link` rows describe what `wrangler.jsonc` will create rather than what exists. Values marked _TBD_ belong to Phase 3 and have no owner yet.
+**Status: staging is live and the inventory below is real for it.** Production's backend is live on `gw.nport.link` since 2026-12-08 as a rehearsal before the launch (ADR-0108): gateway, node and registry, with no released client pointing at it. The site is not deployed there yet, so `nport.link` is still the old site. Values marked _TBD_ belong to Phase 3 and have no owner yet.
 
 ## Inventory
 
