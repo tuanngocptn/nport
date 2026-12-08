@@ -4,7 +4,7 @@
  *
  *   cp operator.example.toml operator.toml      # then fill it in
  *   pnpm exec wrangler login                    # once, as the account in operator.toml
- *   NPORT_NODE_TOKEN=… NPORT_UPDATER_TOKEN=… pnpm operator
+ *   NPORT_TOKEN=… pnpm operator
  *
  * Deploys node → gateway → updater (the gateway binds to the node, so the node goes first), sets
  * their secrets with the deploy, publishes the `_nport-node` TXT record a public node needs, and
@@ -21,6 +21,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import {
+  certificateProblem,
   nodeIdFor,
   parseToml,
   publicUrl,
@@ -30,7 +31,12 @@ import {
 import { ROOT } from "./lib/wrangler-config.mjs"
 
 const DRY_RUN = process.argv.includes("--dry-run")
-const TOKENS = { node: process.env.NPORT_NODE_TOKEN, updater: process.env.NPORT_UPDATER_TOKEN }
+// One token for both (docs/SELF_HOSTING.md § 1). The two names still win, for an operator who keeps
+// the node's and the updater's permissions apart.
+const TOKENS = {
+  node: process.env.NPORT_NODE_TOKEN || process.env.NPORT_TOKEN,
+  updater: process.env.NPORT_UPDATER_TOKEN || process.env.NPORT_TOKEN,
+}
 
 function fail(message) {
   console.error(`\n✗ ${message}`)
@@ -83,7 +89,7 @@ function secretsFor(app, config, has) {
   switch (app) {
     case "node":
       return {
-        ...token("CF_API_TOKEN", TOKENS.node, "NPORT_NODE_TOKEN"),
+        ...token("CF_API_TOKEN", TOKENS.node, "NPORT_TOKEN"),
         CF_ACCOUNT_ID: config.account_id,
         CF_ZONE_ID: config.zone_id,
         CF_DOMAIN: config.domain,
@@ -93,7 +99,7 @@ function secretsFor(app, config, has) {
       return random("IP_HASH_SECRET")
     case "updater":
       return {
-        ...token("CF_API_TOKEN", TOKENS.updater, "NPORT_UPDATER_TOKEN"),
+        ...token("CF_API_TOKEN", TOKENS.updater, "NPORT_TOKEN"),
         CF_ACCOUNT_ID: config.account_id,
       }
   }
@@ -120,9 +126,7 @@ async function publishProof(config) {
   if ((await publicTxt(name)).includes(value)) return console.log(`✓ ${name} already says ${value}`)
   if (DRY_RUN) return console.log(`· would create TXT ${name} "${value}"`)
   if (!TOKENS.node)
-    fail(
-      `TXT ${name} "${value}" is missing: set NPORT_NODE_TOKEN (it has DNS Edit) or add it yourself`,
-    )
+    fail(`TXT ${name} "${value}" is missing: set NPORT_TOKEN (it has DNS Edit) or add it yourself`)
 
   const api = async (path, init = {}) => {
     const response = await fetch(
@@ -193,6 +197,21 @@ const plan = Object.entries(wranglerConfigs(config)).map(([app, wranglerConfig])
   const has = DRY_RUN ? new Set() : existingSecrets(app, configPath)
   return { app, configPath, secrets: secretsFor(app, config, has) }
 })
+
+/** The zone's own name, to check `domain` against it; `null` without a token to ask with. */
+async function zoneName(config) {
+  if (!TOKENS.node) return null
+  const response = await fetch(`https://api.cloudflare.com/client/v4/zones/${config.zone_id}`, {
+    headers: { authorization: `Bearer ${TOKENS.node}` },
+  })
+  const body = await response.json()
+  return body.success ? body.result.name : null
+}
+
+const zone = await zoneName(config)
+const problem = zone && certificateProblem(config.domain, zone)
+// A warning, not a stop: a zone with Advanced Certificate Manager does cover the deeper names.
+if (problem) console.warn(`\n! ${problem}\n`)
 
 if (config.public) await publishProof(config)
 

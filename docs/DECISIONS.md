@@ -119,7 +119,13 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0104 | A node describes itself and reserves its own names | Accepted · decided by the project owner |
 | 0105 | `nport --mcp`: an MCP server in the CLI, hand-written, crediting under every URL | Accepted · decided by the project owner |
 | 0106 | Settings gets an Appearance choice; the default still follows the OS | Accepted · decided by the project owner |
-| 0107 | The desktop app ships installers: a DMG, an Inno Setup installer and a .deb in the apt repository | Accepted · decided by the project owner, **amends 0064, 0082, 0086** |
+| 0107 | The site in all four languages, one URL per page each | Accepted · decided by the project owner |
+| 0108 | The gateway is `gw.<zone>`, and v3 production is rehearsed beside v2 before the launch | Accepted · decided by the project owner |
+| 0109 | Every user-facing word rewritten in a plain voice | Accepted · decided by the project owner |
+| 0110 | A node may set no time limit, and `0` on the wire says so | Accepted · requested by the project owner |
+| 0111 | A server is described by its domain: no name, no region | Accepted · decided by the project owner |
+| 0112 | One API token for an operator's node and updater | Accepted · decided by the project owner |
+| 0113 | The desktop app ships installers: a DMG, an Inno Setup installer and a .deb in the apt repository | Accepted · decided by the project owner, **amends 0064, 0082, 0086** |
 
 ---
 
@@ -1999,7 +2005,7 @@ keepalive, or a Worker-side stream hand-off to keep a streaming response alive.
 ## ADR-0064 — 3.0 ships unsigned; the installer is drag-to-Applications
 
 **Date** 2026-08-17 · **Status** Accepted · **Decided by the project owner** · **Answers** OPS-8 ·
-**Amends** `docs/RELEASE.md` · **Amended by** ADR-0107 (the DMG, and installers on Windows and Linux)
+**Amends** `docs/RELEASE.md` · **Amended by** ADR-0113 (the DMG, and installers on Windows and Linux)
 
 **Context.** OPS-8 asked for an Apple Developer ID with notarisation and a Windows code-signing
 certificate. Both cost money annually, and NPort has no revenue — §8's own copy rule says so in the
@@ -3427,7 +3433,8 @@ not set and a macOS terminal often sets to `C.UTF-8`, and the desktop app read t
 **Consequences.**
 
 - Anyone with `vi` already set gets the plain voice, including people who chose it for v2's banner.
-- The site's embedded demo still starts in English: it runs in a browser and does not ask.
+- The site's embedded demo started in English: it runs in a browser and does not ask. ADR-0107
+  passes it the page's language.
 
 **Rejected.** *`vi` as the playful voice and a new tag for the plain one*: the plain one is the
 exception, so it gets to be the deliberate choice. *Writing the detected language into the config on
@@ -3445,7 +3452,7 @@ node also shared one reserved list, the contract's, so an operator could not kee
 
 **Decision.**
 
-- **The registration also carries `name`, `region` and `abuseContact`**, read from `NODE_NAME`,
+- **The registration also carries `name`, `region` and `abuseContact`** (`name` and `region` removed by ADR-0111), read from `NODE_NAME`,
   `NODE_REGION` and `ABUSE_CONTACT`. It also carries `maxCreatesPerHourPerSource`, so the directory
   shows all three per-source limits that `GET /v1/meta` has. All four are optional, display-only and
   never verified, and they are bounded in `packages/contract/src/node.ts`. The desktop app shows
@@ -3545,7 +3552,192 @@ describe the control; `Request::ReadTheme`/`SetTheme` and `Msg::Theme` carry it.
 **Rejected.** *Default Dark*: briefly asked for, then withdrawn by the owner in the same conversation,
 so that a light OS gets a light window. *Storing it in `config.toml`*: it would put a setting that
 only the desktop app reads in the CLI's file.
-## ADR-0107 — The desktop app ships installers: a DMG, an Inno Setup installer and a .deb in the apt repository
+
+## ADR-0107 — The site in all four languages, one URL per page each
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** The CLI and the desktop app speak English, VN Viber, plain Vietnamese and Spanish
+(ADR-0103); the site spoke English only, with no way to switch. Its readers include search engines and
+AI answer engines (`apps/web/CLAUDE.md` rule 3), which only see a translation that has its own URL and
+is prerendered HTML.
+
+**Decision.**
+
+- **Every page**, English unprefixed and the others under `/vibe`, `/vi` and `/es`: `app/[lang]`
+  routes, prerendered per language, rendering the same views as the English ones. The docs are one
+  MDX file per page per language under `docs/<locale>/`; the error registry's messages and the CLI's
+  flag help are phrases in `content/reference/<locale>.ts`, because both are generated in English.
+- **Phrases keyed by the English sentence**, in `src/content/translations.ts`, through `t(locale, …)`.
+  `i18n.test.ts` collects every key the site uses, from the source, `site.ts`, the error registry and
+  `schema/cli.json`, and fails on a missing, unused, placeholder- or `code`-span-changing translation.
+  `docs.test.ts` fails on a language missing a doc, and `docs-links.test.ts` on a translated doc
+  linking out of its language. `site.ts` stays the authority on which claims
+  ship, so a held-back claim cannot reach a translation either.
+- **`hreflang`**: `en` → `/`, `vi` → `/vibe`, `es` → `/es`, `x-default` → `/`. Plain `/vi` is a real,
+  self-canonical page outside the set, because one tag gets one URL and Vietnamese defaults to the
+  launch voice.
+- **A switcher in the navbar on every page**, a `<details>` of plain links with no client JS. Each
+  option is the same page in that language. On `/` only, an inline
+  script sends a visitor to the language they picked before, or else to their browser's first
+  language. Crawlers and English browsers stay on `/`.
+- **Technical terms stay in English in every translation** — site, CLI and desktop app, all three
+  languages: tunnel, subdomain, domain, node, control plane, request, header, lease, port, token and
+  the rest of the jargon. Only the sentence around them is translated. "Đường hầm", "tên miền con",
+  "túnel" and "subdominio" were tried first and the project owner found them harder to read than
+  the English word every developer already knows. A test per catalogue fails on those words.
+- **The embedded demo is told the language** with `?lang=` on its iframe, so it matches the page.
+- **The download button stays a client component without the table**: the server translates its few
+  labels and passes them as a prop.
+
+**Consequences.**
+
+- An English sentence on any page, a new error code, or a new CLI flag cannot land without its three
+  translations; the test says which. An English doc edit is not caught: the MDX translations are
+  whole files, kept in step by review.
+- The sitemap lists every page four times.
+- `<html lang>` in the shared layout is `en`; a wrapper carries the page's `lang`, and the script fixes
+  the root for browsers that run it.
+- The OpenGraph card and `/llms.txt` stay English.
+
+**Rejected.** *An i18n library*: four languages and a static site are a lookup table and a directory per language. *Translating by
+`Accept-Language` on the server*: one URL serving several languages cannot be prerendered or indexed per
+language. *Ids instead of English keys*: they hide what a component says, and the test already catches
+drift.
+
+## ADR-0108 — The gateway is `gw.<zone>`, and v3 production is rehearsed beside v2 before the launch
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** Both deployments' gateways were `api.<zone>`, and production's `api.nport.link` is
+still v2's backend. v3 production could only go live by taking that name, so the first v3 deploy,
+the first CLI release and v2's end had to fall on one day (2026-12-18), and production would carry
+real users the first time it ran at all. The owner wants it up and proved before the launch.
+
+**Decision.** The gateway's label is `gw`, "gateway", on both deployments: `gw.nport.link` and
+`gw.nport.online`. It is `api_subdomain`'s default in `infra/terraform` and the label `deploy.yml`
+derives; the client's default backend and directory are `https://gw.nport.link`. ADR-0095 stands:
+an operator still picks any label, and `operator.toml`'s default stays `api`.
+
+Before the launch on 2026-12-18, v3 production serves `gw.nport.link` as a rehearsal, carrying only
+our own test tunnels, while v2 keeps `api.nport.link` in the same account and zone. v3 refuses a
+record it cannot prove is its own (`DNS_CONFLICT`) and its sweep only touches `nport-*` tunnels; v2
+does neither, so its cron can delete a v3 tunnel and its create path can take a v3 name. The owner
+chose not to touch v2 for that: it only reaches tests until the launch, and on the launch day the
+gateway takes `api.nport.link` as a second route, so every 2.x client gets the `426` from then on. `api`
+stays on the reserved list.
+
+**Consequences.** Production is proved on its real domain before anyone is moved to it. Its client
+floor is `0.0.0` until the launch, since every client before it is a pre-release, and the site is
+not deployed there until then. Staging moves once: CLI and
+desktop builds made before this point at `api.nport.online` and stop working once that name is removed.
+History in `docs/ROADMAP.md`, `docs/TASKS.md` and the ADRs above keeps the names as they were.
+
+**Rejected.** *`api3.nport.link` for the parallel run, `api` after*: a name that exists for two weeks
+and then needs a second migration of every client default. *Tunnels under `*.v3.nport.link`*: a
+two-level wildcard needs Advanced Certificate Manager, and ADR-0095 already declined deeper suffixes.
+*Keeping staging on `api`*: two rules where one will do.
+
+**Amended the same day.** The names follow the label: `pnpm operator`'s key `api` is `gateway` (default
+`gw`; the old key is refused with a message naming the new one), Terraform's `api_subdomain` and
+`api_hostname` are `gateway_subdomain` and `gateway_hostname`, and `deploy.yml`'s `API_HOST` is
+`GATEWAY_HOST`.
+
+## ADR-0109 — Every user-facing word rewritten in a plain voice
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner**
+
+**Context.** Read in Vietnamese, the site's copy sounded machine-written, starting with the hero
+("Your tunnels, your Cloudflare, your rules."): three-beat slogans, an em dash in every other
+sentence, "No account, ever.", and translations that followed the English sentence by sentence.
+The English had the same tells; translating it carried them into every language.
+
+**Decision.** Rewrite every user-facing string — site copy and docs, CLI messages and flag help,
+desktop app, error-registry prose — in all four languages, to the voice rules in `.claude/DESIGN.md`
+§8 *Voice*. The hero becomes "Put localhost online with one command." (`vi` "Đưa localhost lên
+internet bằng một lệnh.", `vibe` "Một lệnh, localhost lên sóng."), chosen by the owner. Each language
+is written from the meaning rather than translated line by line. **"Node" becomes "server" in
+everything a user reads** (the owner: users do not know what a node is): "NPort server", "server
+list" for the node directory, "run your own server". Identifiers keep the name: the `node` config
+key, `--node`, `NODE_*` codes, `/docs/operator`, and every contributor doc.
+
+**Consequences.** The site now deviates from the mockup's wording almost everywhere;
+`site-design.test.ts` lists those strings under this ADR, since the mockup stays the authority on
+layout and structure, not on wording. The visual baselines and the
+OpenGraph card change with the hero.
+
+**Rejected.** *Rewriting only the translations*: the English carried the same tells, and a
+translation of it inherits them.
+
+## ADR-0110 — A node may set no time limit, and `0` on the wire says so
+
+**Date** 2026-12-07 · **Status** Accepted · **Requested by the project owner**
+
+**Context.** A tunnel lives at most `LEASE_TTL_SECONDS`, four hours on the public node. Someone running
+their own server for a team or for themselves wants tunnels that last as long as they are open, and
+`pnpm operator` gave them no way to change any limit short of editing the committed
+`apps/node/wrangler.jsonc`.
+
+**Decision.** `LEASE_TTL_SECONDS = 0` means no ceiling. The lease row stores `Number.MAX_SAFE_INTEGER`,
+so the alarm's `min(expires_at, last_heartbeat_at + grace)` is the heartbeat term alone: a lease still
+ends when its client goes quiet, and the server is still the one that ends it (invariant 3). On the wire
+`expiresAt` and `tunnelDurationMs` are `0`, `SUBDOMAIN_IN_USE` omits `details.expiresAt`, and the
+CLI, MCP server and desktop app show "no time limit". The registration sends `tunnelDurationMs: 0` too,
+so the server list tells no time limit apart from unknown (absent). `operator.toml` gains `tunnel_hours` (0 allowed),
+`tunnels_per_ip` and `creates_per_hour`, written into the node's vars only when set.
+
+**Consequences.** The three lease `expiresAt` fields and `tunnelDurationMs` on `/v1/meta` widen from
+positive to non-negative. Their type stays a number, so no client fails to parse a no-limit node; an
+older client shows a lease ending now and a time left of `0m`, and keeps working. A quota hold whose
+release fails at teardown no longer expires by itself on such a node, which leaks one slot for that
+source; the failure is logged.
+
+**Rejected.** *`null` for no limit*: cleaner to read, but `contract-v1` is frozen and every client
+parses a number here. *A far-future timestamp on the wire*: every client would show a date
+thousands of years away, and it would be a magic number in disguise.
+
+## ADR-0111 — A server is described by its domain: no name, no region
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner** · **Supersedes** the `name`
+and `region` parts of ADR-0104
+
+**Context.** ADR-0104 let an operator set a display name (`name` in `operator.toml`, `NODE_NAME`) that
+the server list showed instead of the id. The domain already says which server it is, is proved by
+the TXT record, and is what a user picks in the desktop app's domain menu. A free-text name says
+nothing more and is never verified. `region` (`NODE_REGION`, `apac`, `global`) was the same kind of
+free text and described nothing real: a node is a Worker that runs at every Cloudflare location,
+visitors reach a tunnel through the edge nearest them, and clients pick a server by measured latency
+(ADR-0031), never by this field. Only the desktop app's Servers screen showed it.
+
+**Decision.** Remove both. The desktop app titles each server with its domain and drops the Region
+column. `name` and `region` are gone from `operator.toml`, the node's vars, the registration schema,
+the registry's storage and its node list.
+
+**Consequences.** `registerNodeRequestSchema` is not strict, so a node on an older build that still
+sends `name` or `region` registers as before and the fields are dropped. A client on an older build
+reads a list without them and shows the id and `—`, since both were always optional. The registry's
+existing columns stay in SQLite, unread and unwritten. An `operator.toml` that still has either key is
+accepted and the key ignored, because it changes nothing.
+
+## ADR-0112 — One API token for an operator's node and updater
+
+**Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner** · **Amends** the
+operator setup in ADR-0100
+
+**Context.** `pnpm operator` asked for two Cloudflare tokens: `NPORT_NODE_TOKEN` (Cloudflare Tunnel
+and DNS, for the node) and `NPORT_UPDATER_TOKEN` (Workers Scripts, for the updater). Making two
+tokens in the dashboard, each with its own policies, was the step operators found most confusing.
+
+**Decision.** The guide makes one token with all three permissions, and `pnpm operator` reads it from
+`NPORT_TOKEN` and gives it to both Workers. `NPORT_NODE_TOKEN` and `NPORT_UPDATER_TOKEN` still work
+and override it for one Worker each, so an operator who wants the permissions apart keeps that.
+
+**Consequences.** By default the node also holds Workers Scripts: Edit, and the updater holds Tunnel
+and DNS. Both run only code NPort signs, in the operator's own account, and neither ever returns the
+token, so this widens what a bug in one of them could reach rather than what a caller can do. An
+operator with `updater = false` leaves Workers Scripts out of the token. Existing deployments keep
+the tokens they have: secrets are only replaced when a token is passed again.
+## ADR-0113 — The desktop app ships installers: a DMG, an Inno Setup installer and a .deb in the apt repository
 
 **Date** 2026-12-07 · **Status** Accepted · **Decided by the project owner** · **Amends** ADR-0064,
 ADR-0082, ADR-0086

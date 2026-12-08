@@ -56,7 +56,7 @@
       "status": 403,
       "retryable": false,
       "slug": "registration-refused",
-      "message": "The registry refused this node registration.",
+      "message": "The server list refused to add your server.",
       "details": [
         "reason"
       ]
@@ -74,7 +74,7 @@
       "status": 409,
       "retryable": false,
       "slug": "subdomain-in-use",
-      "message": "That subdomain is currently in use.",
+      "message": "That subdomain is in use.",
       "details": [
         "expiresAt"
       ]
@@ -84,7 +84,7 @@
       "status": 409,
       "retryable": false,
       "slug": "dns-conflict",
-      "message": "A conflicting DNS record exists for that subdomain.",
+      "message": "Another DNS record already uses that subdomain.",
       "details": []
     },
     "LEASE_EXPIRED": {
@@ -110,7 +110,7 @@
       "status": 428,
       "retryable": false,
       "slug": "pow-required",
-      "message": "This request requires a proof-of-work challenge.",
+      "message": "This request needs a solved proof-of-work challenge.",
       "details": []
     },
     "RATE_LIMITED": {
@@ -118,7 +118,7 @@
       "status": 429,
       "retryable": true,
       "slug": "rate-limited",
-      "message": "Too many requests. Please slow down.",
+      "message": "You are sending requests too fast.",
       "details": [
         "retryAfter"
       ]
@@ -164,7 +164,7 @@
       "status": 502,
       "retryable": true,
       "slug": "upstream-cloudflare-error",
-      "message": "An upstream provider request failed.",
+      "message": "A request to Cloudflare failed.",
       "details": []
     },
     "CAPACITY_EXHAUSTED": {
@@ -172,7 +172,7 @@
       "status": 503,
       "retryable": true,
       "slug": "capacity-exhausted",
-      "message": "NPort is at capacity. Please try again shortly.",
+      "message": "This NPort server is full. Try again shortly.",
       "details": [
         "retryAfter"
       ]
@@ -236,7 +236,7 @@
       "status": null,
       "retryable": true,
       "slug": "no-node-available",
-      "message": "No NPort node is available right now.",
+      "message": "No NPort server is available right now.",
       "details": []
     },
     "NODE_UNREACHABLE": {
@@ -244,7 +244,7 @@
       "status": null,
       "retryable": true,
       "slug": "node-unreachable",
-      "message": "That NPort node did not answer.",
+      "message": "That NPort server did not answer.",
       "details": [
         "nodeId"
       ]
@@ -288,7 +288,7 @@
       "status": null,
       "retryable": false,
       "slug": "tunnel-lost",
-      "message": "The tunnel connection was lost and could not be re-established.",
+      "message": "The tunnel lost its connection and could not reconnect.",
       "details": []
     },
     "LOCAL_REQUEST_FAILED": {

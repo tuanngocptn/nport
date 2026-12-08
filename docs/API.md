@@ -8,7 +8,7 @@ applies_to:
 
 # Control-plane API
 
-`https://api.nport.link` — **one hostname for the whole backend** (ADR-0049). Requests arrive at `apps/gateway`, which applies the cross-cutting concerns and dispatches by path prefix:
+`https://gw.nport.link` — **one hostname for the whole backend** (ADR-0049). Requests arrive at `apps/gateway`, which applies the cross-cutting concerns and dispatches by path prefix:
 
 | Path | Served by | |
 | --- | --- | --- |
@@ -58,6 +58,8 @@ Ownership of an existing tunnel is a different question, and it *is* verified: c
 The minimum-version gate exists because we now own the connector protocol: if Cloudflare's edge changes, old clients break in ways only a new binary can fix, and the API is the only place to tell them so. It is applied **once, at the gateway**, so both services receive an already-gated request.
 
 `GET /v1/health` is exempt from all of it: an uptime monitor sends no NPort headers, and it must be able to tell a running-but-misconfigured deployment from a dead one.
+
+`GET /v1/nodes` is exempt from the `User-Agent` and version checks, and only those: the server list is public and read-only, and an operator checks their listing with a plain `curl`. Opening a tunnel is still gated.
 
 **`x-nport-request-id` and `x-nport-source-hash` are internal.** The gateway overwrites both on every forward, so sending them does nothing — a caller who could choose their own source hash would adopt any identity and walk past every per-source cap at once. They are not in `packages/contract` for that reason.
 
@@ -121,7 +123,7 @@ Behaviour worth knowing:
 
 Cheap and frequent — one DO call, no Cloudflare API traffic. Records `last_heartbeat_at`, re-arms the alarm, returns the current `expiresAt` so the client can correct its countdown.
 
-The server is authoritative for expiry. A client that stops heartbeating loses its tunnel; a client that keeps heartbeating past `expiresAt` still loses it. v2's four-hour limit was a client-side `setTimeout` and trivially bypassed.
+The server is authoritative for expiry. A client that stops heartbeating loses its tunnel; a client that keeps heartbeating past `expiresAt` still loses it. **`expiresAt: 0` means no ceiling** (ADR-0110), and so does `tunnelDurationMs: 0` on `GET /v1/meta`: the node runs with `LEASE_TTL_SECONDS = 0`, and only the heartbeat ends the lease. `SUBDOMAIN_IN_USE` then carries no `details.expiresAt`, because there is no time to come back at. v2's four-hour limit was a client-side `setTimeout` and trivially bypassed.
 
 ### `DELETE /v1/tunnels/:subdomain`
 
@@ -133,7 +135,7 @@ Deletion verifies the DNS record is a `CNAME` pointing at exactly `<tunnel_id>.c
 
 Lets clients discover limits instead of hardcoding them, so caps can be tuned without a client release. Returns current caps, PoW difficulty, `MIN_CLIENT_VERSION`, and the tunnel duration.
 
-It also returns `domain` — the domain this node issues tunnels on, bare and without a leading dot — so a client can show a URL before it has one. The registry has carried a `domain` per node since ADR-0049; until this was added, the directory could name the suffix of every node *except* the one a client was pointed at, and it cannot be derived from the backend URL: the gateway is `api.nport.link` while tunnels are `*.nport.link`, and a self-hoster's two hostnames need not be related. It is **display only** — nothing selects on it, and the authoritative URL is the one a lease comes back with.
+It also returns `domain` — the domain this node issues tunnels on, bare and without a leading dot — so a client can show a URL before it has one. The registry has carried a `domain` per node since ADR-0049; until this was added, the directory could name the suffix of every node *except* the one a client was pointed at, and it cannot be derived from the backend URL: the gateway is `gw.nport.link` while tunnels are `*.nport.link`, and a self-hoster's two hostnames need not be related. It is **display only** — nothing selects on it, and the authoritative URL is the one a lease comes back with.
 
 `domain`, `activeTunnels` and `maxActiveTunnels` are all optional, because `contract-v1` is frozen and a required field would make an older node's `/v1/meta` fail to parse — which discovery would read as out of date rather than as terse.
 
@@ -196,7 +198,7 @@ Two v2 behaviours are **deliberately not preserved**, because they were the bugs
 
 ## The registry API
 
-`https://api.nport.link/v1/nodes*` — the Worker in `apps/registry`, behind the same gateway as node #1 (ADR-0049). **It is a directory and nothing else**: it lists nodes and accepts registrations. It holds no Cloudflare credentials, provisions nothing, never touches a tunnel (ADR-0031), and fetches nothing but a DNS resolver.
+`https://gw.nport.link/v1/nodes*` — the Worker in `apps/registry`, behind the same gateway as node #1 (ADR-0049). **It is a directory and nothing else**: it lists nodes and accepts registrations. It holds no Cloudflare credentials, provisions nothing, never touches a tunnel (ADR-0031), and fetches nothing but a DNS resolver.
 
 **Master deployments only.** A node-only deployment omits the gateway's `REGISTRY` binding, so `/v1/nodes` does not exist there rather than 404ing — role is a deployment, not a configuration flag.
 
@@ -251,7 +253,7 @@ Coming back is cheap: one proof of work on the next tick restores the listing, f
 
 ### Capacity is claimed; status is not
 
-A registration carries `activeTunnels` and `maxActiveTunnels`, plus the node's own limits `tunnelDurationMs`, `maxConcurrentPerSource` and `maxCreatesPerHourPerSource` (as `GET /v1/meta` publishes them) and what the operator says about it, `name`, `region` and `abuseContact` (ADR-0104), all optional, and the registry stores what it was told (ADR-0049 reverses ADR-0046, which had the registry probe `/v1/meta` for them). The objection stands and is accepted: a node asserting `activeTunnels: 0` is picked first by every client, a free denial of service against its own operator. The probe was never much of a defence — a node can answer `/v1/meta` with anything — and a directory of parties already trusted to carry your traffic is not made safer by distrusting them about a counter.
+A registration carries `activeTunnels` and `maxActiveTunnels`, plus the node's own limits `tunnelDurationMs`, `maxConcurrentPerSource` and `maxCreatesPerHourPerSource` (as `GET /v1/meta` publishes them) and what the operator says about it, `abuseContact` (ADR-0104; the domain is its name and there is no region, ADR-0111), all optional, and the registry stores what it was told (ADR-0049 reverses ADR-0046, which had the registry probe `/v1/meta` for them). The objection stands and is accepted: a node asserting `activeTunnels: 0` is picked first by every client, a free denial of service against its own operator. The probe was never much of a defence — a node can answer `/v1/meta` with anything — and a directory of parties already trusted to carry your traffic is not made safer by distrusting them about a counter.
 
 **Absent means unknown, not zero**, and discovery treats unknown as usable: a node that does not say is not a node that says no. Storing `0` for a node that reported nothing would make it look idle and sort it to the front of every list.
 

@@ -11,7 +11,7 @@ use crate::backend::{Msg, Node, NodeStatus, Request, StartPhase};
 use crate::i18n::Key;
 use crate::state::new_tunnel::{
     PortCheck, SubdomainCheck, can_start, check_port, check_requested_subdomain,
-    equivalent_command, reject_key, requested_host, suggested_subdomain,
+    equivalent_command, limits_summary, reject_key, requested_host, suggested_subdomain,
 };
 use crate::theme::fonts::{Weight, mono, ui as ui_font};
 use crate::theme::{self, HAIRLINE, Tokens, accent, radius};
@@ -299,7 +299,18 @@ impl State {
                 let open = if options.is_empty() {
                     false
                 } else {
-                    let picked = domain_menu(&segment, rect.width(), &options, chosen.as_ref(), t);
+                    let limits: Vec<Option<String>> = options
+                        .iter()
+                        .map(|(_, pick)| self.limits(pick, cx))
+                        .collect();
+                    let picked = domain_menu(
+                        &segment,
+                        rect.width(),
+                        &options,
+                        &limits,
+                        chosen.as_ref(),
+                        t,
+                    );
                     if let Some(pick) = &picked {
                         self.picked = Some(pick.clone());
                     }
@@ -409,6 +420,32 @@ impl State {
             .or_else(|| options.iter().find(|(d, _)| Some(d.as_str()) == own))
             .or(options.first())
             .cloned()
+    }
+
+    /// What a dropdown row says about its server's limits: the directory's numbers for a node, the
+    /// configured backend's own `/v1/meta` for it.
+    fn limits(&self, pick: &Pick, cx: &Cx<'_>) -> Option<String> {
+        let lang = cx.shell.lang;
+        match pick {
+            Pick::Node(id) => {
+                let node = self.nodes.iter().find(|n| &n.id == id)?;
+                limits_summary(
+                    lang,
+                    node.tunnel_duration_ms,
+                    node.max_concurrent_per_source,
+                    node.max_creates_per_hour_per_source,
+                )
+            }
+            Pick::Backend => {
+                let meta = cx.shell.limits.as_ref()?;
+                limits_summary(
+                    lang,
+                    Some(meta.tunnel_duration_ms),
+                    Some(meta.max_concurrent_per_source),
+                    Some(meta.max_creates_per_hour_per_source),
+                )
+            }
+        }
     }
 
     /// The node to provision through, when one was picked from the directory.
@@ -574,6 +611,7 @@ fn domain_menu(
     anchor: &Response,
     width: f32,
     options: &[(String, Pick)],
+    limits: &[Option<String>],
     chosen: Option<&(String, Pick)>,
     t: &Tokens,
 ) -> Option<Pick> {
@@ -596,24 +634,37 @@ fn domain_menu(
         .frame(frame)
         .show(|ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
-            // Wide enough for the longest domain: check 28, name, 16.
+            // Wide enough for the longest domain or limits line: check 28, text, 16.
+            let width = |text: &str, font: FontId| {
+                ui.painter()
+                    .layout_no_wrap(text.to_owned(), font, t.text)
+                    .size()
+                    .x
+            };
             let needed = options
                 .iter()
-                .map(|(domain, _)| {
-                    let font = mono(13.0, Weight::Medium);
-                    let name = ui
-                        .painter()
-                        .layout_no_wrap(format!(".{domain}"), font, t.text);
-                    28.0 + name.size().x + 16.0
+                .zip(limits)
+                .map(|((domain, _), limits)| {
+                    let name = width(&format!(".{domain}"), mono(13.0, Weight::Medium));
+                    let line = limits
+                        .as_deref()
+                        .map_or(0.0, |l| width(l, ui_font(11.0, Weight::Regular)));
+                    28.0 + name.max(line) + 16.0
                 })
                 .fold(0.0, f32::max);
             ui.set_min_width(needed);
-            for (domain, pick) in options {
+            for ((domain, pick), limits) in options.iter().zip(limits) {
                 let label = format!(".{domain}");
                 let on = chosen.is_some_and(|(_, p)| p == pick);
+                let height = if limits.is_some() { 48.0 } else { 34.0 };
                 let (rect, row) =
-                    ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click());
+                    ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
                 row.widget_info(|| WidgetInfo::selected(Role::MenuItem, true, on, &label));
+                if let Some(limits) = limits {
+                    row.ctx.accesskit_node_builder(row.id, |node| {
+                        node.set_description(limits.clone());
+                    });
+                }
                 let hover = ease(ui, row.id, row.hovered(), 0.12);
                 let painter = ui.painter();
                 painter.rect_filled(
@@ -638,8 +689,16 @@ fn domain_menu(
                     mono(13.0, Weight::Medium),
                     if on { t.ink(accent::GREEN) } else { t.text },
                 );
-                let y = rect.center().y - name.size().y / 2.0;
+                let line = limits.as_deref().map(|l| {
+                    painter.layout_no_wrap(l.to_owned(), ui_font(11.0, Weight::Regular), t.muted)
+                });
+                let block = name.size().y + line.as_ref().map_or(0.0, |l| 3.0 + l.size().y);
+                let y = rect.center().y - block / 2.0;
+                let below = y + name.size().y + 3.0;
                 painter.galley(pos2(rect.left() + 28.0, y), name, t.text);
+                if let Some(line) = line {
+                    painter.galley(pos2(rect.left() + 28.0, below), line, t.muted);
+                }
                 if row.clicked() {
                     picked = Some(pick.clone());
                 }

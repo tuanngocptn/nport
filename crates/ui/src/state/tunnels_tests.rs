@@ -20,6 +20,7 @@ fn provisioned(sub: &str) -> TunnelEvent {
         url: format!("https://{sub}.nport.link"),
         subdomain: sub.into(),
         expires_at: 1_000,
+        limits: None,
     }
 }
 

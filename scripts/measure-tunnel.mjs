@@ -2,7 +2,7 @@
 /**
  * Measures how often a live tunnel actually serves — defect 205.
  *
- *   node scripts/measure-tunnel.mjs --backend https://api.nport.online --rounds 4 --requests 20
+ *   node scripts/measure-tunnel.mjs --backend https://gw.nport.online --rounds 4 --requests 20
  *
  * ## Why this exists
  *
@@ -31,7 +31,7 @@ const flag = (name, fallback) => {
   return at === -1 ? fallback : args[at + 1]
 }
 
-const BACKEND = flag("backend", "https://api.nport.online")
+const BACKEND = flag("backend", "https://gw.nport.online")
 const BINARY = flag("binary", "./target/release/nport")
 const ROUNDS = Number(flag("rounds", "3"))
 const REQUESTS = Number(flag("requests", "20"))

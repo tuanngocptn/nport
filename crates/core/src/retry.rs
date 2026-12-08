@@ -74,7 +74,7 @@ pub fn code_for(error: &RpcError) -> ErrorCode {
     match error {
         RpcError::Refused { .. } => ErrorCode::EdgeRegistrationRefused,
         // The single most important mapping in this function. `EDGE_PROTOCOL_ERROR` is the one whose
-        // documented action is "**Likely a Cloudflare protocol change.** Upgrade NPort" — and since
+        // documented action is "Cloudflare has probably changed its protocol. Upgrade NPort" — and since
         // NPort now owns the connector, that is the failure with the largest blast radius in the
         // system (`docs/ARCHITECTURE.md` §5). Folding it into a generic connect failure would hide
         // exactly the signal `protocol-canary.yml` exists to catch.

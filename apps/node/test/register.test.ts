@@ -29,7 +29,7 @@ const REGISTRY = "https://registry.nport.link"
 function federated(overrides: Partial<Env> = {}): Env {
   return {
     ...baseEnv,
-    PUBLIC_URL: "https://api.nport.link",
+    PUBLIC_URL: "https://gw.nport.link",
     REGISTRY_URL: REGISTRY,
     NODE_VERSION: "3.0.0",
     ...overrides,
@@ -177,15 +177,16 @@ describe("registerWithRegistry", () => {
 
   it("sends what the operator says about the node, trimmed", async () => {
     const registry = fakeRegistry()
-    await registerWithRegistry(
-      federated({ NODE_NAME: " Ngoc's VPS ", NODE_REGION: "apac", ABUSE_CONTACT: "abuse@abc.com" }),
-      registry.fetch,
-    )
+    await registerWithRegistry(federated({ ABUSE_CONTACT: " abuse@abc.com " }), registry.fetch)
     expect(registry.posts[0]).toMatchObject({
-      name: "Ngoc's VPS",
-      region: "apac",
       abuseContact: "abuse@abc.com",
     })
+  })
+
+  it("sends a duration of 0 for no time limit, so the list can tell it from unknown", async () => {
+    const registry = fakeRegistry()
+    await registerWithRegistry(federated({ LEASE_TTL_SECONDS: 0 }), registry.fetch)
+    expect(registry.posts[0]).toMatchObject({ tunnelDurationMs: 0 })
   })
 
   it("solves a real challenge and posts the registration", async () => {
@@ -197,7 +198,7 @@ describe("registerWithRegistry", () => {
 
     const posted = registry.posts[0] as Record<string, string>
     expect(posted.id).toBe(await nodeIdFor(String(baseEnv.CF_DOMAIN)))
-    expect(posted.url).toBe("https://api.nport.link")
+    expect(posted.url).toBe("https://gw.nport.link")
     expect(posted.domain).toBe(String(baseEnv.CF_DOMAIN))
     expect(posted.version).toBe("3.0.0")
     // The node's own limits travel with it, so the directory can show them per domain.
@@ -205,7 +206,6 @@ describe("registerWithRegistry", () => {
     expect(posted.maxConcurrentPerSource).toBe(Number(baseEnv.MAX_CONCURRENT_PER_SOURCE))
     expect(posted.maxCreatesPerHourPerSource).toBe(Number(baseEnv.MAX_CREATES_PER_HOUR_PER_SOURCE))
     // Nothing the operator left unset is sent: the contract rejects an empty string.
-    expect(posted).not.toHaveProperty("name")
     expect(posted).not.toHaveProperty("abuseContact")
 
     // **The nonce actually satisfies the challenge.** Asserting a nonce was merely *present* would

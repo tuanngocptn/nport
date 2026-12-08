@@ -28,7 +28,7 @@ set -uo pipefail
 PORT="${1:-}"
 SUBDOMAIN="${2:-spike}"
 SECONDS_TO_SERVE="${3:-300}"
-API="${NPORT_BACKEND:-https://api.nport.link}"
+API="${NPORT_BACKEND:-https://gw.nport.link}"
 
 if [ -z "$PORT" ]; then
   echo "usage: $0 <local-port|builtin> [subdomain] [seconds]" >&2

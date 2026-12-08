@@ -504,7 +504,7 @@ Layout: horizontal, gap 24, padding 24, full height.
    right corners, text muted → `text`, a 1.5px chevron 17 from the right that flips while open); the
    list opens below, end-aligned, gap 6, min width 220, `popover` (dark `#2C2C31`, light white), hairline
    `popover_edge`, radius 11, padding 5, shadow 0/8/24 (black 110 dark, 40 light); rows 34 high, hover
-   `hover_row` radius 7, the chosen one always washed `hover_row` with a green check and green name, mono 13 `.domain` and nothing else; min width fits the longest. Entries — one per domain among directory nodes not `down` (the first listed serves it), preceded by `server_limits.domain` when
+   `hover_row` radius 7, the chosen one always washed `hover_row` with a green check and green name, mono 13 `.domain`; when the server reported any limit, a second line ui 11 muted, 3 below, `limitDuration` (or `noTimeLimit` for 0) · `limitAtOnce` · `limitPerHour`, leaving out what it did not report, and the row is 48 high (the same text is the row's AccessKit description). A node's numbers come from the directory, the self-hosted entry's from its `/v1/meta`; min width fits the longest domain or line. Entries — one per domain among directory nodes not `down` (the first listed serves it), preceded by `server_limits.domain` when
    no node serves it (a self-hosted backend). Default: the user's pick, else the entry serving
    `server_limits.domain` (where a tunnel always went), else the first. A node entry is sent as
    `StartTunnel.backend = node.url`, provisioning there directly (no discovery, so the domain shown is
@@ -567,7 +567,7 @@ padding 26×22, vertical gap 16:
 - `equivalentCommand`: `nport {port | "<port>"}` + ` -s {raw trimmed subdomain}` if non-empty
   (raw, **not** normalized: `MyApp` stays `MyApp`) + ` --backend X` / ` --registry Y` only if set
   (the form never sets them). Cases: `nport 3000`; `nport 3000 -s myapp`; `nport <port> -s myapp`;
-  `nport 3000 --backend http://localhost:8787`; `nport 3000 -s myapp --registry https://api.nport.online`.
+  `nport 3000 --backend http://localhost:8787`; `nport 3000 -s myapp --registry https://gw.nport.online`.
 - Start: set starting, clear error → `start_tunnel(local_port, subdomain = trimmed or None)` (raw) →
   on success, if copy-on-start, copy `summary.url` (failure ignored) → clear `reopening` → screen
   `tunnels`. On error → show code, stay. Finally starting = false.
@@ -679,17 +679,20 @@ Vertical gap 16, padding 24. Exposes `directory-state` = loading|unreachable|emp
      shadow) with `nodesLoading` / `nodesUnreachable` / `nodesNone`.
    - listed → node rows: card radius 14 + shadow card, padding 16×18, wrap, gap 16, hover lift −1px (200ms):
      - status dot 9×9: up green, degraded orange, down red (no halo);
-     - name column (flex, basis 210, gap 5): `id` 13.5/510 `text` + if preferred a badge `preferred`
+     - name column (flex, basis 210, gap 5): `domain` 13.5/510 `text` (ADR-0111) + if preferred a badge `preferred`
        (radius 5, green @18% fill, padding 3×6, 9/590 uppercase .07em green); URL mono 11 muted ellipsis;
-     - column (basis 92, gap 5) `region`: label 10 muted, value mono 12/510 `region ?? —`;
-     - column `latency`: value `—`;
+     - column (basis 92, gap 5) `latency`: label 10 muted, value mono 12/510 `—`;
      - capacity column (basis 130, gap 6): row label `capacity` 10 muted + mono `slotsCount{used,cap}`
        or `—`; 5px meter (same as sidebar; known iff both present and cap > 0);
      - button (radius 9, hairline, `chip`, padding 8×15, 12/510 `text`, hover fill+spec; disabled 50%):
        down → `nodeOffline` disabled; preferred → `unpreferNode` "Preferred" (click un-prefers);
        else `preferNode` "Prefer".
 4. Explainer card (no shadow, padding 16, gap 7): `howNodesWork` 12.5/510 `text`; `howNodesWorkBody`
-   11.5/1.55 muted. (No "Run your own relay node →" link — withdrawn.)
+   11.5/1.55 muted.
+5. Run-a-node card, same frame: `runNode` 12.5/510 `text`; `runNodeBody` 11.5 muted; a chip button
+   `runNodeGuide` (tag `action:run-node-guide`) opening the site's `/docs/operator` in the window's
+   language (`shell::docs_url`). The mockup's "Run your own relay node →" link was withdrawn while no
+   self-hosting path existed; `pnpm operator` (PR #57) is that path, so it is back as a card.
 - Fetch on open: `list_nodes()`; success → unreachable=false, directory=it; failure → unreachable=true,
   directory={nodes:[]}.
 - Prefer: optimistic local update, then read settings, set `node = id|None`, write whole settings
@@ -702,7 +705,7 @@ Before settings load: padding 24, 12 muted `readingSettings` (or the error). Loa
 max width 576, gap 24, padding 24. Sections gap 8:
 
 1. **Control plane** — eyebrow label `backend`; input (id `backend`): radius 10, hairline, `field`, field
-   inset, padding 10×14, mono 13 line 1.2 `text`, placeholder `https://api.nport.link` (muted), focus
+   inset, padding 10×14, mono 13 line 1.2 `text`, placeholder `https://gw.nport.link` (muted), focus
    ring. Below, 11.5/1.625 muted: if the current text is rejected → red `"{english reason} — {notSaved}"`;
    else `backendHint` with `{file}` = mono `text` `~/.nport/config.toml` and `{cmd}` = mono `nport`
    (placeholders interleaved per translation via `parts`).
@@ -715,8 +718,9 @@ max width 576, gap 24, padding 24. Sections gap 8:
    answer arrives. `None` (no installed app, the web demo) leaves it inert like the other two.
    **Inert** rows (whole row 45% opacity, tooltip = reason, gap 14, padding 12×15; title 12.5 `text`; second line 11 muted shows the **reason**, the
    description is screen-reader only; switch off). Rows: `prefLaunchAtLogin`/`arrivesWithMenuBar`;
-   `prefKeepMenuBar`/`arrivesWithMenuBar`; `prefNotify`/`arrivesWithNotifications`. Then `noAnalytics`
-   11/1.625 muted. (Mockup's "Anonymous analytics" switch is never drawn.)
+   `prefKeepMenuBar`/`arrivesWithMenuBar`; `prefNotify`/`arrivesWithNotifications`. The mockup's
+   "Anonymous analytics" switch is never drawn, and no line explains its absence: an ADR number is
+   not something to show a user (ADR-0015 is why there is no switch).
 4. **Support** (eyebrow `support`) — card, clips:
    - Row 1 (wrap, gap 20, padding 18, bottom hairline): text column (flex, basis 260, gap 6):
      `supportTitle` 13.5/590/1.3 `text`; `supportBody` 11.5/1.5 muted. Coffee pill → BMC link: pill,
@@ -749,11 +753,11 @@ max width 576, gap 24, padding 24. Sections gap 8:
   no-host (`https://`, `https:///v1`); if starts with `[`: no `]` → bad-address; `]` at index 1 → no-host
   (`http://[]:80`); after `]` empty → ok; not `:` → bad-address (`http://[::1]x`); else port check. Else
   last `:`: none → ok; at 0 → no-host (`http://:8787`); else port must be all digits ≤ 65535 → else
-  bad-port (`:port`, `:65536`; `:65535` ok). OK values: `https://api.nport.link`,
+  bad-port (`:port`, `:65536`; `:65535` ok). OK values: `https://gw.nport.link`,
   `http://localhost:8787`, `https://example.test/nport`, `http://[::1]:8787`, `http://[::1]`,
   `https://[2001:db8::1]/nport`.
   Reason text (**English only**, never translated in the old app): no-scheme "Needs a scheme —
-  https://api.nport.link"; unsupported-scheme "Only http:// and https:// work"; no-host "Needs a host
+  https://gw.nport.link"; unsupported-scheme "Only http:// and https:// work"; no-host "Needs a host
   after the scheme"; bad-port "That port is not a number between 0 and 65535"; bad-address "That IPv6
   address is missing its closing bracket".
   Port suggestion: call `nport_core::api::Api::new(trimmed)` for the verdict (it *is* the parser), keep
@@ -791,10 +795,10 @@ Resolution helpers (tested; port verbatim):
 - `saved()` = parse config file at `config::path(|k| env::var(k).ok())` (honours `NPORT_HOME`, then
   `HOME`, `USERPROFILE` → `<home>/.nport/config.toml`); any failure → `Config::default()`. Read per call.
 - `effective_backend(arg, saved)` = arg ‖ saved.backend ‖ `nport_core::api::DEFAULT_BACKEND`
-  (`https://api.nport.link`).
+  (`https://gw.nport.link`).
 - `effective_registry(arg, saved)` = arg ‖ saved.registry ‖ **None** (None = no discovery for tunnels).
 - `resolve_registry(arg, saved)` = effective_registry ‖ `nport_core::discovery::DEFAULT_REGISTRY`
-  (`https://api.nport.link`) — for the Nodes screen and meter only.
+  (`https://gw.nport.link`) — for the Nodes screen and meter only.
 - A saved backend alone does **not** move the directory.
 - Test rule: every `Api::new(` must go through one of these resolvers (defects 202, 207).
 
@@ -887,7 +891,7 @@ pub struct TunnelConfig { pub local_port: u16, pub subdomain: Option<String>, pu
   pub shutdown_grace: Duration }
 pub const DEFAULT_SHUTDOWN_GRACE: Duration = 30s; // desktop used 10s
 // core::event  (#[non_exhaustive])
-pub enum TunnelEvent { Provisioned{url,subdomain,expires_at:i64}, ConnectionUp{index:u8,colo:String},
+pub enum TunnelEvent { Provisioned{url,subdomain,expires_at:i64,limits:Option<ServerLimits>}, ConnectionUp{index:u8,colo:String},
   ConnectionLost{index}, ConnectionRetrying{index,attempt:u32,delay:Duration},
   ConnectionGaveUp{index,code:ErrorCode}, ShuttingDown{reason:ShutdownReason}, Stopped{drained:bool} }
 pub enum ShutdownReason { Requested, LeaseExpired, ConnectionsExhausted } // #[non_exhaustive]
@@ -901,12 +905,12 @@ pub struct Exchange { pub id: u64, pub at: SystemTime, pub duration: Duration, p
 pub struct BodyPreview { pub bytes: Vec<u8>, pub total: u64 } // fn truncated(&self) -> bool
 pub enum Kind { Http, Websocket, Tcp }  pub enum Failure { Code(ErrorCode), CutShort }
 // core::api
-pub const DEFAULT_BACKEND: &str = "https://api.nport.link";
+pub const DEFAULT_BACKEND: &str = "https://gw.nport.link";
 impl Api { pub fn new(base: &str) -> Result<Self, ApiError>; pub async fn meta(&self) -> Result<MetaResponse, ApiError>;
   pub async fn nodes(&self) -> Result<NodeListResponse, ApiError>; }
 impl ApiError { pub fn code(&self) -> ErrorCode; }
 // core::discovery
-pub const DEFAULT_REGISTRY: &str = "https://api.nport.link";
+pub const DEFAULT_REGISTRY: &str = "https://gw.nport.link";
 // core::config
 #[serde(deny_unknown_fields)] pub struct Config { subdomain, backend, registry, node, lang: Option<String>, port: Option<u16> }
 pub fn parse(text: &str) -> Result<Config, ParseError>; pub fn to_toml(&Config) -> String;
@@ -917,7 +921,7 @@ MetaResponse { max_concurrent_per_source: u64, tunnel_duration_ms: u64, domain: 
   active_tunnels/max_active_tunnels/max_bytes_per_lease/max_requests_per_lease: Option<u64> }
 NodeListResponse { network: Option<NetworkCapacity>, nodes: Vec<Node>, refresh_after_ms: u64 }
 NetworkCapacity { active_tunnels, max_active_tunnels, nodes_online: u64 }
-Node { id, url, domain, version: String, region: Option<String>, status: NodeStatus /*Up|Degraded|Down*/,
+Node { id, url, domain, version: String, status: NodeStatus /*Up|Degraded|Down*/,
   active_tunnels/max_active_tunnels: Option<u64>, last_seen_at: u64 }
 ClientKind::Desktop; ErrorCode (TunnelNotFound, ConfigUnreadable, ConfigUnwritable, LocalRequestFailed, …)
 contract::subdomain::{check_subdomain(&str) -> Result<String, RejectionReason>, RejectionReason::as_str()}
@@ -991,7 +995,7 @@ field ids `port`, `subdomain`, `backend`, `registry`. Run with a temp `NPORT_HOM
 **tunnels.e2e.ts** (opt-in; claims real leases):
 - Setup: dismiss onboarding. Three local HTTP origins on `127.0.0.1:<ephemeral>` each answering 200
   `text/plain` body `"nport desktop e2e {run}-{i}\n"` (`run` = base36 unix seconds).
-- T1: read backend from `~/.nport/config.toml` (`backend = "…"`, default `https://api.nport.link`);
+- T1: read backend from `~/.nport/config.toml` (`backend = "…"`, default `https://gw.nport.link`);
   GET `{backend}/v1/meta` with header `user-agent: nport/<crates/core version>`; assert
   `maxConcurrentPerSource == 3`.
 - T2–T4 (one test each): click New Tunnel; set `port` to origin port; set `subdomain` to
@@ -1013,7 +1017,7 @@ field ids `port`, `subdomain`, `backend`, `registry`. Run with a temp `NPORT_HOM
 **staging.e2e.ts** (opt-in; reads, never writes, config):
 1. Open Settings: fields `backend` and `registry` displayed; if config has `registry`, field equals it;
    if config has `backend`, field equals it (else log default).
-2. Fetch `{registry or https://api.nport.link}/v1/nodes` (UA header), classify: not-JSON/fetch error,
+2. Fetch `{registry or https://gw.nport.link}/v1/nodes` (UA header), classify: not-JSON/fetch error,
    empty, or nodes. Open Nodes and wait until directory state ≠ loading (≤30s). nodes → each node
    hostname present; not-JSON → text contains "The node directory did not answer" and not "No nodes are
    listed right now"; empty → the reverse.
@@ -1029,7 +1033,7 @@ kittest: use snapshot tests per screen × theme (× language).
 - **stub.mjs** fixtures (use as the fake backend for snapshot tests): `server_limits` =
   `{maxConcurrentPerSource:3, tunnelDurationMs:14_400_000, domain:"nport.link"}`; `network_capacity` =
   `{nodesOnline:2, activeTunnels:47, maxActiveTunnels:380}`; `list_nodes` = nodes hk1 (up, apac,
-  41/190, `https://api.nport.link`, domain nport.link, v3.0.0), fra1 (degraded, eu, 6/190,
+  41/190, `https://gw.nport.link`, domain nport.link, v3.0.0), fra1 (degraded, eu, 6/190,
   `https://api.fra.nport.link`), syd1 (down, apac, no counts, v2.9.0, `https://api.syd.nport.link`),
   same network, refreshAfterMs 300000; `needs_onboarding` from a flag; `__seed` brings each tunnel to 4
   connections (colo `fra05`) then fires exchanges in order.
@@ -1037,7 +1041,7 @@ kittest: use snapshot tests per screen × theme (× language).
   (:5173, now+1.1h); exchanges id 9 POST `/api/webhooks/stripe` 200 38ms (JSON bodies 48/17 B,
   headers content-type, stripe-signature / content-type, x-powered-by), 8 GET `/api/users?page=2` 200
   12ms resp 1204 B, 7 DELETE `/api/sessions/abc` 500 512ms, 6 GET `/assets/app.css` 304 3ms; settings
-  `{backend:"https://api.nport.link", lang:"en"}`; history northloop (null reqs, now−2s), webhooks-dev
+  `{backend:"https://gw.nport.link", lang:"en"}`; history northloop (null reqs, now−2s), webhooks-dev
   (null, now−9s), ui-lab (1204, now−26h), admin-preview :8000 (63, now−11d), demo-acme :3000 (2881,
   −14d), user-4471 :8080 (12, −15d). Shots: all six screens, then vi and es (selected via Settings
   segmented control) of settings, tunnels, inspector, history; light pass; focus-ring shot.
@@ -1198,7 +1202,6 @@ Placeholders in `{braces}`. Plural entries show `one:`/`other:`. Order = source 
 | `nodesLoading` | Asking the control plane… | Đang hỏi control plane… | Consultando el plano de control… |
 | `nodesNone` | No nodes are listed right now. Tunnels still work — the control plane routes them. | Hiện chưa có node nào được liệt kê. Tunnel vẫn hoạt động — control plane sẽ định tuyến. | Ahora mismo no hay nodos en la lista. Los túneles siguen funcionando — el plano de control los enruta. |
 | `nodesUnreachable` | The node directory did not answer. Check its address in Settings — tunnels still work either way. | Danh bạ node không phản hồi. Hãy kiểm tra địa chỉ trong Cài đặt — tunnel vẫn hoạt động bình thường. | El directorio de nodos no respondió. Comprueba su dirección en Ajustes — los túneles siguen funcionando. |
-| `region` | Region | Khu vực | Región |
 | `latency` | Latency | Độ trễ | Latencia |
 | `capacity` | Capacity | Sức chứa | Capacidad |
 | `onboardHeadline` | Free forever. No account. | Miễn phí mãi mãi. Không cần tài khoản. | Gratis para siempre. Sin cuenta. |
@@ -1341,7 +1344,6 @@ Placeholders in `{braces}`. Plural entries show `one:`/`other:`. Order = source 
 | `menuBarOpen` | Open NPort | Mở NPort | Abrir NPort |
 | `menuBarQuit` | Quit NPort | Thoát NPort | Salir de NPort |
 | `menuBarNone` | No tunnels running | Không có tunnel nào đang chạy | Ningún túnel en marcha |
-| `noAnalytics` | The design also draws an anonymous-analytics switch. There is none, and there will not be: this app sends nothing anywhere (ADR-0015). | Bản thiết kế còn vẽ một công tắc thống kê ẩn danh. Không có và sẽ không có: ứng dụng này không gửi gì đi đâu cả (ADR-0015). | El diseño también dibuja un interruptor de analíticas anónimas. No lo hay, ni lo habrá: esta app no envía nada a ninguna parte (ADR-0015). |
 | `language` | Language | Ngôn ngữ | Idioma |
 | `languageHint` | Three, not two: the {cmd} command already speaks all three, and the window offering fewer would be a step back. This also sets the language {cmd2} uses. | Ba chứ không phải hai: lệnh {cmd} đã nói cả ba thứ tiếng, và cửa sổ mà ít hơn thì là một bước lùi. Đây cũng là ngôn ngữ mà {cmd2} sẽ dùng. | Tres, no dos: el comando {cmd} ya habla los tres, y que la ventana ofreciera menos sería un paso atrás. Esto también fija el idioma que usa {cmd2}. |
 | `support` | Support | Ủng hộ | Apoyo |

@@ -39,7 +39,7 @@ fn every_nav_row_opens_its_screen() {
 fn the_new_tunnel_button_opens_new_tunnel() {
     let fake = Fake::new();
     let mut h = harness(&fake);
-    h.get_by_label("New Tunnel").click();
+    h.get_by_label("New tunnel").click();
     settle(&mut h);
     assert_eq!(h.state().screen, Screen::NewTunnel);
 }

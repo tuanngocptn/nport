@@ -13,7 +13,7 @@
 use std::fmt::Write as _;
 
 use nport_contract::ErrorCode;
-use nport_core::event::{ShutdownReason, TunnelEvent};
+use nport_core::event::{ServerLimits, ShutdownReason, TunnelEvent};
 
 use crate::i18n::{Lang, Message, describe, text};
 
@@ -32,6 +32,8 @@ pub struct Renderer {
     lang: Lang,
     verbosity: Verbosity,
     pretty: bool,
+    /// What `CLIENT_TOO_OLD` tells the user to run, which depends on who installed this copy.
+    update_command: &'static str,
 }
 
 const RESET: &str = "\x1b[0m";
@@ -64,7 +66,16 @@ impl Renderer {
             lang,
             verbosity,
             pretty: false,
+            // Right for every install: on a managed copy it prints the manager's command.
+            update_command: "nport --update",
         }
+    }
+
+    /// The update command for this copy, from `update::Install::command`.
+    #[must_use]
+    pub const fn update_command(mut self, command: &'static str) -> Self {
+        self.update_command = command;
+        self
     }
 
     /// Colour and an indented layout, for a terminal. **Only when both streams are terminals**: the
@@ -187,6 +198,42 @@ impl Renderer {
         )
     }
 
+    /// `0` is a node with no time limit (ADR-0110).
+    fn time_left(&self, expires_at: i64) -> String {
+        if expires_at == 0 {
+            return text(self.lang, Message::NoTimeLimit).to_owned();
+        }
+        text(self.lang, Message::TimeRemaining).replace("{time}", &remaining(expires_at, now_ms()))
+    }
+
+    /// `{lead}expires at HH:MM`, or nothing when there is no time limit.
+    fn expires_suffix(&self, expires_at: i64, lead: &str) -> String {
+        if expires_at == 0 {
+            return String::new();
+        }
+        format!(
+            "{lead}{} {}",
+            text(self.lang, Message::Expires),
+            local_time(expires_at)
+        )
+    }
+
+    /// The server's per-source caps, e.g. `Server limits: 3 tunnels at once · 20 new per hour`.
+    /// Nothing when the server did not publish them. The time limit has its own line above.
+    fn limits_line(&self, limits: Option<&ServerLimits>) -> Option<String> {
+        let limits = limits?;
+        Some(format!(
+            "{} {} · {}",
+            text(self.lang, Message::ServerLimits),
+            text(self.lang, Message::LimitAtOnce)
+                .replace("{count}", &limits.max_concurrent_per_source.to_string()),
+            text(self.lang, Message::LimitPerHour).replace(
+                "{count}",
+                &limits.max_creates_per_hour_per_source.to_string()
+            ),
+        ))
+    }
+
     /// The lines for an event, each with the stream it belongs on. Empty when nothing is shown.
     ///
     /// Returning the text rather than printing it is what makes every case below testable without a
@@ -203,27 +250,29 @@ impl Renderer {
                 vec![(Stream::Stdout, url.clone())]
             }
             TunnelEvent::Provisioned {
-                url, expires_at, ..
+                url,
+                expires_at,
+                limits,
+                ..
             } if self.pretty => {
                 // Both streams are terminals, so nothing is capturing stdout and the URL can sit in
                 // the banner where the eye goes first.
                 let rule = self.paint(GRAY, &"─".repeat(54));
+                let caps = self
+                    .limits_line(limits.as_ref())
+                    .map(|line| format!("\n   {}", self.paint(GRAY, &format!("🚦 {line}"))))
+                    .unwrap_or_default();
                 let banner = format!(
-                    "   {}\n\n   {}\n\n   {rule}\n\n   {}\n   {}\n\n   {rule}\n\n   {}\n\n      {}\n\n   {}{GITHUB_URL}\n   {}{COFFEE_URL}\n\n   {}\n",
+                    "   {}\n\n   {}\n\n   {rule}\n\n   {}{caps}\n   {}\n\n   {rule}\n\n   {}\n\n      {}\n\n   {}{GITHUB_URL}\n   {}{COFFEE_URL}\n\n   {}\n",
                     self.paint(GREEN, text(self.lang, Message::TunnelLive)),
                     self.paint(&format!("{BOLD}{CYAN}"), &format!("👉  {url}  👈")),
-                    self.paint(
-                        GRAY,
-                        &text(self.lang, Message::TimeRemaining)
-                            .replace("{time}", &remaining(*expires_at, now_ms()))
-                    ),
+                    self.paint(GRAY, &self.time_left(*expires_at)),
                     self.paint(
                         GRAY,
                         &format!(
-                            "↳  {} http://{origin} · {} {}",
+                            "↳  {} http://{origin}{}",
                             text(self.lang, Message::Forwarding),
-                            text(self.lang, Message::Expires),
-                            local_time(*expires_at)
+                            self.expires_suffix(*expires_at, " · ")
                         )
                     ),
                     self.paint(
@@ -238,7 +287,10 @@ impl Renderer {
                 vec![(Stream::Stderr, banner)]
             }
             TunnelEvent::Provisioned {
-                url, expires_at, ..
+                url,
+                expires_at,
+                limits,
+                ..
             } => {
                 // The URL alone on stdout, so a shell substitution works **without** `--quiet` — and
                 // `--quiet` goes back to meaning "spare me the banner" rather than being the only way
@@ -249,12 +301,10 @@ impl Renderer {
                     "  {} http://{origin}",
                     text(self.lang, Message::Forwarding)
                 );
-                let _ = write!(
-                    banner,
-                    "\n  {} {}",
-                    text(self.lang, Message::Expires),
-                    local_time(*expires_at)
-                );
+                banner.push_str(&self.expires_suffix(*expires_at, "\n  "));
+                if let Some(line) = self.limits_line(limits.as_ref()) {
+                    let _ = write!(banner, "\n  {line}");
+                }
                 let _ = write!(banner, "\n  {}", text(self.lang, Message::StopHint));
                 vec![(Stream::Stdout, url.clone()), (Stream::Stderr, banner)]
             }
@@ -370,7 +420,10 @@ impl Renderer {
     #[must_use]
     pub fn error(&self, code: ErrorCode) -> String {
         match describe(self.lang, code) {
-            Some(sentence) => format!("{sentence} [{code}]"),
+            Some(sentence) => format!(
+                "{} [{code}]",
+                sentence.replace("{command}", self.update_command)
+            ),
             None => format!(
                 "[{code}] — {}: https://nport.link/errors/{}",
                 text(self.lang, Message::SeeMore),
@@ -426,6 +479,11 @@ mod tests {
             url: "https://myapp.nport.link".to_owned(),
             subdomain: "myapp".to_owned(),
             expires_at: 1_785_000_000_000,
+            limits: Some(ServerLimits {
+                tunnel_duration_ms: 14_400_000,
+                max_concurrent_per_source: 3,
+                max_creates_per_hour_per_source: 20,
+            }),
         }
     }
 
@@ -447,6 +505,22 @@ mod tests {
     /// half of this guard lives in `crates/core/src/event.rs`
     /// (`every_variant_is_accounted_for_by_the_consumers`), which stops compiling when the enum grows;
     /// this half checks the arms actually say something. Keep the list in step with that match.
+    /// `CLIENT_TOO_OLD` names the command for how this copy was installed, never a stray `{command}`.
+    #[test]
+    fn client_too_old_names_the_update_command() {
+        for lang in [Lang::En, Lang::Vi, Lang::Vibe, Lang::Es] {
+            let plain = Renderer::new(lang, Verbosity::Normal).error(ErrorCode::ClientTooOld);
+            assert!(plain.contains("`nport --update`"), "{plain}");
+            let brew = Renderer::new(lang, Verbosity::Normal)
+                .update_command("brew upgrade nport")
+                .error(ErrorCode::ClientTooOld);
+            assert!(
+                brew.contains("`brew upgrade nport`") && !brew.contains('{'),
+                "{brew}"
+            );
+        }
+    }
+
     #[test]
     fn renders_something_for_every_variant() {
         let renderer = renderer(Verbosity::Normal);
@@ -483,6 +557,57 @@ mod tests {
                 "{event:?} rendered a blank line"
             );
         }
+    }
+
+    /// The server's caps go under the URL in both layouts, and nowhere when it published none.
+    #[test]
+    fn the_banner_states_the_servers_limits_when_it_published_them() {
+        let plain = on(&renderer(Verbosity::Normal), &provisioned(), Stream::Stderr);
+        let pretty = on(
+            &renderer(Verbosity::Normal).pretty(true),
+            &provisioned(),
+            Stream::Stderr,
+        );
+        for banner in [&plain, &pretty] {
+            assert!(
+                banner.contains("Server limits: 3 tunnels at once · 20 new per hour"),
+                "{banner}"
+            );
+        }
+        let unpublished = TunnelEvent::Provisioned {
+            url: "https://myapp.nport.link".to_owned(),
+            subdomain: "myapp".to_owned(),
+            expires_at: 1_785_000_000_000,
+            limits: None,
+        };
+        let plain = on(&renderer(Verbosity::Normal), &unpublished, Stream::Stderr);
+        assert!(!plain.contains("Server limits"), "{plain}");
+        // Stdout stays the URL alone, so `URL=$(nport 3000)` still works.
+        assert_eq!(
+            on(&renderer(Verbosity::Normal), &provisioned(), Stream::Stdout),
+            "https://myapp.nport.link"
+        );
+    }
+
+    /// `expires_at == 0` is a node with no time limit (ADR-0110): say so, and never print an expiry.
+    #[test]
+    fn a_tunnel_with_no_time_limit_says_so_and_shows_no_expiry() {
+        let forever = TunnelEvent::Provisioned {
+            url: "https://myapp.example.com".to_owned(),
+            subdomain: "myapp".to_owned(),
+            expires_at: 0,
+            limits: None,
+        };
+        let plain = on(&renderer(Verbosity::Normal), &forever, Stream::Stderr);
+        let pretty = on(
+            &renderer(Verbosity::Normal).pretty(true),
+            &forever,
+            Stream::Stderr,
+        );
+        assert!(!plain.contains("expires at"), "{plain}");
+        assert!(!pretty.contains("expires at"), "{pretty}");
+        assert!(pretty.contains("No time limit"), "{pretty}");
+        assert!(!pretty.contains("Time left"), "{pretty}");
     }
 
     /// Every `ShutdownReason` must produce its own sentence, not the generic one.

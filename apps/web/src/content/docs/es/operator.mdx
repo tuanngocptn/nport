@@ -1,0 +1,153 @@
+export const meta = {
+  title: "Monta tu propio server (node)",
+  description:
+    "Haz deploy de un server de NPort en tu propia Cloudflare account y tu domain con un archivo de config y un comando, y deja que los usuarios de nport abran tunnels a través de él.",
+}
+
+# Monta tu propio server (node)
+
+Un server de NPort reparte tunnels en tu domain, con URLs como `myapp.example.com`. Puedes
+dejarlo privado o ponerlo en la lista de servers para todo el mundo.
+
+## Qué necesitas
+
+- Un domain en Cloudflare, comprado allí o transferido desde otro proveedor. Usa el domain en sí
+  (`example.com`), no un subdomain, para que el certificado gratuito de Cloudflare cubra todas las URLs
+  de tunnel.
+- Node.js 24, pnpm 10 y git, en macOS o Linux. En Windows, usa WSL.
+- Con el plan gratuito de Cloudflare basta.
+
+## 1. Busca tu account ID y tu zone ID
+
+1. En el dashboard de Cloudflare, abre **Domains** y selecciona tu domain.
+2. En su página **Overview**, baja hasta la sección **API**, casi al final.
+3. Copia **Account ID** y **Zone ID** con el botón de copiar que tiene cada uno. Los necesitas en el paso 3.
+
+## 2. Crea un API token
+
+Créalo en **Manage account → Account API tokens**:
+
+1. Pulsa **Create token** y llámalo `NPort`.
+2. En **Permission policies**, elige **Start from scratch**.
+3. Añade dos policies:
+   - Scope **Entire Account**, permisos **Cloudflare Tunnel: Edit** y **Workers Scripts: Edit**
+   - Pulsa **Add policy** y elige scope **Specified Domains** con tu domain, permiso **DNS: Edit**
+4. Pulsa **Review token** y luego **Create token**.
+5. Copia el token en ese momento. Cloudflare solo lo muestra una vez.
+
+**Workers Scripts: Edit** es para el updater. Con `updater = false` puedes no ponerlo.
+
+## 3. Deploy
+
+```bash
+git clone https://github.com/tuanngocptn/nport.git
+cd nport && corepack enable && pnpm install
+cp operator.example.toml operator.toml
+```
+
+Rellena `operator.toml`, el único archivo que editas:
+
+```toml
+domain = "example.com"
+account_id = "…"            # del paso 1
+zone_id = "…"               # del paso 1
+# El subdomain del server, gw por defecto.
+# Si ya usas el subdomain gw para otra cosa, ponle otro nombre para evitar un conflicto.
+gateway = "gw"
+public = true               # false lo deja privado
+registry = "%SERVER_LIST%"
+updater = true
+
+# opcional
+# Un email o enlace donde avisar si alguien usa mal un tunnel de tu domain, por ejemplo
+# para una página de phishing. Cualquiera puede leerlo en la lista de servers, así que
+# usa una dirección compartida y no una personal.
+abuse_contact = "abuse@example.com"
+reserved = "shop, status2"  # nombres que nadie puede reclamar, además de www, mail, admin, login, …
+
+# límites, opcional. Si quitas uno, se usa el valor por defecto que ves aquí.
+tunnel_hours = 4            # cuánto dura un tunnel, 0 para no tener límite de tiempo
+tunnels_per_ip = 3          # tunnels que una dirección IP puede tener abiertos a la vez
+creates_per_hour = 20       # tunnels que una dirección IP puede crear en una hora
+```
+
+También se rechaza un nombre que ya tiene un DNS record en tu zone, así que un tunnel nunca se queda
+con un record que creaste tú.
+
+Con `tunnel_hours = 0`, un tunnel sigue abierto hasta que su dueño lo cierra. Aun así se cierra unos dos
+minutos después de que la CLI o la app dejen de responder, por ejemplo cuando un portátil se suspende,
+así que un client que se cae no se queda con un nombre para siempre. Piénsalo antes de usarlo en un
+server público: cualquiera podría quedarse con nombres todo el tiempo que quiera, y el plan gratuito de
+Cloudflare permite unos 200 tunnels en total.
+
+Inicia sesión en Cloudflare una vez:
+
+```bash
+pnpm --dir apps/node exec wrangler login
+```
+
+Después pásale el token del paso 2 y haz deploy:
+
+```bash
+export NPORT_TOKEN="…"   # el token del paso 2
+pnpm operator
+```
+
+- Hace deploy de tres Workers, genera sus secrets y publica el TXT record `_nport-node` que demuestra que el domain es tuyo.
+- Espera hasta que tu server responda.
+- Vuelve a ejecutar `pnpm operator` cada vez que cambies `operator.toml`.
+- `pnpm operator --dry-run` lo compila todo y no sube nada.
+
+## 4. Úsalo
+
+Pruébalo primero desde la CLI:
+
+```bash
+nport 3000 --backend https://gw.example.com
+```
+
+Después sigue el caso que corresponde a tu valor de `public`.
+
+### Si `public = true`
+
+Tu server entra en la lista de servers. `pnpm operator` muestra su id, que sale de tu domain.
+Comprueba que ya está en la lista:
+
+```bash
+curl %SERVER_LIST%/v1/nodes
+```
+
+**App de escritorio:** comprueba que **Ajustes → Lista de servers** es `%SERVER_LIST%`. Espera entre 5 y 15 minutos y vuelve a abrir la app: tu domain aparece en
+**Servers**. Para abrir un tunnel a través de él, entra en **Nuevo tunnel** y elige `.example.com` en el
+menú de domain junto al campo del subdomain.
+
+**CLI:** usa `--backend` como arriba, o elige tu server (node) de la lista por su id:
+
+```bash
+nport 3000 --registry %SERVER_LIST% --node <id>
+```
+
+### Si `public = false`
+
+Tu server no está en ninguna lista, así que no aparece en la sección **Servers** de la app de escritorio. Solo
+puede usarlo quien tenga su URL.
+
+**App de escritorio:** pon **Ajustes → Control plane** en `https://gw.example.com`. Tu domain pasa a
+ser el primero del menú de domain en **Nuevo tunnel**.
+
+**CLI:** añade `--backend https://gw.example.com` cada vez, o guárdalo una sola vez en
+`~/.nport/config.toml`:
+
+```toml
+backend = "https://gw.example.com"
+```
+
+La CLI y la app de escritorio comparten este archivo, así que si lo cambias en una, también cambia en
+la otra.
+
+## Cómo encaja todo
+
+- **Tu server se anuncia solo** en la lista de servers cada cinco minutos. La lista nunca se conecta a él.
+- **Los clients hablan directamente con tu server.** Miden unos cuantos servers de la lista y eligen uno.
+- **Los visitantes nunca pasan por tu server.** Su tráfico va del edge de Cloudflare a la máquina del
+  usuario. Tu server solo crea los tunnels y después los limpia.

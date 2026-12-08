@@ -10,6 +10,6 @@
   "repository": "https://github.com/tuanngocptn/nport",
   "keywords": ["tunnel", "localhost", "webhook", "ngrok-alternative"],
   "network": {
-    "hosts": ["registry.npmjs.org", "api.nport.link", "*.argotunnel.com"]
+    "hosts": ["registry.npmjs.org", "gw.nport.link", "*.argotunnel.com"]
   }
 }

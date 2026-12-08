@@ -28,7 +28,7 @@ ahead of reality is **more than one node**: there is one, and G5 wants two on tw
 └────────────────────────┼─────────┘         │     └─ DNS CNAME          │
                          │                   │        myapp.nport.link   │
                          │ HTTPS             │                           │
-                         └───────────────────┼─► api.nport.link          │
+                         └───────────────────┼─► gw.nport.link          │
                                              │     nport-gateway         │
                                              │       │ service binding   │
                                              │       └─► nport-node       │
@@ -38,7 +38,7 @@ ahead of reality is **more than one node**: there is one, and G5 wants two on tw
 ```
 
 **One hostname per deployment, and one Worker behind it with a route** (ADR-0049). `nport-gateway`
-owns `api.nport.link`, applies the cross-cutting concerns once — client gate, rate limit, request id,
+owns `gw.nport.link`, applies the cross-cutting concerns once — client gate, rate limit, request id,
 source identity — and dispatches over service bindings. `nport-node` and `nport-registry` declare no
 `routes` and set `workers_dev: false`, so a request can reach them only through the binding.
 
@@ -72,12 +72,12 @@ account**, so `*.nport.link` cannot be spread across accounts. Every shard needs
 well as its own account, which is what forces the shape below (ADR-0031).
 
 ```text
-   nport CLI ──────────► https://api.nport.link/v1/nodes   (nport-registry)
+   nport CLI ──────────► https://gw.nport.link/v1/nodes   (nport-registry)
    or desktop            the directory, behind the same hostname as node #1
         │
         │ probes a few, picks the fastest with capacity
         │
-        ├──► api.nport.link   node #1, our account   ──► *.nport.link
+        ├──► gw.nport.link   node #1, our account   ──► *.nport.link
         ├──► api.nport.dev    node #2, someone else  ──► *.nport.dev
         └──► …                anyone may run one
 
@@ -180,6 +180,8 @@ Must be idempotent and re-entrant. v2's second Ctrl+C fired a second DELETE; our
 
 Each lease's own DO alarm fires at `min(expires_at, last_heartbeat_at + 120s)`. The alarm deletes the DNS record (after the ownership check in §7), deletes the tunnel, and clears the lease.
 
+With `LEASE_TTL_SECONDS = 0` there is no ceiling (ADR-0110): `expires_at` is stored as `Number.MAX_SAFE_INTEGER`, so the `min()` is the heartbeat term alone and the index and quota holds need no special case. The wire says `0`.
+
 **Expiry is per-object and self-driven.** This is the fix for v2's cleanup ceiling: teardown throughput scales with the number of tunnels instead of being capped by one cron invocation's subrequest budget.
 
 ### 3f. Reconciliation
@@ -232,6 +234,7 @@ CREATE TABLE lease (
 | DO destroyed | reconciliation | subdomain stuck until sweep | cron finds the orphan and cleans it |
 | **Cloudflare changes the connector protocol** | `protocol-canary.yml` within 6 h | **every installed client breaks** | see below |
 | Local port not listening | pre-flight probe in `core` | immediate clear error | fail before provisioning anything, in both clients |
+| Local port stops listening mid-session | connect refused per request | visitors get a 503 page framing the site's `/offline`, not Cloudflare's 502 | nothing to do; the next request after the app is back goes through |
 | Abuse spike | rate limits + global cap | legitimate users see 429/503 | raise PoW difficulty; caps in `docs/OPERATIONS.md` |
 
 **The protocol-change failure mode is unique to v3 and has the largest blast radius in the entire system.** v2 delegated it to `cloudflared`, which auto-updated. We own it now: an edge change breaks every installed binary at once, and users cannot fix it themselves. Three mitigations, in order — the 6-hourly canary so we learn before users do; the HTTP/2 transport as an independent fallback path; and a fast release pipeline so a fix reaches npm/Homebrew/Scoop in hours. `docs/OPERATIONS.md` carries the incident playbook.
@@ -284,7 +287,7 @@ This is an invariant because v2's takeover path was a *deliberate feature*: any 
 
 | Layer | Where | Mechanism |
 | --- | --- | --- |
-| Edge | Cloudflare zone | Rate limiting on `api.nport.link` |
+| Edge | Cloudflare zone | Rate limiting on `gw.nport.link` |
 | Per-source | **`apps/gateway`** | Workers rate-limit binding keyed on `HMAC(source, rotating_secret)` + ASN, where `source` is an IPv4 address whole or an IPv6 address narrowed to its 64-bit prefix. **Raw IPs are never stored, and no other Worker ever sees one** — the gateway forwards the hash (ADR-0049) |
 | Cost | `apps/node`, `apps/registry` | Stateless proof-of-work on create: a challenge endpoint returns an HMAC'd challenge; the write requires a nonce with N leading zero bits. ~100 ms for one user, prohibitive at scale, invisible in the CLI. The node's difficulty rises per source with recent creates (ADR-0028) and for everyone once the node is past half full (ADR-0079). **The two services sign with different secrets**, so a node's challenge is not redeemable at the registry — which is why the registry's sits at `/v1/nodes/challenge` rather than sharing a path |
 | Concurrency | `apps/node` | Per-source cap on simultaneous leases and hourly creates, keyed on the forwarded hash |

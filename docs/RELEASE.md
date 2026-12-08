@@ -117,7 +117,7 @@ nport and a second one force-quits; `kill` on the shim's pid reaches nport; and 
 package missing it says which package and how to reinstall (ADR-0102: there is no download fallback).
 
 All of that passed on macOS arm64 on 2026-12-07, through a local registry (verdaccio) and a real
-tunnel on staging (`--backend https://api.nport.online`, answered 200), plus `nport@2.2.0` from npm
+tunnel on staging (`--backend https://gw.nport.online`, answered 200), plus `nport@2.2.0` from npm
 upgraded in place to the v3 package. **Windows and Linux are not tried yet**; they are what the first
 pre-release below is for.
 
@@ -139,11 +139,11 @@ sunset). In order:
 3. **A pre-release first:** `cli-v3.0.0-rc.1`. It goes to npm's `next` tag, so `latest` stays v2 and
    nobody is moved yet. Then on a real Mac, Windows PC and Linux machine, each:
    `npm i -g nport@next`, `nport --version`, one real tunnel and a request through it, one Ctrl+C
-   (`--backend https://api.nport.online` until production is v3: `api.nport.link` is still v2),
+   (`--backend https://gw.nport.online` until production answers on `gw.nport.link`),
    `nport --update`, and the same again with `--ignore-scripts`. Windows is the one that matters:
    nothing has tried the shim there.
-4. **`cli-v3.0.0` on 2026-12-18, just before production**, which goes to `latest`. The order and
-   why: `docs/DEPLOYMENT.md` § The checklist, in order, steps 8–9. Check `npm view nport dist-tags`
+4. **`cli-v3.0.0` on 2026-12-18, the launch, with production already up and the cut-over right
+   after**, which goes to `latest`. The order and why: `docs/DEPLOYMENT.md` § The checklist, in order, steps 8–10. Check `npm view nport dist-tags`
    shows `latest: 3.0.0`, then `npm i -g nport@latest` over a v2 install on one machine.
 5. **Production, then `pnpm cli:release`** on the release Mac, so installed copies hear about it.
 6. **Then** Z-1: `npm deprecate nport@"<3" "v2 is retired. Update: npm install -g nport@latest"`.
@@ -168,7 +168,7 @@ npm packages cannot be unpublished after 72 h — plan on `npm deprecate` plus a
 | GitHub Release | mark as pre-release, edit the notes |
 | Homebrew | revert the formula commit in `tuanngocptn/homebrew-tap` |
 | winget | close the pull request if it is open; once merged, ship a fixed version, since winget-pkgs takes removals only through its own review |
-| apt | delete the bad `.deb` from `s3://nport-apt/pool`, then run `apt-repo.yml` on any release with `.deb`s: the whole pool is indexed (ADR-0107), so apt then offers the newest version left |
+| apt | delete the bad `.deb` from `s3://nport-apt/pool`, then run `apt-repo.yml` on any release with `.deb`s: the whole pool is indexed (ADR-0113), so apt then offers the newest version left |
 | self-update | publish a higher version: `nport --update` never installs an older one. Until then, leave `cli-stable` alone |
 
 Retagging `latest` on npm is the fastest and highest-impact step. Do it first.
@@ -192,7 +192,7 @@ and Linux (x86_64 and ARM) at the tag, signs all six, creates `desktop-v3.x.y`, 
 `latest.json` on `desktop-stable` last. Installed copies pick it up within six hours, or at their next
 launch.
 
-Each target also gets an installer beside its archive (ADR-0107): a notarised DMG on macOS,
+Each target also gets an installer beside its archive (ADR-0113): a notarised DMG on macOS,
 `NPort-Setup-3.x.y-<target>.exe` on Windows, `nport-desktop_3.x.y_<arch>.deb` on Linux. They are
 uploaded to the same release, listed as `installer` in `latest.json` for the site's download button,
 and the script then starts `apt-repo.yml` to publish the `.deb`s to `apt.nport.link`. **Not before
@@ -257,13 +257,14 @@ run `npm install -g nport@latest`; without PKG-2 that reinstalls v2, which no lo
    (`{"sunsetDate": "YYYY-MM-DD", "message": null}`), so moving it needs a commit there, not a release.
    `message` is an optional extra line for anything else v2 users must hear. **Nothing is built into
    the client**: `"sunsetDate": null` drops the date line, and a file that cannot be fetched shows nothing.
-3. **The server side is the v3 deploy itself.** v2 stops the day v3 takes over `api.nport.link`: the
+3. **The server side is the cut-over.** v3 runs on `gw.nport.link` beside v2 until then (ADR-0108);
+   v2 stops the day the gateway takes over `api.nport.link` too: the
    gateway answers `POST /` and `DELETE /` with `426` and an upgrade line that every 2.x client prints
    as `Backend Error: …`, including ones that never updated (`docs/API.md` § Legacy v2 compatibility).
-   **So the JSON date and the production cut-over must be the same day** — move the JSON if the
+   **So the JSON date and the cut-over must be the same day** — move the JSON if the
    deploy moves.
-   **That day, delete v2's runtime token too** (`[PRO] Nport Link`, a user token), once v3 serves
-   `api.nport.link`: `docs/DEPLOYMENT.md` § Adding production, step 2.
+   **That day, delete v2's runtime token too** (`[PRO] Nport Link`, a user token), once the gateway
+   serves `api.nport.link`: `docs/DEPLOYMENT.md` § Adding production, steps 2 and 10.
 4. **When 3.0.0 is on npm as `latest`:** `npm deprecate nport@"<3" "v2 is retired. Update: npm install -g nport@latest"`,
    so anyone installing an old version is warned too.
 5. **Then remove the node's unreachable shim** (Z-3).

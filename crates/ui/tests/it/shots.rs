@@ -28,7 +28,7 @@ fn seeded() -> Fake {
     {
         let mut s = fake.state();
         s.settings = Config {
-            backend: Some("https://api.nport.link".into()),
+            backend: Some("https://gw.nport.link".into()),
             lang: Some("en".into()),
             ..Config::default()
         };

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the signed apt repository served from apt.nport.link (ADR-0086, ADR-0107).
+# Builds the signed apt repository served from apt.nport.link (ADR-0086, ADR-0113).
 #
 #   apt-repo.sh <dir-with-new-debs> <out-dir> <gpg-key-id>
 #

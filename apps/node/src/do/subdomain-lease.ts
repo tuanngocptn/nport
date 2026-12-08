@@ -73,6 +73,17 @@ export type SagaStep = "none" | "create-tunnel" | "configure-tunnel" | "create-d
  */
 const WATCHDOG_MS = 30_000
 
+/**
+ * `LEASE_TTL_SECONDS = 0` sets no ceiling (ADR-0110). Stored as a time that never comes, so the
+ * deadline, the index and the quota holds need no special case; the heartbeat grace still reaps a
+ * lease whose client went away. Sent as `0`, which is what the contract says "no ceiling" is.
+ */
+const NO_EXPIRY = Number.MAX_SAFE_INTEGER
+
+function wireExpiry(expiresAt: number): number {
+  return expiresAt === NO_EXPIRY ? 0 : expiresAt
+}
+
 interface LeaseRow {
   subdomain: string
   tunnel_id: string | null
@@ -197,7 +208,8 @@ export class SubdomainLease extends DurableObject<Env> {
           // The one detail worth giving a loser: when to come back. Without it a CLI can only
           // suggest "try another name", which is the wrong advice for a name that frees up in a
           // minute.
-          details: { expiresAt: existing.expires_at },
+          // A lease with no ceiling has no time to come back at.
+          details: existing.expires_at === NO_EXPIRY ? {} : { expiresAt: existing.expires_at },
         }
       }
 
@@ -229,7 +241,7 @@ export class SubdomainLease extends DurableObject<Env> {
       state: "CLAIMING",
       saga_step: "none",
       created_at: now,
-      expires_at: now + ttlMs,
+      expires_at: ttlMs === 0 ? NO_EXPIRY : now + ttlMs,
       // Not `now`: a lease that never heartbeats should die on the grace period, and seeding this
       // with the creation time is what makes that happen without a special case.
       last_heartbeat_at: now,
@@ -280,7 +292,7 @@ export class SubdomainLease extends DurableObject<Env> {
 
     this.#write({ ...row, last_heartbeat_at: now })
     await this.#ensureAlarmAt(this.#deadline({ ...row, last_heartbeat_at: now }))
-    return { ok: true, expiresAt: row.expires_at }
+    return { ok: true, expiresAt: wireExpiry(row.expires_at) }
   }
 
   /**
@@ -369,7 +381,7 @@ export class SubdomainLease extends DurableObject<Env> {
       // Expired-but-not-yet-reaped reads as inactive. Reporting `active: true` because an alarm has
       // not fired yet would make this endpoint disagree with whether the URL actually works.
       active: row.state === "ACTIVE" && now < row.expires_at,
-      expiresAt: row.expires_at,
+      expiresAt: wireExpiry(row.expires_at),
     }
   }
 
@@ -563,7 +575,7 @@ export class SubdomainLease extends DurableObject<Env> {
       subdomain: row.subdomain,
       tunnelId,
       tunnelToken,
-      expiresAt: final.expires_at,
+      expiresAt: wireExpiry(final.expires_at),
     }
   }
 
@@ -736,6 +748,8 @@ export class SubdomainLease extends DurableObject<Env> {
       await this.#quota(row.ip_hash).release(row.subdomain)
     } catch (error) {
       // Never fail a teardown over bookkeeping: the slot expires with the lease regardless.
+      // shortcut: with no ceiling (ADR-0110) it never expires, so this leaks one slot for the source;
+      // bound the hold separately if this log line ever shows up.
       console.error("could not release the source's quota slot", {
         subdomain: row.subdomain,
         error: String(error),

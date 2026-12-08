@@ -44,7 +44,7 @@ export class Directory extends DurableObject<Env> {
           id                 TEXT PRIMARY KEY,
           url                TEXT NOT NULL,
           domain             TEXT NOT NULL,
-          region             TEXT,
+          region             TEXT, -- unused since ADR-0111, kept: SQLite cannot drop it cheaply
           version            TEXT NOT NULL,
           status             TEXT NOT NULL,
           active_tunnels     INTEGER,
@@ -59,7 +59,8 @@ export class Directory extends DurableObject<Env> {
         "tunnel_duration_ms INTEGER",
         "max_concurrent_per_source INTEGER",
         "max_creates_per_hour_per_source INTEGER",
-        "name TEXT",
+        // `name TEXT` was here until ADR-0111. A column already added stays, unread; SQLite
+        // cannot drop it cheaply and nothing writes it any more.
         "abuse_contact TEXT",
       ]) {
         try {
@@ -154,16 +155,14 @@ export class Directory extends DurableObject<Env> {
   async upsert(entry: Node): Promise<void> {
     const now = Date.now()
     this.ctx.storage.sql.exec(
-      `INSERT INTO node (id, url, domain, region, name, abuse_contact, version, status,
+      `INSERT INTO node (id, url, domain, abuse_contact, version, status,
                          active_tunnels, max_active_tunnels, tunnel_duration_ms,
                          max_concurrent_per_source, max_creates_per_hour_per_source,
                          last_seen_at, registered_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          url = excluded.url,
          domain = excluded.domain,
-         region = excluded.region,
-         name = excluded.name,
          abuse_contact = excluded.abuse_contact,
          version = excluded.version,
          status = excluded.status,
@@ -176,8 +175,6 @@ export class Directory extends DurableObject<Env> {
       entry.id,
       entry.url,
       entry.domain,
-      entry.region ?? null,
-      entry.name ?? null,
       entry.abuseContact ?? null,
       entry.version,
       entry.status,
@@ -300,8 +297,6 @@ interface NodeRow extends Record<string, SqlStorageValue> {
   id: string
   url: string
   domain: string
-  region: string | null
-  name: string | null
   abuse_contact: string | null
   version: string
   status: string
@@ -327,8 +322,6 @@ function toNode(row: NodeRow): Node {
     id: row.id,
     url: row.url,
     domain: row.domain,
-    ...(row.region === null ? {} : { region: row.region }),
-    ...(row.name === null ? {} : { name: row.name }),
     ...(row.abuse_contact === null ? {} : { abuseContact: row.abuse_contact }),
     version: row.version,
     status: row.status as NodeStatus,

@@ -17,6 +17,7 @@ pub const REPO_URL: &str = "https://github.com/tuanngocptn/nport";
 pub const ISSUES_URL: &str = "https://github.com/tuanngocptn/nport/issues";
 pub const NPM_URL: &str = "https://www.npmjs.com/package/nport";
 pub const COFFEE_URL: &str = "https://buymeacoffee.com/tuanngocptn";
+pub const SITE_URL: &str = "https://nport.link";
 
 /// Draws the chrome around `content`, which draws the open screen below the toolbar.
 pub fn frame(
@@ -67,6 +68,15 @@ pub fn frame(
         move_offer::show(ui.ctx(), cx);
     } else if cx.shell.onboarding {
         onboarding::show(ui.ctx(), cx);
+    }
+}
+
+/// A page of the site's docs in `lang`: English at `/docs/…`, every other language under its tag,
+/// the same URLs the site serves (ADR-0107).
+pub fn docs_url(lang: crate::i18n::Lang, page: &str) -> String {
+    match lang {
+        crate::i18n::Lang::En => format!("{SITE_URL}/docs/{page}"),
+        other => format!("{SITE_URL}/{}/docs/{page}", other.tag()),
     }
 }
 

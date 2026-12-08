@@ -36,6 +36,24 @@
   // Staging, on the separate account (ADR-0038). No `vars` here to repeat — the site has none — but
   // the same `notInheritable` rule would apply the moment one is added, so add it to both blocks.
   "env": {
+    // Production, in the [P] account. The top level already is production's config; this block
+    // repeats it because `deploy.yml` deploys with `--env production` and `vars` do not inherit.
+    "production": {
+      "name": "nport-web",
+      "workers_dev": false,
+      "routes": [
+        { "pattern": "nport.link", "custom_domain": true },
+        { "pattern": "www.nport.link", "custom_domain": true }
+      ],
+      "observability": { "enabled": true },
+      "assets": {
+        "directory": "dist/client",
+        "binding": "ASSETS",
+        "html_handling": "none",
+        "not_found_handling": "none",
+        "run_worker_first": ["/*", "!/_next/static/*", "!/embed/*"]
+      }
+    },
     "staging": {
       // **The same name as production, deliberately.** Staging and production are separate
       // Cloudflare accounts (ADR-0038), so the account is the isolation and a name suffix would

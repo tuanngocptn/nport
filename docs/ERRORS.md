@@ -37,26 +37,26 @@ Four consumers reference these codes, which is why they live in one registry rat
 
 | Code | Status | Retry | `details` | Cause | What the user should do |
 | --- | --- | --- | --- | --- | --- |
-| `CHALLENGE_EXPIRED` | 400 | yes | — | Challenge is past its validity window | Fetch a new challenge |
-| `INVALID_REQUEST` | 400 | no | — | Body is not valid JSON, or fails schema validation | Upgrade the client; this is a bug if it happens from an official build |
-| `INVALID_SUBDOMAIN` | 400 | no | `reason` | The name breaks one of the subdomain rules | Choose a name of 3–63 characters — `a-z`, `0-9` and `-`, starting and ending with a letter or digit. `details.reason` names the rule it broke |
-| `POW_INVALID` | 400 | no | — | Nonce does not satisfy the challenge, or the challenge HMAC does not verify | Re-fetch a challenge and re-solve; a client bug if repeated |
-| `INVALID_OWNER_TOKEN` | 403 | no | — | The request did not carry this tunnel's owner token, or carried a different one | Only the client that created a tunnel can change or close it. Use that client, or wait for the tunnel to expire |
-| `REGISTRATION_REFUSED` | 403 | no | `reason` | The node's domain proof is missing or wrong, or the registry could not reach the node's `/v1/meta` | Publish the `_nport-node` TXT record that proves you control the node's domain (`docs/SELF_HOSTING.md` in the NPort repository). `details.reason` says which check failed |
-| `SUBDOMAIN_RESERVED` | 403 | no | — | Name is on the reserved list | Choose another name |
-| `TUNNEL_NOT_FOUND` | 404 | no | — | No tunnel with that name exists | Nothing to do; it may already have expired |
-| `DNS_CONFLICT` | 409 | no | — | That name already has a DNS record NPort did not create, and NPort never overwrites a record it cannot prove is its own | Choose another name. If you run this node, remove the conflicting record |
+| `CHALLENGE_EXPIRED` | 400 | yes | — | The challenge's validity window has passed | Fetch a new challenge |
+| `INVALID_REQUEST` | 400 | no | — | The body is not valid JSON, or does not match the schema | Upgrade the client. If an official build sends this, it is a bug |
+| `INVALID_SUBDOMAIN` | 400 | no | `reason` | The name breaks one of the subdomain rules | Use 3–63 characters from `a-z`, `0-9` and `-`, starting and ending with a letter or digit. `details.reason` names the rule the name broke |
+| `POW_INVALID` | 400 | no | — | The nonce does not solve the challenge, or the challenge's HMAC does not match | Fetch a new challenge and solve it again. If this keeps happening, the client has a bug |
+| `INVALID_OWNER_TOKEN` | 403 | no | — | The request had no owner token for this tunnel, or had the wrong one | Only the client that created a tunnel can change or close it. Use that client, or wait for the tunnel to expire |
+| `REGISTRATION_REFUSED` | 403 | no | `reason` | Your server's domain proof is missing or wrong, or the server list could not reach your server's `/v1/meta` | Publish the `_nport-node` TXT record that proves you control your server's domain. `docs/SELF_HOSTING.md` in the NPort repository shows how. `details.reason` says which check failed |
+| `SUBDOMAIN_RESERVED` | 403 | no | — | The name is on the reserved list | Choose another name |
+| `TUNNEL_NOT_FOUND` | 404 | no | — | No tunnel with that name exists | Nothing to do. It may have expired already |
+| `DNS_CONFLICT` | 409 | no | — | The name already has a DNS record that NPort did not create. NPort never overwrites a record it cannot prove is its own | Choose another name. If you run this NPort server, remove the conflicting record |
 | `SUBDOMAIN_IN_USE` | 409 | no | `expiresAt` | Someone else has a tunnel on that name right now | Choose another name, or wait until it is free. `details.expiresAt` says when the current tunnel's lease ends |
 | `LEASE_EXPIRED` | 410 | no | — | The tunnel existed, but its lease ran out | Start a new tunnel |
-| `CLIENT_TOO_OLD` | 426 | no | `minimumVersion` | Your nport is older than the oldest version this server accepts | Upgrade with `npm i -g nport@latest`. `details.minimumVersion` is the oldest version accepted |
-| `POW_REQUIRED` | 428 | no | — | A tunnel was requested without solving the server's proof-of-work challenge | A client bug, not something you did: upgrade nport. API clients fetch `/v1/challenge` first |
-| `CONCURRENCY_LIMIT` | 429 | yes | `limit` | You already have the most tunnels allowed open at once from your address | Close one of your open tunnels. Waiting will not help |
-| `CREATE_QUOTA_EXCEEDED` | 429 | yes | `resetAt` | Too many tunnels created from your address in the last hour | Wait, then try again. `Retry-After` says how long, and `details.resetAt` when the hourly count resets |
+| `CLIENT_TOO_OLD` | 426 | no | `minimumVersion` | Your nport is older than the oldest version this server accepts | Run `nport --update`. It updates a copy you downloaded, or prints the Homebrew, apt, winget or npm command for a copy one of them installed. `details.minimumVersion` is the oldest version accepted |
+| `POW_REQUIRED` | 428 | no | — | A tunnel was requested without solving the server's proof-of-work challenge | This is a bug in the client, not something you did. Upgrade nport. If you call the API yourself, fetch `/v1/challenge` first |
+| `CONCURRENCY_LIMIT` | 429 | yes | `limit` | Each address may have only so many tunnels open at once, and yours is at the limit | Close one of your open tunnels. Waiting will not help |
+| `CREATE_QUOTA_EXCEEDED` | 429 | yes | `resetAt` | Too many tunnels created from your address in the last hour | Wait, then try again. `Retry-After` says how long, and `details.resetAt` says when the hourly count resets |
 | `RATE_LIMITED` | 429 | yes | `retryAfter` | Too many requests from your address in a short time | Wait, then try again. The `Retry-After` header says how long |
-| `INTERNAL` | 500 | yes | — | An unexpected error on the server. Its details are never shown, on purpose | Try again. If it keeps happening, report it with the `requestId` |
-| `PROVISION_FAILED` | 500 | yes | — | Setting up the tunnel failed partway, and everything already created was cleaned up | Try again. If it keeps failing, report it with the `requestId` |
+| `INTERNAL` | 500 | yes | — | The server hit an unexpected error. Its details are not shown, on purpose | Try again. If it keeps happening, report it with the `requestId` |
+| `PROVISION_FAILED` | 500 | yes | — | Setup failed partway through, and NPort removed everything it had already created | Try again. If it keeps failing, report it with the `requestId` |
 | `UPSTREAM_CLOUDFLARE_ERROR` | 502 | yes | — | A request NPort made to Cloudflare's API failed or timed out | Try again in a moment. If it keeps failing, report it with the `requestId` |
-| `CAPACITY_EXHAUSTED` | 503 | yes | `retryAfter` | This NPort server already has as many tunnels open as it can hold | Not something you did. Wait, then try again; the `Retry-After` header says how long |
+| `CAPACITY_EXHAUSTED` | 503 | yes | `retryAfter` | This NPort server already has as many tunnels open as it can hold | Not something you did. Wait, then try again. The `Retry-After` header says how long |
 
 ### Notes
 
@@ -72,21 +72,21 @@ Four consumers reference these codes, which is why they live in one registry rat
 
 | Code | Retry | `details` | Cause | What the user should do |
 | --- | --- | --- | --- | --- |
-| `BACKEND_INVALID` | no | — | `--backend` or `--registry` is not an `http`/`https` URL — a missing scheme is the usual cause | Fix the address; nothing was sent, so retrying it unchanged fails the same way |
-| `CONFIG_UNREADABLE` | no | `path` | `~/.nport/config.toml` exists but cannot be parsed | Fix or delete it; the path is in `details` |
-| `CONFIG_UNWRITABLE` | no | `path` | Cannot write the config directory | Check permissions on `~/.nport` |
-| `EDGE_CONNECT_FAILED` | yes | — | All edge addresses refused or timed out | Allow outbound UDP to port 7844. There is no TCP fallback yet, so a network that blocks it cannot be worked around client-side |
-| `EDGE_DISCOVERY_FAILED` | yes | — | No edge address resolved | Check DNS resolution. The DNS-over-TLS fallback needs outbound TCP to 1.1.1.1:853, and the edge's own port is not reached until this step succeeds |
-| `EDGE_PROTOCOL_ERROR` | no | — | nport received a message from Cloudflare's edge that it could not read | **Likely a Cloudflare protocol change.** Upgrade NPort; if that does not help, report it |
-| `EDGE_REGISTRATION_REFUSED` | yes | `cause` | Cloudflare's edge refused to register the tunnel connection | A duplicate connection is retried automatically. Otherwise the tunnel's token has most likely expired: start nport again |
-| `LOCAL_PORT_CLOSED` | no | `port` | Nothing is listening on the requested port | Start the local server first. Checked **before** provisioning, so no tunnel is wasted |
-| `LOCAL_PORT_INVALID` | no | — | Port is not in `1..=65535` | Fix the argument |
-| `LOCAL_REQUEST_FAILED` | no | — | The local server refused or reset a proxied request | The tunnel is fine; the local app is not |
-| `NO_NODE_AVAILABLE` | yes | — | Discovery found no listed node that answered and had capacity | Try again shortly, or pass `--backend <url>` to use a node directly |
-| `NODE_UNREACHABLE` | yes | `nodeId` | The client's own probe of a node's `GET /v1/meta` failed or timed out | Usually transient, and nport moves on to the next node. Only fatal when `--node` pinned this one |
-| `SHUTDOWN_TIMEOUT` | no | — | Graceful shutdown exceeded its deadline | Informational; the lease still expires server-side |
-| `TUNNEL_LOST` | no | — | All edge connections dropped and reconnection was exhausted | Check the network; the CLI exits non-zero |
-| `UPDATE_FAILED` | yes | — | The newest release could not be fetched, did not match its signature, or could not replace the installed binary | Try again later, or download the newest release by hand; the binary you have is unchanged |
+| `BACKEND_INVALID` | no | — | `--backend` or `--registry` is not an `http`/`https` URL. Usually the scheme is missing | Fix the address. Nothing was sent, so retrying it unchanged fails the same way |
+| `CONFIG_UNREADABLE` | no | `path` | `~/.nport/config.toml` exists but cannot be parsed | Fix the file or delete it. Its path is in `details` |
+| `CONFIG_UNWRITABLE` | no | `path` | nport cannot write to the config directory | Check permissions on `~/.nport` |
+| `EDGE_CONNECT_FAILED` | yes | — | All edge addresses refused or timed out | Allow outbound UDP to port 7844. There is no TCP fallback yet, so nport cannot work on a network that blocks it |
+| `EDGE_DISCOVERY_FAILED` | yes | — | No edge address resolved | Check that DNS works on this machine. The DNS-over-TLS fallback needs outbound TCP to 1.1.1.1:853. The edge's own port is not used until this step succeeds |
+| `EDGE_PROTOCOL_ERROR` | no | — | nport received a message from Cloudflare's edge that it could not read | Cloudflare has probably changed its protocol. Upgrade NPort, and report it if that does not help |
+| `EDGE_REGISTRATION_REFUSED` | yes | `cause` | Cloudflare's edge refused to register the tunnel connection | If the edge saw a duplicate connection, nport retries on its own. Otherwise the tunnel's token has most likely expired, so start nport again |
+| `LOCAL_PORT_CLOSED` | no | `port` | No local server is accepting connections on the port you gave | Start your local server first. The port is checked before a tunnel is created, so none was wasted |
+| `LOCAL_PORT_INVALID` | no | — | The port is not in `1..=65535` | Pass a port between 1 and 65535 |
+| `LOCAL_REQUEST_FAILED` | no | — | The local server refused or reset a proxied request | The tunnel is working. Check your local app |
+| `NO_NODE_AVAILABLE` | yes | — | Discovery found no listed server that answered and had capacity | Try again shortly, or pass `--backend <url>` to use an NPort server directly |
+| `NODE_UNREACHABLE` | yes | `nodeId` | The client's check of the server's `GET /v1/meta` failed or timed out | Usually temporary: nport moves on to the next server. It only fails when `--node` pinned this server |
+| `SHUTDOWN_TIMEOUT` | no | — | Shutting down cleanly took longer than its deadline | Nothing to do. The lease still expires on the server |
+| `TUNNEL_LOST` | no | — | Every edge connection dropped, and nport ran out of reconnect attempts | Check your network. The CLI exits with a non-zero status |
+| `UPDATE_FAILED` | yes | — | The newest release could not be fetched, did not match its signature, or could not replace the installed binary | Try again later, or download the newest release yourself. The binary you have was not changed |
 
 `EDGE_PROTOCOL_ERROR` is the one to watch. It is the user-visible symptom of the highest-blast-radius failure in the system (`docs/ARCHITECTURE.md` §5) and is worded to send people to the issue tracker rather than to their own network configuration.
 

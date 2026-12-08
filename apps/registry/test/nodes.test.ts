@@ -34,7 +34,7 @@ const env = testEnv as unknown as Env
  * it (`packages/worker-kit/src/ip-hash.test.ts` covers the derivation).
  */
 const GATEWAY = { "x-nport-source-hash": "test-source-hash" }
-const ORIGIN = "https://api.nport.link"
+const ORIGIN = "https://gw.nport.link"
 const PROOF = "_nport-node.nport.link"
 
 /** A registration that should succeed, before the challenge is filled in. */
@@ -42,7 +42,7 @@ const REGISTRATION = {
   id: "hk1",
   url: ORIGIN,
   domain: "nport.link",
-  region: "apac",
+  region: "apac", // an older node still sends this; it is dropped (ADR-0111)
   version: "3.0.0",
 }
 
@@ -138,8 +138,9 @@ describe("GET /v1/nodes", () => {
           tunnelDurationMs: 14_400_000,
           maxConcurrentPerSource: 3,
           maxCreatesPerHourPerSource: 20,
-          name: "Ngoc's VPS",
           abuseContact: "abuse@nport.link",
+          // An older node still sends this; it is dropped, never stored (ADR-0111).
+          name: "Ngoc's VPS",
         })
       ).status,
     ).toBe(201)
@@ -151,7 +152,6 @@ describe("GET /v1/nodes", () => {
       id: "hk1",
       url: ORIGIN,
       domain: "nport.link",
-      region: "apac",
       version: "3.0.0",
       status: "up",
       // Claimed by the node and stored as sent (ADR-0049).
@@ -160,9 +160,18 @@ describe("GET /v1/nodes", () => {
       tunnelDurationMs: 14_400_000,
       maxConcurrentPerSource: 3,
       maxCreatesPerHourPerSource: 20,
-      name: "Ngoc's VPS",
       abuseContact: "abuse@nport.link",
     })
+    expect(body.nodes[0]).not.toHaveProperty("name")
+    expect(body.nodes[0]).not.toHaveProperty("region")
+  })
+
+  it("lists a node with no time limit as 0, not as unknown (ADR-0110)", async () => {
+    const app = createApp(upstream().fetch)
+    expect((await register(app, { ...REGISTRATION, tunnelDurationMs: 0 })).status).toBe(201)
+    const response = await app.request("/v1/nodes", { headers: GATEWAY }, env)
+    const body = (await response.json()) as { nodes: Array<Record<string, unknown>> }
+    expect(body.nodes[0]).toMatchObject({ tunnelDurationMs: 0 })
   })
 
   it("refuses a request that did not come through the gateway", async () => {
@@ -252,7 +261,7 @@ describe("POST /v1/nodes", () => {
   it("refuses plaintext http", async () => {
     const response = await register(createApp(upstream().fetch), {
       ...REGISTRATION,
-      url: "http://api.nport.link",
+      url: "http://gw.nport.link",
     })
     expect(response.status).toBe(403)
   })

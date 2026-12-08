@@ -16,8 +16,14 @@ fn lists_every_node_and_offers_no_preference_for_one_that_is_down() {
     let h = opened(&fake);
     h.get(id("directory-state:listed"));
     for node in ["hk1", "fra1", "syd1"] {
-        h.get_by_label(node);
+        h.get(id(&format!("action:prefer-{node}")));
     }
+    // Each server is titled by its domain, not an operator-chosen name (ADR-0111).
+    assert!(
+        h.get_all_by_label("nport.link").count() >= 3,
+        "{}",
+        window_text(&h)
+    );
     h.get_by_label("https://api.fra.nport.link");
     // The three numbers: two online, 380 − 47 free, latency unmeasured.
     assert!(
@@ -129,4 +135,23 @@ fn recheck_all_fetches_the_directory_again() {
     assert_eq!(fetches(&fake), 2);
     // A failed refresh after a success reports unreachable, not the stale list.
     h.get(id("directory-state:unreachable"));
+}
+
+#[test]
+fn the_node_guide_opens_on_the_site_in_the_windows_language() {
+    let fake = Fake::new();
+    let mut h = opened(&fake);
+    h.state_mut().shell.lang = Lang::Vibe;
+    h.run();
+    h.get(id("action:run-node-guide")).click();
+    let mut urls = Vec::new();
+    for _ in 0..4 {
+        h.step();
+        for command in &h.output().platform_output.commands {
+            if let egui::OutputCommand::OpenUrl(open) = command {
+                urls.push(open.url.clone());
+            }
+        }
+    }
+    assert_eq!(urls, ["https://nport.link/vibe/docs/operator"]);
 }

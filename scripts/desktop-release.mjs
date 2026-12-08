@@ -123,7 +123,7 @@ function publish() {
 
   const builds = []
   // What a person downloads first, per target: the DMG, the Windows setup, the .deb. The site sends
-  // its download button there; installed apps never read it, so it is not signed (ADR-0107).
+  // its download button there; installed apps never read it, so it is not signed (ADR-0113).
   const installers = {}
   for (const [arch, file] of [
     ["aarch64", "arm64"],

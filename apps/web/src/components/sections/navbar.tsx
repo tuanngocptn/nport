@@ -1,6 +1,9 @@
 import Link from "next/link"
 
+import type { Locale } from "../../content/i18n"
+import { homeAnchor, homePath, localePath, t } from "../../content/i18n"
 import { LINKS } from "../../content/site"
+import { LanguageSwitch } from "../language-switch"
 import { GitHubMark } from "../marks"
 
 /**
@@ -26,7 +29,18 @@ import { GitHubMark } from "../marks"
  * on a white page. `--np-window` is §2's glass for exactly this surface and moves with the
  * theme — the same call defect 95 made about the backdrop's blooms.
  */
-export function Navbar() {
+/**
+ * `locale` is the page's language and `path` its English path, so the switcher can offer the same page
+ * in the others (ADR-0107).
+ */
+export function Navbar({
+  locale = "en",
+  path = "/",
+}: {
+  readonly locale?: Locale
+  readonly path?: string
+} = {}) {
+  const lang = locale
   return (
     <header className="sticky top-0 z-50 flex justify-center px-5 py-3.5">
       <nav
@@ -44,7 +58,7 @@ export function Navbar() {
             Both variants with a literal `src` and a `display` toggle, per §10: a templated `src`
             404s during render. */}
         <Link
-          href="/"
+          href={homePath(lang)}
           className="flex items-center gap-2 font-display text-base font-semibold text-text"
         >
           <img
@@ -76,18 +90,18 @@ export function Navbar() {
             was not. Between 640 and 760 this bar showed every link the design hides. */}
         <ul className="hidden items-center gap-5 text-muted min-[760px]:flex">
           <li>
-            <a href="/#how" className="font-link hover:text-text">
-              How it works
+            <a href={homeAnchor(lang, "how")} className="font-link hover:text-text">
+              {t(lang, "How it works")}
             </a>
           </li>
           <li>
-            <a href="/#features" className="font-link hover:text-text">
-              Features
+            <a href={homeAnchor(lang, "features")} className="font-link hover:text-text">
+              {t(lang, "Features")}
             </a>
           </li>
           <li>
-            <a href="/#compare" className="font-link hover:text-text">
-              vs ngrok
+            <a href={homeAnchor(lang, "compare")} className="font-link hover:text-text">
+              {t(lang, "vs ngrok")}
             </a>
           </li>
           {/* Not in the mockup's nav, for the same reason `#faq` is not in its sections: the design was
@@ -95,8 +109,8 @@ export function Navbar() {
               is the discoverability half of the bug that left 33 error pages unreachable — so this is a
               `Link`, not an anchor, and it is the only nav item that leaves the page. */}
           <li>
-            <Link href="/docs" className="font-link hover:text-text">
-              Docs
+            <Link href={localePath(lang, "/docs")} className="font-link hover:text-text">
+              {t(lang, "Docs")}
             </Link>
           </li>
           {/* **GitHub belongs to this group, not to the buttons** (defect 124). The mockup puts it
@@ -118,6 +132,7 @@ export function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2">
+          <LanguageSwitch locale={lang} path={path} />
           {/* §5: solid, not glass — the coffee pill is a true accent button. Cookie at 22px with the
               cup glyph, per §8's rule that a Buy Me a Coffee label is never set in the UI face.
 
@@ -137,10 +152,10 @@ export function Navbar() {
             <span className="font-coffee text-[22px] leading-none">Buy me a coffee</span>
           </a>
           <a
-            href="/#download"
+            href={homeAnchor(lang, "download")}
             className="rounded-pill bg-linear-to-b from-green-hi to-green-lo px-4 py-2 font-semibold text-on-accent shadow-green"
           >
-            Download
+            {t(lang, "Download")}
           </a>
         </div>
       </nav>

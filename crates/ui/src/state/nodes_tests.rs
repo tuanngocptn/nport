@@ -13,12 +13,10 @@ fn directory(n: usize) -> NodeListResponse {
                 max_active_tunnels: None,
                 max_concurrent_per_source: None,
                 max_creates_per_hour_per_source: None,
-                name: None,
                 abuse_contact: None,
-                region: None,
                 status: NodeStatus::Up,
                 tunnel_duration_ms: None,
-                url: "https://api.nport.link".into(),
+                url: "https://gw.nport.link".into(),
                 version: "3.0.0".into(),
             })
             .collect(),

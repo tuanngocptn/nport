@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url"
 
 import { describe, expect, it } from "vitest"
 
-import { FEATURES, STEPS } from "./site"
+import { FAQS, FEATURES, HERO, STEPS } from "./site"
 
 /**
  * The page's copy, against the design that specifies it.
@@ -67,10 +67,10 @@ const design = designCopy("../../../../")
  * these words, and the assertion below holds it to that.
  */
 const OURS: Readonly<Record<string, string>> = {
-  "No account, ever":
-    "not in the design's grid at all — ours, and marked so in site.ts (defect 139)",
-  "Runs anywhere you do":
-    "ours: the three-platform binary is gate G2 and nothing on the page said so",
+  "No signup":
+    "not in the design's grid at all — ours, and marked so in site.ts (defect 139). Titled 'No account, ever' until ADR-0109 retired the slogan",
+  "Desktop app and CLI":
+    "ours: the three-platform binary is gate G2 and nothing on the page said so. Titled 'Runs anywhere you do' until ADR-0109",
   "Automatic HTTPS":
     "the design says SSL; the product terminates TLS, and naming the protocol its own docs name is worth the word",
   "Three tunnels at once":
@@ -97,20 +97,23 @@ const OURS: Readonly<Record<string, string>> = {
  * is the honest trade for a design that no longer labels its own fields, and the alternative — two
  * parsers keyed on two file formats — is more to get wrong than the check is worth.
  */
-function saysVerbatim(sentence: string): boolean {
-  return design.includes(sentence.replace(/'/g, "\\u2019")) || design.includes(sentence)
-}
 
 describe("the marketing copy against docs/mockup/site/index.html", () => {
-  it("uses the design's own sentence wherever it does not say it is ours", () => {
-    const drifted: string[] = []
-    for (const { title, description } of FEATURES) {
-      if (title in OURS) continue
-      if (!saysVerbatim(description)) drifted.push(`${title}: ${description}`)
-    }
-    // The message is the whole value of this test — the failure a reader needs is *which sentence*,
-    // so they can diff it against the design rather than go looking.
-    expect(drifted, "not the design's words, and not listed in OURS with a reason").toEqual([])
+  /**
+   * **This asserted every description was the design's sentence, verbatim**, until ADR-0109 rewrote
+   * them all in a plain voice: the design stays the authority on layout and on which cards exist, not
+   * on wording. What it checks now is the voice rule a machine can check (`.claude/DESIGN.md` §8).
+   */
+  it("writes the copy without an em dash (ADR-0109)", () => {
+    const prose = [
+      ...HERO.headline,
+      HERO.supporting,
+      HERO.platforms,
+      ...FEATURES.flatMap((f) => [f.title, f.description]),
+      ...STEPS.flatMap((s) => [s.title, s.description]),
+      ...FAQS.flatMap((f) => [f.question, f.answer]),
+    ]
+    expect(prose.filter((text) => text.includes("—"))).toEqual([])
   })
 
   it("keeps the design's feature titles verbatim, deviations included", () => {
@@ -126,8 +129,8 @@ describe("the marketing copy against docs/mockup/site/index.html", () => {
     // distinction does not change what the check does: assert the design has it, or assert it does
     // not.
     const invented = [
-      "No account, ever",
-      "Runs anywhere you do",
+      "No signup",
+      "Desktop app and CLI",
       "Replay any request",
       "Three tunnels at once",
       "Presets and history",
@@ -160,7 +163,7 @@ describe("the marketing copy against docs/mockup/site/index.html", () => {
       "utf8",
     )
     expect(design).toContain("Point NPort at your own Cloudflare Worker")
-    expect(cta).toContain("Point NPort at your own Cloudflare Worker")
+    expect(cta).toContain("point NPort at your own Cloudflare Worker")
     // An account is not a thing `--backend` can be pointed at, and DEC-2 answered that connecting
     // one does not make a node. Defect 57 found the same substitution in the desktop sidebar.
     //
@@ -204,6 +207,10 @@ function renderedSource(): string {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const full = join(dir, entry.name)
       if (entry.isDirectory()) walk(full)
+      // The translation tables are keyed by English sentences, and a key is not English the page
+      // renders: until a language is rewritten after its English (ADR-0109), it still holds the old
+      // sentence, which would read here as still on the page.
+      else if (full.endsWith("translations.ts") || full.includes("/reference/")) continue
       else if (/\.(tsx?|mdx)$/.test(entry.name) && !entry.name.includes(".test.")) files.push(full)
     }
   }
@@ -235,9 +242,8 @@ const NOT_ON_PAGE: ReadonlyArray<{ owner: string; why: string; strings: readonly
   },
   {
     owner: "SITE-8",
-    why: "what the 2026-08-18 re-export adds and the page has not caught up with. **The topology chain came out of this list** — `sections/how-it-works.tsx` draws it now, which was the largest single piece. The download copy came out too, with the hero's per-platform downloads. What is left is the page title and the three reworded step cards. `Type the host and port…` and `another computer on your LAN` were blocked on a CLI that could not forward to another host; `--host` exists now (ADR-0093), so they wait only on SITE-8",
+    why: "what the 2026-08-18 re-export adds and the page has not caught up with. **The topology chain came out of this list** — `sections/how-it-works.tsx` draws it now, which was the largest single piece. The download copy came out too, with the hero's per-platform downloads. What is left is the three reworded step cards; the page title went with the hero (ADR-0109). `Type the host and port…` and `another computer on your LAN` were blocked on a CLI that could not forward to another host; `--host` exists now (ADR-0093), so they wait only on SITE-8",
     strings: [
-      "NPort — Your tunnels, your Cloudflare, your rules",
       "Pick a target",
       "Type the host and port your dev server runs on — this machine, a container, or another computer on your LAN.",
       "Claim any free subdomain on the fastest relay node with capacity, and it stays yours for the session.",
@@ -264,6 +270,23 @@ const NOT_ON_PAGE: ReadonlyArray<{ owner: string; why: string; strings: readonly
     strings: [
       "Expose localhost over Cloudflare's edge with a real desktop app — custom subdomains, live request inspection, and the option to run every tunnel on infrastructure you own.",
       "Everything the CLI does, plus what a terminal can't show you.",
+    ],
+  },
+  {
+    owner: "ADR-0109",
+    why: "the plain-voice rewrite: the mockup is the authority on layout, not wording, and these are the design's sentences the rewrite replaced",
+    strings: [
+      "NPort — Your tunnels, your Cloudflare, your rules",
+      "Your tunnels, your Cloudflare,",
+      "your rules.",
+      "The real app, running right here. Click anything.",
+      "Three steps, then Cloudflare does the rest.",
+      "anyone, anywhere",
+      "encrypted tunnel",
+      "Point NPort at your own Cloudflare Worker and every tunnel runs on infrastructure you control.",
+      "NPort has no paid tier. It runs on coffee.",
+      "One developer maintains it and pays the server bills out of pocket. If NPort replaced a subscription for you, sending a few back keeps it free for everyone else.",
+      "Localhost on the public internet, running on Cloudflare's edge.",
     ],
   },
 ]
@@ -293,7 +316,7 @@ describe("the page against docs/mockup/site/index.html", () => {
     // and would read as absent without it — the download CTA's, and the coffee card's.
     expect(renderedSource()).not.toMatch(/\n/)
     expect(renderedSource()).toContain(
-      "Point NPort at your own Cloudflare Worker and every tunnel runs on infrastructure you control.",
+      "If you'd rather not use the shared backend, point NPort at your own Cloudflare Worker.",
     )
   })
 })

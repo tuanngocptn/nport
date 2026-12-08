@@ -120,8 +120,8 @@ fn the_equivalent_command_mirrors_the_form() {
         "nport 3000 --backend http://localhost:8787"
     );
     assert_eq!(
-        equivalent_command("3000", "", "myapp", None, Some("https://api.nport.online")),
-        "nport 3000 -s myapp --registry https://api.nport.online"
+        equivalent_command("3000", "", "myapp", None, Some("https://gw.nport.online")),
+        "nport 3000 -s myapp --registry https://gw.nport.online"
     );
     assert_eq!(
         equivalent_command("3000", "", "", Some(""), Some("")),
@@ -154,4 +154,29 @@ fn a_suggested_name_passes_the_contract_and_differs_each_time() {
             "{name}"
         );
     }
+}
+
+#[test]
+fn limits_summary_names_each_limit_the_server_reported() {
+    assert_eq!(
+        limits_summary(Lang::En, Some(14_400_000), Some(3), Some(20)).as_deref(),
+        Some("4h per tunnel · 3 at once · 20 per hour")
+    );
+    assert_eq!(
+        limits_summary(Lang::Vi, Some(5_400_000), Some(3), None).as_deref(),
+        Some("1h 30m mỗi tunnel · 3 cùng lúc")
+    );
+}
+
+#[test]
+fn limits_summary_says_no_time_limit_for_zero_and_nothing_when_all_unknown() {
+    assert_eq!(
+        limits_summary(Lang::En, Some(0), None, Some(100)).as_deref(),
+        Some("no time limit · 100 per hour")
+    );
+    assert_eq!(limits_summary(Lang::En, None, None, None), None);
+    assert_eq!(
+        limits_summary(Lang::En, Some(1_800_000), None, None).as_deref(),
+        Some("30m per tunnel")
+    );
 }

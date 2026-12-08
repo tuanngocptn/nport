@@ -31,7 +31,10 @@
  * section already built collapses them to `text-muted`; doing it again here is consistency, not a new
  * decision. `docs/mockup/README.md` rule 4.
  */
-export function LiveDemo() {
+import type { Locale } from "../../content/i18n"
+import { t } from "../../content/i18n"
+
+export function LiveDemo({ locale }: { readonly locale: Locale }) {
   return (
     // `.preview`: `max-width:1180px; margin:0 auto; padding:56px 24px 0`, and the design's own
     // `@media (max-width:760px)` override — which *raises* the top padding to 72px rather than
@@ -48,9 +51,9 @@ export function LiveDemo() {
           <iframe
             // `title`, not an `aria-label`: a frame's accessible name is what a screen reader
             // announces before entering it, and "NPort" alone would not say it is a demonstration.
-            title="The NPort desktop app, running as a demonstration"
+            title={t(locale, "A working demo of the NPort desktop app")}
             // The file, not the directory: `html_handling` is `"none"` in `wrangler.jsonc`.
-            src="/embed/index.html"
+            src={`/embed/index.html?lang=${locale}`}
             // `.preview__box iframe`, transcribed. `overflow-hidden` is load-bearing rather than
             // tidy: the framed document paints its own opaque window background to the frame's edges,
             // so without it the app's square corners sit on top of this element's 26px radius and the
@@ -78,7 +81,7 @@ export function LiveDemo() {
       </div>
       {/* `.preview__cap`: `margin:16px 0 0; text-align:center; font-size:12px`. */}
       <p className="mt-4 text-center text-[12px] leading-none text-muted">
-        The real app, running right here. Click anything.
+        {t(locale, "The desktop app, running in your browser with demo data. Click around.")}
       </p>
     </div>
   )

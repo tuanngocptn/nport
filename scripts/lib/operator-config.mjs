@@ -12,16 +12,22 @@ import { loadWranglerConfig, ROOT } from "./wrangler-config.mjs"
 
 /**
  * Parses the flat `key = value` subset of TOML that `operator.toml` uses: strings, booleans,
- * comments. shortcut: no tables, arrays or numbers; use a real TOML parser if the file ever needs them.
+ * whole numbers, comments. shortcut: no tables, arrays or floats; use a real TOML parser if the file
+ * ever needs them.
  */
 export function parseToml(text) {
   const out = {}
   for (const [index, raw] of text.split("\n").entries()) {
     const line = raw.trim()
     if (line === "" || line.startsWith("#")) continue
-    const match = /^([A-Za-z_][\w-]*)\s*=\s*("(?:[^"\\]|\\.)*"|true|false)\s*(?:#.*)?$/.exec(line)
+    const match =
+      /^([A-Za-z_][\w-]*)\s*=\s*("(?:[^"\\]|\\.)*"|true|false|-?(?:0|[1-9]\d*))\s*(?:#.*)?$/.exec(
+        line,
+      )
     if (!match)
-      throw new Error(`operator.toml line ${index + 1}: expected key = "value", true or false`)
+      throw new Error(
+        `operator.toml line ${index + 1}: expected key = "value", a whole number, true or false`,
+      )
     const [, key, value] = match
     out[key] = value === "true" ? true : value === "false" ? false : JSON.parse(value)
   }
@@ -40,47 +46,66 @@ export function validate(raw) {
       .toLowerCase(),
     account_id: String(raw.account_id ?? "").trim(),
     zone_id: String(raw.zone_id ?? "").trim(),
-    api: String(raw.api ?? "api")
+    gateway: String(raw.gateway ?? "gw")
       .trim()
       .toLowerCase(),
     // Listing is an opt-in someone wrote down (docs/SELF_HOSTING.md): omitted means private.
     public: raw.public ?? false,
     registry: String(raw.registry ?? "").trim(),
     updater: raw.updater ?? true,
-    // What the directory shows, and names nobody may claim on this node. All optional.
-    name: String(raw.name ?? "").trim(),
-    region: String(raw.region ?? "").trim(),
+    // Where abuse reports go, and names nobody may claim on this node. Both optional.
     abuse_contact: String(raw.abuse_contact ?? "").trim(),
     reserved: String(raw.reserved ?? "")
       .split(",")
       .map((name) => name.trim().toLowerCase())
       .filter(Boolean),
+    // Limits. Unset keeps the public server's defaults from apps/node/wrangler.jsonc.
+    tunnel_hours: raw.tunnel_hours,
+    tunnels_per_ip: raw.tunnels_per_ip,
+    creates_per_hour: raw.creates_per_hour,
   }
   const problems = []
   if (!DOMAIN.test(config.domain))
-    problems.push('domain: a domain on Cloudflare, like "tunnels.example.com"')
+    problems.push('domain: a domain on Cloudflare, like "example.com"')
   if (!HEX32.test(config.account_id))
     problems.push("account_id: 32 hex characters, from the zone's Overview page")
   if (!HEX32.test(config.zone_id))
     problems.push("zone_id: 32 hex characters, from the zone's Overview page")
-  if (!LABEL.test(config.api)) problems.push('api: one hostname label, like "api"')
+  if (!LABEL.test(config.gateway)) problems.push('gateway: one hostname label, like "gw"')
+  // The key was `api` until ADR-0108; ignoring it would quietly move an operator's gateway.
+  if (raw.api !== undefined)
+    problems.push(`api: renamed to gateway, so write gateway = "${raw.api}"`)
   if (typeof config.public !== "boolean") problems.push("public: true or false")
   if (typeof config.updater !== "boolean") problems.push("updater: true or false")
   if (config.public && !/^https:\/\/[^/]+$/.test(config.registry)) {
     problems.push(
-      'registry: the directory\'s https URL with no path, like "https://api.nport.online"',
+      'registry: the server list\'s https URL with no path, like "https://gw.nport.link"',
     )
   }
   // The registry's bounds (`packages/contract/src/node.ts`): past them it refuses the registration.
-  if (config.name.length > 40) problems.push("name: at most 40 characters")
-  if (config.region.length > 32) problems.push('region: at most 32 characters, like "apac"')
   if (config.abuse_contact.length > 254) problems.push("abuse_contact: at most 254 characters")
   const badReserved = config.reserved.filter((name) => !LABEL.test(name))
   if (badReserved.length > 0)
     problems.push(`reserved: hostname labels separated by commas, not ${badReserved.join(", ")}`)
+  const whole = (value, min) => value === undefined || (Number.isSafeInteger(value) && value >= min)
+  if (!whole(config.tunnel_hours, 0))
+    problems.push("tunnel_hours: a whole number of hours, or 0 for no time limit")
+  if (!whole(config.tunnels_per_ip, 1)) problems.push("tunnels_per_ip: a whole number, at least 1")
+  if (!whole(config.creates_per_hour, 1))
+    problems.push("creates_per_hour: a whole number, at least 1")
   if (problems.length > 0)
     throw new Error(`operator.toml needs fixing:\n  - ${problems.join("\n  - ")}`)
   return config
+}
+
+/**
+ * Why `domain` should be the zone itself, or `null` when it is. Cloudflare's free Universal SSL
+ * certificate covers the zone and one level below it, so with `domain` a subdomain of the zone
+ * every tunnel URL and the gateway are two levels down and get no certificate.
+ */
+export function certificateProblem(domain, zoneName) {
+  if (domain === zoneName.toLowerCase()) return null
+  return `domain "${domain}" is below the zone "${zoneName}", so tunnel URLs like myapp.${domain} are two levels deep and Cloudflare's free certificate does not cover them. Use domain = "${zoneName}" unless the zone has Advanced Certificate Manager`
 }
 
 /** The node id the registry expects: `nodeIdFor` in `packages/contract/src/node.ts` (ADR-0096). */
@@ -90,7 +115,7 @@ export function nodeIdFor(domain) {
 
 /** Where clients reach this node: the gateway's custom domain. */
 export function publicUrl(config) {
-  return `https://${config.api}.${config.domain}`
+  return `https://${config.gateway}.${config.domain}`
 }
 
 /**
@@ -125,19 +150,22 @@ export function wranglerConfigs(config) {
     vars.REGISTRY_URL = config.registry
   }
   const extra = {
-    NODE_NAME: config.name,
-    NODE_REGION: config.region,
     ABUSE_CONTACT: config.abuse_contact,
     RESERVED_SUBDOMAINS: config.reserved.join(","),
   }
   // Always written, empty included: the committed top-level values describe our node, not theirs.
   Object.assign(vars, extra)
+  // Written only when set, so an operator who never mentions a limit follows ours.
+  if (config.tunnel_hours !== undefined) vars.LEASE_TTL_SECONDS = config.tunnel_hours * 3600
+  if (config.tunnels_per_ip !== undefined) vars.MAX_CONCURRENT_PER_SOURCE = config.tunnels_per_ip
+  if (config.creates_per_hour !== undefined)
+    vars.MAX_CREATES_PER_HOUR_PER_SOURCE = config.creates_per_hour
   const gateway = base("gateway", config)
   const configs = {
     node: { ...node, vars },
     gateway: {
       ...gateway,
-      routes: [{ pattern: `${config.api}.${config.domain}`, custom_domain: true }],
+      routes: [{ pattern: `${config.gateway}.${config.domain}`, custom_domain: true }],
       // No REGISTRY: an operator runs a node, not a directory (apps/gateway/CLAUDE.md rule 5).
       services: gateway.services.filter((service) => service.binding === "NODE"),
     },

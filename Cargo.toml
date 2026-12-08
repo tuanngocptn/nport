@@ -60,10 +60,10 @@ zbus = "5"
 # The desktop app's web build only (ADR-0084): spawn eframe's runner and find its canvas. Already in
 # the lockfile through eframe.
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Document", "HtmlCanvasElement", "Window"] }
+web-sys = { version = "0.3", features = ["Document", "HtmlCanvasElement", "Location", "Window"] }
 # Writes the desktop app's screenshot pass (`crates/ui/tests/it/shots.rs`). Already linked via vello_cpu.
 png = "0.18"
-# The Windows exe's own icon and name (ADR-0107): what a pinned taskbar button, Explorer and Task
+# The Windows exe's own icon and name (ADR-0113): what a pinned taskbar button, Explorer and Task
 # Manager show. A build dependency of `apps/desktop` on Windows only; MIT.
 winresource = "0.1.34"
 # Launch at login on Windows: the HKCU Run value, without `unsafe`. Already linked via hickory (ADR-0089).

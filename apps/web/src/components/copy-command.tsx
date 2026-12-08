@@ -20,7 +20,16 @@ import { useState } from "react"
  * does — the App Router ships its runtime on every route — so the marginal cost is this component,
  * which the bundle already carries for the hero. What was being protected was not there to protect.
  */
-export function CopyBlock({ code, children }: { code: string; children: ReactNode }) {
+export function CopyBlock({
+  code,
+  labels = { copy: "Copy", copied: "Copied" },
+  children,
+}: {
+  code: string
+  /** Translated on the server (ADR-0107), so the translation table stays out of the browser. */
+  labels?: { readonly copy: string; readonly copied: string }
+  children: ReactNode
+}) {
   const [copied, setCopied] = useState(false)
 
   return (
@@ -38,7 +47,7 @@ export function CopyBlock({ code, children }: { code: string; children: ReactNod
           })
         }}
       >
-        {copied ? "Copied" : "Copy"}
+        {copied ? labels.copied : labels.copy}
       </button>
     </div>
   )

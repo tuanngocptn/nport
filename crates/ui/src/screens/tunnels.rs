@@ -279,7 +279,9 @@ fn meta_row(ui: &mut Ui, cx: &Cx<'_>, row: &Row, now: i64, t: &Tokens) {
             font.clone(),
             t.muted,
         ));
+        // `0` is a node with no time limit (ADR-0110).
         let left = match time_left(row.expires_at, now) {
+            _ if row.expires_at == 0 => cx.shell.t(Key::NoTimeLimit),
             Some(time) => cx.shell.text(Key::TimeLeft, &[("time", time)]),
             None => cx.shell.t(Key::Expired),
         };

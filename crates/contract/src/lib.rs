@@ -168,7 +168,7 @@ mod tests {
             "nodes": [
                 {
                     "id": "hk1",
-                    "url": "https://api.nport.link",
+                    "url": "https://gw.nport.link",
                     "domain": "nport.link",
                     "region": "apac",
                     "version": "3.0.0",
@@ -197,7 +197,7 @@ mod tests {
         let hk = &list.nodes[0];
         assert_eq!(hk.status, NodeStatus::Up);
         assert_eq!(hk.active_tunnels, Some(12));
-        assert_eq!(hk.region.as_deref(), Some("apac"));
+        // `region` above is what an older registry still sends; it is ignored (ADR-0111).
         // `lastSeenAt` → `last_seen_at` is where a rename_all mistake shows up, and it would show
         // up at runtime as a missing field rather than at compile time.
         assert_eq!(hk.last_seen_at, 1_767_225_600_000);

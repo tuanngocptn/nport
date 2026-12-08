@@ -473,7 +473,7 @@ const API_SERVICE: ServiceDocument = {
   title: "NPort control-plane API",
   description:
     "Provisions and reaps tunnels. Not on the tunnel data path. No accounts, no API keys, and no CORS headers — see docs/API.md.",
-  server: { url: "https://api.nport.link", description: "Production" },
+  server: { url: "https://gw.nport.link", description: "Production" },
   // `SHARED_ROUTES` first, and in **both** documents: `GET /v1/health` is answered by the gateway at
   // the host both documents name, so a document that omitted it would describe a host as not serving a
   // route it does serve. See the table's own docblock.
@@ -487,7 +487,7 @@ const REGISTRY_SERVICE: ServiceDocument = {
   // **The same host as the node API since ADR-0049**, reached through the gateway. The two documents
   // survive that on the strength of disjoint path spaces — every registry route is under `/v1/nodes` —
   // rather than on the two-hostnames argument ADR-0046 originally made.
-  server: { url: "https://api.nport.link", description: "Production" },
+  server: { url: "https://gw.nport.link", description: "Production" },
   routes: [...SHARED_ROUTES, ...REGISTRY_ROUTES],
 }
 

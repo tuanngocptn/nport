@@ -15,7 +15,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
-const BACKEND = process.argv[2] ?? "https://api.nport.online"
+const BACKEND = process.argv[2] ?? "https://gw.nport.online"
 
 const meta = await fetch(`${BACKEND}/v1/meta`, {
   headers: { "user-agent": "nport/3.0.0-dev (desktop-e2e; test)" },

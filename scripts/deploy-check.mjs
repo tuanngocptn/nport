@@ -560,7 +560,7 @@ function workflowSuppliesSecret(name) {
 
 // ── The gateway's hostname is the operator's choice, and the node must name the same one ──────────
 //
-// It need not be `api.<domain>` (ADR-0095). It is written twice — the gateway's route, and the node's
+// It need not be `gw.<domain>` (ADR-0095). It is written twice — the gateway's route, and the node's
 // `PUBLIC_URL`, which the node registers, self-checks, and reserves as a subdomain — and wrangler will
 // deploy the two disagreeing without a word.
 {

@@ -9,7 +9,7 @@ Runbook for the production service. v2 ran for years with no runbook; this is th
 | Resource | Identifier | Managed by |
 | --- | --- | --- |
 | Cloudflare zone | `nport.link` | dashboard |
-| Worker (front door) | `nport-gateway` → `api.nport.link` | `apps/gateway/wrangler.jsonc` |
+| Worker (front door) | `nport-gateway` → `gw.nport.link` | `apps/gateway/wrangler.jsonc` |
 | Worker (node) | `nport-node` — **no route**, reached only by the gateway's binding | `apps/node/wrangler.jsonc` |
 | Worker (registry) | `nport-registry` — **no route**, reached only by the gateway's binding | `apps/registry/wrangler.jsonc` |
 | Worker (updater) | `nport-updater` — **not deployed here**: operators' accounts only, and `nport-updater-canary` in staging (ADR-0100) | `apps/updater/wrangler.jsonc` |
@@ -20,7 +20,7 @@ Runbook for the production service. v2 ran for years with no runbook; this is th
 | Homebrew tap | `tuanngocptn/homebrew-tap` | `release-cli.yml` |
 | Scoop bucket | _TBD_ | `release-cli.yml` |
 
-**Only one Worker has a hostname**, and which one owns `api.` matters during an incident: it is the **gateway**, not the node. A node with no route cannot be curled, so a symptom reported as "the API is down" is always the gateway or a binding behind it — `GET /v1/health` is answered by the gateway alone and `GET /v1/meta` is the first request that crosses a service binding, which is how you tell those two apart in one command each (ADR-0049).
+**Only one Worker has a hostname**, and which one owns `gw.` matters during an incident: it is the **gateway**, not the node. A node with no route cannot be curled, so a symptom reported as "the API is down" is always the gateway or a binding behind it — `GET /v1/health` is answered by the gateway alone and `GET /v1/meta` is the first request that crosses a service binding, which is how you tell those two apart in one command each (ADR-0049).
 
 Unlike v2, every custom domain is declared in `wrangler.jsonc` `routes` with `custom_domain: true` — not configured by hand in the dashboard. The repo is the source of truth.
 
@@ -32,12 +32,12 @@ A **separate Cloudflare account** on a separate domain (ADR-0038), so nothing in
 | --- | --- | --- |
 | Cloudflare account | staging-only, distinct from production | — |
 | Cloudflare zone | `nport.online` | added by hand; settings by `infra/terraform` |
-| Worker (front door) | `nport-gateway` → `api.nport.online` | `apps/gateway/wrangler.jsonc` § `env.staging` |
+| Worker (front door) | `nport-gateway` → `gw.nport.online` | `apps/gateway/wrangler.jsonc` § `env.staging` |
 | Worker (node) | `nport-node` — no route | `apps/node/wrangler.jsonc` § `env.staging` |
 | Worker (registry) | `nport-registry` — no route | `apps/registry/wrangler.jsonc` § `env.staging` |
 | Workers (node canary) | `nport-node-canary`, `nport-gateway-canary`, `nport-updater-canary` — no routes; only the updater holds a real token (ADR-0098, ADR-0100) | `node-canary.yml` `mode=setup` |
 | Worker (site) | `nport-web` → `nport.online`, `www.nport.online`; every response says `X-Robots-Tag: noindex` | `apps/web/wrangler.jsonc` § `env.staging`, `apps/web/next.config.ts` |
-| Edge rate limit | ruleset on `api.nport.online` | `infra/terraform` (same config as production) |
+| Edge rate limit | ruleset on `gw.nport.online` | `infra/terraform` (same config as production) |
 | Terraform state | HCP Terraform workspace `nport-staging` | app.terraform.io, local execution mode (ADR-0042) |
 | Deploy | `deploy.yml`, called by `release.yml` | gate → terraform → workers → verify → smoke (ADR-0080) |
 | CI | `ci.yml`, this repository | `docs/CI.md` |
@@ -103,7 +103,7 @@ For a fresh deployment (also the basis of `docs/SELF_HOSTING.md`):
 2. The `nport-worker` token: `Cloudflare Tunnel Write` and `DNS Write`, and nothing else.
 3. `wrangler deploy` in `apps/node`; DO migrations apply automatically on first deploy.
 4. `terraform apply` — generates the runtime secrets; the deploy merges in `WORKER_CF_API_TOKEN` and syncs the set (ADR-0040, ADR-0043).
-5. Confirm `api.<domain>` resolves to `nport-gateway` and `GET /v1/health` returns 200. **That proves the front door only** — the gateway answers health itself and never forwards it, so follow it with `GET /v1/meta`, which is the first request that crosses a service binding. A healthy `/v1/health` beside an `INTERNAL` on `/v1/meta` means a binding did not resolve, not that the node is down (ADR-0049).
+5. Confirm `gw.<domain>` resolves to `nport-gateway` and `GET /v1/health` returns 200. **That proves the front door only** — the gateway answers health itself and never forwards it, so follow it with `GET /v1/meta`, which is the first request that crosses a service binding. A healthy `/v1/health` beside an `INTERNAL` on `/v1/meta` means a binding did not resolve, not that the node is down (ADR-0049).
 6. `_nport-node.<domain>` TXT record — `infra/terraform` applies it, content `nport-node=<node id>`, the id being the first 8 hex characters of the domain's SHA-256 (ADR-0096).
    The registry resolves it on **every** registration, so deleting it delists the node within
    `NODE_DELIST_AFTER_SECONDS` rather than at the next deploy. That is the intended way to withdraw a
@@ -116,9 +116,9 @@ For a fresh deployment (also the basis of `docs/SELF_HOSTING.md`):
    `nport-*` with no live lease, so anything the old script left behind falls to `nport-node`'s sweep
    with the CNAME ownership proof intact (invariant 8). Deleting the Worker turned its leases into
    orphans that the surviving one cleans up, which is the outcome, not a leak.
-8. Zone rate-limiting rule on `api.<domain>` — `infra/terraform` applies it: 600 requests / 60 s per IP per colo, blocked for 10 minutes. Deliberately well above the **gateway's** own 60/min per-source limiter, which it sits outside rather than replaces. The node and the registry have no limiter of their own; applying one twice would charge a caller against two counters for one request.
+8. Zone rate-limiting rule on `gw.<domain>` — `infra/terraform` applies it: 600 requests / 60 s per IP per colo, blocked for 10 minutes. Deliberately well above the **gateway's** own 60/min per-source limiter, which it sits outside rather than replaces. The node and the registry have no limiter of their own; applying one twice would charge a caller against two counters for one request.
 9. Zone IPv6 is **off** — `infra/terraform` applies `cloudflare_zone_setting.ipv6` (ADR-0079), so no AAAA is published and a client cannot hop /64s to look like many sources.
-10. Verify `api` and the rest of the reserved list cannot be claimed.
+10. Verify `gw` (the gateway's own label), `api` and the rest of the reserved list cannot be claimed.
 
 ## Verifying the Cloudflare API surface
 
@@ -196,7 +196,7 @@ See `docs/RELEASE.md` — differs per artifact.
 
 Workers observability is enabled on every Worker.
 
-**All three share one hostname**, so a log query scoped to `api.<domain>` sees the gateway and not the services behind it. A forwarded request appears in two Workers' logs under the same `x-nport-request-id`, which is what that header is for — the gateway prefers Cloudflare's `cf-ray`, so the id a user quotes matches Cloudflare's own logs as well.
+**All three share one hostname**, so a log query scoped to `gw.<domain>` sees the gateway and not the services behind it. A forwarded request appears in two Workers' logs under the same `x-nport-request-id`, which is what that header is for — the gateway prefers Cloudflare's `cf-ray`, so the id a user quotes matches Cloudflare's own logs as well.
 
 Alerts to configure: canary failure (**page**), API 5xx rate above baseline, `UPSTREAM_CLOUDFLARE_ERROR` rate, `CAPACITY_EXHAUSTED` occurring at all, `DNS_CONFLICT` occurring at all (it should be near-zero), DO alarm failures, smoke-test failure, and **`node registration refused` or `node self-check failed` on any node's cron** — registration swallows its failures by design, so those log lines are the only thing that says a node is quietly dropping out of the directory.
 

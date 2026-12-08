@@ -1,4 +1,7 @@
+import type { Locale } from "../content/i18n"
+import { t } from "../content/i18n"
 import { CLI, type CliArgument, flagsOursFirst, usage } from "../lib/cli-reference"
+import { inlineMarkdown } from "../lib/inline-markdown"
 
 /**
  * The flag reference, from `schema/cli.json`.
@@ -7,16 +10,24 @@ import { CLI, type CliArgument, flagsOursFirst, usage } from "../lib/cli-referen
  * page's job is to render whatever `apps/cli` currently accepts. Adding a flag to `args.rs` and running
  * `cargo xtask codegen` changes this page with no edit here.
  */
-export function CliTable() {
+export function CliTable({ locale = "en" }: { readonly locale?: Locale }) {
   return (
     <>
-      <Table caption="Arguments" rows={CLI.positionals} />
-      <Table caption="Options" rows={flagsOursFirst()} />
+      <Table locale={locale} caption={t(locale, "Arguments")} rows={CLI.positionals} />
+      <Table locale={locale} caption={t(locale, "Options")} rows={flagsOursFirst()} />
     </>
   )
 }
 
-function Table({ caption, rows }: { caption: string; rows: readonly CliArgument[] }) {
+function Table({
+  locale,
+  caption,
+  rows,
+}: {
+  locale: Locale
+  caption: string
+  rows: readonly CliArgument[]
+}) {
   if (rows.length === 0) return null
 
   return (
@@ -28,8 +39,8 @@ function Table({ caption, rows }: { caption: string; rows: readonly CliArgument[
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-hair text-left">
-              <th className="px-4 py-3 font-medium text-text">Flag</th>
-              <th className="px-4 py-3 font-medium text-text">What it does</th>
+              <th className="px-4 py-3 font-medium text-text">{t(locale, "Flag")}</th>
+              <th className="px-4 py-3 font-medium text-text">{t(locale, "What it does")}</th>
             </tr>
           </thead>
           <tbody>
@@ -42,10 +53,10 @@ function Table({ caption, rows }: { caption: string; rows: readonly CliArgument[
                     : usage(argument)}
                 </td>
                 <td className="px-4 py-3 align-top text-muted">
-                  {argument.help ?? "—"}
+                  {argument.help ? inlineMarkdown(t(locale, argument.help)) : "—"}
                   {argument.builtin ? (
                     <span className="ml-2 rounded-xs bg-chip px-1.5 py-0.5 text-xs text-muted">
-                      built in
+                      {t(locale, "built in")}
                     </span>
                   ) : null}
                 </td>

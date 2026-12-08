@@ -75,6 +75,27 @@
   // rather than merging, so a key listed in one and forgotten in the other resolves to whatever
   // `env.ts` falls back to while looking healthy. `pnpm deploy:check` diffs the resolved names.
   "env": {
+    // Production, in the [P] account. The top level already is production's config; this block
+    // repeats it because `deploy.yml` deploys with `--env production` and `vars` do not inherit.
+    "production": {
+      "name": "nport-registry",
+      "workers_dev": false,
+      "observability": { "enabled": true },
+      "triggers": { "crons": ["*/5 * * * *"] },
+      "durable_objects": {
+        "bindings": [{ "name": "DIRECTORY", "class_name": "Directory" }]
+      },
+      "vars": {
+        // Until the launch, not 3.0.0: the only clients before it are pre-releases, which the gate
+        // sorts below their release. `docs/DEPLOYMENT.md` § The checklist, step 8 raises it.
+        "MIN_CLIENT_VERSION": "0.0.0",
+        "POW_DIFFICULTY_BITS": 20,
+        "NODE_LIST_REFRESH_MS": 300000,
+        "NODE_DOWN_AFTER_SECONDS": 900,
+        "NODE_DELIST_AFTER_SECONDS": 7200,
+        "MAX_NODES": 200
+      }
+    },
     "staging": {
       // The same name as production, deliberately — the account is the isolation (ADR-0038).
       "name": "nport-registry",

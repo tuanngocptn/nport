@@ -52,7 +52,7 @@ interface Echo {
 const QUIET = "192.0.2.1"
 
 async function call(path: string, init: RequestInit = {}): Promise<Response> {
-  return SELF.fetch(`https://api.nport.link${path}`, {
+  return SELF.fetch(`https://gw.nport.link${path}`, {
     ...init,
     headers: { "cf-connecting-ip": QUIET, ...UA, ...(init.headers ?? {}) },
   })
@@ -227,7 +227,7 @@ describe("the request-rate limiter", () => {
     for (let index = 0; index < ATTEMPTS_TO_TRIP; index += 1) {
       await call("/v1/meta", { headers: { "cf-connecting-ip": "198.51.100.10" } })
     }
-    const health = await SELF.fetch("https://api.nport.link/v1/health", {
+    const health = await SELF.fetch("https://gw.nport.link/v1/health", {
       headers: { "cf-connecting-ip": "198.51.100.10" },
     })
     expect(health.status).toBe(200)
@@ -261,7 +261,7 @@ describe("the request id", () => {
 
 describe("the client gate, applied once for every service", () => {
   it("refuses a caller that does not identify itself", async () => {
-    const response = await SELF.fetch("https://api.nport.link/v1/meta")
+    const response = await SELF.fetch("https://gw.nport.link/v1/meta")
     expect(response.status).toBe(400)
     expect(((await response.json()) as { error: { code: string } }).error.code).toBe(
       "INVALID_REQUEST",
@@ -269,15 +269,22 @@ describe("the client gate, applied once for every service", () => {
   })
 
   it("refuses a client below the floor", async () => {
-    const response = await SELF.fetch("https://api.nport.link/v1/meta", {
+    const response = await SELF.fetch("https://gw.nport.link/v1/meta", {
       headers: { "user-agent": "nport/2.9.0 (linux; x86_64)" },
     })
     expect(response.status).toBe(426)
   })
 
   it("lets health through ungated, for uptime monitors", async () => {
-    const response = await SELF.fetch("https://api.nport.link/v1/health")
+    const response = await SELF.fetch("https://gw.nport.link/v1/health")
     expect(response.status).toBe(200)
+  })
+
+  it("lets anyone read the server list, and only read it", async () => {
+    expect((await SELF.fetch("https://gw.nport.link/v1/nodes")).status).toBe(200)
+    const post = await SELF.fetch("https://gw.nport.link/v1/nodes", { method: "POST", body: "{}" })
+    expect(post.status).toBe(400)
+    expect((await SELF.fetch("https://gw.nport.link/v1/nodes/challenge")).status).toBe(400)
   })
 })
 
@@ -293,7 +300,7 @@ describe("a misconfigured gateway", () => {
     // reached `onError` and `workerd` returned an empty 500. An operator who mis-binds a service
     // should get a code they can look up and a request id they can quote.
     const response = await app.fetch(
-      new Request("https://api.nport.link/v1/meta", {
+      new Request("https://gw.nport.link/v1/meta", {
         headers: { "user-agent": "nport/3.0.0 (linux; x86_64)" },
       }),
       stripped,
@@ -308,7 +315,7 @@ describe("a misconfigured gateway", () => {
   it("names no binding in the response", async () => {
     // Rule 8: which binding is missing is deployment detail, and this endpoint is anonymous.
     const response = await app.fetch(
-      new Request("https://api.nport.link/v1/meta", {
+      new Request("https://gw.nport.link/v1/meta", {
         headers: { "user-agent": "nport/3.0.0 (linux; x86_64)" },
       }),
       stripped,
@@ -320,7 +327,7 @@ describe("a misconfigured gateway", () => {
   })
 
   it("still answers health, so a monitor can tell misconfigured from dead", async () => {
-    const response = await app.fetch(new Request("https://api.nport.link/v1/health"), stripped)
+    const response = await app.fetch(new Request("https://gw.nport.link/v1/health"), stripped)
     expect(response.status).toBe(200)
   })
 })

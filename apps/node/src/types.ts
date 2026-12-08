@@ -45,7 +45,7 @@ interface DevOnly {
  * than a private one. There is no id var: the id is derived from `CF_DOMAIN` (ADR-0096).
  */
 interface NodeIdentity {
-  /** Where clients reach this node, e.g. `https://api.nport.link`. Must be under `CF_DOMAIN`. */
+  /** Where clients reach this node, e.g. `https://gw.nport.link`. Must be under `CF_DOMAIN`. */
   PUBLIC_URL?: string
   /** The directory to register with. **Absent means never register.** */
   REGISTRY_URL?: string
@@ -57,9 +57,6 @@ interface NodeIdentity {
    * derived: nothing here depends on it being right.
    */
   NODE_VERSION?: string
-  /** What the directory shows for this node. Display only, never verified; unset sends nothing. */
-  NODE_NAME?: string
-  NODE_REGION?: string
   /** An email or URL for abuse reports about tunnels on this node. */
   ABUSE_CONTACT?: string
   /**

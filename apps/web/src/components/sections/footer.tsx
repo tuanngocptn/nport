@@ -1,5 +1,7 @@
 import Link from "next/link"
 
+import type { Locale } from "../../content/i18n"
+import { homeAnchor, localePath, t } from "../../content/i18n"
 import { LINKS } from "../../content/site"
 import { CloudflareMark, GitHubMark } from "../marks"
 
@@ -23,7 +25,7 @@ import { CloudflareMark, GitHubMark } from "../marks"
  * `/docs` entry: the design predates both surfaces, and a docs site with no route into it is the
  * discoverability half of the bug that left 33 error pages unreachable.
  */
-export function Footer() {
+export function Footer({ locale = "en" }: { readonly locale?: Locale } = {}) {
   return (
     <footer className="mx-auto mt-24 max-w-[1120px] px-6 pb-[52px]">
       <div className="grid grid-cols-1 items-start gap-x-10 gap-y-8 border-hair border-t pt-10 text-sm min-[560px]:grid-cols-2 min-[760px]:grid-cols-[1.5fr_1fr_1fr_1.3fr]">
@@ -31,7 +33,10 @@ export function Footer() {
             line. The site drew none of the three — no logo file was even in `public/`, though
             `apps/desktop` has had both variants since defect 61. §10 covers all of it. */}
         <div className="flex max-w-[300px] flex-col gap-3">
-          <a href="/#top" className="flex items-center gap-[9px] self-start text-text">
+          <a
+            href={homeAnchor(locale, "top")}
+            className="flex items-center gap-[9px] self-start text-text"
+          >
             <img
               src="/nport-logo-dark.png"
               alt="NPort"
@@ -50,17 +55,17 @@ export function Footer() {
             <span className="font-display text-[15px] font-semibold tracking-tight">NPort</span>
           </a>
 
-          {/* The design's sentence, to the word. It read "over Cloudflare's edge" here, which is a
-              paraphrase of a line the mockup states exactly once. */}
+          {/* Not the design's sentence since ADR-0109's plain-voice rewrite; the design keeps the
+              layout, not the wording. */}
           <p className="text-xs leading-relaxed text-muted">
-            Localhost on the public internet, running on Cloudflare's edge.
+            {t(locale, "Gives localhost a public URL through Cloudflare's edge.")}
           </p>
 
           <span className="flex items-center gap-2 text-xs text-muted">
             <span className="flex text-cloudflare">
               <CloudflareMark />
             </span>
-            Powered by Cloudflare
+            {t(locale, "Powered by Cloudflare")}
           </span>
         </div>
 
@@ -79,34 +84,34 @@ export function Footer() {
         <nav aria-label="Footer" className="contents">
           <div>
             <h2 className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted">
-              Product
+              {t(locale, "Product")}
             </h2>
             <ul className="mt-2 space-y-1 text-muted">
               <li>
-                <a href="/#download" className="font-link hover:text-text">
-                  Download
+                <a href={homeAnchor(locale, "download")} className="font-link hover:text-text">
+                  {t(locale, "Download")}
                 </a>
               </li>
               <li>
-                <a href="/#features" className="font-link hover:text-text">
-                  Features
+                <a href={homeAnchor(locale, "features")} className="font-link hover:text-text">
+                  {t(locale, "Features")}
                 </a>
               </li>
               <li>
-                <Link href="/docs" className="font-link hover:text-text">
-                  Docs
+                <Link href={localePath(locale, "/docs")} className="font-link hover:text-text">
+                  {t(locale, "Docs")}
                 </Link>
               </li>
               <li>
-                <Link href="/errors" className="font-link hover:text-text">
-                  Error codes
+                <Link href={localePath(locale, "/errors")} className="font-link hover:text-text">
+                  {t(locale, "Error codes")}
                 </Link>
               </li>
             </ul>
           </div>
           <div>
             <h2 className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted">
-              Project
+              {t(locale, "Project")}
             </h2>
             <ul className="mt-2 space-y-1 text-muted">
               <li>
@@ -127,7 +132,7 @@ export function Footer() {
                   rel="noopener noreferrer"
                   className="font-link hover:text-text"
                 >
-                  Report an issue
+                  {t(locale, "Report an issue")}
                 </a>
               </li>
             </ul>
@@ -139,10 +144,10 @@ export function Footer() {
               20px Cookie label. */}
           <div className="flex flex-col gap-3.5">
             <h2 className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-muted">
-              Support
+              {t(locale, "Support")}
             </h2>
             <p className="max-w-[210px] text-xs leading-relaxed text-muted">
-              No paid tier. Coffees cover the server bill.
+              {t(locale, "No paid tier. Coffees cover the server bill.")}
             </p>
             <a
               href={LINKS.coffee}
@@ -163,8 +168,8 @@ export function Footer() {
           — §8 requires it, and it was never a licence claim. Worded around the phrase itself because
           `pnpm licence:check` reads comments too. */}
       <div className="flex flex-wrap justify-between gap-x-4 gap-y-2 pt-10 text-xs text-muted">
-        <span>Created by Nick — Ngoc Pham</span>
-        <span>Made with ❤️ in Vietnam</span>
+        <span>{t(locale, "Created by Nick (Ngoc Pham)")}</span>
+        <span>{t(locale, "Made with ❤️ in Vietnam")}</span>
       </div>
     </footer>
   )

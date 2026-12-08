@@ -42,7 +42,7 @@ You become responsible for: your Cloudflare bill, your own abuse controls and ca
 
 ## Prerequisites
 
-- A domain on Cloudflare with nameservers delegated. A subdomain of an existing zone works — `tunnels.example.com`, with tunnels at `<name>.tunnels.example.com`.
+- A domain on Cloudflare with nameservers delegated, registered there or moved from another registrar. Use the zone itself (`example.com`, tunnels at `<name>.example.com`), not a subdomain of it: Universal SSL covers one level below the zone, so `<name>.tunnels.example.com` gets no certificate unless the zone has Advanced Certificate Manager. `pnpm operator` warns when `domain` is below its zone.
 - A Cloudflare account. **The free plan is sufficient to run a node**: Workers, Durable Objects with
   SQLite, and DNS all have free tiers, and NPort's own staging runs entirely on one.
 - Node 24, pnpm 10, and `wrangler`.
@@ -51,17 +51,19 @@ You become responsible for: your Cloudflare bill, your own abuse controls and ca
 
 ### 1. API token
 
-Create a scoped token with exactly two permissions, both set to **Edit**:
+Create one scoped token with exactly three permissions, all set to **Edit**:
 
 | Permission group | Policy resource |
 | --- | --- |
 | Cloudflare Tunnel | Entire Account |
+| Workers Scripts | Entire Account |
 | DNS | your zone |
 
-**And a second token for the updater**, with **Workers Scripts: Edit** on the account and nothing
-else (ADR-0100, § Upgrading). The updater is the third Worker you deploy, and with it NPort releases
-run on your account without you doing anything. **Whoever holds NPort's update key can then run code
-in your account.** Skip the updater and you upgrade by hand.
+`pnpm operator` gives it to the node and to the updater (ADR-0112). **Workers Scripts** is the
+updater's (ADR-0100, § Upgrading): with it NPort releases run on your account without you doing
+anything, and **whoever holds NPort's update key can then run code in your account.** Skip the
+updater and leave that permission out. An operator who wants the two apart still can:
+`NPORT_NODE_TOKEN` and `NPORT_UPDATER_TOKEN` override `NPORT_TOKEN` for one Worker each.
 
 They sit in **different policies**, because a policy's resource selector decides which groups it
 offers: an Entire Account policy lists no zone permissions at all. Add the account one, then
@@ -93,7 +95,7 @@ wrangler and nothing else — no GitHub Actions, no Terraform:
 ```bash
 cp operator.example.toml operator.toml     # domain, account_id, zone_id; public = true to be listed
 pnpm --dir apps/node exec wrangler login   # once, as that account
-NPORT_NODE_TOKEN=… NPORT_UPDATER_TOKEN=… pnpm operator     # the two tokens from § 1
+NPORT_TOKEN=… pnpm operator     # the token from § 1
 ```
 
 It deploys node → gateway → updater from the repo's own `wrangler.jsonc` files re-aimed at your
@@ -115,12 +117,12 @@ In `apps/gateway/wrangler.jsonc`: set `name`, set `routes` to your hostname, and
 entry from `services` — you are not running a directory, and a binding to a Worker that does not exist
 fails the deploy.
 
-**The gateway's hostname is yours to choose** (ADR-0095). It does not have to be `api.<domain>` —
-`tunnel.example.com` works the same, which matters when `api` is already taken on your zone. It must
+**The gateway's hostname is yours to choose** (ADR-0095). It does not have to be `gw.<domain>` —
+`tunnel.example.com` works the same, which matters when `gw` is already taken on your zone. It must
 be one label directly under the zone, and it is written in two places that must agree: the gateway's
 `routes` and the node's `PUBLIC_URL` (`pnpm deploy:check` fails if they do not), plus
-`api_subdomain` if you use the Terraform in `infra/`. The node reserves that label, so no user can
-claim it as a tunnel. Tunnels themselves are always `*.<your zone>`. The examples below use `api`.
+`gateway_subdomain` (default `gw`, NPort's own) if you use the Terraform in `infra/`. The node reserves that label, so no user can
+claim it as a tunnel. Tunnels themselves are always `*.<your zone>`. The examples below use `gw`.
 
 **Deploy the node first.** The gateway's `services` binding must resolve at deploy time.
 
@@ -130,7 +132,7 @@ pnpm wrangler deploy          # DO migrations apply on first deploy
 pnpm wrangler secret put CF_API_TOKEN
 pnpm wrangler secret put CF_ACCOUNT_ID
 pnpm wrangler secret put CF_ZONE_ID
-pnpm wrangler secret put CF_DOMAIN        # e.g. tunnels.example.com
+pnpm wrangler secret put CF_DOMAIN        # e.g. example.com, the zone itself
 pnpm wrangler secret put POW_SECRET       # openssl rand -hex 32
 
 cd ../gateway
@@ -144,7 +146,7 @@ them straight away, so deploying from `main` or from a tag converges on the same
 ```bash
 cd ../updater
 pnpm wrangler deploy
-pnpm wrangler secret put CF_API_TOKEN     # the Workers Scripts token, not the node's
+pnpm wrangler secret put CF_API_TOKEN     # the same token, with Workers Scripts: Edit
 pnpm wrangler secret put CF_ACCOUNT_ID
 ```
 
@@ -154,8 +156,8 @@ and the node receives the hash.
 Verify — the hostname is the gateway's, and health is answered there without reaching the node:
 
 ```bash
-curl https://api.example.com/v1/health
-curl -H "user-agent: nport/3.0.0 (linux; x86_64)" https://api.example.com/v1/meta
+curl https://gw.example.com/v1/health
+curl -H "user-agent: nport/3.0.0 (linux; x86_64)" https://gw.example.com/v1/meta
 ```
 
 The second one crosses the service binding, so it is the check that the two Workers are actually wired
@@ -166,12 +168,12 @@ together. A 500 with `"code": "INTERNAL"` there and a healthy `/v1/health` means
 Two ways. The flag wins over the file:
 
 ```bash
-nport 3000 -s myapp --backend https://api.example.com   # one-off
+nport 3000 -s myapp --backend https://gw.example.com   # one-off
 ```
 
 ```toml
 # ~/.nport/config.toml — every key is a default for the matching flag
-backend = "https://api.example.com"
+backend = "https://gw.example.com"
 ```
 
 `NPORT_HOME` moves that file, which is the seam `pnpm smoke` uses.
@@ -180,11 +182,11 @@ backend = "https://api.example.com"
 
 ## Tuning
 
-Set these as `vars` in `apps/node/wrangler.jsonc`, except `MIN_CLIENT_VERSION`, which is the gateway's — it applies the version gate. The public instance's values are chosen for a free service shared by strangers; a private instance can be far more relaxed.
+With `pnpm operator`, set the first three limits in `operator.toml` instead (`tunnel_hours`, `tunnels_per_ip`, `creates_per_hour`): it writes them into the node's `vars` on every deploy, and editing the committed file would conflict with every `git pull`. Otherwise set these as `vars` in `apps/node/wrangler.jsonc`, except `MIN_CLIENT_VERSION`, which is the gateway's — it applies the version gate. The public instance's values are chosen for a free service shared by strangers; a private instance can be far more relaxed.
 
 | Var | Public default | Notes |
 | --- | --- | --- |
-| `LEASE_TTL_SECONDS` | `14400` | The lease ceiling — four hours. Raise it freely on a private instance |
+| `LEASE_TTL_SECONDS` | `14400` | The lease ceiling — four hours. Raise it freely on a private instance. `0` is no ceiling (ADR-0110); the heartbeat grace still reaps a lease whose client went away |
 | `HEARTBEAT_GRACE_SECONDS` | `120` | How long after a client goes quiet its lease is reaped |
 | `ZONE_RECORD_LIMIT` | `200` | Fallback only: the node reads the zone's plan every five minutes and uses 200 (Free) or 1000 (paid) |
 | `MAX_CONCURRENT_PER_SOURCE` | `3` | Per-source cap. Raise for a team instance |
@@ -238,9 +240,9 @@ line does. By hand, it is three vars in `apps/node/wrangler.jsonc` § vars, and 
 | Var | What it is |
 | --- | --- |
 | `PUBLIC_URL` | where clients reach you — your **gateway's** hostname, any one label under your `CF_DOMAIN`. Must match the gateway's `routes` |
-| `REGISTRY_URL` | the directory. `https://api.nport.link` for the public one, once production is live — until then it answers no `/v1/nodes` |
+| `REGISTRY_URL` | the directory. `https://gw.nport.link` for the public one, once production is live — until then it answers no `/v1/nodes` |
 | `NODE_VERSION` | display-only, and never verified |
-| `NODE_NAME`, `NODE_REGION`, `ABUSE_CONTACT` | optional, display-only, never verified (ADR-0104) |
+| `ABUSE_CONTACT` | optional, never verified (ADR-0104). The server list shows the domain as the name and carries no region (ADR-0111) |
 
 `RESERVED_SUBDOMAINS` (comma-separated) works on a private node too: those names are refused on top of
 the contract's list, as `SUBDOMAIN_RESERVED`.
@@ -325,7 +327,7 @@ says `node updated`, or why it did not update:
 
 | Log line | What to do |
 | --- | --- |
-| `the API token lacks Workers Scripts: Edit` | Give the updater's token that permission (§ 1) |
+| `the API token lacks Workers Scripts: Edit` | Give the token that permission (§ 1) |
 | `CF_API_TOKEN and CF_ACCOUNT_ID must be set` | Set both on the updater (§ 2) |
 | `scripts are not this node and its gateway` | You renamed the Workers: set `NODE_SCRIPT_NAME` and `GATEWAY_SCRIPT_NAME` in `apps/updater/wrangler.jsonc` § vars |
 | `release needs a manual deploy` | The release adds a binding or a Durable Object migration. Upgrade by hand, below |
@@ -344,4 +346,4 @@ cd ../gateway && pnpm wrangler deploy
 Node first, gateway second — the same order as the first deploy, for the same reason. After that the
 updater takes over again.
 
-Read the changelog for `api` and `protocol` scopes first. A `protocol` change may require your users to upgrade their CLI, and raising `MIN_CLIENT_VERSION` is how you tell them.
+Read the changelog for `node` and `protocol` scopes first. A `protocol` change may require your users to upgrade their CLI, and raising `MIN_CLIENT_VERSION` is how you tell them.

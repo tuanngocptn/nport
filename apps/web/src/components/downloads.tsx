@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react"
 
 import type { Platform } from "../content/site"
 import { downloadUrl, LINKS, PLATFORMS } from "../content/site"
+import type { DownloadLabels } from "./download-labels"
 
 /**
  * The hero's download: **one button for the visitor's own build of the desktop app**, and a menu
@@ -28,7 +29,13 @@ import { downloadUrl, LINKS, PLATFORMS } from "../content/site"
  * the top one"). There the wrapper is `display: contents`, so the split button sits in the CTA's row of
  * buttons and a CLI's terminal breaks onto a line of its own beneath the whole row.
  */
-export function Downloads({ inRow = false }: { readonly inRow?: boolean }) {
+export function Downloads({
+  labels,
+  inRow = false,
+}: {
+  readonly labels: DownloadLabels
+  readonly inRow?: boolean
+}) {
   const [picked, setPicked] = useState<string | undefined>(undefined)
   const [open, setOpen] = useState(false)
   const detected = useDetected()
@@ -82,17 +89,17 @@ export function Downloads({ inRow = false }: { readonly inRow?: boolean }) {
             className={`${PRIMARY} rounded-l-lg`}
             onClick={() => copy(choice.copy ?? "")}
           >
-            {copied ? "Copied" : `Install with ${choice.detail}`}
+            {copied ? labels.copied : labels.installWith.replace("{manager}", choice.detail)}
           </button>
         ) : (
           <a href={choice.href} className={`${PRIMARY} rounded-l-lg`}>
-            Download for {choice.platform.os}
+            {labels.downloadFor.replace("{os}", choice.platform.os)}
           </a>
         )}
         <button
           ref={trigger}
           type="button"
-          aria-label="Other downloads"
+          aria-label={labels.otherDownloads}
           aria-haspopup="true"
           aria-expanded={open}
           aria-controls={menuId}
@@ -144,7 +151,7 @@ export function Downloads({ inRow = false }: { readonly inRow?: boolean }) {
                     <span className="flex w-4 justify-center text-muted">
                       {c.copy ? <TerminalGlyph /> : <WindowGlyph />}
                     </span>
-                    <span className="flex-1">{c.kind}</span>
+                    <span className="flex-1">{c.copy ? "CLI" : labels.desktopApp}</span>
                     <span className="text-muted">{c.detail}</span>
                     <span className="flex w-3.5 justify-center text-green">
                       {c.id === choice.id && <CheckGlyph />}
@@ -159,17 +166,21 @@ export function Downloads({ inRow = false }: { readonly inRow?: boolean }) {
 
       {choice.lines && choice.copy && (
         <div className={inRow ? "order-last flex basis-full justify-center" : "contents"}>
-          <Terminal lines={choice.lines} copy={choice.copy} />
+          <Terminal lines={choice.lines} copy={choice.copy} labels={labels} />
         </div>
       )}
 
       <p className={inRow ? "hidden" : "text-[12.5px] leading-none text-muted"}>
-        {choice.caption}
+        {choice.copy
+          ? labels.cliCaption
+              .replace("{os}", choice.platform.os)
+              .replace("{manager}", choice.detail)
+          : labels.appCaption.replace("{os}", choice.platform.os).replace("{build}", choice.detail)}
         {choice.copy && (
           <>
             {" · "}
             <a href="/docs/install" className="font-link underline hover:text-text">
-              all commands
+              {labels.allCommands}
             </a>
             {" · "}
             <a
@@ -178,7 +189,7 @@ export function Downloads({ inRow = false }: { readonly inRow?: boolean }) {
               rel="noopener noreferrer"
               className="font-link underline hover:text-text"
             >
-              download the binary
+              {labels.downloadBinary}
             </a>
           </>
         )}
@@ -194,7 +205,15 @@ const PRIMARY =
   "cursor-pointer bg-linear-to-b from-green-hi to-green-lo px-6 py-[13px] font-semibold text-[14.5px] text-on-accent tracking-[-0.01em]"
 
 /** A CLI's command as a small terminal: a green `$` per line, outside what is copied, and a copy icon. */
-function Terminal({ lines, copy: text }: { lines: readonly string[]; copy: string }) {
+function Terminal({
+  lines,
+  copy: text,
+  labels,
+}: {
+  lines: readonly string[]
+  copy: string
+  labels: DownloadLabels
+}) {
   const [copied, copy] = useCopy()
   return (
     <div className="flex max-w-[min(640px,calc(100vw-32px))] items-start gap-2 rounded-md border border-hair bg-field py-2 pr-2 pl-4 text-left shadow-field">
@@ -208,7 +227,7 @@ function Terminal({ lines, copy: text }: { lines: readonly string[]; copy: strin
       </pre>
       <button
         type="button"
-        aria-label={copied ? "Copied" : "Copy command"}
+        aria-label={copied ? labels.copied : labels.copyCommand}
         onClick={() => copy(text)}
         className="shrink-0 cursor-pointer rounded-[6px] p-1.5 text-muted transition-colors duration-180 ease-plain hover:bg-hover-fill hover:text-hover-text"
       >
@@ -274,11 +293,8 @@ function CheckGlyph() {
 interface Choice {
   readonly id: string
   readonly platform: Platform
-  /** In the menu: what it is, and which build or package manager. */
-  readonly kind: "Desktop app" | "CLI"
+  /** In the menu and the caption: which build or package manager. Words around it are `labels`'. */
   readonly detail: string
-  /** Under the button. */
-  readonly caption: string
   readonly href?: string
   /** A CLI's install command. */
   readonly command?: string
@@ -294,9 +310,7 @@ export const CHOICES: readonly Choice[] = PLATFORMS.flatMap((platform): Choice[]
   ...platform.builds.map((build) => ({
     id: build.target,
     platform,
-    kind: "Desktop app" as const,
     detail: build.label,
-    caption: `Desktop app for ${platform.os} on ${build.label}`,
     href: downloadUrl(build.target),
     arm: build.arm,
   })),
@@ -305,9 +319,7 @@ export const CHOICES: readonly Choice[] = PLATFORMS.flatMap((platform): Choice[]
     return {
       id: `cli-${platform.os.toLowerCase()}-${cli.manager.toLowerCase()}`,
       platform,
-      kind: "CLI" as const,
       detail: cli.manager,
-      caption: `The command-line tool for ${platform.os}, from ${cli.manager}`,
       command: cli.install,
       lines,
       copy: lines.join("\n"),

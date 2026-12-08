@@ -3,7 +3,7 @@
  * Packages the desktop app for this machine — macOS only for now (`docs/DESKTOP_PORT.md` phase 8).
  *
  *   node scripts/desktop-package.mjs                                   # production's control plane
- *   node scripts/desktop-package.mjs --backend https://api.nport.online   # a staging build
+ *   node scripts/desktop-package.mjs --backend https://gw.nport.online   # a staging build
  *   … --channel stable                                                   # one that updates itself
  *   … --target x86_64-apple-darwin                                       # an Intel build on Apple silicon
  *
@@ -47,7 +47,7 @@ if (process.platform !== "darwin") {
   process.exit(1)
 }
 if (at !== -1 && !/^https?:\/\/[^/\s]+$/.test(backend ?? "")) {
-  console.error("--backend takes a bare origin, e.g. https://api.nport.online")
+  console.error("--backend takes a bare origin, e.g. https://gw.nport.online")
   process.exit(1)
 }
 
@@ -69,7 +69,7 @@ const version = /^version = "([^"]+)"/m.exec(
 )?.[1]
 if (!version) throw new Error("no version in apps/desktop/Cargo.toml")
 
-const staging = backend !== undefined && backend !== "https://api.nport.link"
+const staging = backend !== undefined && backend !== "https://gw.nport.link"
 const name = staging ? "NPort Staging" : "NPort"
 const arch = (target ? target.startsWith("aarch64") : process.arch === "arm64") ? "arm64" : "x64"
 
@@ -287,5 +287,5 @@ const dmg = zip.replace(/\.zip$/, ".dmg")
 }
 
 console.log(
-  `\n${app}\n${zip}\n${dmg}\ncontrol plane: ${backend ?? "production (api.nport.link)"}\nupdates: ${channel ? `channel ${channel}` : "off"}\nsigned: ${signed}`,
+  `\n${app}\n${zip}\n${dmg}\ncontrol plane: ${backend ?? "production (gw.nport.link)"}\nupdates: ${channel ? `channel ${channel}` : "off"}\nsigned: ${signed}`,
 )

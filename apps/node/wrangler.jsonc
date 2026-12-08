@@ -99,15 +99,13 @@
     // **`REGISTRY_URL` is the same hostname** on a master deployment, and that is correct rather
     // than a copy-paste: the gateway dispatches `/v1/nodes*` to the registry service and everything
     // else here. A node-only deployment points it at somebody else's gateway (ADR-0049).
-    "PUBLIC_URL": "https://api.nport.link",
-    "REGISTRY_URL": "https://api.nport.link",
+    "PUBLIC_URL": "https://gw.nport.link",
+    "REGISTRY_URL": "https://gw.nport.link",
     // Display-only and never verified. CI can overwrite it at deploy time; a stale value costs one
     // confusing line in a node list and nothing else.
     "NODE_VERSION": "3.0.0-dev",
     // What the directory shows (ADR-0104). Empty means unset and is not sent. Empty here, not
     // ours, because `pnpm operator` copies these top-level vars to every self-hoster's node.
-    "NODE_NAME": "",
-    "NODE_REGION": "",
     "ABUSE_CONTACT": ""
   },
 
@@ -127,6 +125,37 @@
   // a shorter lease so a leaked test tunnel expires within the hour, and a lower proof-of-work floor
   // so an end-to-end run is not spending seconds per create.
   "env": {
+    // Production, in the [P] account. The top level already is production's config; this block
+    // repeats it because `deploy.yml` deploys with `--env production` and `vars` do not inherit.
+    "production": {
+      "name": "nport-node",
+      "workers_dev": false,
+      "observability": { "enabled": true },
+      "triggers": { "crons": ["*/5 * * * *"] },
+      "durable_objects": {
+        "bindings": [
+          { "name": "SUBDOMAIN_LEASE", "class_name": "SubdomainLease" },
+          { "name": "REGISTRY", "class_name": "Registry" },
+          { "name": "SOURCE_QUOTA", "class_name": "SourceQuota" }
+        ]
+      },
+      "vars": {
+        "LEASE_TTL_SECONDS": 14400,
+        "HEARTBEAT_GRACE_SECONDS": 120,
+        "ZONE_RECORD_LIMIT": 200,
+        // Until the launch, not 3.0.0: the only clients before it are pre-releases, which the gate
+        // sorts below their release. `docs/DEPLOYMENT.md` § The checklist, step 8 raises it.
+        "MIN_CLIENT_VERSION": "0.0.0",
+        "POW_DIFFICULTY_BITS": 20,
+        "POW_MAX_DIFFICULTY_BITS": 26,
+        "MAX_CONCURRENT_PER_SOURCE": 3,
+        "MAX_CREATES_PER_HOUR_PER_SOURCE": 20,
+        "PUBLIC_URL": "https://gw.nport.link",
+        "REGISTRY_URL": "https://gw.nport.link",
+        "NODE_VERSION": "3.0.0-dev",
+        "ABUSE_CONTACT": ""
+      }
+    },
     "staging": {
       // **The same name as production, deliberately.** Staging and production are separate
       // Cloudflare accounts (ADR-0038), so the account is the isolation and a name suffix would
@@ -173,12 +202,10 @@
         "MAX_CREATES_PER_HOUR_PER_SOURCE": 60,
         // Staging registers with staging's directory, never production's — a staging node in the
         // public list would hand real users a tunnel on a deployment that gets wiped.
-        "PUBLIC_URL": "https://api.nport.online",
-        "REGISTRY_URL": "https://api.nport.online",
+        "PUBLIC_URL": "https://gw.nport.online",
+        "REGISTRY_URL": "https://gw.nport.online",
         "NODE_VERSION": "3.0.0-dev",
         // What the directory shows (ADR-0104).
-        "NODE_NAME": "NPort staging",
-        "NODE_REGION": "global",
         "ABUSE_CONTACT": "https://github.com/tuanngocptn/nport/issues"
       }
     }

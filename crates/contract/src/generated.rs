@@ -16,7 +16,7 @@ pub enum ErrorCode {
     /// That backend address could not be understood.
     #[serde(rename = "BACKEND_INVALID")]
     BackendInvalid,
-    /// NPort is at capacity. Please try again shortly.
+    /// This NPort server is full. Try again shortly.
     #[serde(rename = "CAPACITY_EXHAUSTED")]
     CapacityExhausted,
     /// The proof-of-work challenge has expired.
@@ -37,7 +37,7 @@ pub enum ErrorCode {
     /// You have created too many tunnels this hour.
     #[serde(rename = "CREATE_QUOTA_EXCEEDED")]
     CreateQuotaExceeded,
-    /// A conflicting DNS record exists for that subdomain.
+    /// Another DNS record already uses that subdomain.
     #[serde(rename = "DNS_CONFLICT")]
     DnsConflict,
     /// Could not connect to the Cloudflare edge.
@@ -76,37 +76,37 @@ pub enum ErrorCode {
     /// Your local server refused or reset the request.
     #[serde(rename = "LOCAL_REQUEST_FAILED")]
     LocalRequestFailed,
-    /// That NPort node did not answer.
+    /// That NPort server did not answer.
     #[serde(rename = "NODE_UNREACHABLE")]
     NodeUnreachable,
-    /// No NPort node is available right now.
+    /// No NPort server is available right now.
     #[serde(rename = "NO_NODE_AVAILABLE")]
     NoNodeAvailable,
     /// The proof-of-work solution is not valid.
     #[serde(rename = "POW_INVALID")]
     PowInvalid,
-    /// This request requires a proof-of-work challenge.
+    /// This request needs a solved proof-of-work challenge.
     #[serde(rename = "POW_REQUIRED")]
     PowRequired,
     /// The tunnel could not be created. Nothing was left behind.
     #[serde(rename = "PROVISION_FAILED")]
     ProvisionFailed,
-    /// Too many requests. Please slow down.
+    /// You are sending requests too fast.
     #[serde(rename = "RATE_LIMITED")]
     RateLimited,
-    /// The registry refused this node registration.
+    /// The server list refused to add your server.
     #[serde(rename = "REGISTRATION_REFUSED")]
     RegistrationRefused,
     /// Shutdown took longer than expected.
     #[serde(rename = "SHUTDOWN_TIMEOUT")]
     ShutdownTimeout,
-    /// That subdomain is currently in use.
+    /// That subdomain is in use.
     #[serde(rename = "SUBDOMAIN_IN_USE")]
     SubdomainInUse,
     /// That subdomain is reserved.
     #[serde(rename = "SUBDOMAIN_RESERVED")]
     SubdomainReserved,
-    /// The tunnel connection was lost and could not be re-established.
+    /// The tunnel lost its connection and could not reconnect.
     #[serde(rename = "TUNNEL_LOST")]
     TunnelLost,
     /// No tunnel exists for that subdomain.
@@ -115,7 +115,7 @@ pub enum ErrorCode {
     /// The nport CLI could not update itself.
     #[serde(rename = "UPDATE_FAILED")]
     UpdateFailed,
-    /// An upstream provider request failed.
+    /// A request to Cloudflare failed.
     #[serde(rename = "UPSTREAM_CLOUDFLARE_ERROR")]
     UpstreamCloudflareError,
 }
@@ -420,7 +420,7 @@ pub struct CreateTunnelRequest {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CreateTunnelResponse {
-    /// Server-authoritative. The client only displays it.
+    /// Server-authoritative. The client only displays it. 0 means no time limit.
     #[serde(rename = "expiresAt")]
     pub expires_at: u64,
     /// 256-bit bearer proof for this lease. Returned ONCE; only its SHA-256 is stored.
@@ -489,7 +489,7 @@ impl std::fmt::Debug for HeartbeatRequest {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HeartbeatResponse {
-    /// Authoritative. Clients correct their countdown from this rather than counting locally.
+    /// Authoritative. Clients correct their countdown from this rather than counting locally. 0 means no time limit.
     #[serde(rename = "expiresAt")]
     pub expires_at: u64,
 }
@@ -520,6 +520,7 @@ pub struct MetaResponse {
     pub min_client_version: String,
     #[serde(rename = "powDifficulty")]
     pub pow_difficulty: u64,
+    /// How long one tunnel lives. 0 means no time limit (ADR-0110).
     #[serde(rename = "tunnelDurationMs")]
     pub tunnel_duration_ms: u64,
 }
@@ -566,18 +567,12 @@ pub struct Node {
     #[serde(rename = "maxCreatesPerHourPerSource")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_creates_per_hour_per_source: Option<u64>,
-    /// The operator's display name for this node. Never verified; display only.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    /// Advertised hint only, e.g. `apac`. Never verified; never used for selection.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub region: Option<String>,
     pub status: NodeStatus,
-    /// How long one tunnel lives on this node. As the node reported it.
+    /// How long one tunnel lives on this node, 0 for no time limit (ADR-0110). As the node reported it; absent means unknown.
     #[serde(rename = "tunnelDurationMs")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tunnel_duration_ms: Option<u64>,
-    /// The node's control-plane base URL, e.g. `https://api.nport.link`.
+    /// The node's control-plane base URL, e.g. `https://gw.nport.link`.
     pub url: String,
     /// The node's build version, as it declared at registration.
     pub version: String,
@@ -626,11 +621,7 @@ pub struct RegisterNodeRequest {
     #[serde(rename = "maxCreatesPerHourPerSource")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_creates_per_hour_per_source: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
     pub nonce: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub region: Option<String>,
     #[serde(rename = "tunnelDurationMs")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tunnel_duration_ms: Option<u64>,
@@ -650,7 +641,7 @@ pub struct RegisterNodeResponse {
 #[serde(rename_all = "camelCase")]
 pub struct TunnelStatusResponse {
     pub active: bool,
-    /// Milliseconds since the Unix epoch, UTC.
+    /// Milliseconds since the Unix epoch, UTC, or 0 for no time limit.
     #[serde(rename = "expiresAt")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub expires_at: Option<u64>,

@@ -20,8 +20,8 @@ fn scratch(name: &str) -> PathBuf {
 #[test]
 fn the_backend_is_the_saved_one_else_the_default() {
     assert_eq!(
-        effective_backend(&saved_with(Some("https://api.nport.online"), None)),
-        "https://api.nport.online"
+        effective_backend(&saved_with(Some("https://gw.nport.online"), None)),
+        "https://gw.nport.online"
     );
     assert_eq!(
         effective_backend(&saved_with(None, None)),
@@ -52,7 +52,7 @@ fn the_directory_is_the_saved_registry_else_the_builtin() {
 
 #[test]
 fn a_saved_backend_alone_does_not_move_the_directory() {
-    let saved = saved_with(Some("https://api.nport.online"), None);
+    let saved = saved_with(Some("https://gw.nport.online"), None);
     assert_eq!(resolve_registry(&saved), crate::backend::DEFAULT_DIRECTORY);
     assert_eq!(effective_registry(&saved), None);
 }

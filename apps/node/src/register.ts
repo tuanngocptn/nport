@@ -308,22 +308,18 @@ export function claimedLimits(env: Env): {
     maxCreatesPerHourPerSource: Number(env.MAX_CREATES_PER_HOUR_PER_SOURCE),
   }
   return Object.fromEntries(
-    Object.entries(limits).filter(([, value]) => Number.isInteger(value) && value > 0),
+    Object.entries(limits).filter(
+      // A duration of 0 is no time limit (ADR-0110) and is sent; a cap of 0 is a misconfiguration.
+      ([name, value]) =>
+        Number.isInteger(value) && (value > 0 || (name === "tunnelDurationMs" && value === 0)),
+    ),
   )
 }
 
 /** What the operator says about this node, trimmed, omitting what is unset (the contract rejects ""). */
-export function operatorDetails(env: Env): {
-  name?: string
-  region?: string
-  abuseContact?: string
-} {
-  const details = {
-    name: env.NODE_NAME?.trim(),
-    region: env.NODE_REGION?.trim(),
-    abuseContact: env.ABUSE_CONTACT?.trim(),
-  }
-  return Object.fromEntries(Object.entries(details).filter(([, value]) => value))
+export function operatorDetails(env: Env): { abuseContact?: string } {
+  const abuseContact = env.ABUSE_CONTACT?.trim()
+  return abuseContact ? { abuseContact } : {}
 }
 
 interface IssuedChallenge {

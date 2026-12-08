@@ -10,7 +10,7 @@ use crate::{click, harness, id, settle, window_text};
 
 fn open_form(fake: &Fake) -> Harness<'static, App> {
     let mut h = harness(fake);
-    h.get_by_label("New Tunnel").click();
+    h.get_by_label("New tunnel").click();
     settle(&mut h);
     assert_eq!(h.state().screen, Screen::NewTunnel);
     h
@@ -73,7 +73,7 @@ fn start_is_enabled_only_while_the_form_is_valid() {
     type_into(&mut h, "port", "5173");
     assert!(start_enabled(&h));
     type_into(&mut h, "subdomain", "ab");
-    h.get_by_label("Too short — at least 3 characters");
+    h.get_by_label("Too short: at least 3 characters");
     assert!(!start_enabled(&h));
     type_into(&mut h, "subdomain", "MyApp");
     h.get_by_label("myapp.nport.link");
@@ -110,7 +110,7 @@ fn start_sends_the_trimmed_raw_name_and_lands_on_tunnels_with_the_card() {
     assert!(fake.state().sent.contains(&Request::StartTunnel {
         local_port: 3000,
         local_host: None,
-        backend: Some("https://api.nport.link".into()),
+        backend: Some("https://gw.nport.link".into()),
         subdomain: Some("myapp".into()),
     }));
     assert_eq!(h.state().screen, Screen::Tunnels);
@@ -124,13 +124,13 @@ fn a_blank_name_asks_the_server_to_generate_one() {
     let fake = Fake::new();
     let mut h = open_form(&fake);
     clear(&mut h, "subdomain");
-    h.get_by_label("A name will be generated for you");
+    h.get_by_label("You'll get a generated name");
     h.get_by_label("$ nport 3000 --node hk1");
     click(&mut h, "action:start-tunnel");
     assert!(fake.state().sent.contains(&Request::StartTunnel {
         local_port: 3000,
         local_host: None,
-        backend: Some("https://api.nport.link".into()),
+        backend: Some("https://gw.nport.link".into()),
         subdomain: None,
     }));
 }
@@ -151,7 +151,7 @@ fn another_host_is_typed_or_picked_and_reaches_the_command_the_request_and_the_c
     assert!(fake.state().sent.contains(&Request::StartTunnel {
         local_port: 80,
         local_host: Some("10.0.0.7".into()),
-        backend: Some("https://api.nport.link".into()),
+        backend: Some("https://gw.nport.link".into()),
         subdomain: Some(name),
     }));
     h.get_by_label("10.0.0.7:80");
@@ -208,7 +208,7 @@ fn a_refused_port_says_why_in_the_window_language_and_stays() {
     h.get_by_label("LOCAL_PORT_CLOSED");
     h.state_mut().shell.lang = nport_ui::i18n::Lang::Vi;
     settle(&mut h);
-    h.get_by_label("Không có gì đang chạy ở cổng này. Hãy khởi động server local rồi thử lại.");
+    h.get_by_label("Chưa có gì chạy trên port này. Bật server local lên rồi thử lại.");
     assert!(start_enabled(&h));
     assert!(h.state().shell.rows.is_empty());
 }
@@ -237,14 +237,14 @@ fn a_history_prefill_fills_the_form_once_and_is_cleared() {
         host: String::new(),
         subdomain: "ui-lab".into(),
     });
-    h.get_by_label("New Tunnel").click();
+    h.get_by_label("New tunnel").click();
     settle(&mut h);
     assert_eq!(value(&h, "port"), "8080");
     assert_eq!(value(&h, "subdomain"), "ui-lab");
     assert_eq!(h.state().shell.reopening, None);
     // Leaving by the sidebar and coming back starts fresh, with a new suggestion (spec §9 item 5).
     click(&mut h, "screen:tunnels");
-    h.get_by_label("New Tunnel").click();
+    h.get_by_label("New tunnel").click();
     settle(&mut h);
     assert_eq!(value(&h, "port"), "3000");
     assert_eq!(value(&h, "subdomain").len(), 13);
@@ -326,4 +326,35 @@ fn a_self_hosted_domain_outside_the_directory_stays_the_default_and_pins_nothing
         subdomain: None,
         backend: None,
     }));
+}
+
+#[test]
+fn each_domain_in_the_dropdown_says_its_servers_limits() {
+    let fake = Fake::new();
+    if let Ok(directory) = fake.state().nodes.as_mut() {
+        for node in &mut directory.nodes {
+            if node.id == "fra1" {
+                node.domain = "fra1.nport.link".into();
+                // No time limit on this one (ADR-0110).
+                node.tunnel_duration_ms = Some(0);
+            }
+        }
+    }
+    let mut h = open_form(&fake);
+    h.get(id("subdomain-suffix")).click();
+    settle(&mut h);
+    // The menu row, not the suffix segment that names the current pick the same way.
+    let description = |label: &str| {
+        h.get_all_by_label(label)
+            .find(|n| n.accesskit_node().role() == egui::accesskit::Role::MenuItem)
+            .and_then(|n| n.accesskit_node().description().map(|d| d.to_string()))
+    };
+    assert_eq!(
+        description(".nport.link").as_deref(),
+        Some("4h per tunnel · 3 at once · 20 per hour")
+    );
+    assert_eq!(
+        description(".fra1.nport.link").as_deref(),
+        Some("no time limit · 3 at once · 20 per hour")
+    );
 }

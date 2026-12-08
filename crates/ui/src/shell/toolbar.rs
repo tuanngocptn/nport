@@ -48,6 +48,8 @@ pub fn subtitle(lang: Lang, screen: Screen, tunnel_duration_ms: Option<u64>) -> 
     let key = match screen {
         Screen::Tunnels => {
             let cleanup = match tunnel_duration_ms {
+                // `0` is a node with no time limit (ADR-0110).
+                Some(0) => crate::i18n::t(lang, Key::NoTimeLimit),
                 Some(ms) => {
                     let hours = ((ms as f64) / 3_600_000.0).round() as u64;
                     crate::i18n::text(

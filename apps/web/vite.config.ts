@@ -1,7 +1,26 @@
 import { cloudflare } from "@cloudflare/vite-plugin"
 import { staticAssetsAdapter } from "@vinext/cloudflare/cache/static-assets-adapter"
 import vinext from "vinext"
-import { defineConfig } from "vite"
+import { defineConfig, type Plugin } from "vite"
+
+/**
+ * The server list an operator joins is this deployment's own, so the docs write it as a token and the
+ * build fills it in: staging's site shows staging's list, production's shows production's. Replaced
+ * before MDX compiles, so it reaches code blocks and the copy button too. `CLOUDFLARE_ENV` is what
+ * `deploy.yml` builds with; a local build reads as production.
+ */
+const SERVER_LIST =
+  process.env.CLOUDFLARE_ENV === "staging" ? "https://gw.nport.online" : "https://gw.nport.link"
+
+function serverList(): Plugin {
+  return {
+    name: "nport-server-list",
+    enforce: "pre",
+    transform(code, id) {
+      if (/\.mdx($|\?)/.test(id)) return code.replaceAll("%SERVER_LIST%", SERVER_LIST)
+    },
+  }
+}
 
 /**
  * vinext builds the Next.js App Router source in `src/app` on Vite (ADR-0081).
@@ -22,6 +41,7 @@ import { defineConfig } from "vite"
  */
 export default defineConfig({
   plugins: [
+    serverList(),
     vinext({
       cache: { cdn: staticAssetsAdapter() },
       prerender: { routes: "*" },

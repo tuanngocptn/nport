@@ -17,7 +17,7 @@ impl Rejection {
     /// English only, as in the old app (spec §9 item 10).
     pub const fn reason(self) -> &'static str {
         match self {
-            Rejection::NoScheme => "Needs a scheme — https://api.nport.link",
+            Rejection::NoScheme => "Needs a scheme — https://gw.nport.link",
             Rejection::UnsupportedScheme => "Only http:// and https:// work",
             Rejection::NoHost => "Needs a host after the scheme",
             Rejection::BadPort => "That port is not a number between 0 and 65535",

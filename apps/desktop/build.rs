@@ -1,4 +1,4 @@
-//! Gives the Windows exe its icon and its name (ADR-0107). Without them a pinned taskbar button,
+//! Gives the Windows exe its icon and its name (ADR-0113). Without them a pinned taskbar button,
 //! Explorer and Task Manager show Windows' blank program icon and `nport-desktop.exe`. The window's
 //! own icon is set at runtime and covers only the open window.
 //!

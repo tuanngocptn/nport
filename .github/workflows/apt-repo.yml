@@ -1,6 +1,6 @@
 name: apt repository
 
-# Publishes a release's .debs into apt.nport.link (ADR-0086, ADR-0107). Two callers:
+# Publishes a release's .debs into apt.nport.link (ADR-0086, ADR-0113). Two callers:
 #
 #   release-cli.yml        after a `cli-v*` release: the `nport` package
 #   desktop-release.mjs    after a `desktop-v*` release (`gh workflow run`): `nport-desktop`

@@ -17,8 +17,6 @@ import { ERROR_CODES } from "./errors"
 import {
   MAX_ABUSE_CONTACT_LENGTH,
   MAX_NODE_DOMAIN_LENGTH,
-  MAX_NODE_NAME_LENGTH,
-  MAX_NODE_REGION_LENGTH,
   MAX_NODE_URL_LENGTH,
   MAX_NODE_VERSION_LENGTH,
   NODE_ID_MAX_LENGTH,
@@ -81,6 +79,17 @@ export const timestampSchema = z
   .int()
   .positive()
   .describe("Milliseconds since the Unix epoch, UTC.")
+
+/**
+ * When a lease ends, or `0` when the node sets no ceiling (ADR-0110). Not `null`: `contract-v1` is
+ * frozen, and every client already reads a number here. A lease with no ceiling still ends when its
+ * heartbeats stop.
+ */
+export const leaseExpirySchema = z
+  .number()
+  .int()
+  .nonnegative()
+  .describe("Milliseconds since the Unix epoch, UTC, or 0 for no time limit.")
 
 /**
  * Client identity, required on every request.
@@ -149,7 +158,9 @@ export const createTunnelResponseSchema = z
     ownerToken: z
       .string()
       .describe("256-bit bearer proof for this lease. Returned ONCE; only its SHA-256 is stored."),
-    expiresAt: timestampSchema.describe("Server-authoritative. The client only displays it."),
+    expiresAt: leaseExpirySchema.describe(
+      "Server-authoritative. The client only displays it. 0 means no time limit.",
+    ),
   })
   .describe("A claimed tunnel. Any token in it is shown exactly once.")
 
@@ -163,8 +174,8 @@ export const heartbeatRequestSchema = z
 
 export const heartbeatResponseSchema = z
   .object({
-    expiresAt: timestampSchema.describe(
-      "Authoritative. Clients correct their countdown from this rather than counting locally.",
+    expiresAt: leaseExpirySchema.describe(
+      "Authoritative. Clients correct their countdown from this rather than counting locally. 0 means no time limit.",
     ),
   })
   .describe("The lease's current expiry.")
@@ -184,7 +195,7 @@ export const tunnelStatusResponseSchema = z
     subdomain: subdomainSchema,
     /** No secrets, no tunnel ID, no owner hash — this endpoint is unauthenticated. */
     active: z.boolean(),
-    expiresAt: timestampSchema.optional(),
+    expiresAt: leaseExpirySchema.optional(),
   })
   .describe("Public status. Deliberately carries nothing an attacker could use.")
 
@@ -193,7 +204,11 @@ export const tunnelStatusResponseSchema = z
 export const metaResponseSchema = z
   .object({
     minClientVersion: z.string().describe("Below this, requests get 426 CLIENT_TOO_OLD."),
-    tunnelDurationMs: z.number().int().positive(),
+    tunnelDurationMs: z
+      .number()
+      .int()
+      .nonnegative()
+      .describe("How long one tunnel lives. 0 means no time limit (ADR-0110)."),
     heartbeatIntervalMs: z.number().int().positive(),
     powDifficulty: z.number().int().min(1).max(32),
     maxConcurrentPerSource: z.number().int().positive(),
@@ -205,7 +220,7 @@ export const metaResponseSchema = z
      * left a hole: the directory can tell you the suffix of every node *except* the one you are
      * pointed at. The desktop app's New Tunnel form draws `name` + `.suffix` as one field, and with
      * nothing to fill the second half it shipped without it — the suffix cannot be guessed from the
-     * backend URL, because the gateway is `api.nport.link` while tunnels are `*.nport.link`, and a
+     * backend URL, because the gateway is `gw.nport.link` while tunnels are `*.nport.link`, and a
      * self-hoster's two hostnames need not be related at all.
      *
      * Optional for the same reason the pair below is: `contract-v1` is frozen, a required field would
@@ -300,24 +315,16 @@ export const nodeSchema = z
     url: z
       .string()
       .url()
-      .describe("The node's control-plane base URL, e.g. `https://api.nport.link`."),
+      .describe("The node's control-plane base URL, e.g. `https://gw.nport.link`."),
     domain: z
       .string()
       .describe(
         "The domain this node issues tunnels on. One domain per node — a zone cannot span accounts.",
       ),
-    name: z
-      .string()
-      .optional()
-      .describe("The operator's display name for this node. Never verified; display only."),
     abuseContact: z
       .string()
       .optional()
       .describe("Where to report abuse on this node: an email or URL, as the operator gave it."),
-    region: z
-      .string()
-      .optional()
-      .describe("Advertised hint only, e.g. `apac`. Never verified; never used for selection."),
     version: z.string().describe("The node's build version, as it declared at registration."),
     status: nodeStatusSchema,
     activeTunnels: z
@@ -330,9 +337,11 @@ export const nodeSchema = z
     tunnelDurationMs: z
       .number()
       .int()
-      .positive()
+      .nonnegative()
       .optional()
-      .describe("How long one tunnel lives on this node. As the node reported it."),
+      .describe(
+        "How long one tunnel lives on this node, 0 for no time limit (ADR-0110). As the node reported it; absent means unknown.",
+      ),
     maxConcurrentPerSource: z
       .number()
       .int()
@@ -421,8 +430,6 @@ export const registerNodeRequestSchema = z
     id: z.string().min(1).max(NODE_ID_MAX_LENGTH),
     url: z.string().url().max(MAX_NODE_URL_LENGTH),
     domain: z.string().min(1).max(MAX_NODE_DOMAIN_LENGTH),
-    region: z.string().min(1).max(MAX_NODE_REGION_LENGTH).optional(),
-    name: z.string().min(1).max(MAX_NODE_NAME_LENGTH).optional(),
     abuseContact: z.string().min(1).max(MAX_ABUSE_CONTACT_LENGTH).optional(),
     version: z.string().min(1).max(MAX_NODE_VERSION_LENGTH),
     // Same gate as a tunnel create, reusing the same solver and the same ledger. Bounded here for
@@ -439,7 +446,8 @@ export const registerNodeRequestSchema = z
     activeTunnels: z.number().int().nonnegative().optional(),
     maxActiveTunnels: z.number().int().positive().optional(),
     /** The node's own limits, as `GET /v1/meta` publishes them. Optional for the same reason. */
-    tunnelDurationMs: z.number().int().positive().optional(),
+    // 0 is no time limit (ADR-0110), which is not the same as absent: unknown.
+    tunnelDurationMs: z.number().int().nonnegative().optional(),
     maxConcurrentPerSource: z.number().int().positive().optional(),
     maxCreatesPerHourPerSource: z.number().int().positive().optional(),
   })

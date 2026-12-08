@@ -1,0 +1,136 @@
+export const meta = {
+  title: "Cài đặt",
+  description:
+    "Cài, update và gỡ app desktop với CLI của NPort trên macOS, Windows, Linux, kèm cách tự tải binary rồi check nó.",
+}
+
+# Cài đặt
+
+**App desktop** là một nút trên [trang chủ](/vibe#download), nó tự biết máy bạn chạy gì, chip gì. Cái
+dropdown kế bên có mấy build còn lại và đủ bản CLI.
+
+**CLI** thì cài qua package manager. Khỏi tài khoản, khỏi key. Cài xong gõ `nport 3000` là có link.
+
+## App desktop
+
+macOS với Windows thì app tự update. Debian với Ubuntu thì để apt lo.
+
+- **macOS:** mở file `.dmg`, kéo **NPort** thả vào **Applications**. Lỡ mở thẳng từ ổ đĩa ảo thì app
+  sẽ hỏi để tự dời qua Applications, vì chạy trong đó nó không update được. Gỡ thì kéo từ
+  Applications bỏ vô Thùng rác.
+- **Windows:** chạy `NPort-Setup-<version>-<target>.exe`. Nó cài cho riêng user của bạn nên không hỏi
+  quyền admin, có sẵn shortcut ở Start menu với ngoài desktop. Bộ cài chưa ký code nên SmartScreen có
+  thể hiện *Windows protected your PC*, bấm **More info** rồi **Run anyway** là được. Gỡ thì vào
+  **Settings → Apps → Installed apps**.
+- **Debian với Ubuntu:** nhấp đúp file `nport-desktop_<version>_<arch>.deb` cho nó mở trong kho phần
+  mềm, hoặc gõ `sudo apt install ./nport-desktop_<version>_<arch>.deb`. Gói này tự thêm apt repository
+  ở dưới, nên có bản mới là về chung với mấy bản update khác, app cũng báo luôn.
+  `sudo apt remove nport-desktop` là gỡ cả app lẫn repository nó thêm.
+- **Linux khác:** file `.tar.gz` chỉ có mỗi binary, tự update được. Cần X11 hoặc Wayland, có EGL hoặc
+  Vulkan.
+
+## macOS
+
+Chip Apple hay Intel đều được, Homebrew tự lấy đúng build.
+
+```bash
+brew install tuanngocptn/tap/nport    # cài
+brew upgrade nport                    # lên đời
+brew uninstall nport                  # gỡ
+```
+
+## Windows
+
+Windows 10 hoặc 11, x64 hoặc ARM64.
+
+```powershell
+winget install Tuanngocptn.NPort      # cài
+winget upgrade Tuanngocptn.NPort      # lên đời
+winget uninstall Tuanngocptn.NPort    # gỡ
+```
+
+Cài xong nhớ mở terminal **mới** để nó ăn `PATH` mới. Binary chưa được code-sign, nên lần đầu chạy
+SmartScreen có thể la lên.
+
+## Linux
+
+x64 hoặc ARM64, glibc 2.35 trở lên, tức Ubuntu 22.04+ hoặc Debian 12+. Alpine với mấy distro dùng musl
+thì không hỗ trợ.
+
+**Debian và Ubuntu**: thêm apt repo của NPort với signing key của nó một lần, rồi cài:
+
+```bash
+sudo install -d /etc/apt/keyrings
+curl -fsSL https://apt.nport.link/nport.gpg | sudo tee /etc/apt/keyrings/nport.gpg >/dev/null
+echo "deb [signed-by=/etc/apt/keyrings/nport.gpg] https://apt.nport.link stable main" \
+  | sudo tee /etc/apt/sources.list.d/nport.list
+sudo apt update && sudo apt install nport
+```
+
+```bash
+sudo apt update && sudo apt upgrade nport    # lên đời
+sudo apt remove nport                        # gỡ
+```
+
+Fingerprint của key là `30F4 B95A 905A CEAC 7497 2275 95B7 F898 B05F 5588`. Bản text nằm ở
+`https://apt.nport.link/nport.asc`.
+
+**Máy nào có Homebrew**: xài y ba lệnh của macOS.
+
+## Mọi nền tảng, dùng npm
+
+Có sẵn Node.js thì cách này chạy được trên hết mấy nền tảng ở trên. npm tự lấy binary native hợp với
+máy, và không có install script nào chạy hết.
+
+```bash
+npm install -g nport            # cài
+npm install -g nport@latest     # lên đời
+npm uninstall -g nport          # gỡ
+```
+
+## Tự tải binary
+
+Release nào của CLI cũng nằm trên [GitHub](https://github.com/tuanngocptn/nport/releases?q=cli-v&expanded=true),
+tag `cli-v<version>`. Lựa file hợp với máy:
+
+- macOS, chip Apple: `nport-<version>-aarch64-apple-darwin.tar.gz`
+- macOS, Intel: `nport-<version>-x86_64-apple-darwin.tar.gz`
+- Linux x64: `nport-<version>-x86_64-unknown-linux-gnu.tar.gz`
+- Linux ARM64: `nport-<version>-aarch64-unknown-linux-gnu.tar.gz`
+- Windows x64: `nport-<version>-x86_64-pc-windows-msvc.zip`
+- Windows ARM64: `nport-<version>-aarch64-pc-windows-msvc.zip`
+- Debian/Ubuntu: `nport_<version>_amd64.deb`, `nport_<version>_arm64.deb`
+
+Archive nào cũng có `nport` (`nport.exe` trên Windows) với file licence. Chép binary vào thư mục nào nằm
+trong `PATH` là xong. File `.deb` thì cài bằng `sudo apt install ./nport_<version>_amd64.deb`.
+
+Binary cài kiểu này tự update bằng `nport --update`, và nó check chữ ký của build mới trước khi thay bất
+cứ thứ gì. Bản `nport` chính thức nào cũng báo khi có bản mới, kèm lệnh update đúng kiểu bạn đã cài. Mỗi
+ngày nó check nhiều nhất một lần, chỉ check sau khi tunnel đã lên, và có `--quiet` thì không check.
+
+Version có `-rc` là release candidate. Mấy bản này chỉ có trên GitHub và trên npm dưới tên `nport@next`,
+package manager khác thì không có.
+
+## Check file tải về
+
+Release nào cũng có file `SHA256SUMS`. Bỏ nó chung thư mục với file vừa tải rồi chạy:
+
+```bash
+shasum -a 256 -c SHA256SUMS --ignore-missing
+```
+
+File nào cũng có build attestation, chứng minh nó được build từ repo này bằng release workflow của repo:
+
+```bash
+gh attestation verify nport-<version>-<target>.tar.gz --repo tuanngocptn/nport
+```
+
+## Chạy thử
+
+```bash
+nport --version
+nport 3000                 # subdomain random
+nport 3000 -s myapp        # https://myapp.nport.link
+```
+
+Đủ flag ở trang [tra cứu CLI](/vibe/docs/cli).

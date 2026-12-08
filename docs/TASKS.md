@@ -111,7 +111,9 @@ Each blocks real work. None can be unblocked by writing code.
       the `staging` Environment already held all four secrets and they work — `Release` → `test`
       deployed staging end to end, `Prove a tunnel` included. Outside collaborators need approval,
       `GITHUB_TOKEN` defaults to read, and `nport-server` and `nport-link/ppap` are archived.
-      **Production is not set up here yet**: no `production` Environment, no `deploy-production.yml`.
+      **Production:** the `production` Environment exists without reviewers, and `deploy-production.yml`
+      and the `env.production` blocks landed 2026-12-07; it has not run yet
+      (`docs/DEPLOYMENT.md` § The checklist, in order).
 - [ ] **OPS-3 — A second Cloudflare account** for node #2. Gate G5. **The code is not what holds
       this up**; the account and a domain on it are, and only the owner can supply them. A node
       provisions one `cfd_tunnel` and one proxied CNAME per tunnel in its own zone, and a CNAME routes
@@ -222,7 +224,7 @@ ADR-0077; its open tasks went with it. REL-0, the zone-derived cap (ADR-0052), s
       `komac new` after the first release.
 - [ ] **PKG-9 — apt repository on R2** at `apt.nport.link` (ADR-0086). Written; waits on production's
       `terraform apply`, the R2 token and the signing key. Then: an install page on the site.
-- [ ] **PKG-10 — Desktop installers** (ADR-0107): a notarised DMG, an Inno Setup installer, a `.deb`
+- [ ] **PKG-10 — Desktop installers** (ADR-0113): a notarised DMG, an Inno Setup installer, a `.deb`
       in the apt repository, the app's move-to-Applications offer and apt-owned update notice. Built
       and installed on CI for every target. Open: a real translocated launch on a downloaded DMG,
       which needs the first production release, and `apt.nport.link` serving before that release.

@@ -585,7 +585,7 @@ A failure before the response is written becomes a `ConnectResponse` with `error
 
 There is **no application-level heartbeat**. Liveness is purely QUIC keep-alive: 1 s ping, 5 s idle timeout.
 
-> Do not confuse this with NPort's own lease heartbeat to `api.nport.link`, which is a separate 30 s application concern — see `docs/ARCHITECTURE.md` §3c.
+> Do not confuse this with NPort's own lease heartbeat to `gw.nport.link`, which is a separate 30 s application concern — see `docs/ARCHITECTURE.md` §3c.
 
 Reconnection classification (`supervisor/tunnel.go`):
 

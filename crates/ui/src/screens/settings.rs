@@ -411,14 +411,8 @@ fn preferences(ui: &mut Ui, cx: &mut Cx<'_>, t: &Tokens, launch_at_login: Option
                 }
             }
         });
-        ui.label(
-            rich(
-                cx.shell.t(Key::NoAnalytics),
-                ui_font(11.0, Weight::Regular),
-                t.muted,
-            )
-            .line_height(Some(11.0 * 1.625)),
-        );
+        // The mockup also draws an "Anonymous analytics" switch. It is never drawn, and nothing
+        // says why on screen: the app sends no data anywhere (ADR-0015), so there is nothing to switch.
     });
 }
 
