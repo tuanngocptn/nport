@@ -17,8 +17,8 @@ vẫn chạy bình thường:
 - Server không bao giờ sửa hay xóa DNS record mà nó không tạo, và tunnel không lấy được tên đã có
   record.
 - Server chỉ dọn tunnel do chính nó đặt tên (`nport-…`), nên các Cloudflare Tunnel khác của bạn vẫn
-  giữ nguyên. Nhưng đừng chạy hai server NPort trong cùng một account: server này sẽ dọn tunnel của
-  server kia.
+  giữ nguyên. Muốn chạy server NPort thứ hai trong cùng account thì đặt `instance` (bước 3), để hai
+  server không dọn tunnel của nhau.
 - Các Worker nó deploy là của riêng nó, tên đều bắt đầu bằng `nport-`, và updater chỉ thay đúng các
   Worker đó.
 

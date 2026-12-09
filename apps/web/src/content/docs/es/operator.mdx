@@ -17,8 +17,8 @@ funcionando como siempre:
 - Nunca cambia ni borra un DNS record que no haya creado, y un tunnel no puede quedarse con un nombre
   que ya tiene uno.
 - Solo limpia los tunnels a los que él mismo puso nombre (`nport-…`), así que tus otros Cloudflare
-  Tunnels no se tocan. Eso sí, no pongas dos servers de NPort en la misma account: cada uno borraría
-  los tunnels del otro.
+  Tunnels no se tocan. Un segundo server de NPort en la misma account necesita `instance` (paso 3),
+  así ninguno toca los tunnels del otro.
 - Sus Workers son suyos, todos con nombre `nport-…`, y el updater solo reemplaza esos.
 
 Dos cosas a tener en cuenta:
