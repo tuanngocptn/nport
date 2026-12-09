@@ -33,7 +33,8 @@ pub enum Install {
     Homebrew,
     Apt,
     Winget,
-    /// Inside `node_modules/@nport/cli-*`, under the `nport` shim (ADR-0102).
+    /// Anywhere under `node_modules`, where npm and pnpm put the `nport` shim's platform package
+    /// (ADR-0102). Not tied to the package's scope, which has already changed once.
     Npm,
     /// A binary from the releases page: the only kind that replaces itself.
     Download,
@@ -50,7 +51,7 @@ impl Install {
             Self::Apt
         } else if path.to_ascii_lowercase().contains("/winget/") {
             Self::Winget
-        } else if path.contains("/node_modules/@nport/cli-") {
+        } else if path.contains("/node_modules/") {
             Self::Npm
         } else {
             Self::Download
@@ -302,15 +303,20 @@ mod tests {
                 Install::Winget,
             ),
             (
+                "/usr/local/lib/node_modules/nport/node_modules/@tuanngocptn/cli-darwin-arm64/nport",
+                Install::Npm,
+            ),
+            (
+                "/home/me/.local/share/pnpm/global/5/node_modules/.pnpm/@tuanngocptn+cli-linux-x64@3.0.4/node_modules/@tuanngocptn/cli-linux-x64/nport",
+                Install::Npm,
+            ),
+            (
+                r"C:\Users\me\AppData\Roaming\npm\node_modules\nport\node_modules\@tuanngocptn\cli-win32-x64\nport.exe",
+                Install::Npm,
+            ),
+            // The scope the platform packages were first meant to have.
+            (
                 "/usr/local/lib/node_modules/nport/node_modules/@nport/cli-darwin-arm64/nport",
-                Install::Npm,
-            ),
-            (
-                "/home/me/.local/share/pnpm/global/5/node_modules/.pnpm/@nport+cli-linux-x64@3.0.0/node_modules/@nport/cli-linux-x64/nport",
-                Install::Npm,
-            ),
-            (
-                r"C:\Users\me\AppData\Roaming\npm\node_modules\nport\node_modules\@nport\cli-win32-x64\nport.exe",
                 Install::Npm,
             ),
             ("/usr/local/bin/nport", Install::Download),

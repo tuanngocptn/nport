@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The `nport` command npm installs (ADR-0012). The binary comes in `@nport/cli-<os>-<cpu>`, an
+// The `nport` command npm installs (ADR-0012). The binary comes in `@tuanngocptn/cli-<os>-<cpu>`, an
 // optional dependency npm installs only on a matching machine; this finds it and runs it. There is
 // no postinstall, so `npm i -g nport --ignore-scripts` installs exactly the same thing.
 //
@@ -11,7 +11,7 @@ const { dirname, join } = require("node:path")
 
 const RELEASES = "https://github.com/tuanngocptn/nport/releases"
 const platform = `${process.platform}-${process.arch}`
-const pkg = `@nport/cli-${platform}`
+const pkg = `@tuanngocptn/cli-${platform}`
 
 let exe
 try {

@@ -144,7 +144,7 @@ Each blocks real work. None can be unblocked by writing code.
       reporting rather than retrying** — it would mean the edge accepts our registrations but judges
       the connector unhealthy by some measure our own instrumentation does not see, which is precisely
       the gap this criterion exists to catch and is a protocol finding, not an ops failure.
-- [ ] **OPS-7 — Publishing credentials**: the `@nport` npm scope and `NPM_TOKEN`, a Scoop bucket, and what ADR-0086 still needs:
+- [ ] **OPS-7 — Publishing credentials**: the npm scope (`@tuanngocptn`; `@nport` is someone else's) and `NPM_TOKEN` (in HCP since 2026-12-09), a Scoop bucket, and what ADR-0086 still needs:
       the R2 token. The tap, its deploy key, the winget-pkgs fork, its token (`FULL_PAT`) and the apt
       signing key exist since 2026-12-04. `docs/RELEASE.md` § CLI channels has each one.
       Blocks the PKG track.

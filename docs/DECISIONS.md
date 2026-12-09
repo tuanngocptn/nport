@@ -3399,6 +3399,13 @@ copy is never replaced had no npm case.
   npm too old for `libc`, and a message naming the package and the reinstall serves both.
 - **`Install::Npm`** (ADR-0101): a binary under `node_modules/@nport/cli-` is npm's, and
   `nport --update` names `npm install -g nport@latest` instead of replacing it.
+- **Amended 2026-12-09, owner: the scope is `@tuanngocptn`, not `@nport`.** `@nport` turned out to
+  be someone else's org (every publish answered 404), so the platform packages moved to the owning
+  account's user scope, and `Install::Npm` now matches any path under `node_modules/`, so it cannot
+  go stale with a scope again. A 3.0.3 binary still checks for `@nport/cli-`, so 3.0.3 from npm
+  names `nport --update` rather than npm's command; it replaces the file inside `node_modules`, which
+  works, and npm's next install puts its own back. The publish moved to `release-npm.yml`, which
+  `release-cli.yml` calls and which can also be run by hand for a release already out.
 
 **Consequences.**
 

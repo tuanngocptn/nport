@@ -1,6 +1,6 @@
 [package]
 name = "nport"
-# The version users mean by "NPort version". npm `nport`, the eight `@nport/cli-*`
+# The version users mean by "NPort version". npm `nport`, the six `@tuanngocptn/cli-*`
 # packages, and the crates.io `nport` crate all carry this number (docs/RELEASE.md).
 version = "3.0.4-rc.1"
 description = "The nport binary: a thin main over nport-cli, which holds the flags, i18n and rendering."

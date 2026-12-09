@@ -15,7 +15,7 @@ Runbook for the production service. v2 ran for years with no runbook; this is th
 | Worker (updater) | `nport-updater` — **not deployed here**: operators' accounts only, and `nport-updater-canary` in staging (ADR-0100) | `apps/updater/wrangler.jsonc` |
 | Worker (site) | `nport-web` → `nport.link`, `www.nport.link`. **The zone's "Block AI bots" and managed robots.txt stay off**: either silently overrides `robots.txt` and hides the site from answer engines | `apps/web/wrangler.jsonc` |
 | Durable Objects | `SubdomainLease`, `Registry`, `SourceQuota` (node) · `Directory` (registry) | each app's migrations |
-| npm | `nport` + 8 `@nport/cli-*` | `release-cli.yml` |
+| npm | `nport` + 6 `@tuanngocptn/cli-*` | `release-npm.yml`, called by `release-cli.yml` |
 | crates.io | `nport`, `nport-core`, `nport-protocol` | `release-cli.yml` |
 | Homebrew tap | `tuanngocptn/homebrew-tap` | `release-cli.yml` |
 | Scoop bucket | _TBD_ | `release-cli.yml` |
