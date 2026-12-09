@@ -160,7 +160,7 @@
         "EXTRA_REGISTRY_URLS": "",
         "NODE_VERSION": "3.0.3",
         "ABUSE_CONTACT": "",
-        "NODE_MESSAGE": ""
+        "NODE_MESSAGE": "NPort's own server. Run one on your domain and add slots for everyone: nport.link/docs/operator"
       }
     },
     "staging": {
