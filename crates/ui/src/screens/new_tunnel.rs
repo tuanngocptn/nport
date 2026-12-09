@@ -13,6 +13,7 @@ use crate::state::new_tunnel::{
     PortCheck, SubdomainCheck, can_start, check_port, check_requested_subdomain,
     equivalent_command, limits_summary, reject_key, requested_host, suggested_subdomain,
 };
+use crate::state::nodes::matches_query;
 use crate::theme::fonts::{Weight, mono, ui as ui_font};
 use crate::theme::{self, HAIRLINE, Tokens, accent, radius};
 use crate::widgets::{
@@ -51,6 +52,8 @@ pub struct State {
     nodes: Vec<Node>,
     /// The user's choice in it; `None` until they make one.
     picked: Option<Pick>,
+    /// The dropdown's search box; cleared when the list closes.
+    domain_query: String,
     /// The node `config.toml` prefers, which the dropdown starts on.
     preferred: Option<String>,
     port: String,
@@ -316,6 +319,8 @@ impl State {
                         &options,
                         &limits,
                         chosen.as_ref(),
+                        &mut self.domain_query,
+                        cx,
                         t,
                     );
                     if let Some(pick) = &picked {
@@ -323,6 +328,9 @@ impl State {
                     }
                     egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&segment))
                 };
+                if !open {
+                    self.domain_query.clear();
+                }
                 domain_segment(ui, &segment, &suffix, &font, !options.is_empty(), open, t);
                 if domain.is_none() {
                     segment.on_hover_text(cx.shell.t(Key::DomainUnpublished));
@@ -627,13 +635,16 @@ fn domain_segment(
     }
 }
 
-/// The list under the domain segment. Returns what was clicked.
+/// The list under the domain segment: a search box over a scrolling list. Returns what was clicked.
+#[allow(clippy::too_many_arguments)] // shortcut: one call site; bundle into a struct if a second appears.
 fn domain_menu(
     anchor: &Response,
     width: f32,
     options: &[(String, Pick)],
     limits: &[Option<String>],
     chosen: Option<&(String, Pick)>,
+    query: &mut String,
+    cx: &Cx<'_>,
     t: &Tokens,
 ) -> Option<Pick> {
     let frame = Frame::new()
@@ -653,6 +664,8 @@ fn domain_menu(
         .gap(6.0)
         .width(width.max(220.0))
         .frame(frame)
+        // The search box takes clicks, so only a click outside (or a pick) closes the list.
+        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
             // Wide enough for the longest domain or limits line: check 28, text, 16.
@@ -674,7 +687,34 @@ fn domain_menu(
                 })
                 .fold(0.0, f32::max);
             ui.set_min_width(needed);
-            for ((domain, pick), limits) in options.iter().zip(limits) {
+            let search = field_frame(ui, |ui| {
+                let hint = cx.shell.t(Key::SearchServers);
+                let font = ui_font(12.0, Weight::Regular);
+                let r = input(ui, query, "domain-search", &hint, font, vec2(10.0, 6.0), None);
+                let focused = r.has_focus();
+                (r, focused)
+            });
+            // Opening the list puts the cursor in the box, so typing filters at once.
+            if anchor.clicked() {
+                search.request_focus();
+            }
+            ui.add_space(3.0);
+            let shown: Vec<_> = options
+                .iter()
+                .zip(limits)
+                .filter(|((domain, _), _)| matches_query(query, &[domain]))
+                .collect();
+            if shown.is_empty() {
+                ui.label(rich(
+                    cx.shell.t(Key::NoServerMatches),
+                    ui_font(11.5, Weight::Regular),
+                    t.muted,
+                ));
+            }
+            egui::ScrollArea::vertical()
+                .max_height(260.0)
+                .show(ui, |ui| {
+            for ((domain, pick), limits) in shown {
                 let label = format!(".{domain}");
                 let on = chosen.is_some_and(|(_, p)| p == pick);
                 let height = if limits.is_some() { 48.0 } else { 34.0 };
@@ -722,8 +762,10 @@ fn domain_menu(
                 }
                 if row.clicked() {
                     picked = Some(pick.clone());
+                    ui.close();
                 }
             }
+                });
         });
     picked
 }

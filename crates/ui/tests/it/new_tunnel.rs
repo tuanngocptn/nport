@@ -322,6 +322,35 @@ fn split_domains(fake: &Fake) {
 }
 
 #[test]
+fn the_domain_dropdown_filters_by_search_and_closes_on_a_pick() {
+    let fake = Fake::new();
+    split_domains(&fake);
+    let mut h = open_form(&fake);
+    clear(&mut h, "subdomain");
+    h.get(id("subdomain-suffix")).click();
+    settle(&mut h);
+    let item = |h: &Harness<'_, App>, label: &str| {
+        h.get_all_by_label(label)
+            .any(|n| n.accesskit_node().role() == Role::MenuItem)
+    };
+    assert!(item(&h, ".nport.link") && item(&h, ".fra1.nport.link"));
+    // Typing in the box keeps the list open and narrows it.
+    type_into(&mut h, "domain-search", "FRA");
+    assert!(item(&h, ".fra1.nport.link"));
+    assert!(!item(&h, ".nport.link"));
+    type_into(&mut h, "domain-search", "nothing-like-this");
+    h.get_by_label("No server matches");
+    type_into(&mut h, "domain-search", "fra1");
+    h.get_all_by_label(".fra1.nport.link")
+        .find(|n| n.accesskit_node().role() == Role::MenuItem)
+        .expect("the filtered row")
+        .click();
+    settle(&mut h);
+    assert!(h.query(id("domain-search")).is_none());
+    h.get_by_label("$ nport 3000 --node fra1");
+}
+
+#[test]
 fn the_preferred_node_is_the_default_domain_whatever_the_ping() {
     let fake = Fake::new();
     split_domains(&fake);

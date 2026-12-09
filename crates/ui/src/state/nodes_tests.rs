@@ -99,3 +99,14 @@ fn a_reachable_node_offers_prefer_or_shows_preferred() {
     assert_eq!(node_action(NodeStatus::Up, true), NodeAction::Preferred);
     assert_eq!(NodeAction::Preferred.key(), Key::UnpreferNode);
 }
+
+#[test]
+fn a_search_matches_every_word_in_any_field_ignoring_case() {
+    let fields = ["heyboss.wtf", "https://gw.heyboss.wtf"];
+    assert!(matches_query("", &fields));
+    assert!(matches_query("  ", &fields));
+    assert!(matches_query("HeyBoss", &fields));
+    assert!(matches_query("gw wtf", &fields));
+    assert!(!matches_query("yumoo", &fields));
+    assert!(!matches_query("heyboss yumoo", &fields));
+}

@@ -2,7 +2,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use nport_ui::backend::{Config, ErrorCode, Fake, MESSAGE, NodeListResponse, Request};
 use nport_ui::i18n::{Key, Lang, t};
 
-use crate::{click, harness, id, window_text};
+use crate::{click, harness, id, settle, window_text};
 
 fn opened(fake: &Fake) -> egui_kittest::Harness<'static, nport_ui::App> {
     let mut h = harness(fake);
@@ -123,6 +123,22 @@ fn preferring_a_node_keeps_every_rows_button_in_the_same_column() {
     for rect in &rects[1..] {
         assert_eq!(rect.x_range(), rects[0].x_range());
     }
+}
+
+#[test]
+fn search_narrows_the_server_list() {
+    let fake = Fake::new();
+    let mut h = opened(&fake);
+    h.get(id("node-search")).focus();
+    settle(&mut h);
+    h.get(id("node-search")).type_text("api.fra");
+    settle(&mut h);
+    h.get(id("action:prefer-fra1"));
+    assert!(h.query(id("action:prefer-hk1")).is_none());
+    h.get(id("node-search")).type_text("zzz");
+    settle(&mut h);
+    h.get_by_label("No server matches");
+    assert!(h.query(id("action:prefer-fra1")).is_none());
 }
 
 #[test]

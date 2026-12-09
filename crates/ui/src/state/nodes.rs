@@ -77,6 +77,15 @@ pub fn node_action(status: NodeStatus, preferred: bool) -> NodeAction {
     }
 }
 
+/// A search box's filter: every word, ignoring case, appears in one of the fields. Blank matches all.
+pub fn matches_query(query: &str, fields: &[&str]) -> bool {
+    let fields: Vec<String> = fields.iter().map(|f| f.to_lowercase()).collect();
+    query
+        .to_lowercase()
+        .split_whitespace()
+        .all(|word| fields.iter().any(|f| f.contains(word)))
+}
+
 #[cfg(test)]
 #[path = "nodes_tests.rs"]
 mod tests;

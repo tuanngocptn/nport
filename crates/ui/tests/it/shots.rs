@@ -13,6 +13,7 @@ use std::time::{Duration, SystemTime};
 
 use egui::Theme;
 use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
 use nport_core::inspector::{BodyPreview, Exchange};
 use nport_ui::backend::{Config, Fake, Msg, Session, TunnelSummary};
 use nport_ui::format::now_ms;
@@ -240,6 +241,44 @@ fn shots() {
         crate::click(&mut h, "subdomain-suffix");
         save(&mut h, &format!("new-tunnel-domains-{name}"));
     }
+    // A long directory: the dropdown scrolls under its search box, and the Servers list scrolls too.
+    let fake = Fake::new();
+    if let Ok(directory) = fake.state().nodes.as_mut() {
+        let first = directory.nodes[0].clone();
+        for (i, domain) in [
+            "nport.online",
+            "heyboss.wtf",
+            "percylab.space",
+            "yumoo.co",
+            "a.dev",
+            "b.dev",
+            "c.dev",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            directory.nodes.push(nport_ui::backend::Node {
+                id: format!("x{i}"),
+                domain: domain.into(),
+                url: format!("https://gw.{domain}"),
+                ..first.clone()
+            });
+        }
+    }
+    let mut h = harness(Theme::Dark, &fake);
+    open(&mut h, Screen::NewTunnel);
+    crate::click(&mut h, "subdomain-suffix");
+    save(&mut h, "new-tunnel-domains-long-dark");
+    h.get(crate::id("domain-search")).type_text("dev");
+    h.run_steps(6);
+    save(&mut h, "new-tunnel-domains-search-dark");
+    open(&mut h, Screen::Nodes);
+    save(&mut h, "nodes-long-dark");
+    h.get(crate::id("node-search")).focus();
+    h.run_steps(2);
+    h.get(crate::id("node-search")).type_text("percy");
+    h.run_steps(6);
+    save(&mut h, "nodes-search-dark");
     for (theme, name) in [(Theme::Dark, "dark"), (Theme::Light, "light")] {
         let fake = Fake::new();
         fake.state().onboarding = true;

@@ -9,10 +9,12 @@ use crate::Cx;
 use crate::backend::{Config, Msg, Node, NodeListResponse, NodeStatus, Request};
 use crate::i18n::Key;
 use crate::shell::{docs_url, open};
-use crate::state::nodes::{NodeAction, directory_state, node_action, slots_available};
+use crate::state::nodes::{
+    NodeAction, directory_state, matches_query, node_action, slots_available,
+};
 use crate::theme::fonts::{Weight, mono, ui as ui_font};
 use crate::theme::{self, Tokens, accent, radius};
-use crate::widgets::{Button, card, dot, eyebrow, meter, rich, tag};
+use crate::widgets::{Button, card, dot, eyebrow, field_frame, input, meter, rich, tag};
 
 #[derive(Debug, Default)]
 pub struct State {
@@ -23,6 +25,8 @@ pub struct State {
     preferred: Option<String>,
     /// A choice waiting for a fresh read of the config, to merge into before writing.
     pending: Option<Option<String>>,
+    /// The search box over the list.
+    query: String,
 }
 
 impl State {
@@ -128,17 +132,40 @@ impl State {
                 match (state.message(), &self.directory) {
                     (None, Some(directory)) => {
                         let mut choice = None;
-                        for node in &directory.nodes {
-                            let preferred = self.preferred.as_deref() == Some(node.id.as_str());
-                            let ping = cx.shell.pings.get(&node.url).copied();
-                            if node_row(ui, node, ping, preferred, cx, &t) {
-                                choice = Some(if preferred {
-                                    None
-                                } else {
-                                    Some(node.id.clone())
-                                });
-                            }
+                        let shown: Vec<&Node> = directory
+                            .nodes
+                            .iter()
+                            .filter(|n| matches_query(&self.query, &[&n.domain, &n.url, &n.id]))
+                            .collect();
+                        if shown.is_empty() {
+                            card(ui, Margin::same(16), true, |ui| {
+                                ui.set_width(ui.available_width());
+                                ui.label(rich(
+                                    cx.shell.t(Key::NoServerMatches),
+                                    ui_font(11.5, Weight::Regular),
+                                    t.muted,
+                                ));
+                            });
                         }
+                        // Its own scroll, so a long directory does not push the rest off the page.
+                        egui::ScrollArea::vertical()
+                            .id_salt("node-list")
+                            .max_height(420.0)
+                            .auto_shrink([false, true])
+                            .show(ui, |ui| {
+                                for node in shown {
+                                    let preferred =
+                                        self.preferred.as_deref() == Some(node.id.as_str());
+                                    let ping = cx.shell.pings.get(&node.url).copied();
+                                    if node_row(ui, node, ping, preferred, cx, &t) {
+                                        choice = Some(if preferred {
+                                            None
+                                        } else {
+                                            Some(node.id.clone())
+                                        });
+                                    }
+                                }
+                            });
                         if let Some(choice) = choice {
                             self.prefer(choice, cx);
                         }
@@ -241,6 +268,21 @@ impl State {
                 if button.clicked() {
                     self.refresh(cx);
                 }
+                field_frame(ui, |ui| {
+                    let hint = cx.shell.t(Key::SearchServers);
+                    let font = ui_font(11.5, Weight::Regular);
+                    let r = input(
+                        ui,
+                        &mut self.query,
+                        "node-search",
+                        &hint,
+                        font,
+                        vec2(10.0, 5.0),
+                        Some(180.0),
+                    );
+                    let focused = r.has_focus();
+                    ((), focused)
+                });
             });
         });
     }
