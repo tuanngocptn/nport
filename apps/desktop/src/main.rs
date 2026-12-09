@@ -9,6 +9,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+mod dock;
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 mod menu_bar;
 
 #[cfg(not(target_arch = "wasm32"))]

@@ -131,6 +131,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0116 | Two NPort servers can share a Cloudflare account | Accepted · decided by the project owner, **supersedes 0115 once node.nport.online serves** |
 | 0117 | The registry refuses a node id that is not its domain's hash; `--node` takes the domain too | Accepted · decided by the project owner |
 | 0118 | Windows builds carry the C runtime inside the exe | Accepted · requested by the project owner |
+| 0119 | On macOS, the desktop app leaves the Dock while it sits in the menu bar | Accepted · requested by the project owner |
 
 ---
 
@@ -3995,3 +3996,26 @@ installer, the zip, winget and the self-updater all keep shipping one file.
 the updater's swap of one exe would still be missing it. *Documenting it as a prerequisite*: the error
 names a DLL, not NPort, and a user who meets it has no reason to read our docs first.
 
+
+## ADR-0119 — On macOS, the desktop app leaves the Dock while it sits in the menu bar
+
+**Status:** Accepted · requested by the project owner · 2026-12-09 · amends ADR-0090
+
+**Context.** ADR-0090's close hides the window, but on macOS the Dock icon stays, so a closed app
+still looks open in two places. The owner wants only the menu bar icon, with the window back from
+that icon or from launching the app in Applications.
+
+**Decision.** `apps/desktop/src/dock.rs`. Closing to the menu bar sets `NSApplication`'s activation
+policy to Accessory and hides the app, which takes it out of the Dock and Cmd-Tab. "Open NPort" sets
+it back to Regular and activates it. A launch from Finder or Spotlight only activates the running
+app, and a windowless winit app is told nothing, so while hidden the app checks `isActive` twice a
+second and opens the window when it turns true. A menu bar click does not activate the app, so it
+does not trip this. `objc2` and `objc2-app-kit` become direct dependencies on macOS. Both were
+already linked through winit, arboard and tray-icon, and these calls are safe in them.
+
+**Consequences.** Windows and Linux are unchanged: a hidden window there already leaves the taskbar.
+A wake every 500 ms while hidden, about 0.1% CPU measured.
+
+**Rejected.** *An `NSApplicationDelegate` for `applicationShouldHandleReopen:`*: the event without
+polling, but `define_class!` is `unsafe`, and winit leaves the delegate slot to the app only by
+convention.

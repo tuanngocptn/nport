@@ -25,6 +25,8 @@ pub enum Key {
     BestLatency,
     RelayNodes,
     RecheckAll,
+    SearchServers,
+    NoServerMatches,
     Rechecking,
     NodesLoading,
     NodesNone,
@@ -212,7 +214,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in source order.
-    pub const ALL: [Key; 201] = [
+    pub const ALL: [Key; 203] = [
         Key::NavTunnels,
         Key::NavInspector,
         Key::NavNodes,
@@ -231,6 +233,8 @@ impl Key {
         Key::BestLatency,
         Key::RelayNodes,
         Key::RecheckAll,
+        Key::SearchServers,
+        Key::NoServerMatches,
         Key::Rechecking,
         Key::NodesLoading,
         Key::NodesNone,
@@ -437,6 +441,8 @@ impl Key {
             Key::BestLatency => "bestLatency",
             Key::RelayNodes => "relayNodes",
             Key::RecheckAll => "recheckAll",
+            Key::SearchServers => "searchServers",
+            Key::NoServerMatches => "noServerMatches",
             Key::Rechecking => "rechecking",
             Key::NodesLoading => "nodesLoading",
             Key::NodesNone => "nodesNone",
@@ -649,6 +655,8 @@ pub const fn en(key: Key) -> Phrase {
         Key::BestLatency => Phrase::One("Best latency"),
         Key::RelayNodes => Phrase::One("NPort servers"),
         Key::RecheckAll => Phrase::One("Check all again"),
+        Key::SearchServers => Phrase::One("Search servers"),
+        Key::NoServerMatches => Phrase::One("No server matches"),
         Key::Rechecking => Phrase::One("Checking…"),
         Key::NodesLoading => Phrase::One("Asking the control plane…"),
         Key::NodesNone => Phrase::One(
@@ -898,6 +906,8 @@ pub const fn vi(key: Key) -> Phrase {
         Key::BestLatency => Phrase::One("Latency thấp nhất"),
         Key::RelayNodes => Phrase::One("Server NPort"),
         Key::RecheckAll => Phrase::One("Kiểm tra lại tất cả"),
+        Key::SearchServers => Phrase::One("Tìm server"),
+        Key::NoServerMatches => Phrase::One("Không có server nào khớp"),
         Key::Rechecking => Phrase::One("Đang kiểm tra…"),
         Key::NodesLoading => Phrase::One("Đang hỏi control plane…"),
         Key::NodesNone => Phrase::One(
@@ -1149,6 +1159,8 @@ pub const fn es(key: Key) -> Phrase {
         Key::BestLatency => Phrase::One("Mejor latency"),
         Key::RelayNodes => Phrase::One("Servers de NPort"),
         Key::RecheckAll => Phrase::One("Comprobar todos"),
+        Key::SearchServers => Phrase::One("Buscar servers"),
+        Key::NoServerMatches => Phrase::One("Ningún server coincide"),
         Key::Rechecking => Phrase::One("Comprobando…"),
         Key::NodesLoading => Phrase::One("Consultando al control plane…"),
         Key::NodesNone => Phrase::One(
@@ -1407,6 +1419,8 @@ pub const fn vibe(key: Key) -> Phrase {
         Key::BestLatency => Phrase::One("Ping ngon nhất"),
         Key::RelayNodes => Phrase::One("Dàn server NPort"),
         Key::RecheckAll => Phrase::One("Điểm danh lại"),
+        Key::SearchServers => Phrase::One("Tìm server"),
+        Key::NoServerMatches => Phrase::One("Hổng thấy server nào hết"),
         Key::Rechecking => Phrase::One("Đang điểm danh…"),
         Key::NodesLoading => Phrase::One("Đang hỏi thăm control plane…"),
         Key::NodesNone => Phrase::One(

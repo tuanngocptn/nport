@@ -1,6 +1,6 @@
 //! The Nodes screen's rules (spec §3.5, the old `nport/main:apps/desktop/src/lib/nodes-state.ts`).
 
-use crate::backend::{NetworkCapacity, NodeListResponse, NodeStatus};
+use crate::backend::{NetworkCapacity, Node, NodeListResponse, NodeStatus};
 use crate::i18n::Key;
 
 /// What the node list shows, also exposed as `directory-state:<id>` for tests (spec §6.2).
@@ -75,6 +75,23 @@ pub fn node_action(status: NodeStatus, preferred: bool) -> NodeAction {
         _ if preferred => NodeAction::Preferred,
         _ => NodeAction::Prefer,
     }
+}
+
+/// Too full to be the default pick: 80% or more of its slots in use. Unknown capacity is not busy.
+pub fn busy(node: &Node) -> bool {
+    match (node.active_tunnels, node.max_active_tunnels) {
+        (Some(used), Some(cap)) => used.saturating_mul(5) >= cap.saturating_mul(4),
+        _ => false,
+    }
+}
+
+/// A search box's filter: every word, ignoring case, appears in one of the fields. Blank matches all.
+pub fn matches_query(query: &str, fields: &[&str]) -> bool {
+    let fields: Vec<String> = fields.iter().map(|f| f.to_lowercase()).collect();
+    query
+        .to_lowercase()
+        .split_whitespace()
+        .all(|word| fields.iter().any(|f| f.contains(word)))
 }
 
 #[cfg(test)]

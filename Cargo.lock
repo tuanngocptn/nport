@@ -2653,6 +2653,8 @@ version = "3.0.4-rc.1"
 dependencies = [
  "eframe",
  "nport-ui",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
  "png",
  "sys-locale",
  "tray-icon",
