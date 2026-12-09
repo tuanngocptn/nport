@@ -13,7 +13,7 @@ Two artifacts, two tag namespaces, **one number**. That is not self-evident, so 
 
 **The list has been wrong twice, and the second one mattered.** ADR-0060 named two; defect 156 found a third; defect 163 found that the set is really the whole workspace, and that the one nobody wrote — `crates/core` — is **the number that goes on the wire**. `Api::new` builds the User-Agent from `env!("CARGO_PKG_VERSION")`, and a macro is evaluated in the crate it is written in, so what every server sees is `crates/core`'s version rather than the CLI's. `--selftest` prints all thirteen and fails when they disagree; `crates/core`'s own tests assert the header carries its version and that the workspace requirements match it.
 
-The CLI version is the one users mean by "NPort version". npm `nport`, the six `@nport/cli-*` packages, and the crates.io `nport` crate all carry the same number.
+The CLI version is the one users mean by "NPort version". npm `nport`, the six `@tuanngocptn/cli-*` packages, and the crates.io `nport` crate all carry the same number.
 
 **The service is versioned too, and stopped being continuous on 2026-08-14** (ADR-0060). It shares the CLI's number and file, and its tag is the bare `v3.x.y` — distinct from the artifact namespace above, which are triggered by pushing a tag by hand. This one is the other way round: the `Release` workflow in the private repository computes the version, writes it, commits, tags, and dispatches the deploy. Nothing is deployed by pushing to `main`.
 
@@ -47,12 +47,12 @@ Push `cli-v3.x.y`, where `3.x.y` is what `apps/cli/Cargo.toml` already says. `re
 3. Packages each with `scripts/release/package-cli.sh`: a `.tar.gz` (`.zip` on Windows) with the
    binary at its root, plus a `.deb` for each Linux architecture.
 4. Creates the GitHub Release with the archives, `SHA256SUMS`, and build-provenance attestations.
-5. Publishes the npm packages from those archives (ADR-0102): the six `@nport/cli-<os>-<cpu>`, then
-   `nport`. A pre-release goes to the `next` tag and stops here; a release goes to `latest`. **Only
-   when the repository variable `NPM_PUBLISH` is `true`**; otherwise the job fails on purpose and the
-   other channels carry on. It is off until the launch (owner, 2026-12-08): every current user
-   installed v2 from npm, so npm moves them all, while the other channels have no users and ship
-   first to be tried.
+5. Publishes the npm packages from those archives (ADR-0102), through `release-npm.yml`: the six
+   `@tuanngocptn/cli-<os>-<cpu>`, then `nport`. A pre-release goes to the `next` tag and stops here;
+   a release goes to `latest`. **Only when the repository variable `NPM_PUBLISH` is `true`** (since
+   2026-12-09, owner); otherwise the job fails on purpose and the other channels carry on. A release
+   already out is published with `gh workflow run release-npm.yml -f tag=cli-v3.x.y`, which builds
+   the packages with the scripts on `main`, not the tag's.
 6. In parallel with npm: writes the formula into `tuanngocptn/homebrew-tap`, opens a winget-pkgs pull
    request, and rebuilds and uploads the apt repository.
 
@@ -131,12 +131,11 @@ pre-release below is for.
 Planned for the week of 2026-12-14, and it has to land before the v2 sunset on 2026-12-18 (§ v2
 sunset). In order:
 
-1. **Own the scope.** `@nport` already exists on npm (`registry.npmjs.org/-/org/nport/package`
-   answers `{}`, an unknown scope answers 404). Log in as the account that owns `nport` and confirm
-   `@nport` is that account's org. If it is someone else's, stop: the package names in
-   `scripts/release/npm-packages.mjs` and the `Install::Npm` path in `crates/cli/src/update.rs` both
-   change with it.
-2. **A token.** A granular access token with read and write on `nport` and all of `@nport`, allowed
+1. **Own the scope.** `@nport` on npm is someone else's org: every publish to it answered 404 on
+   2026-12-09, and the account that owns `nport` belongs to no org. The platform packages therefore
+   live under that account's user scope, `@tuanngocptn`, which nobody else can take. `nport` itself
+   is unscoped and unaffected. `Install::Npm` no longer depends on the scope at all.
+2. **A token.** A granular access token with read and write on all of the account's packages, allowed
    to publish without 2FA, stored as `NPM_TOKEN` in `nport-production`, then start a run. npm caps
    such a token's life; note its expiry. Once all seven packages exist, trusted publishing (this
    repository, `release-cli.yml`) can replace it, configured per package on npmjs.com. v2's own
@@ -148,11 +147,11 @@ sunset). In order:
    (`--backend https://gw.nport.online` until production answers on `gw.nport.link`),
    `nport --update`, and the same again with `--ignore-scripts`. Windows is the one that matters:
    nothing has tried the shim there.
-4. **npm gets `3.0.0` on 2026-12-18, the launch, with production already up and the cut-over right
-   after.** `cli-v3.0.0` went out on 2026-12-08 for the other channels, with the npm job failing
-   by design. On the day: `gh variable set NPM_PUBLISH --body true`, then re-run that run's failed
-   `npm` job, which goes to `latest`. The order and why: `docs/DEPLOYMENT.md` § The checklist, in order, steps 8–10. Check `npm view nport dist-tags`
-   shows `latest: 3.0.0`, then `npm i -g nport@latest` over a v2 install on one machine.
+4. **npm's first v3 is `3.0.3`, on 2026-12-09 (owner), ahead of the launch.** `NPM_PUBLISH` is
+   `true` and the release was already out, so it is published by hand from `main`:
+   `gh workflow run release-npm.yml -f tag=cli-v3.0.3`, which goes to `latest`. The cut-over order:
+   `docs/DEPLOYMENT.md` § The checklist, in order, steps 8–10. Check `npm view nport dist-tags`
+   shows `latest: 3.0.3`, then `npm i -g nport@latest` over a v2 install on one machine.
 5. **Production, then `pnpm cli:release`** on the release Mac, so installed copies hear about it.
 6. **Then** Z-1: `npm deprecate nport@"<3" "v2 is retired. Update: npm install -g nport@latest"`.
 7. **The words that still say npm means v2**, in one pull request once step 4 is done:

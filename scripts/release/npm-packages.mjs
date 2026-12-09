@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Writes the npm packages for one CLI release (ADR-0012): one `@nport/cli-<os>-<cpu>` per built
+ * Writes the npm packages for one CLI release (ADR-0012): one `@tuanngocptn/cli-<os>-<cpu>` per built
  * binary, and `nport`, whose `bin` is the shim in `npm/nport.cjs` and whose optional dependencies
  * are those packages.
  *
@@ -73,7 +73,8 @@ const dirs = []
 const optional = {}
 for (const [target, binary] of binaries) {
   const { os, cpu, libc } = PLATFORMS[target]
-  const name = `@nport/cli-${os}-${cpu}`
+  // `@nport` on npm is someone else's org, so the platform packages live under the owner's user scope.
+  const name = `@tuanngocptn/cli-${os}-${cpu}`
   const dir = join(resolve(out), `cli-${os}-${cpu}`)
   write(dir, {
     name,

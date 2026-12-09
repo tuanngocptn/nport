@@ -131,7 +131,7 @@ jobs:
           # Over v2, as every npm user today will update. Its scripts only fetched cloudflared.
           npm install -g --ignore-scripts nport@2.2.0
           platform=$(node -p 'process.platform + "-" + process.arch')
-          npm install -g "./tgz/nport-cli-$platform-$VERSION.tgz" "./tgz/nport-$VERSION.tgz"
+          npm install -g "./tgz/tuanngocptn-cli-$platform-$VERSION.tgz" "./tgz/nport-$VERSION.tgz"
           prefix=$(npm prefix -g)
           if [ "$RUNNER_OS" = Windows ]; then
             echo "NPORT=$(cygpath -m "$prefix")/nport.cmd" >>"$GITHUB_ENV"
@@ -167,8 +167,8 @@ jobs:
           echo "$out"
           case $out in *"npm install -g nport@latest"*) ;; *) echo "::error::--update did not name npm's command"; exit 1 ;; esac
           platform=$(node -p 'process.platform + "-" + process.arch')
-          npm uninstall -g nport "@nport/cli-$platform"
-          npm install -g --ignore-scripts "./tgz/nport-cli-$platform-$VERSION.tgz" "./tgz/nport-$VERSION.tgz"
+          npm uninstall -g nport "@tuanngocptn/cli-$platform"
+          npm install -g --ignore-scripts "./tgz/tuanngocptn-cli-$platform-$VERSION.tgz" "./tgz/nport-$VERSION.tgz"
           got=$("$NPORT" --version)
           [ "$got" = "nport $VERSION" ] || { echo "::error::with --ignore-scripts, got $got"; exit 1; }
           echo "--ignore-scripts: $got"
