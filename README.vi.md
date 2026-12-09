@@ -61,10 +61,6 @@ thật, hoặc demo cho khách mà không phải deploy.
 
 ## Cài đặt
 
-> [!NOTE]
-> NPort 3.0 (repo này) đang ở giai đoạn test cuối. Trước khi ra bản chính thức, `npm install -g nport`
-> vẫn cài bản 2.x, dùng cùng các lệnh. Các cách cài còn lại có từ bản 3.0.
-
 | Nền tảng | Lệnh |
 | --- | --- |
 | Mọi máy có Node.js | `npm install -g nport` |

@@ -61,10 +61,6 @@ and showing a client something without deploying it.
 
 ## Install
 
-> [!NOTE]
-> NPort 3.0 (this repository) is in final testing. Until it is released, `npm install -g nport`
-> gives you 2.x, which runs the same commands. The other channels below open with 3.0.
-
 | Platform | Command |
 | --- | --- |
 | Any, with Node.js | `npm install -g nport` |
