@@ -140,14 +140,33 @@ function publish() {
     builds.push({ target: `macos-${arch}`, file: join(ROOT, "target/package", zip) })
     installers[`macos-${arch}`] = join(ROOT, "target/package", zip.replace(/\.zip$/, ".dmg"))
   }
-  try {
-    run("gh", ["run", "watch", String(runId), "--repo", REPO, "--exit-status"])
-  } catch {
+  // `gh run watch` also exits non-zero when GitHub's API blips (a 502 mid-watch ended two 3.0.3
+  // attempts), so the run itself says how it ended, asked again until it answers.
+  const passed = () => {
+    for (;;) {
+      try {
+        run("gh", ["run", "watch", String(runId), "--repo", REPO])
+        const view = sh("gh", [
+          "run",
+          "view",
+          String(runId),
+          "--repo",
+          REPO,
+          "--json",
+          "status,conclusion",
+        ])
+        const { status, conclusion } = JSON.parse(view)
+        if (status === "completed") return conclusion === "success"
+      } catch {}
+      execFileSync("sleep", ["30"])
+    }
+  }
+  if (!passed()) {
     // Once, for the failed jobs only. A Windows runner has stopped answering mid-step and timed out
     // with every check passing in the runs that kept a log; a real failure fails again and stops here.
     run("gh", ["run", "rerun", String(runId), "--repo", REPO, "--failed"])
     execFileSync("sleep", ["10"])
-    run("gh", ["run", "watch", String(runId), "--repo", REPO, "--exit-status"])
+    if (!passed()) throw new Error(`desktop-build.yml run ${runId} failed twice`)
   }
   run("gh", ["run", "download", String(runId), "--repo", REPO, "--dir", join(out, "ci")])
 
