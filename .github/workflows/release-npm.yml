@@ -103,8 +103,24 @@ jobs:
           DIST_TAG: ${{ steps.version.outputs.dist-tag }}
         run: |
           # In order, platforms before `nport`, skipping any a failed earlier attempt already published.
+          # npm accepts a publish before it serves it, and a first package in a scope took six minutes
+          # on 2026-12-09 while `nport` took three, so `nport` waits until every platform package is
+          # served: otherwise `npm i -g nport` installs a shim with no binary in between.
+          platforms=()
           while read -r dir; do
             name=$(node -p "require('$dir/package.json').name")
+            if [ "$name" = nport ]; then
+              for platform in "${platforms[@]}"; do
+                for _ in $(seq 60); do
+                  npm view "$platform@$VERSION" version --prefer-online >/dev/null 2>&1 && break
+                  sleep 15
+                done
+                npm view "$platform@$VERSION" version --prefer-online >/dev/null 2>&1 ||
+                  { echo "::error::$platform@$VERSION is still not served after 15 minutes; nport not published. Rerun this job."; exit 1; }
+              done
+            else
+              platforms+=("$name")
+            fi
             if npm view "$name@$VERSION" version >/dev/null 2>&1; then
               echo "$name@$VERSION is already on npm"
               continue
