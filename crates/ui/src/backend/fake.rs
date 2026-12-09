@@ -18,6 +18,8 @@ pub struct FakeState {
     pub capacity: Option<NetworkCapacity>,
     /// `Err` makes the directory unreachable.
     pub nodes: Result<NodeListResponse, ErrorCode>,
+    /// Every `Ping` that follows `Nodes`; `None` is a node that did not answer.
+    pub ping: Option<u64>,
     pub onboarding: bool,
     pub keep_menu_bar: bool,
     pub theme: egui::ThemePreference,
@@ -66,6 +68,7 @@ impl Fake {
                 max_active_tunnels: 380,
             }),
             nodes: Ok(nodes()),
+            ping: Some(42),
             onboarding: false,
             keep_menu_bar: true,
             theme: egui::ThemePreference::System,
@@ -239,7 +242,22 @@ impl Backend for Fake {
             }
             Request::ServerLimits => Msg::Limits(s.limits.clone()),
             Request::NetworkCapacity => Msg::Capacity(s.capacity.clone()),
-            Request::ListNodes => Msg::Nodes(s.nodes.clone()),
+            Request::ListNodes => {
+                let reply = Msg::Nodes(s.nodes.clone());
+                let pings: Vec<Msg> = s
+                    .nodes
+                    .iter()
+                    .flat_map(|d| &d.nodes)
+                    .filter(|n| n.status != NodeStatus::Down)
+                    .map(|n| Msg::Ping {
+                        url: n.url.clone(),
+                        ms: s.ping,
+                    })
+                    .collect();
+                s.inbox.push(reply);
+                s.inbox.extend(pings);
+                return;
+            }
             Request::NeedsOnboarding => Msg::Onboarding(s.onboarding),
             Request::FinishOnboarding => {
                 s.onboarding = false;

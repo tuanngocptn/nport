@@ -378,7 +378,23 @@ impl Shared {
                         Ok(api) => api.nodes().await.map_err(|error| error.code()),
                         Err(error) => Err(error.code()),
                     };
+                    let urls: Vec<String> = nodes
+                        .iter()
+                        .flat_map(|d| &d.nodes)
+                        .filter(|n| n.status != nport_contract::NodeStatus::Down)
+                        .map(|n| n.url.clone())
+                        .collect();
                     out.send(Msg::Nodes(nodes));
+                    for listed_node_url in urls {
+                        let out = out.clone();
+                        tokio::spawn(async move {
+                            let ms = ping(Api::new(&listed_node_url)).await;
+                            out.send(Msg::Ping {
+                                url: listed_node_url,
+                                ms,
+                            });
+                        });
+                    }
                 });
             }
             Request::NeedsOnboarding => {
@@ -757,3 +773,12 @@ fn now_ms() -> u64 {
 #[cfg(test)]
 #[path = "mod_tests.rs"]
 mod tests;
+
+/// One timed `GET /v1/health`, in ms. A fresh connection each call, so it counts the TCP and TLS
+/// handshakes too: what provisioning through that node feels like, measured the same for every node.
+async fn ping(api: Result<Api, nport_core::api::ApiError>) -> Option<u64> {
+    let api = api.ok()?;
+    let start = std::time::Instant::now();
+    api.get::<serde::de::IgnoredAny>("/v1/health").await.ok()?;
+    Some(u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX))
+}

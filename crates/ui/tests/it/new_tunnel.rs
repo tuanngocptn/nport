@@ -3,7 +3,7 @@ use egui::{Key, Modifiers, OutputCommand};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable, by};
 use nport_contract::ErrorCode;
-use nport_ui::backend::{Fake, Request};
+use nport_ui::backend::{Config, Fake, Msg, Request};
 use nport_ui::{App, Prefill, Screen};
 
 use crate::{click, harness, id, settle, window_text};
@@ -292,7 +292,7 @@ fn the_domain_dropdown_lists_the_directory_and_picking_a_node_pins_it() {
     }
     let mut h = open_form(&fake);
     clear(&mut h, "subdomain");
-    // Defaults to the node serving the configured backend's domain: where a tunnel always went.
+    // Every ping ties, so the first listed wins.
     h.get_by_label("$ nport 3000 --node hk1");
     h.get(id("subdomain-suffix")).click();
     settle(&mut h);
@@ -308,6 +308,57 @@ fn the_domain_dropdown_lists_the_directory_and_picking_a_node_pins_it() {
         subdomain: None,
         backend: Some("https://api.fra.nport.link".into()),
     }));
+}
+
+/// The fake directory with a domain per node, so each is its own row in the dropdown.
+fn split_domains(fake: &Fake) {
+    if let Ok(directory) = fake.state().nodes.as_mut() {
+        for node in &mut directory.nodes {
+            if node.id != "hk1" {
+                node.domain = format!("{}.nport.link", node.id);
+            }
+        }
+    }
+}
+
+#[test]
+fn the_preferred_node_is_the_default_domain_whatever_the_ping() {
+    let fake = Fake::new();
+    split_domains(&fake);
+    fake.state().settings = Config {
+        node: Some("fra1".into()),
+        ..Config::default()
+    };
+    let mut h = open_form(&fake);
+    fake.push(Msg::Ping {
+        url: "https://gw.nport.link".into(),
+        ms: Some(5),
+    });
+    settle(&mut h);
+    clear(&mut h, "subdomain");
+    assert_eq!(value_label(&h, "subdomain-suffix"), ".fra1.nport.link");
+    h.get_by_label("$ nport 3000 --node fra1");
+}
+
+#[test]
+fn without_a_preference_the_lowest_ping_is_the_default_domain() {
+    let fake = Fake::new();
+    split_domains(&fake);
+    let mut h = open_form(&fake);
+    fake.push(Msg::Ping {
+        url: "https://api.fra.nport.link".into(),
+        ms: Some(10),
+    });
+    settle(&mut h);
+    clear(&mut h, "subdomain");
+    h.get_by_label("$ nport 3000 --node fra1");
+    // A node that stops answering is no longer the fastest.
+    fake.push(Msg::Ping {
+        url: "https://api.fra.nport.link".into(),
+        ms: None,
+    });
+    settle(&mut h);
+    h.get_by_label("$ nport 3000 --node hk1");
 }
 
 #[test]

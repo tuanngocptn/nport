@@ -25,12 +25,19 @@ fn lists_every_node_and_offers_no_preference_for_one_that_is_down() {
         window_text(&h)
     );
     h.get_by_label("https://api.fra.nport.link");
-    // The three numbers: two online, 380 − 47 free, latency unmeasured.
+    // The three numbers: two online, 380 − 47 free, the best ping.
     assert!(
         h.get_all_by_label("2").count() >= 2,
         "the stat and the nav count"
     );
     h.get_by_label("333");
+    // The best ping and the two reachable rows; the node that is down is never pinged.
+    assert_eq!(
+        h.get_all_by_label("42 ms").count(),
+        3,
+        "{}",
+        window_text(&h)
+    );
     h.get_by_label("41 of 190");
     let offline = h.get(id("action:prefer-syd1"));
     assert_eq!(offline.accesskit_node().label().as_deref(), Some("Offline"));
