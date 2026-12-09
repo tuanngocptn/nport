@@ -13,7 +13,7 @@ use crate::state::new_tunnel::{
     PortCheck, SubdomainCheck, can_start, check_port, check_requested_subdomain,
     equivalent_command, limits_summary, reject_key, requested_host, suggested_subdomain,
 };
-use crate::state::nodes::matches_query;
+use crate::state::nodes::{busy, matches_query};
 use crate::theme::fonts::{Weight, mono, ui as ui_font};
 use crate::theme::{self, HAIRLINE, Tokens, accent, radius};
 use crate::widgets::{
@@ -433,12 +433,16 @@ impl State {
         let options = self.domains(own);
         // By domain, because `domains` keeps one row per domain and it may name another node's id.
         let domain_of = |id: &str| self.nodes.iter().find(|n| n.id == id).map(|n| &n.domain);
-        let fastest = self
-            .nodes
-            .iter()
-            .filter_map(|n| shell.pings.get(&n.url).map(|ms| (ms, &n.domain)))
-            .min_by_key(|(ms, _)| **ms)
-            .map(|(_, d)| d);
+        // The fastest node with room; the fastest of all only when every one is busy.
+        let fastest_of = |skip_busy: bool| {
+            self.nodes
+                .iter()
+                .filter(|n| !(skip_busy && busy(n)))
+                .filter_map(|n| shell.pings.get(&n.url).map(|ms| (ms, &n.domain)))
+                .min_by_key(|(ms, _)| **ms)
+                .map(|(_, d)| d)
+        };
+        let fastest = fastest_of(true).or_else(|| fastest_of(false));
         self.picked
             .as_ref()
             .and_then(|p| options.iter().find(|(_, q)| q == p))

@@ -370,6 +370,33 @@ fn the_preferred_node_is_the_default_domain_whatever_the_ping() {
 }
 
 #[test]
+fn the_default_skips_a_busy_node_even_when_it_is_fastest() {
+    let fake = Fake::new();
+    split_domains(&fake);
+    if let Ok(directory) = fake.state().nodes.as_mut() {
+        let fra1 = directory
+            .nodes
+            .iter_mut()
+            .find(|n| n.id == "fra1")
+            .expect("fra1");
+        fra1.active_tunnels = Some(183);
+        fra1.max_active_tunnels = Some(200);
+    }
+    let mut h = open_form(&fake);
+    fake.push(Msg::Ping {
+        url: "https://api.fra.nport.link".into(),
+        ms: Some(10),
+    });
+    fake.push(Msg::Ping {
+        url: "https://gw.nport.link".into(),
+        ms: Some(80),
+    });
+    settle(&mut h);
+    clear(&mut h, "subdomain");
+    h.get_by_label("$ nport 3000 --node hk1");
+}
+
+#[test]
 fn without_a_preference_the_lowest_ping_is_the_default_domain() {
     let fake = Fake::new();
     split_domains(&fake);
