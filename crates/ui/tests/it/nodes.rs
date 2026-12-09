@@ -112,6 +112,20 @@ fn prefer_writes_node_into_the_whole_config() {
 }
 
 #[test]
+fn preferring_a_node_keeps_every_rows_button_in_the_same_column() {
+    let fake = Fake::new();
+    let mut h = opened(&fake);
+    click(&mut h, "action:prefer-hk1");
+    // hk1 shows "Preferred", fra1 "Prefer", syd1 (down) the offline label: one column for all.
+    let rects: Vec<_> = ["hk1", "fra1", "syd1"]
+        .map(|node| h.get(id(&format!("action:prefer-{node}"))).rect())
+        .into();
+    for rect in &rects[1..] {
+        assert_eq!(rect.x_range(), rects[0].x_range());
+    }
+}
+
+#[test]
 fn the_preferred_node_is_read_from_the_config_on_open() {
     let fake = Fake::new();
     fake.state().settings.node = Some("fra1".into());

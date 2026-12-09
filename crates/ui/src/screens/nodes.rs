@@ -9,7 +9,7 @@ use crate::Cx;
 use crate::backend::{Config, Msg, Node, NodeListResponse, NodeStatus, Request};
 use crate::i18n::Key;
 use crate::shell::{docs_url, open};
-use crate::state::nodes::{directory_state, node_action, slots_available};
+use crate::state::nodes::{NodeAction, directory_state, node_action, slots_available};
 use crate::theme::fonts::{Weight, mono, ui as ui_font};
 use crate::theme::{self, Tokens, accent, radius};
 use crate::widgets::{Button, card, dot, eyebrow, meter, rich, tag};
@@ -265,11 +265,20 @@ fn node_row(
         ui.set_width(ui.available_width());
         let action = node_action(node.status, preferred);
         let label = cx.shell.t(action.key());
-        let button_w = ui
-            .painter()
-            .layout_no_wrap(label.clone(), ui_font(12.0, Weight::Medium), t.text)
-            .size()
-            .x
+        // The widest of every label a row can show, so preferring one does not shift its columns.
+        let button_w = [
+            NodeAction::Offline,
+            NodeAction::Preferred,
+            NodeAction::Prefer,
+        ]
+        .into_iter()
+        .map(|a| {
+            ui.painter()
+                .layout_no_wrap(cx.shell.t(a.key()), ui_font(12.0, Weight::Medium), t.text)
+                .size()
+                .x
+        })
+        .fold(0.0, f32::max)
             + 30.0;
         let gap = 16.0;
         let fixed = 9.0 + 92.0 + 130.0 + button_w + gap * 4.0;
@@ -316,6 +325,7 @@ fn node_row(
                     padding: vec2(15.0, 8.0),
                     corner: radius::SM,
                     enabled: node.status != NodeStatus::Down,
+                    width: Some(button_w),
                     ink: Some(t.text),
                     ..Button::chip(&label)
                 }
