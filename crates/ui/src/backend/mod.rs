@@ -67,6 +67,7 @@ pub enum Request {
     },
     ServerLimits,
     NetworkCapacity,
+    /// Answered by `Nodes`, then one `Ping` per listed node that is not down.
     ListNodes,
     NeedsOnboarding,
     FinishOnboarding,
@@ -118,6 +119,11 @@ pub enum Msg {
     Limits(Option<MetaResponse>),
     Capacity(Option<NetworkCapacity>),
     Nodes(Result<NodeListResponse, ErrorCode>),
+    /// Round trip in ms to the node at `url`, or `None` when it did not answer.
+    Ping {
+        url: String,
+        ms: Option<u64>,
+    },
     Onboarding(bool),
     KeepMenuBar(bool),
     /// `System` unless a choice was saved.

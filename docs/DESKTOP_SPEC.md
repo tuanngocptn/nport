@@ -507,8 +507,10 @@ Layout: horizontal, gap 24, padding 24, full height.
    list opens below, end-aligned, gap 6, min width 220, `popover` (dark `#2C2C31`, light white), hairline
    `popover_edge`, radius 11, padding 5, shadow 0/8/24 (black 110 dark, 40 light); rows 34 high, hover
    `hover_row` radius 7, the chosen one always washed `hover_row` with a green check and green name, mono 13 `.domain`; when the server reported any limit, a second line ui 11 muted, 3 below, `limitDuration` (or `noTimeLimit` for 0) · `limitAtOnce` · `limitPerHour`, leaving out what it did not report, and the row is 48 high (the same text is the row's AccessKit description). A node's numbers come from the directory, the self-hosted entry's from its `/v1/meta`; min width fits the longest domain or line. Entries — one per domain among directory nodes not `down` (the first listed serves it), preceded by `server_limits.domain` when
-   no node serves it (a self-hosted backend). Default: the user's pick, else the entry serving
-   `server_limits.domain` (where a tunnel always went), else the first. A node entry is sent as
+   no node serves it (a self-hosted backend). Default: the user's pick, else the domain of the node
+   `config.toml` prefers (`node`, set on Nodes), else the self-hosted entry, else the domain of the node
+   with the lowest ping (Nodes §, shared; ties go to the first listed), else the entry serving
+   `server_limits.domain`, else the first. A node entry is sent as
    `StartTunnel.backend = node.url`, provisioning there directly (no discovery, so the domain shown is
    the domain issued), and adds `--node {id}` to the equivalent command; the self-hosted entry sends
    `None`. No directory and no domain → a plain `—` label (tooltip `domainUnpublished`).
@@ -674,7 +676,7 @@ Vertical gap 16, padding 24. Exposes `directory-state` = loading|unreachable|emp
 2. Stat grid 3 cols gap 12 — card **without shadow** (old class `shadow-spec` resolved to nothing),
    padding 16, gap 6: label 11 muted; value mono 21/590/−.02em or `—`.
    `nodesOnline` = `network.nodesOnline`; `slotsAvailable` = `max(0, maxActiveTunnels − activeTunnels)`;
-   `bestLatency` always `—`.
+   `bestLatency` = the lowest ping below, `{n} ms`, or `—` while none has answered.
 3. Head row (wrap, gap 12): eyebrow `relayNodes`; 11 muted text = first node's URL without scheme, or
    `—`; right-aligned pill button padding 6×14, 11.5/510 `text`, hairline, `chip`, hover fill+spec:
    `recheckAll` "Re-check all" / while fetching `rechecking` "Checking…" (disabled). Click → refetch.
@@ -688,7 +690,9 @@ Vertical gap 16, padding 24. Exposes `directory-state` = loading|unreachable|emp
      - name column (flex, basis 210, gap 5): `domain` 13.5/510 `text` (ADR-0111) + if preferred a badge `preferred`
        (radius 5, green @18% fill, padding 3×6, 9/590 uppercase .07em green); URL mono 11 muted ellipsis;
        then the operator's line, as on the tunnel card, if the node has one;
-     - column (basis 92, gap 5) `latency`: label 10 muted, value mono 12/510 `—`;
+     - column (basis 92, gap 5) `latency`: label 10 muted, value mono 12/510 `{n} ms` or `—`. Each
+       fetched list (`ListNodes`, from any screen) pings every node not down once: one timed `GET /v1/health` on a fresh
+       connection, so handshakes included; no answer → `—`;
      - capacity column (basis 130, gap 6): row label `capacity` 10 muted + mono `slotsCount{used,cap}`
        or `—`; 5px meter (same as sidebar; known iff both present and cap > 0);
      - button (radius 9, hairline, `chip`, padding 8×15, 12/510 `text`, hover fill+spec; disabled 50%):

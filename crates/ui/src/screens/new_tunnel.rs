@@ -18,7 +18,7 @@ use crate::theme::{self, HAIRLINE, Tokens, accent, radius};
 use crate::widgets::{
     Button, card, ease, eyebrow, field_frame, input, mix, rich, spec_edge, switch, tag,
 };
-use crate::{Cx, Screen};
+use crate::{Cx, Screen, Shell};
 
 /// The quick targets: label, host, port, tooltip.
 const TARGETS: [(&str, &str, u16, Key); 4] = [
@@ -51,6 +51,8 @@ pub struct State {
     nodes: Vec<Node>,
     /// The user's choice in it; `None` until they make one.
     picked: Option<Pick>,
+    /// The node `config.toml` prefers, which the dropdown starts on.
+    preferred: Option<String>,
     port: String,
     /// Empty is this machine, as is `localhost`.
     host: String,
@@ -72,6 +74,7 @@ impl State {
     /// leaving and coming back starts blank (spec §9 item 5).
     pub fn open(cx: &mut Cx<'_>) -> State {
         cx.send(Request::ListNodes);
+        cx.send(Request::ReadSettings);
         let (port, host, subdomain) = match cx.shell.reopening.take() {
             Some(prefill) => (prefill.port, prefill.host, prefill.subdomain),
             None => (
@@ -97,6 +100,10 @@ impl State {
                 .filter(|n| n.status != NodeStatus::Down)
                 .cloned()
                 .collect();
+            return;
+        }
+        if let Msg::Settings(Ok(config)) = msg {
+            self.preferred.clone_from(&config.node);
             return;
         }
         let result = match msg {
@@ -252,7 +259,7 @@ impl State {
         field_label(ui, &cx.shell.t(Key::PublicSubdomain), t);
         let own = cx.shell.limits.as_ref().and_then(|l| l.domain.clone());
         let options = self.domains(own.as_deref());
-        let chosen = self.domain(own.as_deref());
+        let chosen = self.domain(cx.shell);
         let domain = chosen.as_ref().map(|(d, _)| d.clone());
         let suffix = domain
             .as_ref()
@@ -410,13 +417,29 @@ impl State {
         out
     }
 
-    /// The user's pick, else whatever serves the configured backend's domain (so an untouched
-    /// form starts where it always did), else the first.
-    fn domain(&self, own: Option<&str>) -> Option<(String, Pick)> {
+    /// The user's pick, else the node `config.toml` prefers, else a self-hosted backend (one the
+    /// directory does not list), else the node with the lowest ping, else the configured backend's
+    /// domain, else the first.
+    fn domain(&self, shell: &Shell) -> Option<(String, Pick)> {
+        let own = shell.limits.as_ref().and_then(|l| l.domain.as_deref());
         let options = self.domains(own);
+        // By domain, because `domains` keeps one row per domain and it may name another node's id.
+        let domain_of = |id: &str| self.nodes.iter().find(|n| n.id == id).map(|n| &n.domain);
+        let fastest = self
+            .nodes
+            .iter()
+            .filter_map(|n| shell.pings.get(&n.url).map(|ms| (ms, &n.domain)))
+            .min_by_key(|(ms, _)| **ms)
+            .map(|(_, d)| d);
         self.picked
             .as_ref()
             .and_then(|p| options.iter().find(|(_, q)| q == p))
+            .or_else(|| {
+                let preferred = domain_of(self.preferred.as_deref()?)?;
+                options.iter().find(|(d, _)| d == preferred)
+            })
+            .or_else(|| options.iter().find(|(_, q)| *q == Pick::Backend))
+            .or_else(|| options.iter().find(|(d, _)| Some(d) == fastest))
             .or_else(|| options.iter().find(|(d, _)| Some(d.as_str()) == own))
             .or(options.first())
             .cloned()
@@ -449,8 +472,8 @@ impl State {
     }
 
     /// The node to provision through, when one was picked from the directory.
-    fn node(&self, own: Option<&str>) -> Option<&Node> {
-        match self.domain(own)? {
+    fn node(&self, shell: &Shell) -> Option<&Node> {
+        match self.domain(shell)? {
             (_, Pick::Node(id)) => self.nodes.iter().find(|n| n.id == id),
             (_, Pick::Backend) => None,
         }
@@ -474,14 +497,13 @@ impl State {
             && let PortCheck::Ok(local_port) = check_port(&self.port)
         {
             let requested = self.subdomain.trim();
-            let own = cx.shell.limits.as_ref().and_then(|l| l.domain.clone());
             self.starting = true;
             self.error = None;
             self.ctx = Some(ui.ctx().clone());
             cx.send(Request::StartTunnel {
                 local_port,
                 local_host: requested_host(&self.host),
-                backend: self.node(own.as_deref()).map(|n| n.url.clone()),
+                backend: self.node(cx.shell).map(|n| n.url.clone()),
                 subdomain: (!requested.is_empty()).then(|| requested.to_owned()),
             });
         }
@@ -504,8 +526,7 @@ impl State {
         ui.spacing_mut().item_spacing.y = 16.0;
         eyebrow(ui, &cx.shell.t(Key::EquivalentCommand));
         let mut command = equivalent_command(&self.port, &self.host, &self.subdomain, None, None);
-        let own = cx.shell.limits.as_ref().and_then(|l| l.domain.clone());
-        if let Some(node) = self.node(own.as_deref()) {
+        if let Some(node) = self.node(cx.shell) {
             command.push_str(&format!(" --node {}", node.id));
         }
         Frame::new()

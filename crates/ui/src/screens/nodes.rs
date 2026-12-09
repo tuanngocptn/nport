@@ -130,7 +130,8 @@ impl State {
                         let mut choice = None;
                         for node in &directory.nodes {
                             let preferred = self.preferred.as_deref() == Some(node.id.as_str());
-                            if node_row(ui, node, preferred, cx, &t) {
+                            let ping = cx.shell.pings.get(&node.url).copied();
+                            if node_row(ui, node, ping, preferred, cx, &t) {
                                 choice = Some(if preferred {
                                     None
                                 } else {
@@ -172,10 +173,18 @@ impl State {
     fn stats(&self, ui: &mut Ui, cx: &Cx<'_>, t: &Tokens) {
         let network = self.directory.as_ref().and_then(|d| d.network.as_ref());
         let stats = [
-            (Key::NodesOnline, network.map(|n| n.nodes_online)),
-            (Key::SlotsAvailable, slots_available(network)),
-            // Nothing measures latency since REL-10; drawn because the design draws it.
-            (Key::BestLatency, None),
+            (
+                Key::NodesOnline,
+                network.map(|n| n.nodes_online.to_string()),
+            ),
+            (
+                Key::SlotsAvailable,
+                slots_available(network).map(|n| n.to_string()),
+            ),
+            (
+                Key::BestLatency,
+                cx.shell.pings.values().min().map(|ms| format!("{ms} ms")),
+            ),
         ];
         let width = (ui.available_width() - 2.0 * 12.0) / 3.0;
         // Top-aligned: a centred row re-centres each card on the height the previous one grew it to.
@@ -192,7 +201,7 @@ impl State {
                             ui_font(11.0, Weight::Regular),
                             t.muted,
                         ));
-                        let value = value.map_or_else(|| "—".to_owned(), |v| v.to_string());
+                        let value = value.unwrap_or_else(|| "—".to_owned());
                         ui.label(
                             rich(value, mono(21.0, Weight::Semibold), t.text)
                                 .extra_letter_spacing(-0.42),
@@ -243,7 +252,14 @@ fn strip_scheme(url: &str) -> &str {
 }
 
 /// One node. Returns whether its button was clicked.
-fn node_row(ui: &mut Ui, node: &Node, preferred: bool, cx: &Cx<'_>, t: &Tokens) -> bool {
+fn node_row(
+    ui: &mut Ui,
+    node: &Node,
+    ping: Option<u64>,
+    preferred: bool,
+    cx: &Cx<'_>,
+    t: &Tokens,
+) -> bool {
     let mut clicked = false;
     card(ui, Margin::symmetric(18, 16), false, |ui| {
         ui.set_width(ui.available_width());
@@ -291,7 +307,8 @@ fn node_row(ui: &mut Ui, node: &Node, preferred: bool, cx: &Cx<'_>, t: &Tokens) 
                         super::tunnels::operator_message(ui, message, t);
                     }
                 });
-                fact(ui, &cx.shell.t(Key::Latency), "—", t);
+                let ping = ping.map_or_else(|| "—".to_owned(), |ms| format!("{ms} ms"));
+                fact(ui, &cx.shell.t(Key::Latency), &ping, t);
                 capacity(ui, node, cx, t);
 
                 let button = Button {

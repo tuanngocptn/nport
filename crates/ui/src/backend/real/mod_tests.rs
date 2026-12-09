@@ -67,6 +67,8 @@ fn every_api_client_is_built_through_a_resolver() {
         .filter(|line| !line.contains("effective_backend(") && !line.contains("resolve_registry("))
         // GitHub, not a control plane: no saved setting could ever point it elsewhere.
         .filter(|line| !line.contains("stars::REPO_API"))
+        // A URL the directory listed, and the directory was fetched through `resolve_registry`.
+        .filter(|line| !line.contains("Api::new(&listed_node_url)"))
         .collect();
     assert!(offenders.is_empty(), "{offenders:#?}");
 }

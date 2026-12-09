@@ -22,7 +22,7 @@ pub mod theme;
 pub mod update;
 pub mod widgets;
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 
 use backend::{Backend, Exchange, MetaResponse, Msg, NetworkCapacity, Request};
 use i18n::{Key, Lang};
@@ -108,6 +108,8 @@ pub struct Shell {
     pub live: bool,
     pub limits: Option<MetaResponse>,
     pub capacity: Option<NetworkCapacity>,
+    /// Round trip in ms by node URL, for the directory last fetched. Nodes and New Tunnel share it.
+    pub pings: HashMap<String, u64>,
     pub reopening: Option<Prefill>,
     /// GitHub stars; `None` is unknown and renders `—`.
     pub stars: Option<u64>,
@@ -150,6 +152,7 @@ impl Default for Shell {
             live: true,
             limits: None,
             capacity: None,
+            pings: HashMap::new(),
             reopening: None,
             stars: None,
             update: update::Status::Off,
@@ -215,6 +218,13 @@ impl Shell {
             }
             Msg::Limits(limits) => self.limits.clone_from(limits),
             Msg::Capacity(capacity) => self.capacity.clone_from(capacity),
+            Msg::Nodes(Ok(_)) => self.pings.clear(),
+            Msg::Ping { url, ms: Some(ms) } => {
+                self.pings.insert(url.clone(), *ms);
+            }
+            Msg::Ping { url, ms: None } => {
+                self.pings.remove(url);
+            }
             Msg::Stars(count) => self.stars = Some(*count),
             Msg::Update(status) => self.update = status.clone(),
             Msg::Onboarding(show) => self.onboarding = *show,
