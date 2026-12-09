@@ -145,6 +145,21 @@ fn recheck_all_fetches_the_directory_again() {
 }
 
 #[test]
+fn recheck_all_moves_the_sidebar_count_and_meter_too() {
+    let fake = Fake::new();
+    let mut h = opened(&fake);
+    assert_eq!(h.get(id("nav-count:nodes")).value().as_deref(), Some("2"));
+    if let Ok(list) = &mut fake.state().nodes {
+        let network = list.network.as_mut().expect("the fake lists a network");
+        network.nodes_online = 3;
+        network.active_tunnels = 60;
+    }
+    click(&mut h, "action:recheck-nodes");
+    assert_eq!(h.get(id("nav-count:nodes")).value().as_deref(), Some("3"));
+    h.get_by_label("60 of 380");
+}
+
+#[test]
 fn the_node_guide_opens_on_the_site_in_the_windows_language() {
     let fake = Fake::new();
     let mut h = opened(&fake);

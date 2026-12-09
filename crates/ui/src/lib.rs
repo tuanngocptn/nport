@@ -218,7 +218,11 @@ impl Shell {
             }
             Msg::Limits(limits) => self.limits.clone_from(limits),
             Msg::Capacity(capacity) => self.capacity.clone_from(capacity),
-            Msg::Nodes(Ok(_)) => self.pings.clear(),
+            // Same directory the startup capacity came from, so the sidebar follows every refetch.
+            Msg::Nodes(Ok(list)) => {
+                self.pings.clear();
+                self.capacity.clone_from(&list.network);
+            }
             Msg::Ping { url, ms: Some(ms) } => {
                 self.pings.insert(url.clone(), *ms);
             }
