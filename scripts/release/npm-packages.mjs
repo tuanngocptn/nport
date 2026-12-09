@@ -10,7 +10,7 @@
  * installs an `nport` whose binary is not on the registry yet. Refuses anything short of all six
  * targets unless `--partial`, which is for testing one machine's build (docs/RELEASE.md).
  */
-import { chmodSync, copyFileSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { chmodSync, copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -37,6 +37,31 @@ const COMMON = {
 
 /** The server's name in the MCP Registry, which checks it against `nport`'s `mcpName` (ADR-0105). */
 const MCP_NAME = "io.github.tuanngocptn/nport"
+
+const BLOB = "https://github.com/tuanngocptn/nport/blob/main/"
+const RAW = "https://raw.githubusercontent.com/tuanngocptn/nport/main/"
+const RELATIVE = "(?!https?:|#|mailto:)"
+
+/**
+ * The repository's README.md, as npmjs.com can show it: npm resolves no relative path, so images
+ * point at raw.githubusercontent.com and links at the file on GitHub. One README, not two to keep
+ * in step.
+ */
+function npmReadme(markdown) {
+  const out = markdown
+    .replace(
+      new RegExp(`(src|srcset)="${RELATIVE}([^"]+)"`, "g"),
+      (_, attr, path) => `${attr}="${RAW}${path}"`,
+    )
+    .replace(new RegExp(`href="${RELATIVE}([^"]+)"`, "g"), (_, path) => `href="${BLOB}${path}"`)
+    .replace(
+      new RegExp(`(!?)\\[([^\\]]*)\\]\\(${RELATIVE}([^)\\s]+)\\)`, "g"),
+      (_, bang, text, path) => `${bang}[${text}](${bang ? RAW : BLOB}${path})`,
+    )
+  const left = out.match(new RegExp(`(?:(?:src|srcset|href)="|\\]\\()${RELATIVE}[^"\\s)]+`))
+  if (left) throw new Error(`npm-packages: README.md still has a relative path: ${left[0]}`)
+  return out
+}
 
 const args = process.argv.slice(2)
 const partial = args.includes("--partial")
@@ -107,7 +132,7 @@ write(shim, {
 mkdirSync(join(shim, "bin"))
 copyFileSync(join(HERE, "npm/nport.cjs"), join(shim, "bin/nport.cjs"))
 chmodSync(join(shim, "bin/nport.cjs"), 0o755)
-copyFileSync(join(HERE, "npm/README.md"), join(shim, "README.md"))
+writeFileSync(join(shim, "README.md"), npmReadme(readFileSync(join(ROOT, "README.md"), "utf8")))
 dirs.push(shim)
 
 // The MCP Registry's entry, stamped with the same version: it points at `nport` on npm, so it is
