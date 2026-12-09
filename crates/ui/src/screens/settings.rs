@@ -117,6 +117,21 @@ impl State {
                 ui.vertical(|ui| {
                     ui.set_width(width);
                     ui.spacing_mut().item_spacing.y = 24.0;
+                    // Where a self-hoster looks first: what the two fields below are for.
+                    card(ui, Margin::same(16), true, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.spacing_mut().item_spacing.y = 7.0;
+                        ui.label(rich(
+                            cx.shell.t(Key::PrivateServer),
+                            ui_font(12.5, Weight::Medium),
+                            t.text,
+                        ));
+                        ui.label(rich(
+                            cx.shell.t(Key::PrivateServerBody),
+                            ui_font(11.5, Weight::Regular),
+                            t.muted,
+                        ));
+                    });
                     self.address(ui, Address::Backend, &saved, cx, &t);
                     self.address(ui, Address::Registry, &saved, cx, &t);
                     preferences(ui, cx, &t, self.launch_at_login);

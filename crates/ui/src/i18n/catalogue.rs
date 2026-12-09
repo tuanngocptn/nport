@@ -168,6 +168,8 @@ pub enum Key {
     BackendHint,
     Registry,
     RegistryHint,
+    PrivateServer,
+    PrivateServerBody,
     NotSaved,
     Preferences,
     PrefLaunchAtLogin,
@@ -214,7 +216,7 @@ pub enum Key {
 
 impl Key {
     /// Every key, in source order.
-    pub const ALL: [Key; 203] = [
+    pub const ALL: [Key; 205] = [
         Key::NavTunnels,
         Key::NavInspector,
         Key::NavNodes,
@@ -376,6 +378,8 @@ impl Key {
         Key::BackendHint,
         Key::Registry,
         Key::RegistryHint,
+        Key::PrivateServer,
+        Key::PrivateServerBody,
         Key::NotSaved,
         Key::Preferences,
         Key::PrefLaunchAtLogin,
@@ -584,6 +588,8 @@ impl Key {
             Key::BackendHint => "backendHint",
             Key::Registry => "registry",
             Key::RegistryHint => "registryHint",
+            Key::PrivateServer => "privateServer",
+            Key::PrivateServerBody => "privateServerBody",
             Key::NotSaved => "notSaved",
             Key::Preferences => "preferences",
             Key::PrefLaunchAtLogin => "prefLaunchAtLogin",
@@ -830,6 +836,10 @@ pub const fn en(key: Key) -> Phrase {
         Key::Registry => Phrase::One("Server list"),
         Key::RegistryHint => Phrase::One(
             "The app asks this address which NPort servers exist. It is usually the control plane's address. Left empty, the app uses its built-in one, not the address above.",
+        ),
+        Key::PrivateServer => Phrase::One("Connect to your own server"),
+        Key::PrivateServerBody => Phrase::One(
+            "Running a private NPort server? Put its address in Control plane, like https://gw.your-domain.com. Its domain then comes first in the list when you create a tunnel. Server list can stay empty.",
         ),
         Key::NotSaved => Phrase::One("not saved"),
         Key::Preferences => Phrase::One("Preferences"),
@@ -1084,6 +1094,10 @@ pub const fn vi(key: Key) -> Phrase {
         Key::RegistryHint => Phrase::One(
             "App hỏi địa chỉ này xem đang có những server NPort nào. Thường nó trùng với địa chỉ control plane. Để trống thì app dùng địa chỉ có sẵn, không phải địa chỉ ở trên.",
         ),
+        Key::PrivateServer => Phrase::One("Kết nối tới server riêng của bạn"),
+        Key::PrivateServerBody => Phrase::One(
+            "Bạn có server NPort riêng? Điền địa chỉ của nó vào Control plane, ví dụ https://gw.domain-cua-ban.com. Khi tạo tunnel, domain của server đó sẽ nằm đầu danh sách. Danh sách server có thể để trống.",
+        ),
         Key::NotSaved => Phrase::One("chưa lưu"),
         Key::Preferences => Phrase::One("Tuỳ chọn"),
         Key::PrefLaunchAtLogin => Phrase::One("Mở khi đăng nhập"),
@@ -1336,6 +1350,10 @@ pub const fn es(key: Key) -> Phrase {
         Key::Registry => Phrase::One("Lista de servers"),
         Key::RegistryHint => Phrase::One(
             "La app pregunta a esta dirección qué servers de NPort existen. Suele ser la misma que la del control plane. Si la dejas vacía, la app usa la suya integrada, no la de arriba.",
+        ),
+        Key::PrivateServer => Phrase::One("Conéctate a tu propio server"),
+        Key::PrivateServerBody => Phrase::One(
+            "¿Tienes un server de NPort privado? Pon su dirección en Control plane, por ejemplo https://gw.tu-dominio.com. Al crear un tunnel, su dominio saldrá primero en la lista. La lista de servers puede quedar vacía.",
         ),
         Key::NotSaved => Phrase::One("sin guardar"),
         Key::Preferences => Phrase::One("Preferencias"),
@@ -1596,6 +1614,10 @@ pub const fn vibe(key: Key) -> Phrase {
         Key::Registry => Phrase::One("Danh sách server"),
         Key::RegistryHint => Phrase::One(
             "App hỏi địa chỉ này xem có server NPort nào. Thường thì nó trùng với control plane. Để trống là app xài địa chỉ mặc định, chứ không lấy cái ở trên đâu nha.",
+        ),
+        Key::PrivateServer => Phrase::One("Nối vô server riêng của bạn"),
+        Key::PrivateServerBody => Phrase::One(
+            "Có server NPort riêng hả? Dán địa chỉ của nó vô Control plane, kiểu https://gw.domain-cua-ban.com. Tạo tunnel là thấy domain đó nằm đầu danh sách. Danh sách server cứ để trống.",
         ),
         Key::NotSaved => Phrase::One("chưa lưu đâu"),
         Key::Preferences => Phrase::One("Tuỳ chỉnh"),
