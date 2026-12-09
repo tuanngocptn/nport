@@ -24,6 +24,10 @@ sys-locale = { workspace = true }
 [target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
 tray-icon = { workspace = true }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { workspace = true }
+objc2-app-kit = { workspace = true }
+
 # Linux (ADR-0092): the StatusNotifierItem tray through `ksni`, not GTK, and zbus to ask whether a
 # panel shows it. GNOME without the AppIndicator extension has none, and closing then still quits.
 [target.'cfg(target_os = "linux")'.dependencies]

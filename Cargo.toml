@@ -46,6 +46,15 @@ egui_kittest = { version = "0.38", features = ["eframe", "wgpu"] }
 # The desktop app's menu bar icon (ADR-0090). Default features off: they pull GTK and
 # libappindicator for Linux, where `apps/desktop` turns on `ksni` instead — pure Rust over D-Bus.
 tray-icon = { version = "0.28", default-features = false }
+# The desktop app leaves the Dock while it sits in the menu bar. Both already linked through
+# winit, arboard and tray-icon; named here for `NSApplication`'s activation policy.
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+  "std",
+  "NSApplication",
+  "NSResponder",
+  "NSRunningApplication",
+] }
 # Rasterizes the desktop app's vector marks and decodes its PNGs. Not a new stack: epaint already
 # links it to rasterize glyphs, and `png` arrives through it and arboard.
 # Local time for the desktop app: "today", local midnight, dates in the app language (spec §3.4).

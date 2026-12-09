@@ -77,6 +77,8 @@ pub struct Desktop {
     rows: usize,
     /// The URL last copied and when, while "Copied" shows.
     copied: Option<(String, Instant)>,
+    /// Closed to the menu bar, so out of the Dock until opened again.
+    hidden: bool,
 }
 
 impl Desktop {
@@ -139,7 +141,15 @@ impl Desktop {
             shown: None,
             rows: 0,
             copied: None,
+            hidden: false,
         })
+    }
+
+    fn show(&mut self, ctx: &egui::Context) {
+        self.hidden = false;
+        crate::dock::show();
+        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
     }
 
     /// Redraws the icon when the worst tunnel's health or the bar's theme changes.
@@ -302,10 +312,7 @@ impl eframe::App for Desktop {
             match id.as_ref() {
                 COFFEE => ctx.open_url(egui::OpenUrl::new_tab(nport_ui::shell::COFFEE_URL)),
                 STAR => ctx.open_url(egui::OpenUrl::new_tab(nport_ui::shell::REPO_URL)),
-                OPEN => {
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
-                }
+                OPEN => self.show(ctx),
                 QUIT => self.app.quit(ctx),
                 id => match id.strip_prefix(COPY) {
                     // The menu closes on the click, so the feedback is "Copied" beside the icon
@@ -330,8 +337,22 @@ impl eframe::App for Desktop {
             self.tray.set_title(None::<&str>);
         }
         // A Linux panel can come or go while the app runs: ask again before closing hides the window.
-        if ctx.input(|i| i.viewport().close_requested()) {
+        let closing = ctx.input(|i| i.viewport().close_requested());
+        if closing {
             self.app.shell.menu_bar = tray_shows();
+        }
+        // Launched again from Applications while hidden: nothing else tells a windowless app, so
+        // look twice a second.
+        if self.hidden {
+            if crate::dock::activated() {
+                self.show(ctx);
+            } else {
+                ctx.request_repaint_after(Duration::from_millis(500));
+            }
+        }
+        if closing && self.app.closes_to_menu_bar() {
+            self.hidden = true;
+            crate::dock::hide();
         }
         self.app.logic(ctx);
         self.sync_rows();
