@@ -49,6 +49,10 @@ const COFFEE: &str = "coffee";
 const STAR: &str = "star";
 const OPEN: &str = "open";
 const QUIT: &str = "quit";
+/// The app menu's Quit (Cmd-Q): closes the window as its red button does, so it hides to the menu
+/// bar while the icon is kept. Only the icon's Quit ends the app.
+#[cfg(target_os = "macos")]
+const CLOSE: &str = "close";
 /// A tunnel's copy item: this, then its URL. A tunnel row's id is the bare URL.
 const COPY: &str = "copy:";
 /// How long "Copied" shows, beside the icon and on the item.
@@ -79,6 +83,9 @@ pub struct Desktop {
     copied: Option<(String, Instant)>,
     /// Closed to the menu bar, so out of the Dock until opened again.
     hidden: bool,
+    /// The menu bar's app menu, kept for its Quit item's label.
+    #[cfg(target_os = "macos")]
+    app_menu: (Menu, MenuItem),
 }
 
 impl Desktop {
@@ -95,7 +102,7 @@ impl Desktop {
         let coffee = MenuItem::with_id(COFFEE, format!("☕  {}", words.coffee), true, None);
         let star = MenuItem::with_id(STAR, format!("⭐  {}", words.star), true, None);
         let open = MenuItem::with_id(OPEN, words.open, true, None);
-        let quit = MenuItem::with_id(QUIT, words.quit, true, None);
+        let quit = MenuItem::with_id(QUIT, &words.quit, true, None);
         let menu = Menu::new();
         if menu
             .append_items(&[
@@ -142,6 +149,8 @@ impl Desktop {
             rows: 0,
             copied: None,
             hidden: false,
+            #[cfg(target_os = "macos")]
+            app_menu: app_menu(&words.quit),
         })
     }
 
@@ -278,6 +287,43 @@ fn row_item(row: &Row) -> Box<dyn IsMenuItem> {
     }
 }
 
+/// winit's default app menu, the same items, but Quit (Cmd-Q) closes the window instead of ending
+/// the app. Installed after winit's, which it replaces.
+#[cfg(target_os = "macos")]
+fn app_menu(quit: &str) -> (Menu, MenuItem) {
+    use tray_icon::menu::Submenu;
+    use tray_icon::menu::accelerator::{Accelerator, Code, Modifiers};
+    let close = MenuItem::with_id(
+        CLOSE,
+        quit,
+        true,
+        Some(Accelerator::new(Modifiers::META, Code::KeyQ)),
+    );
+    let menu = Menu::new();
+    let items = Submenu::with_items(
+        "NPort",
+        true,
+        &[
+            &PredefinedMenuItem::about(None, None),
+            &PredefinedMenuItem::separator(),
+            &PredefinedMenuItem::services(None),
+            &PredefinedMenuItem::separator(),
+            &PredefinedMenuItem::hide(None),
+            &PredefinedMenuItem::hide_others(None),
+            &PredefinedMenuItem::show_all(None),
+            &PredefinedMenuItem::separator(),
+            &close,
+        ],
+    );
+    // Without it winit's menu stays, and Cmd-Q quits as before: worse, not broken.
+    if let Ok(items) = items
+        && menu.append(&items).is_ok()
+    {
+        menu.init_for_nsapp();
+    }
+    (menu, close)
+}
+
 /// A status dot: 32 px square, so 16 pt on a 2× screen, with the disc in its middle half.
 fn dot(color: Color32) -> Option<MenuIcon> {
     MenuIcon::from_rgba(dot_rgba(color), DOT, DOT).ok()
@@ -306,6 +352,8 @@ impl eframe::App for Desktop {
             self.coffee.set_text(format!("☕  {}", words.coffee));
             self.star.set_text(format!("⭐  {}", words.star));
             self.open.set_text(words.open);
+            #[cfg(target_os = "macos")]
+            self.app_menu.1.set_text(&words.quit);
             self.quit.set_text(words.quit);
         }
         while let Ok(id) = self.clicks.try_recv() {
@@ -314,6 +362,9 @@ impl eframe::App for Desktop {
                 STAR => ctx.open_url(egui::OpenUrl::new_tab(nport_ui::shell::REPO_URL)),
                 OPEN => self.show(ctx),
                 QUIT => self.app.quit(ctx),
+                // A close request, so `App::logic` decides: hide while the icon is kept, else quit.
+                #[cfg(target_os = "macos")]
+                CLOSE => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
                 id => match id.strip_prefix(COPY) {
                     // The menu closes on the click, so the feedback is "Copied" beside the icon
                     // (macOS; Windows has no title there) and on the item itself for a moment.
