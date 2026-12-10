@@ -252,3 +252,16 @@ for (const [path, heading] of [
     )
   })
 }
+
+test("docs and error pages carry a favicon, a TechArticle and a breadcrumb trail", async ({
+  page,
+}) => {
+  for (const path of ["/docs/install", "/errors/subdomain-in-use"]) {
+    await page.goto(path)
+    await expect(page.locator('head link[rel="icon"]')).toHaveCount(1)
+    const types = await page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((nodes) => nodes.map((node) => JSON.parse(node.textContent ?? "{}")["@type"]))
+    expect(types).toEqual(["TechArticle", "BreadcrumbList"])
+  }
+})

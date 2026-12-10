@@ -7,7 +7,8 @@ import type { Locale } from "../content/i18n"
 import { localePath, t } from "../content/i18n"
 import { codeFromSlug } from "../lib/error-codes"
 import { inlineMarkdown } from "../lib/inline-markdown"
-import { localizedMetadata } from "../lib/seo"
+import { articleJsonLd, localizedMetadata } from "../lib/seo"
+import { JsonLd } from "./json-ld"
 import { Footer } from "./sections/footer"
 import { Navbar } from "./sections/navbar"
 
@@ -74,6 +75,15 @@ export function ErrorCodeView({
           these two, and these routes were simply never given them. */}
       <Navbar locale={locale} path={`/errors/${slug}`} />
       <main className="mx-auto max-w-2xl px-6 py-16">
+        <JsonLd
+          blocks={articleJsonLd(
+            locale,
+            `/errors/${slug}`,
+            code,
+            `${t(locale, definition.message)} ${t(locale, definition.cause)}.`,
+            { name: t(locale, "Error codes"), path: "/errors" },
+          )}
+        />
         <Link href={localePath(locale, "/errors")} className="text-sm text-muted hover:text-text">
           ← {t(locale, "All error codes")}
         </Link>

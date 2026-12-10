@@ -5,8 +5,9 @@ import { notFound } from "next/navigation"
 import { DOC_PAGES, docHref, isDocSlug, loadDoc } from "../content/docs"
 import type { Locale } from "../content/i18n"
 import { localePath, t } from "../content/i18n"
-import { localizedMetadata } from "../lib/seo"
+import { articleJsonLd, localizedMetadata } from "../lib/seo"
 import { useMDXComponents } from "../mdx-components"
+import { JsonLd } from "./json-ld"
 import { Footer } from "./sections/footer"
 import { Navbar } from "./sections/navbar"
 
@@ -93,6 +94,12 @@ export async function DocsView({
       <div className="mx-auto flex max-w-5xl gap-10 px-6 py-12">
         <Sidebar locale={locale} current={slug} />
         <main className="min-w-0 flex-1">
+          <JsonLd
+            blocks={articleJsonLd(locale, docHref(slug), page.meta.title, page.meta.description, {
+              name: t(locale, "Docs"),
+              path: "/docs",
+            })}
+          />
           <Content components={components} />
         </main>
       </div>

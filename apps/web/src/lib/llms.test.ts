@@ -2,7 +2,7 @@ import { ERROR_CODES, errorSlug } from "@nport/contract"
 import { describe, expect, it } from "vitest"
 
 import { COMPARE, FAQS, FEATURES } from "../content/site"
-import { llmsTxt } from "./llms"
+import { llmsFullTxt, llmsTxt } from "./llms"
 import { SITE_URL } from "./seo"
 
 const DOCS = [{ href: "/docs/cli", title: "CLI reference", description: "Every flag." }]
@@ -31,5 +31,32 @@ describe("/llms.txt", () => {
 
   it("lists the docs it is given, with absolute URLs", () => {
     expect(text).toContain(`- [CLI reference](${SITE_URL}/docs/cli): Every flag.`)
+  })
+})
+
+describe("/llms-full.txt", () => {
+  const source = `export const meta = {
+  title: "CLI reference",
+  description: "Every flag.",
+}
+
+# CLI reference
+
+See [Install](/docs/install).
+
+<CliTable />
+`
+  const full = llmsFullTxt(DOCS, [source])
+
+  it("starts with the summary and ends with the page as Markdown", () => {
+    expect(full.startsWith(text)).toBe(true)
+    expect(full).toContain("# CLI reference")
+    expect(full).not.toContain("export const meta")
+  })
+
+  it("renders the CLI table and makes links absolute", () => {
+    expect(full).not.toContain("<CliTable />")
+    expect(full).toContain("--subdomain")
+    expect(full).toContain(`[Install](${SITE_URL}/docs/install)`)
   })
 })

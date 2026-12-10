@@ -102,3 +102,19 @@ export function isDocSlug(slug: string): boolean {
 export function docHref(slug: string): string {
   return slug === "" ? "/docs" : `/docs/${slug}`
 }
+
+/** Every English page's link, title and description, in nav order: what `/llms.txt` lists. */
+export function docSummaries(): Promise<
+  Array<{ href: string; title: string; description: string }>
+> {
+  return Promise.all(
+    DOC_PAGES.map(async (page) => {
+      const doc = await loadDoc(page.slug)
+      return {
+        href: docHref(page.slug),
+        title: doc?.meta.title ?? page.label,
+        description: doc?.meta.description ?? "",
+      }
+    }),
+  )
+}
