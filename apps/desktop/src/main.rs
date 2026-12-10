@@ -26,6 +26,15 @@ fn main() -> eframe::Result {
         "NPort",
         options,
         Box::new(|cc| {
+            // Here rather than first thing: macOS lets an app pass activation on only once it has
+            // finished launching, and the window is not shown yet. The updater starts the new
+            // version while this one is still closing, and says so.
+            #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
+            if !std::env::args().any(|arg| arg == nport_ui::update::install::RELAUNCHED)
+                && dock::hand_off()
+            {
+                std::process::exit(0);
+            }
             let backend = nport_ui::backend::Real::spawn(
                 cc.egui_ctx.clone(),
                 nport_ui::backend::Options::from_env(),

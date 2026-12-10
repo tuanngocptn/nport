@@ -105,6 +105,9 @@ pub fn stage(archive: &Path, installed: &Path, os: Os) -> io::Result<PathBuf> {
     nport_core::update::install::stage(archive, installed, os, |dir| payload(dir, os))
 }
 
+/// Passed to the freshly installed app, which would otherwise hand off to this one, still closing.
+pub const RELAUNCHED: &str = "--relaunched";
+
 /// Starts the freshly installed app. The caller then closes this one.
 ///
 /// # Errors
@@ -113,7 +116,11 @@ pub fn stage(archive: &Path, installed: &Path, os: Os) -> io::Result<PathBuf> {
 pub fn relaunch(installed: &Path, os: Os) -> io::Result<()> {
     match os {
         // `-n`: a new instance even though this one, with the same bundle id, is still closing.
-        Os::Mac => Command::new("open").arg("-n").arg(installed).spawn()?,
+        Os::Mac => Command::new("open")
+            .arg("-n")
+            .arg(installed)
+            .args(["--args", RELAUNCHED])
+            .spawn()?,
         Os::Windows | Os::Linux => Command::new(installed).spawn()?,
     };
     Ok(())
