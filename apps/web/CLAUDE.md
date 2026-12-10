@@ -17,7 +17,7 @@ The public site at `nport.link`: marketing page, user documentation, and generat
 ## Layout
 
 ```
-src/app/layout.tsx page.tsx globals.css sitemap.ts robots.ts llms.txt/route.ts download/[target]/route.ts
+src/app/layout.tsx page.tsx globals.css sitemap.ts robots.ts llms.txt/route.ts llms-full.txt/route.ts download/[target]/route.ts
 src/components/sections/              navbar, hero, live-demo, how-it-works, features, compare, closing-cta, faq, footer
 src/content/site.ts                   the copy as data + which claims are true yet. site-design.test.ts diffs it against the mockup
 src/app/errors/page.tsx               the index; src/app/errors/[code]/page.tsx one page per code
@@ -27,8 +27,8 @@ src/content/docs.ts src/content/docs/*.mdx  the registry — slugs, nav order, l
 src/mdx-components.tsx mdx.d.ts       how MDX renders — passed in by the docs route, no provider finds it — and its types; inline-markdown.tsx does the
                                       registry's two prose constructs
 src/lib/error-codes.ts                slug ↔ code, in a lib so it is testable without a route
-src/lib/seo.ts llms.ts                JSON-LD + canonical/OG per page; /llms.txt from the same shipping claims
-src/app/opengraph-image.tsx           the social card, rendered at build time from site.ts's HERO
+src/lib/seo.ts llms.ts                JSON-LD (TechArticle + breadcrumbs on docs and error pages) + canonical/OG per page; /llms.txt from the same shipping claims
+src/app/opengraph-image.tsx           the social card, rendered at build time from site.ts's HERO; icon.png apple-icon.png the favicon
 src/lib/cli-reference.ts              reads schema/cli.json; src/components/cli-table.tsx renders it
 src/components/marks.tsx copy-command.tsx downloads.tsx  §10's marks; the docs' copy blocks; the download button + dropdown
 scripts/embed.mjs screens.mjs e2e/ playwright.config.ts  the demo's wasm → public/embed/ (gitignored); every page × 2 themes × 2 widths to look at, and Playwright, both against the built Worker (ADR-0048)
@@ -55,7 +55,7 @@ pnpm --filter @nport/web deploy       # normally CI does this
 
 1. **Section order is fixed**, carried from v2 because it converts: navbar → hero → how-it-works → features → CTA → footer. Reordering needs a reason beyond taste. **`#compare` is settled**: it sits between `#features` and the CTA, which is where the mockup puts it relative to features and download, keeps the v2 sequence intact, and is the strongest position for it — a reader who has just seen what NPort does and where it runs is the one asking how it differs. A build-order assertion is not automated; `sections/compare.tsx` carries the reasoning. **`powered-by` was between them and is gone** (SITE-8, defect 204): the 2026-08-18 re-export splits it into a footer line and the request-path diagram, which now lives in `#how` — and the old section went on rendering a second, stale copy of that diagram until it was deleted.
 2. **Never claim something NPort does not do yet.** Marketing copy lives in `src/content/site.ts` with a `ships` tag per claim, and only `"3.0"` renders. Anything else needs a `because` saying where the deferral is decided. `site.test.ts` enforces both, because the design over-promises by construction and a reviewer's memory is not a check. **The hero is there too** — `opengraph-image.tsx` renders the same words, and a social card that disagrees with its page is read by more people than either.
-3. **AI answer engines are a first-class audience**: every page is prerendered HTML (no JS needed to read it), `/llms.txt` summarises the site from `site.ts`, and robots.txt allows every crawler. **All four JSON-LD blocks are required** — `WebSite`, `SoftwareApplication`, `HowTo`, `FAQPage`, built in `src/lib/seo.ts` and taking their claims **from `src/content/site.ts`, never restated**, so a Phase 4 flip updates the markup too. `FAQPage` is why `#faq` exists: Google requires the questions be visible on the page carrying the block, and v2 shipped five that were nowhere on it.
+3. **AI answer engines are a first-class audience**: every page is prerendered HTML (no JS needed to read it), `/llms.txt` summarises the site from `site.ts`, `/llms-full.txt` adds every English docs page as Markdown, and robots.txt allows every crawler — **check the live file too**: Cloudflare's managed robots.txt and "Block AI bots" override it from the zone. **All four JSON-LD blocks are required** — `WebSite`, `SoftwareApplication`, `HowTo`, `FAQPage`, built in `src/lib/seo.ts` and taking their claims **from `src/content/site.ts`, never restated**, so a Phase 4 flip updates the markup too. `FAQPage` is why `#faq` exists: Google requires the questions be visible on the page carrying the block, and v2 shipped five that were nowhere on it.
 4. **No raw hex colours in components.** Everything comes from `packages/design-tokens` via Tailwind utilities (ADR-0014). `.claude/DESIGN.md` is the design system behind those tokens and is always loaded. **Its §8 copy rules and this site's mockup disagree about the word "free"**, and the mockup wins here until someone decides otherwise: §8's stated reason is that the three-tunnel cap is a Cloudflare quota rather than a paywall, and the mockup's own copy already says exactly that ("No paid tier gating the URL you want"). Applying the rule literally to a sentence that already satisfies its reason is how a correction becomes a regression — `docs/ROADMAP.md`, defect 52.
 5. **Server-first.** `"use client"` needs a justification in review — the page's job is fast delivery, and v2 shipped its entire interaction budget in ~40 lines of vanilla JS.
 6. **Exactly one GA4 property** (ADR-0015). v2 double-tracked with two.

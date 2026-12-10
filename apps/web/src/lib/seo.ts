@@ -138,7 +138,7 @@ export function softwareApplicationJsonLd(locale: Locale = "en"): Record<string,
     "@id": `${SITE_URL}/#software`,
     name: "NPort",
     alternateName: "nport",
-    description: SITE_DESCRIPTION,
+    description: t(locale, SITE_DESCRIPTION),
     applicationCategory: "DeveloperApplication",
     applicationSubCategory: "Networking Tool",
     // The three platforms `PLATFORMS` in site.ts offers. Kept as one string because schema.org models
@@ -218,6 +218,51 @@ export function homeJsonLd(locale: Locale = "en"): ReadonlyArray<Record<string, 
     softwareApplicationJsonLd(locale),
     howToJsonLd(locale),
     faqPageJsonLd(locale),
+  ]
+}
+
+/**
+ * A docs or error page: `TechArticle` tied to the site and the software, and a `BreadcrumbList` so a
+ * result shows where the page sits. `path` and `section.path` are English paths; `section` is the
+ * index the page belongs to, and the trail stops there when the page is that index.
+ */
+export function articleJsonLd(
+  locale: Locale,
+  path: string,
+  headline: string,
+  description: string,
+  section: { name: string; path: string },
+): ReadonlyArray<Record<string, unknown>> {
+  const url = `${SITE_URL}${localePath(locale, path)}`
+  const trail = [
+    { name: "NPort", url: `${SITE_URL}${homePath(locale)}` },
+    { name: section.name, url: `${SITE_URL}${localePath(locale, section.path)}` },
+    ...(path === section.path ? [] : [{ name: headline, url }]),
+  ]
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "@id": `${url}#article`,
+      headline,
+      description,
+      url,
+      inLanguage: LOCALE_INFO[locale].htmlLang,
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      about: { "@id": `${SITE_URL}/#software` },
+      publisher: { "@id": `${SITE_URL}/#project` },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "@id": `${url}#breadcrumb`,
+      itemListElement: trail.map((crumb, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: crumb.name,
+        item: crumb.url,
+      })),
+    },
   ]
 }
 

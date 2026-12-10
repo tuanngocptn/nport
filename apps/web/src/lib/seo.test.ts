@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { FAQS, FEATURES, STEPS, shippingFaqs, shippingFeatures } from "../content/site"
 import {
+  articleJsonLd,
   faqPageJsonLd,
   homeJsonLd,
   pageMetadata,
@@ -214,3 +215,24 @@ interface FaqQuestion {
 function faqQuestions(): FaqQuestion[] {
   return (faqPageJsonLd().mainEntity ?? []) as FaqQuestion[]
 }
+
+describe("articleJsonLd", () => {
+  const section = { name: "Docs", path: "/docs" }
+
+  it("trails home, section, page, under the language's prefix", () => {
+    const [article, crumbs] = articleJsonLd("es", "/docs/install", "Install", "d", section)
+    expect(article?.["@type"]).toBe("TechArticle")
+    expect(article?.url).toBe(`${SITE_URL}/es/docs/install`)
+    const items = crumbs?.itemListElement as Array<{ item: string }>
+    expect(items.map((entry) => entry.item)).toEqual([
+      `${SITE_URL}/es`,
+      `${SITE_URL}/es/docs`,
+      `${SITE_URL}/es/docs/install`,
+    ])
+  })
+
+  it("stops at the section when the page is the section's index", () => {
+    const [, crumbs] = articleJsonLd("en", "/docs", "Getting started", "d", section)
+    expect(crumbs?.itemListElement).toHaveLength(2)
+  })
+})

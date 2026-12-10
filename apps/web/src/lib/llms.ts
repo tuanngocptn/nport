@@ -1,5 +1,4 @@
 import { ERROR_CODES, ERRORS, errorSlug } from "@nport/contract"
-
 import {
   downloadUrl,
   HERO,
@@ -10,6 +9,7 @@ import {
   shippingFaqs,
   shippingFeatures,
 } from "../content/site"
+import { CLI, flagsOursFirst, usage } from "./cli-reference"
 import { SITE_DESCRIPTION, SITE_URL } from "./seo"
 
 export interface LlmsDoc {
@@ -80,9 +80,33 @@ export function llmsTxt(docs: readonly LlmsDoc[]): string {
     "",
     "## Links",
     "",
+    `- [Full text of every docs page](${url("/llms-full.txt")})`,
     `- [Source code](${LINKS.github})`,
     `- [Issues](${LINKS.issues})`,
     "",
   ]
   return lines.join("\n")
+}
+
+/** What `<CliTable />` renders, as Markdown: the one JSX element the docs contain. */
+function cliMarkdown(): string {
+  return [...CLI.positionals, ...flagsOursFirst()]
+    .map((argument) => `- \`${usage(argument) || argument.id}\`: ${argument.help ?? ""}`)
+    .join("\n")
+}
+
+/**
+ * `/llms-full.txt`: `/llms.txt` followed by every English docs page as Markdown, so an assistant can
+ * answer from the docs without fetching seven HTML pages. The sources are already Markdown; this drops
+ * the `meta` export, renders the CLI table, and makes site-relative links absolute.
+ */
+export function llmsFullTxt(docs: readonly LlmsDoc[], sources: readonly string[]): string {
+  const pages = sources.map((source) =>
+    source
+      .replace(/^export const meta = \{[\s\S]*?\n\}\n/, "")
+      .replace("<CliTable />", cliMarkdown())
+      .replaceAll("](/", `](${SITE_URL}/`)
+      .trim(),
+  )
+  return [llmsTxt(docs), "# Docs, full text", "", ...pages.flatMap((page) => [page, ""])].join("\n")
 }
