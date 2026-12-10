@@ -83,6 +83,9 @@ pub struct Desktop {
     copied: Option<(String, Instant)>,
     /// Closed to the menu bar, so out of the Dock until opened again.
     hidden: bool,
+    /// The app has gone inactive since it was hidden. Until then it is still active from the click
+    /// that closed it, which is not a launch.
+    armed: bool,
     /// The menu bar's app menu, kept for its Quit item's label.
     #[cfg(target_os = "macos")]
     app_menu: (Menu, MenuItem),
@@ -149,6 +152,7 @@ impl Desktop {
             rows: 0,
             copied: None,
             hidden: false,
+            armed: false,
             #[cfg(target_os = "macos")]
             app_menu: app_menu(&words.quit),
         })
@@ -324,6 +328,17 @@ fn app_menu(quit: &str) -> (Menu, MenuItem) {
     (menu, close)
 }
 
+/// While hidden, whether the app was launched again. `armed` turns on once the app has been seen
+/// inactive: until then it is still active from the click that closed the window, and treating that
+/// as a launch opened the window again at once.
+fn launched_again(armed: &mut bool, active: bool) -> bool {
+    if active && *armed {
+        return true;
+    }
+    *armed |= !active;
+    false
+}
+
 /// A status dot: 32 px square, so 16 pt on a 2× screen, with the disc in its middle half.
 fn dot(color: Color32) -> Option<MenuIcon> {
     MenuIcon::from_rgba(dot_rgba(color), DOT, DOT).ok()
@@ -395,7 +410,7 @@ impl eframe::App for Desktop {
         // Launched again from Applications while hidden: nothing else tells a windowless app, so
         // look twice a second.
         if self.hidden {
-            if crate::dock::activated() {
+            if launched_again(&mut self.armed, crate::dock::activated()) {
                 self.show(ctx);
             } else {
                 ctx.request_repaint_after(Duration::from_millis(500));
@@ -403,6 +418,7 @@ impl eframe::App for Desktop {
         }
         if closing && self.app.closes_to_menu_bar() {
             self.hidden = true;
+            self.armed = false;
             crate::dock::hide();
         }
         self.app.logic(ctx);
@@ -422,6 +438,20 @@ impl eframe::App for Desktop {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_click_that_closed_the_window_is_not_a_launch() {
+        let mut armed = false;
+        assert!(
+            !launched_again(&mut armed, true),
+            "still active from the close"
+        );
+        assert!(!launched_again(&mut armed, false));
+        assert!(
+            launched_again(&mut armed, true),
+            "active again after going inactive"
+        );
+    }
 
     #[test]
     fn a_dot_is_a_solid_disc_in_the_middle_and_clear_at_the_edges() {

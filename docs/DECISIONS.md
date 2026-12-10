@@ -4016,6 +4016,18 @@ already linked through winit, arboard and tray-icon, and these calls are safe in
 **Consequences.** Windows and Linux are unchanged: a hidden window there already leaves the taskbar.
 A wake every 500 ms while hidden, about 0.1% CPU measured.
 
+**Amended 2026-12-10: one copy at a time.** A copy hidden this way is easy to forget, and `open` only
+hands a launch to the running app when it is the same bundle on disk. A second copy elsewhere, or a
+reinstall over the running one, started another process each time: four Dock icons were seen on
+one machine. At startup the app now looks for a running app with its bundle id, activates it (which
+opens its window by the check above) and exits. The check runs in eframe's creator, because macOS
+lets an app pass activation on only once it has finished launching. The updater's relaunch passes
+`--relaunched` to skip it, since the old version is still closing then.
+
+The same day's testing found the check above re-opening the window at once: the app is still active
+from the click that closed it. It now ignores activation until the app has been seen inactive, and
+counts "no longer hidden" as well as "active", since an activation can be over before the next look.
+
 **Rejected.** *An `NSApplicationDelegate` for `applicationShouldHandleReopen:`*: the event without
 polling, but `define_class!` is `unsafe`, and winit leaves the delegate slot to the app only by
 convention.
