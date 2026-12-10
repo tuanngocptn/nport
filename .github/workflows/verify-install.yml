@@ -46,7 +46,7 @@ jobs:
           - { os: windows-11-arm, channel: npm }
           - { os: ubuntu-latest, channel: npm }
     steps:
-      # Only for scripts/smoke-live.mjs, which takes the installed binary.
+      # For scripts/smoke-live.mjs, and the npm packaging (which reads README.md since #114).
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -55,6 +55,7 @@ jobs:
             scripts/release/npm-packages.mjs
             scripts/release/npm/
             LICENSE
+            README.md
             .nvmrc
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v7
