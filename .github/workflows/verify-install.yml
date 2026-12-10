@@ -121,8 +121,13 @@ jobs:
             target=${target%.zip}
             mkdir -p "bin/$target"
             case $archive in
-              *.zip) unzip -q "$archive" -d "bin/$target" && exe=nport.exe ;;
-              *) tar -xzf "$archive" -C "bin/$target" && exe=nport ;;
+              # windows-latest dropped unzip from Git Bash (2026-12); 7-Zip is on every Windows image.
+              *.zip)
+                if command -v unzip >/dev/null; then unzip -q "$archive" -d "bin/$target"; else 7z x -bd -y -o"bin/$target" "$archive" >/dev/null; fi
+                exe=nport.exe ;;
+              *)
+                tar -xzf "$archive" -C "bin/$target"
+                exe=nport ;;
             esac
             pairs+=("$target=bin/$target/$exe")
           done
