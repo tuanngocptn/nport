@@ -1,6 +1,6 @@
 [package]
 name = "nport-protocol"
-version = "3.0.4-rc.1"
+version = "3.0.4"
 description = "Cloudflare Tunnel connector wire protocol, implemented natively in Rust."
 edition.workspace = true
 rust-version.workspace = true
