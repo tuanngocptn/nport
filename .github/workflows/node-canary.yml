@@ -5,7 +5,7 @@ name: "Release / node canary"
 # `scripts/node-canary.mjs` has the reasoning; this file only hands it the staging credentials.
 #
 #   mode=setup    (re)deploy the canary pair at 0.0.0. Once, and after a release that needs a manual
-#                 deploy. Needs CANARY_CF_API_TOKEN in nport-staging: Workers Scripts: Edit,
+#                 deploy. Needs CANARY_CF_API_TOKEN in Infisical staging: Workers Scripts: Edit,
 #                 and nothing else.
 #   mode=verify   wait until the canary has installed `version` by itself.
 #

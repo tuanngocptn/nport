@@ -67,7 +67,7 @@ Not built yet: the two musl targets (aws-lc-rs is where musl linking bites), and
 
 ### CLI channels
 
-What each channel needs before its job can pass. Every credential below is a secret in Infisical's `nport-production` (ADR-0120, `docs/DEPLOYMENT.md` § Secrets). A missing secret fails that job with a message
+What each channel needs before its job can pass. Every credential below is a secret in Infisical's `nport-link` `prod` (ADR-0120, `docs/DEPLOYMENT.md` § Secrets). A missing secret fails that job with a message
 naming this section; the GitHub Release is already out by then, so rerun only the failed job.
 
 | Channel | Users run | One-time setup |
@@ -81,7 +81,7 @@ naming this section; the GitHub Release is already out by then, so rerun only th
 The apt signing key is `NPort apt <apt@nport.link>`, ed25519, no expiry, fingerprint
 `30F4B95A905ACEAC7497227595B7F898B05F5588`. It was made on 2026-12-07, replacing the never-published
 `C6B6…933B` in the credential roll, in the owner's local GPG keyring, which is its backup, and stored
-as `APT_GPG_PRIVATE_KEY` in Infisical's `nport-production`.
+as `APT_GPG_PRIVATE_KEY` in Infisical's `nport-link` `prod`.
 Its revocation certificate is in that keyring's `openpgp-revocs.d`. To replace it:
 
 ```bash
@@ -136,7 +136,7 @@ sunset). In order:
    live under that account's user scope, `@tuanngocptn`, which nobody else can take. `nport` itself
    is unscoped and unaffected. `Install::Npm` no longer depends on the scope at all.
 2. **A token.** A granular access token with read and write on all of the account's packages, allowed
-   to publish without 2FA, stored as `NPM_TOKEN` in Infisical's `nport-production`. npm caps
+   to publish without 2FA, stored as `NPM_TOKEN` in Infisical's `nport-link` `prod`. npm caps
    such a token's life; note its expiry. Once all seven packages exist, trusted publishing (this
    repository, `release-cli.yml`) can replace it, configured per package on npmjs.com. v2's own
    `NPM_TOKEN` was deleted with `main-v2`'s other secrets on 2026-12-07, so this is a new one.
@@ -282,7 +282,7 @@ v2 will not be deployed or published again: the owner's call, during the credent
 `deploy-server`, `deploy-website` and `release-npm` workflows therefore fail if anyone runs them, and
 that is intended. Step 2 still works, because `v2-notice.json` is read from the branch and needs only a
 commit. Publishing `nport@3` (PKG-2) needs its own credential: an npm trusted publisher for v3's
-workflow, or `NPM_TOKEN` in Infisical's `nport-production`, never a GitHub
+workflow, or `NPM_TOKEN` in Infisical's `nport-link` `prod`, never a GitHub
 secret.
 
 Watch the client-version distribution (`docs/OPERATIONS.md`) before the day. If v3 slips, move the JSON

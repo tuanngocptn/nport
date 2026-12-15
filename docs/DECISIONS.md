@@ -4049,13 +4049,14 @@ Workers' three HMAC keys, which existed nowhere else, so it could not be moved w
   its own Cloudflare account, behind an R2 token scoped to that bucket, with S3-native locking
   (`use_lockfile`). The bucket is made once by hand: the bootstrap step ADR-0042 avoided, accepted
   now as one step per account. Terraform runs on the runner with every input as `TF_VAR_*`.
-- **Credentials in Infisical** (projects `nport-staging` and `nport-production` in the owner's own
-  Infisical org; two projects because the free plan has no per-environment roles), replacing HCP's
-  workspace variables and `credentials.tf`'s output.
-- **CI signs in with GitHub OIDC.** One machine identity per environment trusts only this
-  repository's tokens, and only for named subjects: staging accepts jobs in the `staging` GitHub
-  Environment; production accepts jobs in the `production` Environment, `cli-v*` tag runs and runs
-  on `main`. `scripts/ci/secrets.sh` replaces `hcp-secrets.sh` with the same step-output contract.
+- **Credentials in Infisical** (project `nport-link` in the owner's own Infisical org,
+  environments `staging` and `prod`), replacing HCP's workspace variables and `credentials.tf`'s
+  output.
+- **CI signs in with GitHub OIDC.** One machine identity trusts only this repository's tokens, and
+  only for named subjects: jobs in the `staging` or `production` GitHub Environment, `cli-v*` tag
+  runs and runs on `main`. It reads both environments, because Infisical's free plan has no
+  per-environment roles; that is the reach `TF_API_TOKEN` had, and one project was the owner's
+  choice over a project per environment. `scripts/ci/secrets.sh` replaces `hcp-secrets.sh` with the same step-output contract.
   The repository has no GitHub secret left: `TF_API_TOKEN` is deleted, and `verify-docs` now treats
   `id-token: write` the way it treated a secret, so no workflow with it may run on `pull_request`.
 

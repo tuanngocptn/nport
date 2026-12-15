@@ -3,9 +3,8 @@
 #
 #   scripts/ci/secrets.sh <staging|production> NAME…
 #
-# No stored secret is involved: Infisical trusts the token GitHub mints for this job, and each
-# environment's machine identity accepts only the subjects its OIDC binding names (docs/DEPLOYMENT.md
-# § Secrets). The job needs `permissions: id-token: write`.
+# No stored secret is involved: Infisical trusts the token GitHub mints for this job, and the machine
+# identity accepts only the subjects its OIDC binding names (docs/DEPLOYMENT.md § Secrets). The job needs `permissions: id-token: write`.
 #
 # In Actions each value is masked, then written as a step output of the same name, so a step reads
 # it as `steps.<id>.outputs.NAME` and nothing else in the job sees it. Outside Actions, set
@@ -18,12 +17,13 @@ environment=${1:?usage: secrets.sh <staging|production> NAME...}
 shift
 
 # Not secrets: they name things, and grant nothing without a token GitHub signed for this repository.
-# One project per environment, because each identity may read only its own and the free plan has no
-# per-environment roles.
+# One project, `nport-link`, with an environment per deployment, and one identity for both.
 api=https://app.infisical.com/api
+project=b1c22be7-7027-4ca2-899d-49cdff9ac82d
+identity=50555422-93dd-4e79-8cce-cc340b47005e
 case $environment in
-  staging) project=2b269fd4-0008-4d4c-b746-49eca8f3048b identity=376ba133-d7f7-43ac-a741-64287aee32c8 slug=staging ;;
-  production) project=b1c22be7-7027-4ca2-899d-49cdff9ac82d identity=50555422-93dd-4e79-8cce-cc340b47005e slug=prod ;;
+  staging) slug=staging ;;
+  production) slug=prod ;;
   *)
     echo "::error::unknown environment $environment"
     exit 1
@@ -51,7 +51,7 @@ environment, names = sys.argv[1], sys.argv[2:]
 values = {s["secretKey"]: s["secretValue"] for s in json.load(sys.stdin)["secrets"]}
 missing = [n for n in names if not values.get(n)]
 for n in missing:
-    print(f"::error::Infisical nport-{environment} has no {n}: add it there")
+    print(f"::error::Infisical nport-link has no {n} in {environment}: add it there")
 if missing:
     sys.exit(1)
 out = os.environ.get("GITHUB_OUTPUT")

@@ -180,28 +180,28 @@ does not fail on "already exists". On a whole state it changes nothing.
 
 ## 4. Secrets
 
-Every credential CI uses lives in **Infisical** (`app.infisical.com`), org "Nport Link", one project
-per environment: `nport-staging` (its `staging` environment) and `nport-production` (its `prod`
-environment) (ADR-0120). Two projects rather than one, because Infisical's free plan has no
-per-environment roles and each identity must read only its own. The repository holds no GitHub
-secret.
+Every credential CI uses lives in **Infisical** (`app.infisical.com`), org "Nport Link", project
+`nport-link`, environments `staging` and `prod` (ADR-0120). The repository holds no GitHub secret.
 
 A job signs in with its own GitHub OIDC token through `scripts/ci/secrets.sh <staging|production>
-NAME…`, which needs `permissions: id-token: write` on the job. Each environment has one machine
-identity with **OIDC Auth**: discovery URL and issuer `https://token.actions.githubusercontent.com`,
-audience `infisical`, and only these subjects:
+NAME…`, which needs `permissions: id-token: write` on the job. One machine identity, `github-ci`,
+uses **OIDC Auth**: discovery URL and issuer `https://token.actions.githubusercontent.com`, audience
+`infisical`, claim `repository` = `tuanngocptn/nport`, and only these subjects:
 
-| Identity | Allowed subjects | Who that is |
-| --- | --- | --- |
-| staging | `repo:tuanngocptn/nport:environment:staging` | jobs in the `staging` GitHub Environment |
-| production | `repo:tuanngocptn/nport:environment:production`, `repo:tuanngocptn/nport:ref:refs/tags/cli-v*`, `repo:tuanngocptn/nport:ref:refs/heads/main` | jobs in the `production` Environment (the production deploy, `apt-repo.yml`); `release-cli.yml` and the workflows it calls, on their tag; `release-npm.yml` run by hand on `main` |
+| Allowed subject | Who that is |
+| --- | --- |
+| `repo:tuanngocptn/nport:environment:staging` | jobs in the `staging` GitHub Environment |
+| `repo:tuanngocptn/nport:environment:production` | jobs in the `production` Environment (the production deploy, `apt-repo.yml`) |
+| `repo:tuanngocptn/nport:ref:refs/tags/cli-v*` | `release-cli.yml` and the workflows it calls, on their tag |
+| `repo:tuanngocptn/nport:ref:refs/heads/main` | `release-npm.yml` run by hand on `main` |
 
-Each identity is a Viewer of its own project and a member of no other. The project and
-identity ids in `secrets.sh` are not secrets: they grant nothing without a token GitHub signed for
-this repository. Because the staging subject is the Environment, a job that reads staging
-credentials must declare `environment: staging`.
+The identity is a Viewer of the project, so it reads both environments: Infisical's free plan has no
+per-environment roles. That is the reach `TF_API_TOKEN` had before, and a pull request never gets a
+token (`verify-docs`). The project and identity ids in `secrets.sh` are not secrets: they grant
+nothing without a token GitHub signed for this repository. A job that reads staging credentials must
+declare `environment: staging`, because that is the subject staging jobs are let in by.
 
-| Name | Project | Value |
+| Name | Environment | Value |
 | --- | --- | --- |
 | `CLOUDFLARE_ACCOUNT_ID` | both | this account's id |
 | `CLOUDFLARE_API_TOKEN` | both | step 2a — `nport-ci` |
@@ -395,7 +395,7 @@ level in shape, which is the mistake worth catching there.
 ### The checklist, in order
 
 Written on 2026-12-07, when production's credential store (HCP's `nport-production` then, Infisical's
-`nport-production` since ADR-0120) held only the CLI's release credentials and the
+`nport-link` `prod` since ADR-0120) held only the CLI's release credentials and the
 **[P] - Nport** account had no account token at all.
 
 1. **Production before the launch is a rehearsal, and v2 is left as it is.** v3 production goes up
