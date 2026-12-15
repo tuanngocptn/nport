@@ -137,7 +137,17 @@ function publish() {
     )}\n`,
   )
 
-  run("gh", [
+  // A run cut short after this (a GitHub blip while watching the canary) is finished by running it
+  // again, so an existing release gets the rebuilt bundle rather than stopping the rerun. Nothing
+  // reads the bundle until the pointer below names its new hash.
+  let exists = true
+  try {
+    sh("gh", ["release", "view", release, "--repo", REPO, "--json", "tagName"])
+  } catch {
+    exists = false
+  }
+  if (exists) run("gh", ["release", "upload", release, "--repo", REPO, "--clobber", file])
+  else run("gh", [
     "release",
     "create",
     release,
@@ -186,9 +196,19 @@ function publish() {
     ).find((r) => r.createdAt >= since)?.databaseId
   }
   if (!runId) throw new Error("node-canary.yml did not start; node-stable was not touched")
-  try {
-    run("gh", ["run", "watch", String(runId), "--repo", REPO, "--exit-status"])
-  } catch {
+  // `gh run watch` also exits non-zero when GitHub's API blips (a 504 mid-watch ended the 3.0.5
+  // release with a passed canary), so the run itself says how it ended, asked again until it answers.
+  let passed
+  while (passed === undefined) {
+    try {
+      run("gh", ["run", "watch", String(runId), "--repo", REPO])
+      const view = sh("gh", ["run", "view", String(runId), "--repo", REPO, "--json", "status,conclusion"])
+      const { status, conclusion } = JSON.parse(view)
+      if (status === "completed") passed = conclusion === "success"
+    } catch {}
+    if (passed === undefined) execFileSync("sleep", ["30"])
+  }
+  if (!passed) {
     console.error(`\nThe canary did not install ${version}. node-stable was not touched.`)
     console.error(`Its log: https://github.com/${REPO}/actions/runs/${runId}`)
     process.exit(1)
