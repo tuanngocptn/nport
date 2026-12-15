@@ -143,21 +143,22 @@ jobs:
     needs: [check, release]
     if: needs.check.outputs.prerelease == 'false'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
-      - name: Credentials from HCP
-        id: hcp
-        run: scripts/ci/hcp-secrets.sh nport-production HOMEBREW_TAP_DEPLOY_KEY
-        env:
-          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      # Every credential lives in Infisical, read with this job's OIDC token (ADR-0120).
+      - name: Credentials from Infisical
+        id: infisical
+        run: scripts/ci/secrets.sh production HOMEBREW_TAP_DEPLOY_KEY
       - name: Update the formula
         env:
           GH_TOKEN: ${{ github.token }}
           # A deploy key with write access to the tap and nothing else, rather than a personal token.
-          TAP_KEY: ${{ steps.hcp.outputs.HOMEBREW_TAP_DEPLOY_KEY }}
+          TAP_KEY: ${{ steps.infisical.outputs.HOMEBREW_TAP_DEPLOY_KEY }}
           VERSION: ${{ needs.check.outputs.version }}
         run: |
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS
@@ -179,16 +180,17 @@ jobs:
     needs: [check, release]
     if: needs.check.outputs.prerelease == 'false'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
-      - name: Credentials from HCP
-        id: hcp
-        run: scripts/ci/hcp-secrets.sh nport-production FULL_PAT
-        env:
-          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      # Every credential lives in Infisical, read with this job's OIDC token (ADR-0120).
+      - name: Credentials from Infisical
+        id: infisical
+        run: scripts/ci/secrets.sh production FULL_PAT
       # Opens a pull request on microsoft/winget-pkgs from the token owner's fork. It updates an
       # existing package only; the first version is submitted by hand (docs/RELEASE.md).
       - uses: vedantmgoyal9/winget-releaser@v2
@@ -197,7 +199,7 @@ jobs:
           version: ${{ needs.check.outputs.version }}
           release-tag: ${{ github.ref_name }}
           installers-regex: 'windows-msvc\.zip$'
-          token: ${{ steps.hcp.outputs.FULL_PAT }}
+          token: ${{ steps.infisical.outputs.FULL_PAT }}
 
   # The six platform packages, then `nport` (ADR-0012, ADR-0102). Unlike the three package managers
   # this runs for a pre-release too, under the `next` tag, so the npm path can be tried for real
@@ -218,6 +220,9 @@ jobs:
     needs: [check, release]
     if: needs.check.outputs.prerelease == 'false'
     # Shared with the desktop release, which publishes nport-desktop into the same repository.
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/apt-repo.yml
     with:
       tag: ${{ github.ref_name }}

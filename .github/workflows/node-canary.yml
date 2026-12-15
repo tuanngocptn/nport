@@ -5,7 +5,7 @@ name: "Release / node canary"
 # `scripts/node-canary.mjs` has the reasoning; this file only hands it the staging credentials.
 #
 #   mode=setup    (re)deploy the canary pair at 0.0.0. Once, and after a release that needs a manual
-#                 deploy. Needs CANARY_CF_API_TOKEN in nport-staging: Workers Scripts: Edit,
+#                 deploy. Needs CANARY_CF_API_TOKEN in Infisical staging: Workers Scripts: Edit,
 #                 and nothing else.
 #   mode=verify   wait until the canary has installed `version` by itself.
 #
@@ -38,19 +38,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: staging
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 1
-      - name: Credentials from HCP
-        id: hcp
+      # Every credential lives in Infisical, read with this job's OIDC token (ADR-0120).
+      - name: Credentials from Infisical
+        id: infisical
         run: |
           names="CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN"
           if [ "${{ inputs.mode }}" = setup ]; then names="$names CANARY_CF_API_TOKEN"; fi
-          scripts/ci/hcp-secrets.sh nport-staging $names
-        env:
-          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+          scripts/ci/secrets.sh staging $names
       - run: corepack enable
       - uses: actions/setup-node@v7
         with:
@@ -61,6 +63,6 @@ jobs:
         env:
           MODE: ${{ inputs.mode }}
           VERSION: ${{ inputs.version }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ steps.hcp.outputs.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ steps.hcp.outputs.CLOUDFLARE_API_TOKEN }}
-          CANARY_CF_API_TOKEN: ${{ steps.hcp.outputs.CANARY_CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.infisical.outputs.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ steps.infisical.outputs.CLOUDFLARE_API_TOKEN }}
+          CANARY_CF_API_TOKEN: ${{ steps.infisical.outputs.CANARY_CF_API_TOKEN }}

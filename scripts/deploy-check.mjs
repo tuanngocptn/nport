@@ -24,6 +24,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 
+import { WORKER_SECRETS } from "./ci/worker-secrets.mjs"
 import { loadWranglerConfig, ROOT } from "./lib/wrangler-config.mjs"
 
 /** The shape that must match across environments. Values are free to differ; names are not. */
@@ -243,17 +244,14 @@ function trustsForwardedIdentity(relative) {
   })
 }
 
-// ── Terraform emits exactly the secrets the Worker requires ────────────────────────────
+// ── The deploy sets exactly the secrets the Worker requires ────────────────────────────
 //
-// Two files have to agree and neither imports the other: `REQUIRED_SECRETS` in `apps/node/src/env.ts`
-// is what the Worker refuses to start without, and the `worker_secrets` output in
-// `infra/terraform/outputs.tf` is what the deploy actually sets (ADR-0040). Add a secret to the code
-// and forget the output and every request fails after a green deploy — the Worker is up, correctly
-// refusing, and nothing in the pipeline said so.
-//
-// Read with regexes rather than parsed, because one side is TypeScript and the other is HCL. Both
-// patterns are anchored tightly enough that a miss shows up as an empty set, which fails loudly
-// below rather than passing vacuously.
+// Two files have to agree: `REQUIRED_SECRETS` in each Worker's `src/env.ts` is what the Worker
+// refuses to start without, and `WORKER_SECRETS` in `scripts/ci/worker-secrets.mjs` is what the
+// deploy actually sets (ADR-0120). Add a secret to the code and forget the table and every request
+// fails after a green deploy — the Worker is up, correctly refusing, and nothing in the pipeline said
+// so. The TypeScript side is read with a regex anchored tightly enough that a miss shows up as an
+// empty set, which fails loudly below rather than passing vacuously.
 // ── Every service binding names a Worker that exists ──────────────────────────────────
 //
 // **Cloudflare rejects a deploy whose `services` binding names a script that is not there**, and the
@@ -441,74 +439,21 @@ function requiredSecretsByWorker() {
   return byWorker
 }
 
-/**
- * The `worker_secrets` output's keys, per Worker name.
- *
- * Parsed by brace depth rather than by regex, because the output is now nested one level and a
- * `[A-Z0-9_]+ =` pattern over the whole body cannot tell which Worker a key belongs to — which is the
- * one thing this check needs to know.
- */
-function terraformSecretsByWorker() {
-  const source = readFileSync(join(ROOT, "infra/terraform/outputs.tf"), "utf8")
-  const block = source.match(/output "worker_secrets"[\s\S]*?jsonencode\(\{([\s\S]*?)\n {2}\}\)/)
-  if (block === null) {
-    throw new Error("outputs.tf: no worker_secrets output — this check has rotted")
-  }
-
-  const byWorker = new Map()
-  let current = null
-  for (const line of block[1].split("\n")) {
-    const opening = line.match(/^\s*"([a-z0-9-]+)"\s*=\s*\{/)
-    if (opening) {
-      current = opening[1]
-      byWorker.set(current, [])
-      continue
-    }
-    if (/^\s*\}\s*$/.test(line)) {
-      current = null
-      continue
-    }
-    const key = line.match(/^\s*([A-Z0-9_]+)\s*=/)
-    if (key && current !== null) {
-      byWorker.get(current).push(key[1])
-    }
-  }
-  for (const names of byWorker.values()) names.sort()
-  return byWorker
-}
-
-/**
- * The secrets the deploy workflow merges in rather than reading from Terraform, and which Worker gets
- * them.
- *
- * `CF_API_TOKEN` is the node's own Cloudflare credential. It is created by hand and delivered as a
- * GitHub secret so that nothing Terraform runs can mint Cloudflare authority (ADR-0043), which is what
- * lets the CI token stay free of `User → API Tokens → Edit`. **Only the node gets it** — the gateway
- * terminates every public request and must not be able to provision.
- *
- * Listing it here is not enough on its own: a name in this map with nothing in the workflow to supply
- * it would mean the Worker starts and refuses every request. So the workflow is checked too.
- */
-const SUPPLIED_BY_WORKFLOW = { "nport-node": ["CF_API_TOKEN"] }
-
-function workflowSuppliesSecret(name) {
-  // The path is hard-coded
-  // rather than globbed so that a move breaks here, loudly, instead of silently checking nothing.
-  const source = readFileSync(join(ROOT, ".github/workflows/deploy.yml"), "utf8")
-  return source.includes(`secrets["${name}"]`)
-}
-
 {
   const required = requiredSecretsByWorker()
-  const emitted = terraformSecretsByWorker()
+  const set = new Map(
+    Object.entries(WORKER_SECRETS).map(([worker, names]) => [worker, Object.keys(names).sort()]),
+  )
 
-  if (required.size === 0 || emitted.size === 0) {
-    console.error("  could not read one of the secret lists — the patterns in this check are stale")
+  if (required.size === 0) {
+    console.error(
+      "  could not read the secrets any env.ts requires — the pattern in this check is stale",
+    )
     problems += 1
   }
 
   for (const [worker, names] of required) {
-    const provided = [...(emitted.get(worker) ?? []), ...(SUPPLIED_BY_WORKFLOW[worker] ?? [])]
+    const provided = set.get(worker) ?? []
     for (const name of names.filter((n) => !provided.includes(n))) {
       console.error(
         `  ${worker}: env.ts requires \`${name}\` and nothing in the deploy provides it`,
@@ -521,40 +466,25 @@ function workflowSuppliesSecret(name) {
     }
   }
 
-  for (const worker of [...emitted.keys()].filter((w) => !required.has(w))) {
+  for (const worker of [...set.keys()].filter((w) => !required.has(w))) {
     console.error(
-      `  terraform emits secrets for \`${worker}\`, which is not a Worker in this repo — either the` +
+      `  the deploy sets secrets for \`${worker}\`, which is not a Worker in this repo — either the` +
         ` name drifted or the Worker was removed and its secrets were left behind`,
     )
     problems += 1
   }
 
   // **The node's `POW_SECRET` must not be the registry's.** Both require a secret of that name and the
-  // whole point is that the values differ, so the check is that Terraform derives them from two
-  // different resources — a single `random_password` referenced twice would satisfy every check above
-  // and silently make a node's challenge redeemable at the registry (ADR-0049).
-  {
-    const source = readFileSync(join(ROOT, "infra/terraform/outputs.tf"), "utf8")
-    const references = [...source.matchAll(/POW_SECRET\s*=\s*(random_password\.\w+)/g)].map(
-      (match) => match[1],
+  // whole point is that the values differ, so the check is that they are read from two different
+  // Infisical names — one name used twice would satisfy every check above and silently make a node's
+  // challenge redeemable at the registry (ADR-0049).
+  const node = WORKER_SECRETS["nport-node"]?.POW_SECRET
+  if (node !== undefined && node === WORKER_SECRETS["nport-registry"]?.POW_SECRET) {
+    console.error(
+      `  both POW_SECRETs come from ${node} — they must be independent values, or a` +
+        ` challenge issued by a node is redeemable at the registry (ADR-0049)`,
     )
-    if (references.length > 1 && new Set(references).size !== references.length) {
-      console.error(
-        `  both POW_SECRETs come from ${references[0]} — they must be independent values, or a` +
-          ` challenge issued by a node is redeemable at the registry (ADR-0049)`,
-      )
-      problems += 1
-    }
-  }
-
-  for (const [worker, names] of Object.entries(SUPPLIED_BY_WORKFLOW)) {
-    for (const name of names.filter((n) => !workflowSuppliesSecret(n))) {
-      console.error(
-        `  ${worker}: \`${name}\` is listed as workflow-supplied, but deploy.yml never writes it into` +
-          ` the bulk file — the Worker would deploy green and refuse every request`,
-      )
-      problems += 1
-    }
+    problems += 1
   }
 }
 

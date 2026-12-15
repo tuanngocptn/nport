@@ -1,8 +1,7 @@
 variable "account_id" {
   description = "The Cloudflare account to apply to. Staging and production are separate accounts, not separate zones (ADR-0038)."
   type        = string
-  # Unset in production until it has an account: Terraform then manages no Cloudflare object and only
-  # carries the release credentials (`credentials.tf`, ADR-0099).
+  # Unset, Terraform manages no Cloudflare object (ADR-0099).
   default = null
 
   validation {
@@ -55,4 +54,9 @@ variable "api_rate_limit_timeout" {
   default     = 10
 }
 
-
+# From Infisical, as TF_VAR_CLOUDFLARE_API_TOKEN (ADR-0120). The provider acts with it.
+variable "CLOUDFLARE_API_TOKEN" {
+  type      = string
+  default   = null
+  sensitive = true
+}
