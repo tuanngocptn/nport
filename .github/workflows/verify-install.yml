@@ -100,7 +100,8 @@ jobs:
         run: |
           arch=x86_64; [ "$RUNNER_ARCH" = ARM64 ] && arch=aarch64
           gh release download "cli-v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "nport-$VERSION-$arch-pc-windows-msvc.zip" --dir dl
-          unzip -q dl/*.zip -d nport-bin
+          # The Windows images dropped unzip from Git Bash (2026-12); 7-Zip is on all of them.
+          7z x -bd -y -onport-bin dl/*.zip >/dev/null
           echo "NPORT=$PWD/nport-bin/nport.exe" >>"$GITHUB_ENV"
 
       # The same unpacking as release-cli.yml's npm job, then only this machine's package and the
