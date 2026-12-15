@@ -147,21 +147,22 @@ function publish() {
     exists = false
   }
   if (exists) run("gh", ["release", "upload", release, "--repo", REPO, "--clobber", file])
-  else run("gh", [
-    "release",
-    "create",
-    release,
-    "--repo",
-    REPO,
-    "--title",
-    `NPort node ${version}`,
-    "--notes",
-    `Gateway and node ${version}. Running nodes install it by themselves (ADR-0097).`,
-    "--target",
-    head,
-    "--latest=false",
-    file,
-  ])
+  else
+    run("gh", [
+      "release",
+      "create",
+      release,
+      "--repo",
+      REPO,
+      "--title",
+      `NPort node ${version}`,
+      "--notes",
+      `Gateway and node ${version}. Running nodes install it by themselves (ADR-0097).`,
+      "--target",
+      head,
+      "--latest=false",
+      file,
+    ])
 
   // Pointers after the bundle, so no node is told about one before it can be downloaded.
   pointTo("node-staging", "staging", manifest, head)
@@ -202,7 +203,15 @@ function publish() {
   while (passed === undefined) {
     try {
       run("gh", ["run", "watch", String(runId), "--repo", REPO])
-      const view = sh("gh", ["run", "view", String(runId), "--repo", REPO, "--json", "status,conclusion"])
+      const view = sh("gh", [
+        "run",
+        "view",
+        String(runId),
+        "--repo",
+        REPO,
+        "--json",
+        "status,conclusion",
+      ])
       const { status, conclusion } = JSON.parse(view)
       if (status === "completed") passed = conclusion === "success"
     } catch {}
