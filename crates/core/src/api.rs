@@ -574,10 +574,21 @@ where
     let mut scratch = vec![0u8; 8 * 1024];
     loop {
         use tokio::io::AsyncReadExt as _;
-        let read = stream
-            .read(&mut scratch)
-            .await
-            .map_err(|error| ApiError::Unreachable(Box::new(error)))?;
+        // A stated length ends the body without waiting for the close.
+        if head
+            .content_length
+            .is_some_and(|length| raw.len() >= length)
+        {
+            break;
+        }
+        let read = match stream.read(&mut scratch).await {
+            Ok(read) => read,
+            // Cloudflare's edge closes some connections without a TLS close_notify, which rustls
+            // reports as UnexpectedEof. Taken as the end of the body: the content-length check
+            // below and the chunked decoder's terminal chunk still catch a truncated one.
+            Err(error) if error.kind() == std::io::ErrorKind::UnexpectedEof => 0,
+            Err(error) => return Err(ApiError::Unreachable(Box::new(error))),
+        };
         if read == 0 {
             break;
         }
@@ -585,6 +596,14 @@ where
         if raw.len() > cap {
             return Err(ApiError::Malformed(Box::new(OriginError::HeadTooLarge)));
         }
+    }
+    if let Some(length) = head.content_length {
+        if raw.len() < length {
+            return Err(ApiError::Unreachable(Box::new(std::io::Error::from(
+                std::io::ErrorKind::UnexpectedEof,
+            ))));
+        }
+        raw.truncate(length);
     }
 
     // Workers answer chunked when they stream a response, which they do for anything not built from
@@ -1262,6 +1281,83 @@ mod tests {
                 "{code} moved off 429, which opens the failover hole this guards"
             );
         }
+    }
+
+    /// Yields `bytes`, then fails the way rustls does when the peer skips close_notify.
+    struct NoCloseNotify(std::io::Cursor<Vec<u8>>);
+
+    impl tokio::io::AsyncRead for NoCloseNotify {
+        fn poll_read(
+            mut self: std::pin::Pin<&mut Self>,
+            cx: &mut std::task::Context<'_>,
+            buf: &mut tokio::io::ReadBuf<'_>,
+        ) -> std::task::Poll<std::io::Result<()>> {
+            if self.0.position() as usize == self.0.get_ref().len() {
+                return std::task::Poll::Ready(Err(std::io::ErrorKind::UnexpectedEof.into()));
+            }
+            std::pin::Pin::new(&mut self.0).poll_read(cx, buf)
+        }
+    }
+
+    impl tokio::io::AsyncWrite for NoCloseNotify {
+        fn poll_write(
+            self: std::pin::Pin<&mut Self>,
+            _: &mut std::task::Context<'_>,
+            buf: &[u8],
+        ) -> std::task::Poll<std::io::Result<usize>> {
+            std::task::Poll::Ready(Ok(buf.len()))
+        }
+        fn poll_flush(
+            self: std::pin::Pin<&mut Self>,
+            _: &mut std::task::Context<'_>,
+        ) -> std::task::Poll<std::io::Result<()>> {
+            std::task::Poll::Ready(Ok(()))
+        }
+        fn poll_shutdown(
+            self: std::pin::Pin<&mut Self>,
+            _: &mut std::task::Context<'_>,
+        ) -> std::task::Poll<std::io::Result<()>> {
+            std::task::Poll::Ready(Ok(()))
+        }
+    }
+
+    #[tokio::test]
+    async fn a_close_without_close_notify_still_reads_a_complete_body() {
+        // gw.nport.link's edge began doing this in December 2026, and every 3.0.4 call failed.
+        let stream = NoCloseNotify(std::io::Cursor::new(
+            b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{}".to_vec(),
+        ));
+        let (head, body) = exchange(stream, b"GET / HTTP/1.1\r\n\r\n", MAX_RESPONSE_BODY)
+            .await
+            .expect("a complete body");
+        assert_eq!((head.status, body.as_slice()), (200, b"{}".as_slice()));
+
+        let chunked = NoCloseNotify(std::io::Cursor::new(
+            b"HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n2\r\n{}\r\n0\r\n\r\n".to_vec(),
+        ));
+        let (_, body) = exchange(chunked, b"GET / HTTP/1.1\r\n\r\n", MAX_RESPONSE_BODY)
+            .await
+            .expect("a complete chunked body");
+        assert_eq!(body, b"{}");
+    }
+
+    #[tokio::test]
+    async fn a_close_without_close_notify_before_the_body_ends_is_still_an_error() {
+        let short = NoCloseNotify(std::io::Cursor::new(
+            b"HTTP/1.1 200 OK\r\ncontent-length: 10\r\n\r\n{}".to_vec(),
+        ));
+        assert!(matches!(
+            exchange(short, b"GET / HTTP/1.1\r\n\r\n", MAX_RESPONSE_BODY).await,
+            Err(ApiError::Unreachable(_))
+        ));
+
+        let chunked = NoCloseNotify(std::io::Cursor::new(
+            b"HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n5\r\n{}".to_vec(),
+        ));
+        assert!(matches!(
+            exchange(chunked, b"GET / HTTP/1.1\r\n\r\n", MAX_RESPONSE_BODY).await,
+            Err(ApiError::Malformed(_))
+        ));
     }
 
     #[tokio::test]
