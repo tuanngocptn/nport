@@ -186,7 +186,10 @@ Every credential CI uses lives in **Infisical** (`app.infisical.com`), org "Npor
 A job signs in with its own GitHub OIDC token through `scripts/ci/secrets.sh <staging|production>
 NAME…`, which needs `permissions: id-token: write` on the job. One machine identity, `github-ci`,
 uses **OIDC Auth**: discovery URL and issuer `https://token.actions.githubusercontent.com`, audience
-`infisical`, claim `repository` = `tuanngocptn/nport`, and only these subjects:
+`infisical`, claim `repository` = `tuanngocptn/nport`, and one subject glob,
+`repo:tuanngocptn/nport:{environment:staging,environment:production,ref:refs/tags/cli-v*,ref:refs/heads/main}`.
+Infisical matches the subject as a single picomatch glob and does not split it on commas, so the
+alternatives go in braces. It lets in:
 
 | Allowed subject | Who that is |
 | --- | --- |
