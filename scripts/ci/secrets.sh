@@ -37,9 +37,11 @@ if [ -z "$token" ]; then
   : "${ACTIONS_ID_TOKEN_REQUEST_URL:?no OIDC token: give the job permissions: id-token: write}"
   jwt=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
     "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=infisical" | json "['value']")
-  token=$(curl -fsS -X POST "$api/v1/auth/oidc-auth/login" -H "Content-Type: application/json" \
-    --data "{\"identityId\":\"$identity\",\"jwt\":\"$jwt\"}" | json "['accessToken']") || {
-    echo "::error::Infisical refused this job's OIDC token for $environment: is this job allowed by the identity's subject binding?"
+  login=$(curl -sS -X POST "$api/v1/auth/oidc-auth/login" -H "Content-Type: application/json" \
+    --data "{\"identityId\":\"$identity\",\"jwt\":\"$jwt\"}")
+  token=$(json "['accessToken']" <<<"$login" 2>/dev/null) || {
+    # Infisical's refusal names the check that failed (subject, audience, claim); it holds no secret.
+    echo "::error::Infisical refused this job's OIDC token for $environment: $(json ".get('message')" <<<"$login" 2>/dev/null || echo "$login" | head -c 300)"
     exit 1
   }
 fi
