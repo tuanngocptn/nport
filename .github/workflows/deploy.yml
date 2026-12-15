@@ -9,10 +9,12 @@ name: "Deploy / staging"
 #
 # ## It carries real credentials
 #
-# `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `WORKER_CF_API_TOKEN` live in the HCP workspace
-# `nport-<environment>`, and each job reads them with the repository's one secret,
-# `TF_API_TOKEN` (ADR-0091, ADR-0100) — full control of the Cloudflare account plus the Terraform state. **This file must never gain a `pull_request` or `pull_request_target` trigger**; that is what
-# keeps a fork's code away from them (ADR-0080). `scripts/deploy-check.mjs` reads this file by path.
+# `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `WORKER_CF_API_TOKEN`, the Terraform state's R2
+# token and the Workers' HMAC keys live in Infisical, environment `<environment>`, and each job reads
+# them with its own GitHub OIDC token (ADR-0120) — full control of the Cloudflare account. Infisical
+# accepts only jobs running in the matching GitHub Environment, and **this file must never gain a
+# `pull_request` or `pull_request_target` trigger**; that is what keeps a fork's code away from them
+# (ADR-0080). `scripts/deploy-check.mjs` reads this file by path.
 #
 # ## What triggers it
 #
@@ -53,15 +55,6 @@ on:
         required: false
         default: nport.online
         type: string
-      tf_organization:
-        description: >-
-          HCP Terraform organization holding the workspaces. Passed rather than stored: it is not a
-          secret — it is in the workspace URL — and a GitHub *variable* that must be a variable and
-          not a secret, on the Environment and not the repository, is three ways to get wrong
-          something that has one correct value.
-        required: false
-        default: NportLink
-        type: string
       sha:
         description: >-
           The commit or tag to deploy. **This is what promotion means**: production passes a `v3.x.y`
@@ -87,8 +80,11 @@ concurrency:
   group: deploy-${{ inputs.environment || 'staging' }}
   cancel-in-progress: false
 
+# `id-token: write` is how a job signs in to Infisical (`scripts/ci/secrets.sh`); it grants nothing
+# on GitHub itself.
 permissions:
   contents: read
+  id-token: write
 
 env:
   COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
@@ -148,16 +144,9 @@ jobs:
     defaults:
       run:
         working-directory: infra/terraform
-    # **Declared on the job, not on the workflow.** An Environment's variables only resolve inside a
-    # job that declares `environment:`; at workflow level that context does not exist yet and
-    # `vars.TF_CLOUD_ORGANIZATION` silently evaluates to empty. Terraform then reports the
-    # organization as unset, which reads like a missing GitHub setting rather than a scoping mistake.
-    #
-    # `versions.tf` names neither the organization nor the workspace, so one configuration serves
-    # every environment; these two are what select the state HCP hands back.
-    env:
-      TF_CLOUD_ORGANIZATION: ${{ inputs.tf_organization || 'NportLink' }}
-      TF_WORKSPACE: nport-${{ inputs.environment || 'staging' }}
+    # The zone's id, for the node's CF_ZONE_ID. Not a secret: it is in every dashboard URL.
+    outputs:
+      zone_id: ${{ steps.zone.outputs.zone_id }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -168,51 +157,50 @@ jobs:
         with:
           terraform_version: 1.14.9
           terraform_wrapper: false
-          # Writes ~/.terraformrc so `terraform init` can reach app.terraform.io. This is the only
-          # credential the state backend needs — there is no bucket and no derived key pair.
-          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
 
-      # Terraform's own message names the environment variable, not where it comes from. This names
-      # the setting to go and fix.
-      - name: The organization is configured
+      - name: Credentials from Infisical
+        id: infisical
+        working-directory: .
+        run: scripts/ci/secrets.sh ${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN TFSTATE_R2_ACCESS_KEY_ID TFSTATE_R2_SECRET_ACCESS_KEY
+
+      # The state is in this account's `nport-tfstate` bucket (versions.tf), and only the endpoint
+      # differs per environment. Every input is a TF_VAR_: the run happens here, not on a service.
+      - name: Terraform's environment
+        working-directory: .
+        env:
+          ACCOUNT: ${{ steps.infisical.outputs.CLOUDFLARE_ACCOUNT_ID }}
+          KEY_ID: ${{ steps.infisical.outputs.TFSTATE_R2_ACCESS_KEY_ID }}
+          KEY: ${{ steps.infisical.outputs.TFSTATE_R2_SECRET_ACCESS_KEY }}
+          TOKEN: ${{ steps.infisical.outputs.CLOUDFLARE_API_TOKEN }}
+          ZONE: ${{ inputs.zone || 'nport.online' }}
         run: |
-          if [ -z "${TF_CLOUD_ORGANIZATION}" ]; then
-            echo "TF_CLOUD_ORGANIZATION is empty — the caller passed no tf_organization."
-            exit 1
-          fi
-          echo "organization: ${TF_CLOUD_ORGANIZATION}, workspace: ${TF_WORKSPACE}"
+          {
+            echo "AWS_ENDPOINT_URL_S3=https://$ACCOUNT.r2.cloudflarestorage.com"
+            echo "AWS_ACCESS_KEY_ID=$KEY_ID"
+            echo "AWS_SECRET_ACCESS_KEY=$KEY"
+            echo "TF_VAR_account_id=$ACCOUNT"
+            echo "TF_VAR_zone_name=$ZONE"
+            echo "TF_VAR_CLOUDFLARE_API_TOKEN=$TOKEN"
+          } >>"$GITHUB_ENV"
 
       - run: terraform fmt -check -diff
       - run: terraform init -input=false
       - run: terraform validate
 
-      # **Runs on HCP, not on this runner** (ADR-0100): the workspace is in remote execution mode and
-      # holds every input — `account_id`, `zone_name` and the credentials — so nothing is passed here.
+      # adopt.sh first: it imports whatever exists in Cloudflare and is missing from the state, so an
+      # empty or lost state heals here instead of failing on "already exists" (ADR-0120). It changes
+      # nothing when the state is whole.
+      #
       # No `node_id`: Terraform derives it from `zone_name`, as the node does from `CF_DOMAIN`
       # (ADR-0096), so the TXT proof and the registration cannot name different nodes.
       - name: Apply
-        run: terraform apply -input=false -auto-approve
-
-      # The zone is a workspace variable now, and every later job takes it from this workflow's input.
-      # The two must agree, or the Workers deploy against a zone Terraform never touched.
-      - name: The workspace's zone is this deploy's zone
         run: |
-          have=$(terraform output -raw zone_name)
-          want="${{ inputs.zone || 'nport.online' }}"
-          if [ "$have" != "$want" ]; then
-            echo "::error::workspace $TF_WORKSPACE has zone_name=$have, this deploy is for $want"
-            exit 1
-          fi
+          ./adopt.sh
+          terraform apply -input=false -auto-approve
 
-      # Read after the apply, because the apply is what copies the workspace variables into the
-      # `secrets` output (infra/terraform/credentials.tf). Every credential but TF_API_TOKEN lives in
-      # HCP, not GitHub (ADR-0091).
-      - name: Credentials from HCP
-        id: hcp
-        working-directory: .
-        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
-        env:
-          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      - name: Zone id
+        id: zone
+        run: echo "zone_id=$(terraform output -raw zone_id)" >>"$GITHUB_OUTPUT"
 
       # **A Workers account prerequisite, not a Terraform one.** Cloudflare refuses to upload any
       # script to an account that has never been given a workers.dev subdomain — `wrangler deploy`
@@ -231,8 +219,8 @@ jobs:
         working-directory: .
         run: |
           set -euo pipefail
-          base="https://api.cloudflare.com/client/v4/accounts/${{ steps.hcp.outputs.CLOUDFLARE_ACCOUNT_ID }}/workers/subdomain"
-          auth="Authorization: Bearer ${{ steps.hcp.outputs.CLOUDFLARE_API_TOKEN }}"
+          base="https://api.cloudflare.com/client/v4/accounts/${{ steps.infisical.outputs.CLOUDFLARE_ACCOUNT_ID }}/workers/subdomain"
+          auth="Authorization: Bearer ${{ steps.infisical.outputs.CLOUDFLARE_API_TOKEN }}"
 
           existing=$(curl -sS -H "$auth" "$base" |
             python3 -c "import json,sys; print((json.load(sys.stdin).get('result') or {}).get('subdomain') or '')")
@@ -265,45 +253,6 @@ jobs:
           sys.exit(1)
           PY
 
-
-      # Every Worker's generated runtime secrets, **keyed by Worker name** (ADR-0040, ADR-0049), handed
-      # to the deploy jobs as an artifact rather than a job output: **job outputs are not encrypted and
-      # appear in the run's API payload.** An artifact is scoped to the run, and each consuming job
-      # deletes its own copy.
-      #
-      # Keyed per Worker because `nport-node` and `nport-registry` both require a secret called
-      # `POW_SECRET` whose values must *differ* — `infra/terraform/secrets.tf` says why, and
-      # `pnpm deploy:check` fails if they ever come from one resource.
-      #
-      # `::add-mask::` first, so that if any later step echoes one of these it is redacted in the log
-      # rather than printed. Masking is not a substitute for not printing them; it is the backstop.
-      - name: Capture the Worker secrets
-        run: |
-          terraform output -raw worker_secrets > worker-secrets.json
-          python3 -c "
-          import json
-          for secrets in json.load(open('worker-secrets.json')).values():
-              for value in secrets.values():
-                  print(f'::add-mask::{value}')
-          "
-
-      # **Encrypted, because this repository is public and so are its artifacts** — any signed-in
-      # GitHub user can download one while it is retained (ADR-0080). The key is `TF_API_TOKEN`: whoever
-      # holds it can read these values out of the Terraform state already, so it grants nothing new.
-      - name: Encrypt the Worker secrets
-        run: |
-          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:ARTIFACT_KEY \
-            -in worker-secrets.json -out worker-secrets.enc
-          rm -f worker-secrets.json
-        env:
-          ARTIFACT_KEY: ${{ secrets.TF_API_TOKEN }}
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: worker-secrets-${{ inputs.environment || 'staging' }}
-          path: infra/terraform/worker-secrets.enc
-          retention-days: 1
-
   # ── The backend, in dependency order ───────────────────────────────────────────────────
   #
   # **Three Workers, and the order is not arbitrary** (ADR-0049). The gateway declares `services`
@@ -311,9 +260,9 @@ jobs:
   # script that does not exist, so both must be up first. Node and registry are independent of each
   # other and run in parallel.
   #
-  # Each takes only the secrets its own `src/env.ts` requires, filtered out of Terraform's per-Worker
-  # map. `pnpm deploy:check` fails the gate if any Worker requires a secret the deploy does not carry,
-  # or carries one it does not require.
+  # Each takes only the secrets its own `src/env.ts` requires, as `scripts/ci/worker-secrets.mjs`
+  # lists them. `pnpm deploy:check` fails the gate if any Worker requires a secret the deploy does not
+  # carry, or carries one it does not require.
   node:
     name: Deploy node
     needs: terraform
@@ -326,12 +275,10 @@ jobs:
           ref: ${{ env.NPORT_SHA }}
           persist-credentials: false
           fetch-depth: 1
-      # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
-      - name: Credentials from HCP
-        id: hcp
-        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN WORKER_CF_API_TOKEN
-        env:
-          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      # Every credential lives in Infisical, read with this job's OIDC token (ADR-0120).
+      - name: Credentials from Infisical
+        id: infisical
+        run: scripts/ci/secrets.sh ${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN WORKER_CF_API_TOKEN NODE_POW_SECRET
       - run: corepack enable
       - uses: actions/setup-node@v7
         with:
@@ -344,20 +291,8 @@ jobs:
       - name: wrangler deploy
         run: pnpm --filter @nport/node exec wrangler deploy --env ${{ inputs.environment || 'staging' }}
         env:
-          CLOUDFLARE_API_TOKEN: ${{ steps.hcp.outputs.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ steps.hcp.outputs.CLOUDFLARE_ACCOUNT_ID }}
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: worker-secrets-${{ inputs.environment || 'staging' }}
-          path: /tmp/secrets
-      - name: Decrypt the Worker secrets
-        run: |
-          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:ARTIFACT_KEY \
-            -in /tmp/secrets/worker-secrets.enc -out /tmp/secrets/worker-secrets.json
-          rm -f /tmp/secrets/worker-secrets.enc
-        env:
-          ARTIFACT_KEY: ${{ secrets.TF_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ steps.infisical.outputs.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.infisical.outputs.CLOUDFLARE_ACCOUNT_ID }}
 
       # **After the deploy, not before.** `wrangler secret bulk` targets a Worker that already
       # exists. The window between the two is one where the Worker is live without its secrets, and
@@ -366,33 +301,23 @@ jobs:
       #
       # One call for all of them, so a partial application is not a state the Worker can be left in.
       #
-      # Four come from Terraform; `CF_API_TOKEN` is merged in here. It is the only one carrying
-      # Cloudflare authority, and it is made by hand precisely so that nothing Terraform runs can
-      # mint one (ADR-0043) — which is what lets the CI token stay free of `User -> API Tokens`.
-      # **Only this Worker gets it**: the gateway terminates every public request and must not be
-      # able to provision anything.
-      # `env:` rather than the expression inline, so the value is never a substring of a command
-      # line that could reach a log or a process list.
+      # `scripts/ci/worker-secrets.mjs` names each one's source. `env:` rather than the expression
+      # inline, so the value is never a substring of a command line that could reach a log or a
+      # process list.
       - name: Sync the node's secrets
         env:
-          CLOUDFLARE_API_TOKEN: ${{ steps.hcp.outputs.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ steps.hcp.outputs.CLOUDFLARE_ACCOUNT_ID }}
-          WORKER_CF_API_TOKEN: ${{ steps.hcp.outputs.WORKER_CF_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ steps.infisical.outputs.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.infisical.outputs.CLOUDFLARE_ACCOUNT_ID }}
+          WORKER_CF_API_TOKEN: ${{ steps.infisical.outputs.WORKER_CF_API_TOKEN }}
+          NODE_POW_SECRET: ${{ steps.infisical.outputs.NODE_POW_SECRET }}
+          ZONE_ID: ${{ needs.terraform.outputs.zone_id }}
+          ZONE: ${{ inputs.zone || 'nport.online' }}
         run: |
           set -euo pipefail
-
-          python3 - <<'PY'
-          import json, os
-          path = "/tmp/secrets/worker-secrets.json"
-          secrets = json.load(open(path))["nport-node"]
-          secrets["CF_API_TOKEN"] = os.environ["WORKER_CF_API_TOKEN"]
-          json.dump(secrets, open(path, "w"))
-          print("secrets to sync:", ", ".join(sorted(secrets)))
-          PY
-
-          pnpm --filter @nport/node exec wrangler secret bulk /tmp/secrets/worker-secrets.json \
+          (umask 077 && node scripts/ci/worker-secrets.mjs nport-node >"$RUNNER_TEMP/secrets.json")
+          pnpm --filter @nport/node exec wrangler secret bulk "$RUNNER_TEMP/secrets.json" \
             --env ${{ inputs.environment || 'staging' }}
-          rm -f /tmp/secrets/worker-secrets.json
+          rm -f "$RUNNER_TEMP/secrets.json"
 
   registry:
     name: Deploy registry
@@ -406,12 +331,10 @@ jobs:
           ref: ${{ env.NPORT_SHA }}
           persist-credentials: false
           fetch-depth: 1
-      # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
-      - name: Credentials from HCP
-        id: hcp
-        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
-        env:
-          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      # Every credential lives in Infisical, read with this job's OIDC token (ADR-0120).
+      - name: Credentials from Infisical
+        id: infisical
+        run: scripts/ci/secrets.sh ${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN REGISTRY_POW_SECRET
       - run: corepack enable
       - uses: actions/setup-node@v7
         with:
@@ -422,40 +345,22 @@ jobs:
       - name: wrangler deploy
         run: pnpm --filter @nport/registry exec wrangler deploy --env ${{ inputs.environment || 'staging' }}
         env:
-          CLOUDFLARE_API_TOKEN: ${{ steps.hcp.outputs.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ steps.hcp.outputs.CLOUDFLARE_ACCOUNT_ID }}
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: worker-secrets-${{ inputs.environment || 'staging' }}
-          path: /tmp/secrets
-      - name: Decrypt the Worker secrets
-        run: |
-          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:ARTIFACT_KEY \
-            -in /tmp/secrets/worker-secrets.enc -out /tmp/secrets/worker-secrets.json
-          rm -f /tmp/secrets/worker-secrets.enc
-        env:
-          ARTIFACT_KEY: ${{ secrets.TF_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ steps.infisical.outputs.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.infisical.outputs.CLOUDFLARE_ACCOUNT_ID }}
 
       # One secret, and it is **not** the node's `POW_SECRET`. Two independent values are what stop a
-      # challenge issued by a node being redeemable here (`infra/terraform/secrets.tf`).
+      # challenge issued by a node being redeemable here (`scripts/ci/worker-secrets.mjs`).
       - name: Sync the registry's secrets
         env:
-          CLOUDFLARE_API_TOKEN: ${{ steps.hcp.outputs.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ steps.hcp.outputs.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ steps.infisical.outputs.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.infisical.outputs.CLOUDFLARE_ACCOUNT_ID }}
+          REGISTRY_POW_SECRET: ${{ steps.infisical.outputs.REGISTRY_POW_SECRET }}
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import json
-          path = "/tmp/secrets/worker-secrets.json"
-          secrets = json.load(open(path))["nport-registry"]
-          json.dump(secrets, open(path, "w"))
-          print("secrets to sync:", ", ".join(sorted(secrets)))
-          PY
-
-          pnpm --filter @nport/registry exec wrangler secret bulk /tmp/secrets/worker-secrets.json \
+          (umask 077 && node scripts/ci/worker-secrets.mjs nport-registry >"$RUNNER_TEMP/secrets.json")
+          pnpm --filter @nport/registry exec wrangler secret bulk "$RUNNER_TEMP/secrets.json" \
             --env ${{ inputs.environment || 'staging' }}
-          rm -f /tmp/secrets/worker-secrets.json
+          rm -f "$RUNNER_TEMP/secrets.json"
 
   # **The site** (ADR-0081). No bindings and no secrets; it needs only the zone its custom domains sit
   # on. `CLOUDFLARE_ENV` is read by `@cloudflare/vite-plugin` at build time, which flattens that
@@ -476,12 +381,10 @@ jobs:
           ref: ${{ env.NPORT_SHA }}
           persist-credentials: false
           fetch-depth: 1
-      # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
-      - name: Credentials from HCP
-        id: hcp
-        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
-        env:
-          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      # Every credential lives in Infisical, read with this job's OIDC token (ADR-0120).
+      - name: Credentials from Infisical
+        id: infisical
+        run: scripts/ci/secrets.sh ${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
       - run: corepack enable
       - uses: actions/setup-node@v7
         with:
@@ -501,8 +404,8 @@ jobs:
       - name: wrangler deploy
         run: pnpm --filter @nport/web exec wrangler deploy
         env:
-          CLOUDFLARE_API_TOKEN: ${{ steps.hcp.outputs.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ steps.hcp.outputs.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ steps.infisical.outputs.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.infisical.outputs.CLOUDFLARE_ACCOUNT_ID }}
 
   # **Last, and it is the only one with a hostname.** Until this deploys, the deployment answers
   # nothing at all — which is the right failure order: a gateway pointing at Workers that exist beats
@@ -519,12 +422,10 @@ jobs:
           ref: ${{ env.NPORT_SHA }}
           persist-credentials: false
           fetch-depth: 1
-      # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
-      - name: Credentials from HCP
-        id: hcp
-        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
-        env:
-          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      # Every credential lives in Infisical, read with this job's OIDC token (ADR-0120).
+      - name: Credentials from Infisical
+        id: infisical
+        run: scripts/ci/secrets.sh ${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN IP_HASH_SECRET
       - run: corepack enable
       - uses: actions/setup-node@v7
         with:
@@ -535,41 +436,23 @@ jobs:
       - name: wrangler deploy
         run: pnpm --filter @nport/gateway exec wrangler deploy --env ${{ inputs.environment || 'staging' }}
         env:
-          CLOUDFLARE_API_TOKEN: ${{ steps.hcp.outputs.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ steps.hcp.outputs.CLOUDFLARE_ACCOUNT_ID }}
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: worker-secrets-${{ inputs.environment || 'staging' }}
-          path: /tmp/secrets
-      - name: Decrypt the Worker secrets
-        run: |
-          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:ARTIFACT_KEY \
-            -in /tmp/secrets/worker-secrets.enc -out /tmp/secrets/worker-secrets.json
-          rm -f /tmp/secrets/worker-secrets.enc
-        env:
-          ARTIFACT_KEY: ${{ secrets.TF_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ steps.infisical.outputs.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.infisical.outputs.CLOUDFLARE_ACCOUNT_ID }}
 
       # `IP_HASH_SECRET` and nothing else. This Worker holds **no Cloudflare credential** — it is the
       # largest attack surface in a deployment and the one component that must not be able to
       # provision (ADR-0049).
       - name: Sync the gateway's secrets
         env:
-          CLOUDFLARE_API_TOKEN: ${{ steps.hcp.outputs.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ steps.hcp.outputs.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ steps.infisical.outputs.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.infisical.outputs.CLOUDFLARE_ACCOUNT_ID }}
+          IP_HASH_SECRET: ${{ steps.infisical.outputs.IP_HASH_SECRET }}
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import json
-          path = "/tmp/secrets/worker-secrets.json"
-          secrets = json.load(open(path))["nport-gateway"]
-          json.dump(secrets, open(path, "w"))
-          print("secrets to sync:", ", ".join(sorted(secrets)))
-          PY
-
-          pnpm --filter @nport/gateway exec wrangler secret bulk /tmp/secrets/worker-secrets.json \
+          (umask 077 && node scripts/ci/worker-secrets.mjs nport-gateway >"$RUNNER_TEMP/secrets.json")
+          pnpm --filter @nport/gateway exec wrangler secret bulk "$RUNNER_TEMP/secrets.json" \
             --env ${{ inputs.environment || 'staging' }}
-          rm -f /tmp/secrets/worker-secrets.json
+          rm -f "$RUNNER_TEMP/secrets.json"
 
   # ── Proof ──────────────────────────────────────────────────────────────────────────────
   verify:
@@ -640,12 +523,10 @@ jobs:
           ref: ${{ env.NPORT_SHA }}
           persist-credentials: false
           fetch-depth: 1
-      # Every credential but TF_API_TOKEN lives in HCP, not GitHub (ADR-0091).
-      - name: Credentials from HCP
-        id: hcp
-        run: scripts/ci/hcp-secrets.sh nport-${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID WORKER_CF_API_TOKEN
-        env:
-          TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      # Every credential lives in Infisical, read with this job's OIDC token (ADR-0120).
+      - name: Credentials from Infisical
+        id: infisical
+        run: scripts/ci/secrets.sh ${{ inputs.environment || 'staging' }} CLOUDFLARE_ACCOUNT_ID WORKER_CF_API_TOKEN
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -673,8 +554,8 @@ jobs:
           # For the ingress lookup this script does when a tunnel never routes (defect 205). It reads
           # the rule *before* the lease is torn down, which is the only moment it exists — see
           # `reportIngress`. Absent locally, where the lookup is skipped rather than failed.
-          CLOUDFLARE_API_TOKEN: ${{ steps.hcp.outputs.WORKER_CF_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ steps.hcp.outputs.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ steps.infisical.outputs.WORKER_CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.infisical.outputs.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           # `--expiry` is the nightly's job (`smoke.yml` beside this file). It abandons a tunnel with
           # SIGKILL and waits for the server's own alarm to delete the DNS record — two and a half

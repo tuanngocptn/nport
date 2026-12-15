@@ -782,10 +782,10 @@ fn backticked_tokens(text: &str) -> Vec<String> {
 fn check_public_workflow_secrets(repo: &Path) -> Result<Vec<String>, String> {
     /// Every name here was argued for once. Adding one is that argument happening again.
     ///
-    /// One, since ADR-0091: the token that opens HCP Terraform. Every other credential CI uses is a
-    /// variable in `infra/terraform/credentials.tf`, read through `scripts/ci/hcp-secrets.sh`, so adding
-    /// one is a diff to that file instead.
-    const ALLOWED: [&str; 1] = ["TF_API_TOKEN"];
+    /// None, since ADR-0120: every credential CI uses is in Infisical, read with the job's OIDC token
+    /// through `scripts/ci/secrets.sh`, so a job holding `id-token: write` is the new way to reach
+    /// them and is treated below like one reading a secret.
+    const ALLOWED: [&str; 0] = [];
     const WORKFLOWS: &str = ".github/workflows/";
 
     let mut problems = Vec::new();
@@ -798,7 +798,8 @@ fn check_public_workflow_secrets(repo: &Path) -> Result<Vec<String>, String> {
             continue;
         };
 
-        let mut reads_secret = false;
+        // `id-token: write` signs a job in to Infisical, which holds every credential (ADR-0120).
+        let mut reads_secret = body.lines().any(|line| line.trim() == "id-token: write");
         for (line_number, line) in body.lines().enumerate() {
             for name in secret_names(line) {
                 reads_secret = true;
@@ -823,8 +824,8 @@ fn check_public_workflow_secrets(repo: &Path) -> Result<Vec<String>, String> {
                 ));
             } else if reads_secret && trigger == "  pull_request" {
                 problems.push(format!(
-                    "{relative}:{}: a workflow that reads a secret must not run on `pull_request` \
-                     (ADR-0080)",
+                    "{relative}:{}: a workflow that reads a secret or mints an OIDC token must not \
+                     run on `pull_request` (ADR-0080, ADR-0120)",
                     line_number + 1
                 ));
             }

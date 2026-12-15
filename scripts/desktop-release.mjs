@@ -242,7 +242,7 @@ function publish() {
     ])
   }
   run("gh", ["release", "upload", pointer, manifest, "--repo", REPO, "--clobber"])
-  // The .debs into apt.nport.link, which only CI can sign and upload (the key is in HCP).
+  // The .debs into apt.nport.link, which only CI can sign and upload (the key is in Infisical).
   run("gh", [
     "workflow",
     "run",

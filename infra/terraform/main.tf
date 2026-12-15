@@ -15,9 +15,8 @@
 # own state created, and **this stack must never grow a broad `cloudflare_dns_records` import**, which
 # is what could reach a record it did not make (invariant 8).
 #
-# **No Cloudflare credential is minted here** (ADR-0043). The generated secrets live in `secrets.tf`
-# and grant no authority; the Worker's Cloudflare token is made by hand and only passes through
-# `credentials.tf`. A stack that could mint a token would need a CI credential that could mint *any*
+# **No Cloudflare credential is minted here** (ADR-0043). The Worker's Cloudflare token is made by
+# hand and kept in Infisical (ADR-0120). A stack that could mint a token would need a CI credential that could mint *any*
 # token, which is a far larger thing to hold than the one it would automate.
 
 # Scoped to the account on purpose, and it matters more now that one configuration serves both
@@ -36,8 +35,7 @@ data "cloudflare_zone" "this" {
 }
 
 locals {
-  # Production holds the release credentials before it has a Cloudflare account (ADR-0099), so every
-  # Cloudflare object here exists only once `account_id` is set.
+  # Every Cloudflare object here exists only once `account_id` is set.
   cloudflare       = var.account_id != null
   gateway_hostname = "${var.gateway_subdomain}.${var.zone_name}"
 

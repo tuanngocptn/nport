@@ -67,7 +67,7 @@ Not built yet: the two musl targets (aws-lc-rs is where musl linking bites), and
 
 ### CLI channels
 
-What each channel needs before its job can pass. Every credential below is a sensitive variable in the HCP workspace `nport-production` (ADR-0091, `docs/DEPLOYMENT.md` §4), followed by a run of it. A missing secret fails that job with a message
+What each channel needs before its job can pass. Every credential below is a secret in Infisical's `nport-production` (ADR-0120, `docs/DEPLOYMENT.md` § Secrets). A missing secret fails that job with a message
 naming this section; the GitHub Release is already out by then, so rerun only the failed job.
 
 | Channel | Users run | One-time setup |
@@ -76,17 +76,17 @@ naming this section; the GitHub Release is already out by then, so rerun only th
 | Homebrew | `brew install tuanngocptn/tap/nport` | **done 2026-12-04**: the public repository `tuanngocptn/homebrew-tap`, a write deploy key on it titled `nport release-cli`, and its private half as `HOMEBREW_TAP_DEPLOY_KEY`. To rotate, replace both |
 | winget | `winget install Tuanngocptn.NPort` | the fork `tuanngocptn/winget-pkgs` (**done 2026-12-04**); `FULL_PAT` (**done 2026-12-04**), a classic token; winget needs only `public_repo` of it. **Submit the first version by hand** with `komac new Tuanngocptn.NPort` after the first release, since the job can only update a package that exists |
 | npm | `npm i -g nport` | see § npm: the first release, below. `NPM_TOKEN` |
-| apt | see below | `terraform apply` for production, which creates the `nport-apt` bucket and `apt.nport.link`; an R2 API token with Object Read & Write on that bucket, stored as `APT_R2_ACCESS_KEY_ID` and `APT_R2_SECRET_ACCESS_KEY`, beside production's `CLOUDFLARE_ACCOUNT_ID`. The signing key is **done 2026-12-07**, below |
+| apt | see below | a production deploy, whose Terraform job creates the `nport-apt` bucket and `apt.nport.link`; an R2 API token with Object Read & Write on that bucket, stored as `APT_R2_ACCESS_KEY_ID` and `APT_R2_SECRET_ACCESS_KEY`, beside production's `CLOUDFLARE_ACCOUNT_ID`. The signing key is **done 2026-12-07**, below |
 
 The apt signing key is `NPort apt <apt@nport.link>`, ed25519, no expiry, fingerprint
 `30F4B95A905ACEAC7497227595B7F898B05F5588`. It was made on 2026-12-07, replacing the never-published
 `C6B6…933B` in the credential roll, in the owner's local GPG keyring, which is its backup, and stored
-as `APT_GPG_PRIVATE_KEY` in `nport-production`.
+as `APT_GPG_PRIVATE_KEY` in Infisical's `nport-production`.
 Its revocation certificate is in that keyring's `openpgp-revocs.d`. To replace it:
 
 ```bash
 gpg --batch --passphrase '' --quick-gen-key "NPort apt <apt@nport.link>" ed25519 sign never
-gpg --armor --export-secret-keys <fingerprint>   # paste as APT_GPG_PRIVATE_KEY in HCP, then start a run
+gpg --armor --export-secret-keys <fingerprint>   # paste as APT_GPG_PRIVATE_KEY in Infisical, prod
 ```
 
 Users who added the old key then need the new `nport.gpg`, so replace it only if it leaks.
@@ -136,7 +136,7 @@ sunset). In order:
    live under that account's user scope, `@tuanngocptn`, which nobody else can take. `nport` itself
    is unscoped and unaffected. `Install::Npm` no longer depends on the scope at all.
 2. **A token.** A granular access token with read and write on all of the account's packages, allowed
-   to publish without 2FA, stored as `NPM_TOKEN` in `nport-production`, then start a run. npm caps
+   to publish without 2FA, stored as `NPM_TOKEN` in Infisical's `nport-production`. npm caps
    such a token's life; note its expiry. Once all seven packages exist, trusted publishing (this
    repository, `release-cli.yml`) can replace it, configured per package on npmjs.com. v2's own
    `NPM_TOKEN` was deleted with `main-v2`'s other secrets on 2026-12-07, so this is a new one.
@@ -225,7 +225,7 @@ On the release Mac, with the update key in the Keychain from the desktop step: `
 then `pnpm node:release`. NPort's own staging and production never deploy an updater (ADR-0100).
 
 **The canary, once.** Create a token in the staging account with **Workers Scripts: Edit and nothing
-else**, put it in HCP as `CANARY_CF_API_TOKEN` in `nport-staging`, start a run there, then run
+else**, put it in Infisical as `CANARY_CF_API_TOKEN` in `staging`, then run
 `node-canary.yml` with `mode=setup`. Only the canary's updater gets that token.
 
 A release that adds a binding, a secret, a var or a Durable Object migration fails the canary the way
@@ -277,12 +277,12 @@ run `npm install -g nport@latest`; without PKG-2 that reinstalls v2, which no lo
 5. **Then remove the node's unreachable shim** (Z-3).
 
 **`main-v2` is frozen and has no credentials.** Its three repository secrets, `CLOUDFLARE_API_TOKEN`,
-`CLOUDFLARE_ACCOUNT_ID` and `NPM_TOKEN`, were deleted on 2026-12-07 rather than moved to HCP, because
+`CLOUDFLARE_ACCOUNT_ID` and `NPM_TOKEN`, were deleted on 2026-12-07 rather than moved to HCP (Infisical since ADR-0120), because
 v2 will not be deployed or published again: the owner's call, during the credential roll. Its
 `deploy-server`, `deploy-website` and `release-npm` workflows therefore fail if anyone runs them, and
 that is intended. Step 2 still works, because `v2-notice.json` is read from the branch and needs only a
 commit. Publishing `nport@3` (PKG-2) needs its own credential: an npm trusted publisher for v3's
-workflow, or `NPM_TOKEN` in `nport-production` (`infra/terraform/credentials.tf`), never a GitHub
+workflow, or `NPM_TOKEN` in Infisical's `nport-production`, never a GitHub
 secret.
 
 Watch the client-version distribution (`docs/OPERATIONS.md`) before the day. If v3 slips, move the JSON

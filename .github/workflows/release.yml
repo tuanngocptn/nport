@@ -183,6 +183,8 @@ jobs:
     needs: release
     permissions:
       contents: read
+      # Each deploy job signs in to Infisical with its OIDC token (ADR-0120).
+      id-token: write
     uses: ./.github/workflows/deploy.yml
     with:
       sha: ${{ needs.release.outputs.tag }}

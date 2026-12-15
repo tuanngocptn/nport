@@ -18,39 +18,33 @@ terraform {
       source  = "cloudflare/cloudflare"
       version = "~> 5.23"
     }
-    # Generates the HMAC keys. Kept in state (ADR-0040) rather than
-    # typed in by a person, so nobody has to invent entropy and nobody has to remember to rotate.
-    random = {
-      source  = "hashicorp/random"
-      version = "~> 3.6"
-    }
   }
 
-  # State in HCP Terraform (app.terraform.io).
+  # State in an R2 bucket of the environment's own account, `nport-tfstate` (ADR-0120). It moved
+  # off HCP Terraform when HCP went down for days and took every deploy and release with it: the
+  # state and every CI credential lived there, and nothing could run without it.
   #
-  # Chosen over an R2 bucket because the bucket had to exist before Terraform could initialise, and
-  # every way of resolving that put a bootstrap step somewhere — a second root with its own state, or
-  # a script deriving S3 credentials before the run. HCP has nothing to create first: a token is the
-  # whole configuration, and state locking and run history come with it (ADR-0042).
+  # The bucket is made once by hand (docs/DEPLOYMENT.md § State), which is the bootstrap step HCP
+  # avoided (ADR-0042). The endpoint is the only part that differs per environment, so the deploy
+  # passes it as AWS_ENDPOINT_URL_S3 with the bucket's token as AWS_ACCESS_KEY_ID and
+  # AWS_SECRET_ACCESS_KEY, and this block stays identical for staging and production.
   #
-  # **Nothing is named here, and there is no `workspaces` stanza either.** The organization comes
-  # from `TF_CLOUD_ORGANIZATION` and the workspace from `TF_WORKSPACE`, both set per environment by
-  # the deploy. That keeps this file identical for staging and production, the same reason `key` was
-  # never defaulted when state lived in a bucket: a default is the wrong value for whichever
-  # environment forgot to override it.
-  #
-  # A `workspaces { tags = [...] }` stanza would work too and is the more common form, but it only
-  # matches workspaces carrying the tag — so one created in the UI without it is invisible, and the
-  # failure reads as "no workspaces found" rather than "add a tag". Selecting purely by name has no
-  # such trap.
-  #
-  # Workspaces run in **remote execution mode** (ADR-0099): every input, the Cloudflare token
-  # included, is a workspace variable, and HCP runs the plan. One workspace per environment holds the
-  # infrastructure's state and every credential CI uses.
-  cloud {}
+  # The run happens on the runner now, not on HCP: the deploy passes every input as TF_VAR_*.
+  backend "s3" {
+    bucket                      = "nport-tfstate"
+    key                         = "terraform.tfstate"
+    region                      = "auto"
+    use_lockfile                = true
+    use_path_style              = true
+    skip_credentials_validation = true
+    skip_metadata_api_check     = true
+    skip_region_validation      = true
+    skip_requesting_account_id  = true
+    skip_s3_checksum            = true
+  }
 }
 
-# The token is a sensitive HCP workspace variable (`credentials.tf`), never a `.tfvars` file, which
+# The token comes from Infisical as TF_VAR_CLOUDFLARE_API_TOKEN, never a `.tfvars` file, which
 # would be one `git add -A` away from the repository.
 provider "cloudflare" {
   api_token = var.CLOUDFLARE_API_TOKEN

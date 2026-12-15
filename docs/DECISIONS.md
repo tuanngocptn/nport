@@ -54,7 +54,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0039 | Terraform manages infrastructure; it never mints a credential CI could use | Accepted |
 | 0040 | Terraform owns every runtime secret; CI holds only the keys to the state | Accepted |
 | 0041 | A bootstrap root creates the state bucket, so only one credential is human-made | Accepted |
-| 0042 | State lives in HCP Terraform, not in an object store | Accepted |
+| 0042 | State lives in HCP Terraform, not in an object store | Superseded by 0120 |
 | 0043 | Terraform generates secrets, but never a Cloudflare credential | Accepted |
 | 0044 | Federation comes next, ahead of the website and the desktop app | Accepted |
 | 0045 | The subdomain mirror is hand-written logic over generated constants | Accepted |
@@ -103,7 +103,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0088 | The site's download buttons are `/download/<target>`, a redirect read from the desktop updater's manifest | Accepted |
 | 0089 | Launch at login is a per-user OS entry, and Windows writes it through `windows-registry` | Accepted · decided by the project owner |
 | 0090 | The desktop app keeps an optional menu bar icon, through `tray-icon` | Accepted · decided by the project owner |
-| 0091 | CI credentials live in HCP Terraform; GitHub holds only the token that opens it | Accepted, **refines 0042** · decided by the project owner |
+| 0091 | CI credentials live in HCP Terraform; GitHub holds only the token that opens it | Superseded by 0120 · decided by the project owner |
 | 0092 | The menu bar icon reaches Linux as a StatusNotifierItem, through `ksni` | Accepted · decided by the project owner |
 | 0093 | A tunnel can forward to any host the user's machine reaches, chosen with `--host` | Accepted · decided by the project owner |
 | 0094 | A node reads its record budget from the zone's plan, and reports its per-source limits | Accepted, **amends 0052** · decided by the project owner |
@@ -111,7 +111,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0096 | A node's id is derived from its domain, never configured | Accepted · decided by the project owner · amended by 0117 |
 | 0097 | Nodes update themselves from a signed release, on by default | Accepted · decided by the project owner |
 | 0098 | A node release reaches `node-stable` only through a staging canary | Accepted, **amends 0097** · decided by the project owner |
-| 0099 | One HCP workspace per environment, in remote execution mode | Accepted, **refines 0042, 0091** · decided by the project owner |
+| 0099 | One HCP workspace per environment, in remote execution mode | Superseded by 0120 · decided by the project owner |
 | 0100 | The updater is a Worker of its own, and never updates itself | Accepted, **amends 0097, 0098** · decided by the project owner |
 | 0101 | The CLI updates from a signed manifest, and replaces itself only where no package manager owns it | Accepted · decided by the project owner |
 | 0102 | npm as built: six platform packages, a shim that forwards no Ctrl+C, no download fallback | Accepted, **amends 0012, 0101** |
@@ -132,6 +132,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0117 | The registry refuses a node id that is not its domain's hash; `--node` takes the domain too | Accepted · decided by the project owner |
 | 0118 | Windows builds carry the C runtime inside the exe | Accepted · requested by the project owner |
 | 0119 | On macOS, the desktop app leaves the Dock while it sits in the menu bar | Accepted · requested by the project owner |
+| 0120 | State in R2, credentials in Infisical, CI signs in with OIDC | Accepted · decided by the project owner |
 
 ---
 
@@ -928,7 +929,7 @@ The main root is unchanged. It still expects a bucket and credentials to exist; 
 
 ## ADR-0042 — State lives in HCP Terraform, not in an object store
 
-**Status.** Accepted, 2026-08-06. Supersedes ADR-0041. Refined by ADR-0091 and ADR-0099.
+**Status.** Accepted, 2026-08-06. Supersedes ADR-0041. Refined by ADR-0091 and ADR-0099. Superseded by ADR-0120.
 
 **Context.** State had to go somewhere remote, because CI applies and a runner keeps nothing between runs. R2 was the obvious choice — same vendor, one credential already present — and it worked, but every version of it carried a bootstrap: the bucket has to exist before `terraform init` can run, and Terraform cannot create the store its own state lives in.
 
@@ -3008,7 +3009,7 @@ which is `unsafe`. *A field in `Config`*: the CLI would carry a key it never rea
 
 ## ADR-0091 — CI credentials live in HCP Terraform; GitHub holds only the token that opens it
 
-**Date** 2026-12-04 · **Status** Accepted, refines ADR-0042, workspaces merged by ADR-0099 · **Decided by the project owner**
+**Date** 2026-12-04 · **Status** Accepted, refines ADR-0042, workspaces merged by ADR-0099. Superseded by ADR-0120. · **Decided by the project owner**
 
 **Context.** CI's credentials were GitHub secrets, spread over the repository and two Environments:
 nine names, none readable again once set, and no one place that listed them. The owner wanted them
@@ -3254,7 +3255,7 @@ whose head is not the tag.
 
 ## ADR-0099 — One HCP workspace per environment, in remote execution mode
 
-**Date** 2026-12-07 · **Status** Accepted, refines ADR-0042 and ADR-0091 · **Decided by the project owner**
+**Date** 2026-12-07 · **Status** Accepted, refines ADR-0042 and ADR-0091. Superseded by ADR-0120. · **Decided by the project owner**
 
 **Context.** ADR-0091 left four workspaces: `nport-<environment>` holding the infrastructure's state
 in local execution mode, and `nport-<environment>-secrets` holding the credentials in remote mode.
@@ -4031,3 +4032,43 @@ counts "no longer hidden" as well as "active", since an activation can be over b
 **Rejected.** *An `NSApplicationDelegate` for `applicationShouldHandleReopen:`*: the event without
 polling, but `define_class!` is `unsafe`, and winit leaves the delegate slot to the app only by
 convention.
+
+## ADR-0120 — State in R2, credentials in Infisical, CI signs in with OIDC
+
+**Status:** Accepted · decided by the project owner · 2026-12-15 · supersedes ADR-0042, ADR-0091 and ADR-0099
+
+**Context.** HCP Terraform went down on 2026-12-10 and stayed down for days ("Major System
+Outage"). It held the Terraform state, ran the plans, and was the only place CI read credentials
+from, so nothing that needed one could run: no staging or production deploy, no `node:release`, and
+3.0.4's Homebrew, npm and apt were published by hand from the owner's Mac. The state also held the
+Workers' three HMAC keys, which existed nowhere else, so it could not be moved while HCP was down.
+
+**Decision.** Three changes, made together.
+
+- **State in R2.** Each environment's state is `terraform.tfstate` in a `nport-tfstate` bucket in
+  its own Cloudflare account, behind an R2 token scoped to that bucket, with S3-native locking
+  (`use_lockfile`). The bucket is made once by hand: the bootstrap step ADR-0042 avoided, accepted
+  now as one step per account. Terraform runs on the runner with every input as `TF_VAR_*`.
+- **Credentials in Infisical** (projects `nport-staging` and `nport-production` in the owner's own
+  Infisical org; two projects because the free plan has no per-environment roles), replacing HCP's
+  workspace variables and `credentials.tf`'s output.
+- **CI signs in with GitHub OIDC.** One machine identity per environment trusts only this
+  repository's tokens, and only for named subjects: staging accepts jobs in the `staging` GitHub
+  Environment; production accepts jobs in the `production` Environment, `cli-v*` tag runs and runs
+  on `main`. `scripts/ci/secrets.sh` replaces `hcp-secrets.sh` with the same step-output contract.
+  The repository has no GitHub secret left: `TF_API_TOKEN` is deleted, and `verify-docs` now treats
+  `id-token: write` the way it treated a secret, so no workflow with it may run on `pull_request`.
+
+The HMAC keys (`NODE_POW_SECRET`, `REGISTRY_POW_SECRET`, `IP_HASH_SECRET`) are Infisical secrets
+instead of `random_password` resources, and were generated anew because the old ones could not be
+read. Each deploy job reads its Worker's keys itself (`scripts/ci/worker-secrets.mjs`), so the
+encrypted artifact that carried them between jobs is gone. `infra/terraform/adopt.sh` imports
+anything that exists in Cloudflare and is missing from the state, and the deploy runs it before every
+apply, so a lost state heals on the next deploy instead of failing on "already exists".
+
+**Consequences.** A Cloudflare outage now stops deploys and releases. It already stopped everything
+they deploy to, so the set of things that can stop a release got smaller. An Infisical outage stops
+them too; every value has a copy in `NportSecret` on the owner's Mac, which is how 3.0.4 went out.
+Rotating the HMAC keys once reset per-source counters and failed any proof-of-work challenge in
+flight at that moment, five days before launch. There is no run history or plan UI any more: the
+Actions log is the record.
