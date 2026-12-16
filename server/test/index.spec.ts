@@ -105,6 +105,91 @@ describe('NPort Worker', () => {
     });
   });
 
+  describe('Subdomain normalization and DNS safety', () => {
+    const mockEnv: TestEnv = {
+      CF_ACCOUNT_ID: 'test-account',
+      CF_ZONE_ID: 'test-zone',
+      CF_DOMAIN: 'nport.link',
+      CF_API_TOKEN: 'test-token',
+    };
+    // A fake Cloudflare API: `records` is the zone, every call is logged.
+    let records: { id: string; name: string; type: string; content: string }[];
+    let calls: { method: string; url: string; body: unknown }[];
+
+    beforeEach(() => {
+      records = [];
+      calls = [];
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        const url = String(input);
+        const method = init?.method ?? 'GET';
+        const body = init?.body ? JSON.parse(String(init.body)) : null;
+        calls.push({ method, url, body });
+        const ok = (result: unknown) => new Response(JSON.stringify({ success: true, result }));
+        if (url.includes('/dns_records?name=')) {
+          // Cloudflare matches names case-insensitively and answers with the stored, lowercased name.
+          const name = decodeURIComponent(url.split('name=')[1] ?? '').toLowerCase();
+          return ok(records.filter((r) => r.name === name));
+        }
+        if (url.includes('/tunnels?name=')) return ok([]);
+        if (url.endsWith('/tunnels') && method === 'POST') return ok({ id: 't1', token: 'tok' });
+        return ok(null);
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    const send = async (method: 'POST' | 'DELETE', payload: object) => {
+      const request = new Request('http://example.com', {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const ctx = createExecutionContext();
+      const response = await worker.fetch(request, mockEnv, ctx);
+      await waitOnExecutionContext(ctx);
+      return { status: response.status, body: (await response.json()) as { success: boolean; error?: string; url?: string } };
+    };
+    const dnsDeletes = () => calls.filter((c) => c.method === 'DELETE' && c.url.includes('/dns_records/'));
+
+    it('lowercases the subdomain before creating the tunnel and its record', async () => {
+      const { body } = await send('POST', { subdomain: '  MyApp ' });
+      expect(body.url).toBe('https://myapp.nport.link');
+      const dnsCreate = calls.find((c) => c.method === 'POST' && c.url.endsWith('/dns_records'));
+      expect(dnsCreate?.body).toMatchObject({ name: 'myapp.nport.link' });
+      const tunnelCreate = calls.find((c) => c.method === 'POST' && c.url.endsWith('/tunnels'));
+      expect(tunnelCreate?.body).toMatchObject({ name: 'myapp' });
+    });
+
+    it('treats an uppercased protected name as protected', async () => {
+      const { body } = await send('POST', { subdomain: 'API' });
+      expect(body.error).toContain('SUBDOMAIN_PROTECTED');
+      expect(calls).toHaveLength(0);
+    });
+
+    it.each(['/home/me/Downloads/site', 'instagram.com/reel/DDk', 'a.b', 'my app', 'my&app', 'my#app', 'my_app', '-app'])(
+      'rejects %j without calling Cloudflare',
+      async (subdomain) => {
+        const { body } = await send('POST', { subdomain });
+        expect(body.error).toContain('INVALID_SUBDOMAIN');
+        expect(calls).toHaveLength(0);
+      }
+    );
+
+    it('deletes a mixed-case tunnel\'s lowercased record', async () => {
+      records = [{ id: 'r1', name: 'myapp.nport.link', type: 'CNAME', content: 't1.cfargotunnel.com' }];
+      await send('DELETE', { subdomain: 'MyApp', tunnelId: 't1' });
+      expect(dnsDeletes().map((c) => c.url)).toEqual([expect.stringContaining('/dns_records/r1')]);
+    });
+
+    it('never deletes a record that is not a tunnel CNAME', async () => {
+      records = [{ id: 'gw', name: 'gw.nport.link', type: 'AAAA', content: '100::' }];
+      await send('DELETE', { subdomain: 'gw' });
+      expect(dnsDeletes()).toHaveLength(0);
+    });
+  });
+
   describe('Tunnel max age configuration', () => {
     const baseEnv: Env = {
       CF_ACCOUNT_ID: 'test-account',

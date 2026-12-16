@@ -96,7 +96,15 @@ const REQUIRED_ENV_VARS: (keyof Env)[] = ['CF_ACCOUNT_ID', 'CF_ZONE_ID', 'CF_DOM
 const CLEANUP_PREFIXES: string[] = [];
 
 /** Protected subdomains that cannot be created or cleaned up */
-const PROTECTED_SUBDOMAINS: string[] = ['api'];
+const PROTECTED_SUBDOMAINS: string[] = ['api', 'gw', 'www', 'apt'];
+
+/** One DNS label: what Cloudflare can actually serve. Anything else was stored as a broken record. */
+const SUBDOMAIN_PATTERN = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+
+/** Cloudflare stores record names lowercased, so every name must be lowercased before it is compared. */
+function normalizeSubdomain(raw: unknown): string {
+  return String(raw ?? '').trim().toLowerCase();
+}
 
 /** Default maximum age for healthy tunnels before cleanup (in hours) */
 const DEFAULT_TUNNEL_MAX_AGE_HOURS = 4;
@@ -183,9 +191,12 @@ async function callCloudflareAPI<T>(
  * @returns DNS record object or null if not found
  */
 async function findDnsRecord(fullDnsName: string, env: Env): Promise<DnsRecord | null> {
-  const url = `${CF_API_BASE}/zones/${env.CF_ZONE_ID}/dns_records?name=${fullDnsName}`;
+  const url = `${CF_API_BASE}/zones/${env.CF_ZONE_ID}/dns_records?name=${encodeURIComponent(fullDnsName)}`;
   const response = await callCloudflareAPI<DnsRecord[]>(url, 'GET', null, env);
-  return response.result.find((r) => r.name === fullDnsName) || null;
+  // Case-insensitive: a tunnel named "MyApp" has its record stored as "myapp", and an exact match
+  // missed it, so the tunnel was deleted and its record was left behind.
+  const wanted = fullDnsName.toLowerCase();
+  return response.result.find((r) => r.name.toLowerCase() === wanted) || null;
 }
 
 /**
@@ -238,6 +249,12 @@ async function deleteDnsRecord(fullDnsName: string, env: Env): Promise<boolean> 
 
   if (!record) {
     console.log(`[DNS] Record not found: ${fullDnsName}`);
+    return false;
+  }
+
+  // Only ever delete a tunnel's CNAME. Without this, `-s gw` deleted the gateway's own record.
+  if (record.type !== 'CNAME' || !record.content.endsWith('.cfargotunnel.com')) {
+    console.log(`[DNS] Not a tunnel record, left alone: ${record.name} (${record.type})`);
     return false;
   }
 
@@ -325,7 +342,7 @@ async function deleteTunnel(tunnelId: string, env: Env): Promise<void> {
  * @returns List of tunnel objects with that name
  */
 async function findTunnelByName(name: string, env: Env): Promise<Tunnel[]> {
-  const url = `${CF_API_BASE}/accounts/${env.CF_ACCOUNT_ID}/tunnels?name=${name}&is_deleted=false`;
+  const url = `${CF_API_BASE}/accounts/${env.CF_ACCOUNT_ID}/tunnels?name=${encodeURIComponent(name)}&is_deleted=false`;
   const response = await callCloudflareAPI<Tunnel[]>(url, 'GET', null, env);
   return response.result;
 }
@@ -422,8 +439,15 @@ function jsonResponse(data: ApiResponse, status: number = 200): Response {
  * @returns JSON response with tunnel details
  */
 async function handleCreateTunnel(body: CreateTunnelBody, env: Env): Promise<Response> {
-  const subdomain = body.subdomain || `tun-${Date.now()}`;
+  const subdomain = normalizeSubdomain(body.subdomain) || `tun-${Date.now()}`;
   const fullDnsName = buildFullDnsName(subdomain, env.CF_DOMAIN);
+
+  if (!SUBDOMAIN_PATTERN.test(subdomain)) {
+    throw new Error(
+      `INVALID_SUBDOMAIN: "${subdomain.slice(0, 63)}" is not a valid subdomain. ` +
+        'Use only letters, numbers and hyphens (max 63 characters), e.g. my-app.'
+    );
+  }
 
   console.log(`[Worker] Creating tunnel: ${subdomain}`);
 
@@ -510,7 +534,8 @@ async function handleCreateTunnel(body: CreateTunnelBody, env: Env): Promise<Res
  * @returns JSON response confirming deletion
  */
 async function handleDeleteTunnel(body: DeleteTunnelBody, env: Env): Promise<Response> {
-  const { subdomain, tunnelId } = body;
+  const { tunnelId } = body;
+  const subdomain = normalizeSubdomain(body.subdomain);
   const fullDnsName = buildFullDnsName(subdomain || `tun-${Date.now()}`, env.CF_DOMAIN);
 
   console.log(`[Worker] Deleting: ${fullDnsName} (Tunnel: ${tunnelId})`);
