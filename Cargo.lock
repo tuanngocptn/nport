@@ -2656,6 +2656,7 @@ dependencies = [
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "png",
+ "serde_json",
  "sys-locale",
  "tray-icon",
  "wasm-bindgen-futures",

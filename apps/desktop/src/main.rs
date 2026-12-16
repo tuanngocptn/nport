@@ -1,7 +1,8 @@
 //! The NPort desktop app. Opens the window and hands everything else to `nport_ui`.
 //!
 //! Built for `wasm32` it is instead the demo the site embeds at `/embed/` (ADR-0084): the same UI on
-//! the `Fake` backend, drawing into a `<canvas id="nport">`, with no network and no updater.
+//! the `Demo` backend, drawing into a `<canvas id="nport">`, with no updater. Its servers and capacity
+//! are the real directory, read from the site's `/api/nodes` (ADR-0121); everything else is invented.
 
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -89,6 +90,10 @@ fn main() {
                 eframe::WebOptions::default(),
                 Box::new(move |cc| {
                     let backend = nport_ui::backend::Demo::new();
+                    wasm_bindgen_futures::spawn_local(live::load(
+                        backend.live(),
+                        cc.egui_ctx.clone(),
+                    ));
                     let mut app = nport_ui::App::boot(cc, Box::new(backend));
                     app.shell.embed = true;
                     if let Some(lang) = lang {
@@ -99,4 +104,73 @@ fn main() {
             )
             .await;
     });
+}
+
+/// The real directory, for the demo (ADR-0121). Any failure leaves the sample servers showing.
+#[cfg(target_arch = "wasm32")]
+mod live {
+    use eframe::wasm_bindgen::{JsCast as _, JsValue};
+    use nport_ui::backend::{Live, NodeListResponse, NodeStatus};
+    use wasm_bindgen_futures::JsFuture;
+
+    /// Same origin: the gateway sends no CORS header, and the site caches it for every visitor.
+    const DIRECTORY: &str = "/api/nodes";
+
+    pub async fn load(live: Live, ctx: eframe::egui::Context) {
+        let Some(list) = directory().await else {
+            return;
+        };
+        let urls: Vec<String> = list
+            .nodes
+            .iter()
+            .filter(|n| n.status != NodeStatus::Down)
+            .map(|n| n.url.clone())
+            .collect();
+        live.directory(list);
+        ctx.request_repaint();
+        for url in urls {
+            let (live, ctx) = (live.clone(), ctx.clone());
+            wasm_bindgen_futures::spawn_local(async move {
+                live.ping(&url, ping(&url).await);
+                ctx.request_repaint();
+            });
+        }
+    }
+
+    async fn directory() -> Option<NodeListResponse> {
+        let window = web_sys::window()?;
+        let response: web_sys::Response = JsFuture::from(window.fetch_with_str(DIRECTORY))
+            .await
+            .ok()?
+            .dyn_into()
+            .ok()?;
+        if !response.ok() {
+            return None;
+        }
+        let text = JsFuture::from(response.text().ok()?)
+            .await
+            .ok()?
+            .as_string()?;
+        serde_json::from_str(&text).ok()
+    }
+
+    /// One timed `GET /v1/health` from this browser, as the app times it from the machine: a
+    /// fresh visitor's first request carries the connection setup too. `no-cors`, because only
+    /// the time is wanted and the gateway sends no CORS header.
+    async fn ping(url: &str) -> Option<u64> {
+        let window = web_sys::window()?;
+        let performance = window.performance()?;
+        let init = web_sys::RequestInit::new();
+        init.set_mode(web_sys::RequestMode::NoCors);
+        init.set_cache(web_sys::RequestCache::NoStore);
+        let start = performance.now();
+        let request = window.fetch_with_str_and_init(&format!("{url}/v1/health"), &init);
+        JsFuture::from(request)
+            .await
+            .map_err(|_: JsValue| ())
+            .ok()?;
+        // A float of milliseconds, never negative, far below `u64::MAX`.
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        Some((performance.now() - start).round() as u64)
+    }
 }

@@ -95,8 +95,8 @@ const vibe: Table = {
 
   // Live demo
   "A working demo of the NPort desktop app": "Demo app desktop NPort, chạy thật",
-  "The desktop app, running in your browser with demo data. Click around.":
-    "App desktop chạy ngay trong trình duyệt, data là đồ demo. Cứ bấm thử.",
+  "The desktop app, running in your browser. The servers are live; the tunnels are demo data. Click around.":
+    "App desktop chạy ngay trong trình duyệt. Server là thật, còn tunnel là đồ demo. Cứ bấm thử.",
 
   // How it works
   "From a local port to a public URL in three steps": "Ba bước là port trên máy có link public",
@@ -292,8 +292,8 @@ const vi: Table = {
 
   // Live demo
   "A working demo of the NPort desktop app": "Bản demo chạy được của ứng dụng desktop NPort",
-  "The desktop app, running in your browser with demo data. Click around.":
-    "Đây là ứng dụng desktop chạy ngay trong trình duyệt, với dữ liệu mẫu. Bạn cứ bấm thử.",
+  "The desktop app, running in your browser. The servers are live; the tunnels are demo data. Click around.":
+    "Đây là ứng dụng desktop chạy ngay trong trình duyệt. Các server là thật, còn tunnel là dữ liệu mẫu. Bạn cứ bấm thử.",
 
   // How it works
   "From a local port to a public URL in three steps": "Ba bước để port trên máy có URL công khai",
@@ -489,8 +489,8 @@ const es: Table = {
 
   // Live demo
   "A working demo of the NPort desktop app": "Una demo funcional de la app de escritorio de NPort",
-  "The desktop app, running in your browser with demo data. Click around.":
-    "La app de escritorio, corriendo en tu navegador con datos de prueba. Haz clic donde quieras.",
+  "The desktop app, running in your browser. The servers are live; the tunnels are demo data. Click around.":
+    "La app de escritorio, corriendo en tu navegador. Los servidores son reales; los tunnels son de prueba. Haz clic donde quieras.",
 
   // How it works
   "From a local port to a public URL in three steps":

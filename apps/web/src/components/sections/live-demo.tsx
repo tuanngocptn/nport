@@ -9,8 +9,9 @@
  * # An iframe over the app's own build
  *
  * ADR-0084. `scripts/embed.mjs` compiles `apps/desktop` to WebAssembly into `public/embed/` during
- * `pnpm build`, so what a visitor clicks is the egui app at this commit, drawing into a canvas. It has
- * no network: it runs on `nport_ui`'s `Fake` backend, and `.claude/DESIGN.md` §9 is why the coffee
+ * `pnpm build`, so what a visitor clicks is the egui app at this commit, drawing into a canvas. It runs
+ * on `nport_ui`'s `Demo` backend: the servers and the capacity meter are the real directory, read
+ * from `/api/nodes` (ADR-0121), and everything else is invented. `.claude/DESIGN.md` §9 is why the coffee
  * card, the star pill and Settings' Support section are absent inside it (`Shell::embed`).
  *
  * # Scaled with container units, so this stays a server component
@@ -81,7 +82,10 @@ export function LiveDemo({ locale }: { readonly locale: Locale }) {
       </div>
       {/* `.preview__cap`: `margin:16px 0 0; text-align:center; font-size:12px`. */}
       <p className="mt-4 text-center text-[12px] leading-none text-muted">
-        {t(locale, "The desktop app, running in your browser with demo data. Click around.")}
+        {t(
+          locale,
+          "The desktop app, running in your browser. The servers are live; the tunnels are demo data. Click around.",
+        )}
       </p>
     </div>
   )
