@@ -2591,7 +2591,7 @@ dependencies = [
 
 [[package]]
 name = "nport"
-version = "3.0.6-rc.1"
+version = "3.0.6"
 dependencies = [
  "anstream",
  "clap",
@@ -2604,7 +2604,7 @@ dependencies = [
 
 [[package]]
 name = "nport-cli"
-version = "3.0.6-rc.1"
+version = "3.0.6"
 dependencies = [
  "clap",
  "nport-contract",
@@ -2617,7 +2617,7 @@ dependencies = [
 
 [[package]]
 name = "nport-contract"
-version = "3.0.6-rc.1"
+version = "3.0.6"
 dependencies = [
  "icu_normalizer",
  "proptest",
@@ -2627,7 +2627,7 @@ dependencies = [
 
 [[package]]
 name = "nport-core"
-version = "3.0.6-rc.1"
+version = "3.0.6"
 dependencies = [
  "aws-lc-rs",
  "base64",
@@ -2649,7 +2649,7 @@ dependencies = [
 
 [[package]]
 name = "nport-desktop"
-version = "3.0.6-rc.1"
+version = "3.0.6"
 dependencies = [
  "eframe",
  "nport-ui",
@@ -2668,7 +2668,7 @@ dependencies = [
 
 [[package]]
 name = "nport-protocol"
-version = "3.0.6-rc.1"
+version = "3.0.6"
 dependencies = [
  "base64",
  "capnp",
@@ -2696,7 +2696,7 @@ dependencies = [
 
 [[package]]
 name = "nport-ui"
-version = "3.0.6-rc.1"
+version = "3.0.6"
 dependencies = [
  "aws-lc-rs",
  "eframe",
