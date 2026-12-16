@@ -55,6 +55,8 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
   "NSResponder",
   "NSRunningApplication",
 ] }
+# Already linked by winit; named for `NSURL::path`, to tell whether a running copy's bundle still exists.
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL"] }
 # Rasterizes the desktop app's vector marks and decodes its PNGs. Not a new stack: epaint already
 # links it to rasterize glyphs, and `png` arrives through it and arboard.
 # Local time for the desktop app: "today", local midnight, dates in the app language (spec §3.4).
