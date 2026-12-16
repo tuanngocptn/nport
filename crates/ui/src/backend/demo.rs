@@ -3,14 +3,22 @@
 //! Two tunnels are already up when it opens, the Inspector holds the last half hour of their traffic,
 //! History lists a few past sessions, and a new request arrives every few seconds on whatever is
 //! running — including a tunnel the visitor starts. An empty window demonstrated nothing (owner,
-//! 2026-12-04). Everything here is invented: the demo talks to no network.
+//! 2026-12-04).
+//!
+//! **The servers and the capacity meter are real** (ADR-0121): the web build fetches the directory
+//! from the site and hands it in through [`Live`], with round trips the browser measured itself.
+//! Until it arrives, or if it never does, the window shows the sample servers. Tunnels, traffic and
+//! history stay invented: a browser cannot run a connector, and other people's tunnels are not ours
+//! to show. This module still makes no request of its own.
 
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, UNIX_EPOCH};
 
 use nport_core::inspector::{BodyPreview, Kind};
 
 use super::fake::now_ms;
-use super::{Backend, Exchange, Fake, Msg, Request, Session, TunnelSummary};
+use super::{Backend, Exchange, Fake, Msg, NodeListResponse, Request, Session, TunnelSummary};
 
 /// Ms between live requests: the gaps cycle through these, so the traffic looks irregular.
 const GAPS_MS: [i64; 5] = [2_600, 4_100, 3_200, 5_500, 2_900];
@@ -24,6 +32,7 @@ const SEED_TUNNELS: [(&str, u16, i64, &str); 2] = [
 /// The [`Fake`] backend plus seeded state and a trickle of traffic.
 pub struct Demo {
     fake: Fake,
+    live: Live,
     /// The next exchange's id, and the count of live ones sent.
     next_id: u64,
     /// When the next live exchange is due, epoch ms.
@@ -68,10 +77,19 @@ impl Demo {
             fake.connect_all(subdomain, colo);
         }
         Demo {
+            live: Live {
+                fake: fake.clone(),
+                pings: Arc::default(),
+            },
             fake,
             next_id,
             due: now + 1_500,
         }
+    }
+
+    /// The handle the web build delivers the real directory through.
+    pub fn live(&self) -> Live {
+        self.live.clone()
     }
 
     /// The underlying fake, to inspect in a test.
@@ -115,6 +133,10 @@ impl Backend for Demo {
         if let Some(subdomain) = started {
             self.fake.connect_all(&subdomain, "SIN");
         }
+        // `Nodes` cleared the window's round trips; these are the ones the browser measured.
+        if matches!(self.fake.state().sent.last(), Some(Request::ListNodes)) {
+            self.live.resend_pings();
+        }
     }
 
     fn poll(&mut self) -> Vec<Msg> {
@@ -124,6 +146,53 @@ impl Backend for Demo {
 
     fn shutdown(&mut self) {
         self.fake.shutdown();
+    }
+}
+
+/// Where the real directory enters the demo. Cloneable: the web build keeps one while the app owns
+/// the [`Demo`].
+#[derive(Debug, Clone)]
+pub struct Live {
+    fake: Fake,
+    /// Round trips by node URL, as measured from the visitor's browser.
+    pings: Arc<Mutex<BTreeMap<String, u64>>>,
+}
+
+impl Live {
+    /// The real directory replaces the sample servers, and the meter shows its totals.
+    ///
+    /// Sample round trips stop with it: a node is shown with no figure until the browser has timed
+    /// it, rather than with the fixture's invented one.
+    pub fn directory(&self, list: NodeListResponse) {
+        let mut s = self.fake.state();
+        s.ping = None;
+        s.capacity.clone_from(&list.network);
+        s.nodes = Ok(list.clone());
+        s.inbox.push(Msg::Capacity(list.network.clone()));
+        s.inbox.push(Msg::Nodes(Ok(list)));
+    }
+
+    /// The round trip to `url` the browser measured, or `None` when it did not answer.
+    pub fn ping(&self, url: &str, ms: Option<u64>) {
+        let mut pings = self.pings.lock().unwrap_or_else(PoisonError::into_inner);
+        match ms {
+            Some(ms) => pings.insert(url.to_owned(), ms),
+            None => pings.remove(url),
+        };
+        self.fake.push(Msg::Ping {
+            url: url.to_owned(),
+            ms,
+        });
+    }
+
+    fn resend_pings(&self) {
+        let pings = self.pings.lock().unwrap_or_else(PoisonError::into_inner);
+        for (url, ms) in pings.iter() {
+            self.fake.push(Msg::Ping {
+                url: url.clone(),
+                ms: Some(*ms),
+            });
+        }
     }
 }
 
@@ -260,6 +329,7 @@ mod tests {
     use std::time::SystemTime;
 
     use super::*;
+    use crate::backend::NetworkCapacity;
 
     const NOW: i64 = 1_790_000_000_000;
 
@@ -342,5 +412,122 @@ mod tests {
         demo.fake.poll();
         demo.tick(NOW + 60_000);
         assert!(demo.fake.poll().is_empty());
+    }
+
+    /// A directory that shares nothing with the fixture's: other URLs, ids, domain and totals.
+    fn live_list(demo: &Demo) -> NodeListResponse {
+        let mut list = demo.fake().state().nodes.clone().unwrap();
+        for (i, node) in list.nodes.iter_mut().enumerate() {
+            node.id = format!("live{i}");
+            node.url = format!("https://gw{i}.example.test");
+            node.domain = "example.test".to_owned();
+        }
+        list.network = Some(NetworkCapacity {
+            nodes_online: 2,
+            active_tunnels: 7,
+            max_active_tunnels: 300,
+        });
+        list
+    }
+
+    /// Every `Ping` for `url` in `msgs`, in order.
+    fn pings_for(msgs: &[Msg], url: &str) -> Vec<Option<u64>> {
+        msgs.iter()
+            .filter_map(|m| match m {
+                Msg::Ping { url: u, ms } if u == url => Some(*ms),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn directory_replaces_the_fixture_nodes_and_pushes_capacity_then_nodes() {
+        let mut demo = Demo::at(NOW);
+        demo.fake.poll();
+        let list = live_list(&demo);
+        demo.live().directory(list.clone());
+
+        assert_eq!(
+            demo.fake.poll(),
+            vec![
+                Msg::Capacity(list.network.clone()),
+                Msg::Nodes(Ok(list.clone()))
+            ]
+        );
+        let s = demo.fake().state();
+        assert_eq!(s.nodes, Ok(list.clone()));
+        assert_eq!(s.capacity, list.network);
+        assert_eq!(s.ping, None, "the fixture's invented round trip is gone");
+    }
+
+    #[test]
+    fn list_nodes_after_directory_yields_live_nodes_and_measured_pings_come_last() {
+        let mut demo = Demo::at(NOW);
+        let list = live_list(&demo);
+        let (first, second) = (list.nodes[0].url.clone(), list.nodes[1].url.clone());
+        let live = demo.live();
+        live.directory(list.clone());
+        live.ping(&first, Some(87));
+        demo.fake.poll();
+
+        demo.send(Request::ListNodes);
+        let msgs = demo.fake.poll();
+
+        assert_eq!(msgs.first(), Some(&Msg::Nodes(Ok(list))));
+        // Fake's own `None` for every node that is not down, then the browser's figure on top.
+        assert_eq!(pings_for(&msgs, &first), vec![None, Some(87)]);
+        assert_eq!(pings_for(&msgs, &second), vec![None]);
+        let url = |m: &Msg| match m {
+            Msg::Ping { url, ms } => Some((url.clone(), *ms)),
+            _ => None,
+        };
+        assert_eq!(
+            msgs.iter().filter_map(url).next_back(),
+            Some((first, Some(87))),
+            "the measured pings follow the fake's"
+        );
+    }
+
+    #[test]
+    fn a_ping_set_to_none_is_not_resent_on_the_next_list_nodes() {
+        let mut demo = Demo::at(NOW);
+        let list = live_list(&demo);
+        let first = list.nodes[0].url.clone();
+        let live = demo.live();
+        live.directory(list);
+        live.ping(&first, Some(87));
+        live.ping(&first, None);
+        demo.fake.poll();
+
+        demo.send(Request::ListNodes);
+        let msgs = demo.fake.poll();
+
+        assert_eq!(
+            pings_for(&msgs, &first),
+            vec![None],
+            "only the fake's own None"
+        );
+    }
+
+    #[test]
+    fn ping_pushes_a_ping_message_each_time() {
+        let mut demo = Demo::at(NOW);
+        demo.fake.poll();
+        let live = demo.live();
+        live.ping("https://gw0.example.test", Some(12));
+        live.ping("https://gw0.example.test", None);
+        assert_eq!(
+            demo.fake.poll(),
+            vec![
+                Msg::Ping {
+                    url: "https://gw0.example.test".to_owned(),
+                    ms: Some(12)
+                },
+                Msg::Ping {
+                    url: "https://gw0.example.test".to_owned(),
+                    ms: None
+                },
+            ]
+        );
     }
 }

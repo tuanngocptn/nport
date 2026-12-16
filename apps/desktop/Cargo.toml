@@ -43,5 +43,6 @@ winresource = { workspace = true }
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 eframe = { workspace = true, features = ["glow"] }
 nport-ui = { workspace = true }
+serde_json = { workspace = true }
 wasm-bindgen-futures = { workspace = true }
 web-sys = { workspace = true }

@@ -101,6 +101,8 @@ test("the frame carries §6's 26px window radius and the design's shadow", async
 test("the caption is present beneath the demo", async ({ page }) => {
   await page.goto("/")
   await expect(
-    page.getByText("The desktop app, running in your browser with demo data. Click around."),
+    page.getByText(
+      "The desktop app, running in your browser. The servers are live; the tunnels are demo data. Click around.",
+    ),
   ).toBeVisible()
 })

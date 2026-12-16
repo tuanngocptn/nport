@@ -198,7 +198,7 @@ impl Backend for Fake {
                 local_port,
                 local_host,
                 subdomain,
-                ..
+                backend,
             } => {
                 if let Some((_, code)) = s.refuse.iter().find(|(p, _)| *p == local_port) {
                     Msg::Started(Err(*code))
@@ -207,8 +207,20 @@ impl Backend for Fake {
                         || format!("tunnel-{}", s.sent.len()),
                         |x| x.trim().to_lowercase(),
                     );
+                    // On the node the window picked, as the real backend provisions there.
+                    let domain = backend
+                        .and_then(|url| {
+                            s.nodes
+                                .as_ref()
+                                .ok()?
+                                .nodes
+                                .iter()
+                                .find(|n| n.url == url)
+                                .map(|n| n.domain.clone())
+                        })
+                        .unwrap_or_else(|| DOMAIN.to_owned());
                     let summary = TunnelSummary {
-                        url: format!("https://{subdomain}.{DOMAIN}"),
+                        url: format!("https://{subdomain}.{domain}"),
                         subdomain: subdomain.clone(),
                         expires_at: now_ms() + 14_400_000,
                         local_port,
@@ -321,4 +333,50 @@ pub fn now_ms() -> i64 {
         .duration_since(web_time::UNIX_EPOCH)
         .unwrap_or_default();
     i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Starts a tunnel through `backend` on a fake whose second node issues on another domain.
+    fn started_url(backend: Option<&str>) -> String {
+        let mut fake = Fake::new();
+        {
+            let mut s = fake.state();
+            let list = s.nodes.as_mut().unwrap();
+            list.nodes[1].domain = "other.example".to_owned();
+        }
+        fake.send(Request::StartTunnel {
+            local_port: 3000,
+            local_host: None,
+            subdomain: Some("app".to_owned()),
+            backend: backend.map(str::to_owned),
+        });
+        match fake.state().inbox.last() {
+            Some(Msg::Started(Ok(t))) => t.url.clone(),
+            other => panic!("expected Started(Ok), got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn start_on_a_listed_node_takes_that_nodes_domain() {
+        assert_eq!(
+            started_url(Some("https://api.fra.nport.link")),
+            "https://app.other.example"
+        );
+    }
+
+    #[test]
+    fn start_with_no_backend_uses_the_fixture_domain() {
+        assert_eq!(started_url(None), format!("https://app.{DOMAIN}"));
+    }
+
+    #[test]
+    fn start_on_an_unlisted_backend_falls_back_to_the_fixture_domain() {
+        assert_eq!(
+            started_url(Some("https://unknown.example")),
+            format!("https://app.{DOMAIN}")
+        );
+    }
 }

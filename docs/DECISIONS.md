@@ -133,6 +133,7 @@ New entries: next number, status `Accepted`, and a one-line entry in the index.
 | 0118 | Windows builds carry the C runtime inside the exe | Accepted · requested by the project owner |
 | 0119 | On macOS, the desktop app leaves the Dock while it sits in the menu bar | Accepted · requested by the project owner |
 | 0120 | State in R2, credentials in Infisical, CI signs in with OIDC | Accepted · decided by the project owner |
+| 0121 | The site's demo shows the real servers, through a cached `/api/nodes` | Accepted · requested by the project owner |
 
 ---
 
@@ -4073,3 +4074,30 @@ them too; every value has a copy in `NportSecret` on the owner's Mac, which is h
 Rotating the HMAC keys once reset per-source counters and failed any proof-of-work challenge in
 flight at that moment, five days before launch. There is no run history or plan UI any more: the
 Actions log is the record.
+
+## ADR-0121 — The site's demo shows the real servers, through a cached `/api/nodes`
+
+**Status:** Accepted · requested by the project owner · 2026-12-16 · refines ADR-0084
+
+**Context.** The demo on the home page (ADR-0084) ran entirely on fixtures: three made-up servers and
+a made-up capacity meter. The owner asked for it to show the real network, every server in the
+directory, the way the app does. The directory is public (`GET /v1/nodes` on the gateway), but the
+gateway sends no CORS header and rate-limits each source to 60 requests a minute, so a page cannot
+read it directly and should not read it once per visitor.
+
+**Decision.** The site gets one runtime route, `GET /api/nodes`. It fetches production's directory,
+validates it against the contract's schema, and keeps it in the Workers cache for 60 seconds, the
+gateway's own `max-age`. Any failure answers 502 and is not cached. The staging site reads
+production's directory too: staging has no public servers worth showing.
+
+In the wasm build, `Demo` takes the result through a `Live` handle: the real servers replace the
+sample ones and the meter shows the real totals. Each server's round trip is timed from the
+visitor's browser with a `no-cors` request to its `/v1/health`, which is exempt from the rate limit,
+so the fastest server is picked the same way the app picks it. A tunnel started in the demo gets
+that server's domain. Tunnels, traffic, the inspector and history stay invented: a browser cannot
+run a connector, and other people's tunnels are not ours to show. If `/api/nodes` fails, the sample
+servers stay.
+
+**Consequences.** `apps/web` is no longer only static pages plus the download redirect, and its
+CLAUDE.md says so. The gateway still sends no CORS header. One request a minute per Cloudflare data
+centre reaches the gateway, whatever the traffic.

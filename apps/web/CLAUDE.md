@@ -4,7 +4,7 @@
 
 The public site at `nport.link`: marketing page, user documentation, and generated error-code pages. Next.js App Router source, built by **vinext** on Vite and deployed as a Cloudflare Worker (ADR-0081). There is no `next` package: `next/*` imports resolve to vinext's implementations.
 
-**Not responsible for:** any runtime API calls — except `/download/<target>`, a redirect read from the desktop updater's manifest (ADR-0088) — any dashboard, any authenticated surface. There are no accounts (ADR-0007), so this is a static-ish content site and should stay one.
+**Not responsible for:** any runtime API calls — except `/download/<target>`, a redirect read from the desktop updater's manifest (ADR-0088), and `/api/nodes`, the directory cached for the demo (ADR-0121) — any dashboard, any authenticated surface. There are no accounts (ADR-0007), so this is a static-ish content site and should stay one.
 
 **This is the only place user-facing documentation lives** — `apps/web/src/content/docs/*.mdx`. `docs/` at the repo root is contributor-only.
 
@@ -17,7 +17,7 @@ The public site at `nport.link`: marketing page, user documentation, and generat
 ## Layout
 
 ```
-src/app/layout.tsx page.tsx globals.css sitemap.ts robots.ts llms.txt/route.ts llms-full.txt/route.ts download/[target]/route.ts
+src/app/layout.tsx page.tsx globals.css sitemap.ts robots.ts llms.txt/route.ts llms-full.txt/route.ts download/[target]/route.ts api/nodes/route.ts
 src/components/sections/              navbar, hero, live-demo, how-it-works, features, compare, closing-cta, faq, footer
 src/content/site.ts                   the copy as data + which claims are true yet. site-design.test.ts diffs it against the mockup
 src/app/errors/page.tsx               the index; src/app/errors/[code]/page.tsx one page per code
@@ -27,7 +27,7 @@ src/content/docs.ts src/content/docs/*.mdx  the registry — slugs, nav order, l
 src/mdx-components.tsx mdx.d.ts       how MDX renders — passed in by the docs route, no provider finds it — and its types; inline-markdown.tsx does the
                                       registry's two prose constructs
 src/lib/error-codes.ts                slug ↔ code, in a lib so it is testable without a route
-src/lib/seo.ts llms.ts                JSON-LD (TechArticle + breadcrumbs on docs and error pages) + canonical/OG per page; /llms.txt from the same shipping claims
+src/lib/seo.ts llms.ts directory.ts   JSON-LD (TechArticle + breadcrumbs on docs and error pages) + canonical/OG per page; /llms.txt from the same shipping claims; the directory /api/nodes caches for the demo
 src/app/opengraph-image.tsx           the social card, rendered at build time from site.ts's HERO; icon.png apple-icon.png the favicon
 src/lib/cli-reference.ts              reads schema/cli.json; src/components/cli-table.tsx renders it
 src/components/marks.tsx copy-command.tsx downloads.tsx  §10's marks; the docs' copy blocks; the download button + dropdown
