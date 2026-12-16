@@ -37,18 +37,29 @@ mod imp {
     /// launch to the running app only when it is the same bundle on disk: a second copy elsewhere, or
     /// one reinstalled over the running app, starts a new process, and while the old one sits in the
     /// menu bar with no Dock icon nobody can tell. Activating it opens its window.
+    ///
+    /// **A copy whose executable is gone is ended, not handed to.** Opened from the DMG and left
+    /// running after the DMG was ejected, it spun at full CPU with no window for a day, and every
+    /// launch from Applications handed off to it and quit, so the app would not open at all.
     pub fn hand_off() -> bool {
         let me = NSRunningApplication::currentApplication();
         let Some(id) = me.bundleIdentifier() else {
             return false;
         };
-        let other = NSRunningApplication::runningApplicationsWithBundleIdentifier(&id)
-            .iter()
-            .find(|app| *app != me && !app.isTerminated());
-        other.is_some_and(|app| {
-            app.activateWithOptions(NSApplicationActivationOptions::empty());
-            true
-        })
+        let mut handed = false;
+        for app in NSRunningApplication::runningApplicationsWithBundleIdentifier(&id) {
+            if app == me || app.isTerminated() {
+                continue;
+            }
+            let executable = app.executableURL().and_then(|url| url.path());
+            if super::is_stale(executable.map(|p| p.to_string()).as_deref()) {
+                app.forceTerminate();
+            } else if !handed {
+                app.activateWithOptions(NSApplicationActivationOptions::empty());
+                handed = true;
+            }
+        }
+        handed
     }
 
     /// Something activated the app while it had no window: Finder, Spotlight, `open -a`, or another
@@ -72,3 +83,36 @@ mod imp {
 }
 
 pub use imp::{activated, hand_off, hide, show};
+
+/// Whether a running copy's executable has gone from disk: its volume was ejected, or the file was
+/// deleted. Such a copy can page in no more of its own code. An unknown path is not stale.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn is_stale(executable: Option<&str>) -> bool {
+    executable.is_some_and(|path| !std::path::Path::new(path).exists())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_stale;
+
+    #[test]
+    fn unknown_executable_is_not_stale() {
+        assert!(!is_stale(None));
+    }
+
+    #[test]
+    fn existing_executable_is_not_stale() {
+        let exe = std::env::current_exe().unwrap();
+        assert!(!is_stale(exe.to_str()));
+    }
+
+    #[test]
+    fn vanished_executable_is_stale() {
+        // A file that existed and was then removed: what an ejected DMG leaves behind.
+        let path = std::env::temp_dir().join(format!("nport-dock-stale-{}", std::process::id()));
+        std::fs::write(&path, b"").unwrap();
+        assert!(!is_stale(path.to_str()));
+        std::fs::remove_file(&path).unwrap();
+        assert!(is_stale(path.to_str()));
+    }
+}
