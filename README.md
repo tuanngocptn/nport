@@ -14,7 +14,7 @@
 <h1 align="center">NPort</h1>
 
 <p align="center">
-  Put localhost online with one command.<br>
+  Put localhost online. Download the app, pick a port, get a link.<br>
   A public HTTPS URL for your local port, served from Cloudflare's network. No account needed.
 </p>
 
@@ -27,7 +27,7 @@
 
 <p align="center">
   <a href="https://nport.link">Website</a> ·
-  <a href="#install">Install</a> ·
+  <a href="#download">Download</a> ·
   <a href="#usage">Usage</a> ·
   <a href="apps/web/src/content/docs">Docs</a> ·
   <a href="#contributing">Contributing</a>
@@ -40,26 +40,55 @@
   </picture>
 </p>
 
-```bash
-nport 3000 -s myapp
-# https://myapp.nport.link  →  localhost:3000
-```
+## Download
+
+The desktop app is the easiest way to use NPort. It updates itself.
+
+| Platform | Download |
+| --- | --- |
+| macOS | [Apple silicon](https://nport.link/download/macos-aarch64) · [Intel](https://nport.link/download/macos-x86_64) |
+| Windows | [x64](https://nport.link/download/windows-x86_64) · [ARM](https://nport.link/download/windows-aarch64) |
+| Debian, Ubuntu | [x64](https://nport.link/download/linux-x86_64) · [ARM](https://nport.link/download/linux-aarch64) |
+
+Or press the button on [nport.link](https://nport.link), which picks your platform for you. Every
+release is also on [GitHub Releases](https://github.com/tuanngocptn/nport/releases) with checksums
+and build attestations. Installing, updating and removing are in the
+[install guide](apps/web/src/content/docs/install.mdx).
 
 ## Why NPort
 
 - **No signup.** No account, no API key, no dashboard. Install it and run it.
-- **Your own subdomain.** Pick `myapp.nport.link` with `-s`, or get a random one.
+- **Your own subdomain.** Pick `myapp.nport.link`, or get a random one.
 - **HTTPS by default.** TLS ends at Cloudflare's edge. WebSocket and Server-Sent Events work.
 - **Three tunnels at once.** Your app, a webhook receiver and a preview, side by side.
-- **One native binary.** Written in Rust. Nothing to download at runtime, no `cloudflared` to install.
-- **Desktop app and CLI.** macOS, Windows and Linux, on Apple silicon, Intel and ARM.
+- **See every request.** The app shows each request and response as it arrives.
+- **Native and small.** Written in Rust. Nothing to download at runtime, no `cloudflared` to install.
+- **macOS, Windows and Linux**, on Apple silicon, Intel and ARM. There is a CLI too.
 - **Works with AI assistants.** `nport --mcp` lets Claude, Cursor or any MCP client open a tunnel for you.
 - **Run your own server.** Deploy the backend to your own Cloudflare account and domain.
 
 Good for sharing work in progress, receiving webhooks from Stripe or GitHub, testing on a real phone,
 and showing a client something without deploying it.
 
-## Install
+## Usage
+
+Open NPort, type the port your app runs on, give it a name if you want one, and start. You get
+`https://<name>.nport.link` to share. Each tunnel has a lifetime set by the server, and the app
+shows the time left.
+
+Watch every request as it arrives, and reopen yesterday's tunnel from history. When the window is
+closed, NPort stays in the menu bar.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/inspector-dark.png">
+    <img src=".github/assets/inspector-light.png" alt="The request inspector in the NPort desktop app" width="860">
+  </picture>
+</p>
+
+### The CLI
+
+For terminals, scripts and CI.
 
 | Platform | Command |
 | --- | --- |
@@ -67,13 +96,6 @@ and showing a client something without deploying it.
 | macOS, Linux | `brew install tuanngocptn/tap/nport` |
 | Windows | `winget install Tuanngocptn.NPort` |
 | Debian, Ubuntu | apt repository, see the [install guide](apps/web/src/content/docs/install.mdx#linux) |
-| Desktop app | one button on [nport.link](https://nport.link) |
-
-Every release is also on [GitHub Releases](https://github.com/tuanngocptn/nport/releases) with
-checksums and build attestations. Updating, removing and verifying a download are in the
-[install guide](apps/web/src/content/docs/install.mdx).
-
-## Usage
 
 ```bash
 nport 3000                    # random subdomain
@@ -82,20 +104,7 @@ nport 8080 --host 192.168.1.20  # forward to another machine on your network
 nport --update                # update a binary you installed by hand
 ```
 
-Each tunnel has a lifetime set by the server, and `nport` shows the time left. Every flag is in the
-[CLI reference](apps/web/src/content/docs/cli.mdx).
-
-### The desktop app
-
-Start and stop tunnels, watch every request as it arrives, and reopen yesterday's tunnel from
-history. It lives in the menu bar when the window is closed.
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/inspector-dark.png">
-    <img src=".github/assets/inspector-light.png" alt="The request inspector in the NPort desktop app" width="860">
-  </picture>
-</p>
+Every flag is in the [CLI reference](apps/web/src/content/docs/cli.mdx).
 
 ### From an AI assistant
 
@@ -105,7 +114,7 @@ In Claude Code:
 /plugin install nport --marketplace tuanngocptn/nport
 ```
 
-Any other MCP client takes this entry:
+Any other MCP client takes this entry, with the CLI installed:
 
 ```json
 { "mcpServers": { "nport": { "command": "nport", "args": ["--mcp"] } } }
