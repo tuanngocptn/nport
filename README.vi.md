@@ -14,7 +14,7 @@
 <h1 align="center">NPort</h1>
 
 <p align="center">
-  Đưa localhost lên internet bằng một lệnh.<br>
+  Đưa localhost lên internet. Tải app, chọn port, có link.<br>
   Port trên máy bạn có ngay một URL HTTPS công khai, chạy qua mạng của Cloudflare. Không cần tài khoản.
 </p>
 
@@ -27,7 +27,7 @@
 
 <p align="center">
   <a href="https://nport.link/vi">Website</a> ·
-  <a href="#cài-đặt">Cài đặt</a> ·
+  <a href="#tải-về">Tải về</a> ·
   <a href="#cách-dùng">Cách dùng</a> ·
   <a href="apps/web/src/content/docs/vi">Tài liệu</a> ·
   <a href="#đóng-góp">Đóng góp</a>
@@ -40,26 +40,55 @@
   </picture>
 </p>
 
-```bash
-nport 3000 -s myapp
-# https://myapp.nport.link  →  localhost:3000
-```
+## Tải về
+
+App desktop là cách dễ nhất để dùng NPort. App tự cập nhật.
+
+| Nền tảng | Tải về |
+| --- | --- |
+| macOS | [Chip Apple](https://nport.link/download/macos-aarch64) · [Intel](https://nport.link/download/macos-x86_64) |
+| Windows | [x64](https://nport.link/download/windows-x86_64) · [ARM](https://nport.link/download/windows-aarch64) |
+| Debian, Ubuntu | [x64](https://nport.link/download/linux-x86_64) · [ARM](https://nport.link/download/linux-aarch64) |
+
+Hoặc bấm nút trên [nport.link](https://nport.link/vi), trang sẽ tự chọn đúng bản cho máy bạn. Mọi bản
+phát hành đều có trên [GitHub Releases](https://github.com/tuanngocptn/nport/releases), kèm checksum
+và build attestation. Cách cài, cập nhật và gỡ có trong
+[hướng dẫn cài](apps/web/src/content/docs/vi/install.mdx).
 
 ## Vì sao dùng NPort
 
 - **Không cần đăng ký.** Không tài khoản, không API key, không dashboard. Cài xong là chạy.
-- **Subdomain của riêng bạn.** Chọn `myapp.nport.link` bằng `-s`, hoặc để NPort đặt ngẫu nhiên.
+- **Subdomain của riêng bạn.** Chọn `myapp.nport.link`, hoặc để NPort đặt ngẫu nhiên.
 - **Có sẵn HTTPS.** TLS kết thúc ở edge của Cloudflare. WebSocket và Server-Sent Events chạy bình thường.
 - **Ba tunnel cùng lúc.** App chính, chỗ nhận webhook và một bản preview, chạy song song.
-- **Một file binary.** Viết bằng Rust. Không phải tải thêm gì lúc chạy, không cần cài `cloudflared`.
-- **Có app desktop và CLI.** macOS, Windows và Linux, trên chip Apple, Intel và ARM.
+- **Xem từng request.** App hiện từng request và response lúc nó tới.
+- **Nhẹ, chạy native.** Viết bằng Rust. Không phải tải thêm gì lúc chạy, không cần cài `cloudflared`.
+- **macOS, Windows và Linux**, trên chip Apple, Intel và ARM. Có cả CLI.
 - **Dùng được với trợ lý AI.** `nport --mcp` để Claude, Cursor hay bất kỳ MCP client nào tự mở tunnel cho bạn.
 - **Tự chạy server riêng.** Deploy backend lên tài khoản Cloudflare và domain của bạn.
 
 Hợp để gửi người khác xem việc đang làm dở, nhận webhook từ Stripe hay GitHub, test trên điện thoại
 thật, hoặc demo cho khách mà không phải deploy.
 
-## Cài đặt
+## Cách dùng
+
+Mở NPort, gõ port app của bạn đang chạy, đặt tên nếu muốn, rồi bấm chạy. Bạn có ngay
+`https://<tên>.nport.link` để gửi người khác. Mỗi tunnel có thời hạn do server đặt, và app hiện
+thời gian còn lại.
+
+Xem từng request lúc nó tới, và mở lại tunnel hôm qua từ lịch sử. Đóng cửa sổ thì NPort vẫn nằm trên
+menu bar.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/inspector-dark.png">
+    <img src=".github/assets/inspector-light.png" alt="Màn hình xem request trong app desktop NPort" width="860">
+  </picture>
+</p>
+
+### CLI
+
+Dành cho terminal, script và CI.
 
 | Nền tảng | Lệnh |
 | --- | --- |
@@ -67,13 +96,6 @@ thật, hoặc demo cho khách mà không phải deploy.
 | macOS, Linux | `brew install tuanngocptn/tap/nport` |
 | Windows | `winget install Tuanngocptn.NPort` |
 | Debian, Ubuntu | qua apt repository, xem [hướng dẫn cài](apps/web/src/content/docs/vi/install.mdx#linux) |
-| App desktop | một nút bấm trên [nport.link](https://nport.link/vi) |
-
-Mọi bản phát hành đều có trên [GitHub Releases](https://github.com/tuanngocptn/nport/releases), kèm
-checksum và build attestation. Cách cập nhật, gỡ và kiểm tra file tải về có trong
-[hướng dẫn cài](apps/web/src/content/docs/vi/install.mdx).
-
-## Cách dùng
 
 ```bash
 nport 3000                      # subdomain ngẫu nhiên
@@ -82,20 +104,7 @@ nport 8080 --host 192.168.1.20  # trỏ tới một máy khác trong mạng LAN
 nport --update                  # cập nhật binary bạn tự tải về
 ```
 
-Mỗi tunnel có thời hạn do server đặt, và `nport` hiện thời gian còn lại. Mọi flag có trong
-[CLI reference](apps/web/src/content/docs/vi/cli.mdx).
-
-### App desktop
-
-Bật, tắt tunnel, xem từng request lúc nó tới, và mở lại tunnel hôm qua từ lịch sử. Đóng cửa sổ thì
-app vẫn nằm trên menu bar.
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/inspector-dark.png">
-    <img src=".github/assets/inspector-light.png" alt="Màn hình xem request trong app desktop NPort" width="860">
-  </picture>
-</p>
+Mọi flag có trong [CLI reference](apps/web/src/content/docs/vi/cli.mdx).
 
 ### Dùng từ trợ lý AI
 
@@ -105,7 +114,7 @@ Trong Claude Code:
 /plugin install nport --marketplace tuanngocptn/nport
 ```
 
-Với MCP client khác, thêm đoạn này vào cấu hình:
+Với MCP client khác, cài CLI rồi thêm đoạn này vào cấu hình:
 
 ```json
 { "mcpServers": { "nport": { "command": "nport", "args": ["--mcp"] } } }
